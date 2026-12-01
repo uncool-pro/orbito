@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { nextVersion, pinClone } from './prepare.ts';
 
 describe('pinClone', () => {
-  const readme = '1. Clone Orbito:\n   ```sh\n   git clone https://github.com/uncool-pro/orbito\n   cd orbito\n   ```\n';
+  const readme =
+    '1. Clone Orbito:\n   ```sh\n   git clone https://github.com/uncool-pro/orbito\n   cd orbito\n   ```\n';
 
   it('points a plain clone at the stable tag', () => {
     expect(pinClone(readme, '0.9.70')).toContain('git clone --branch v0.9.70 https://github.com/uncool-pro/orbito\n');

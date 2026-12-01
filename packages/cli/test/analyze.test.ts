@@ -203,7 +203,10 @@ describe('a screen file with no name', () => {
       put('design-system/atoms/Text.tsx', files['design-system/atoms/Text.tsx']!);
       put('design-system/index.ts', `export { Text } from './atoms/Text';`);
       put('screens/invest/.screen.tsx', 'export default () => null;');
-      put('screens/invest/IN-131.screen.tsx', `import { Text } from '../../design-system';\nexport default () => <Text>x</Text>;`);
+      put(
+        'screens/invest/IN-131.screen.tsx',
+        `import { Text } from '../../design-system';\nexport default () => <Text>x</Text>;`,
+      );
 
       const r = analyzeProject({ root: dir });
       const bad = r.issues.find((i) => i.rule === 'screen-file-name');
