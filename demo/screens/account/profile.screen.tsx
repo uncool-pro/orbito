@@ -1,57 +1,67 @@
 import { defineScreen } from '@uncool-pro/orbito-core';
-import { DeviceScreen } from '@uncool-pro/orbito-runtime';
 
-import { AppBar, Icon, ListItem, TabBar, Text } from '../../design-system';
+import { AppBar, Avatar, IconTile, ListGroup, ListItem, PhoneScreen, Stat, TabBar, Text } from '../../design-system';
+import { plants, rooms } from '../data';
 
 export const meta = defineScreen({ code: 'PR-01', title: 'Profile / Overview' });
 
 export default function Profile() {
   return (
-    <DeviceScreen
-      background="var(--color-bg-glow), var(--color-bg)"
-      top={<AppBar title="Profile" />}
-      bottom={<TabBar current="profile" />}
-    >
+    <PhoneScreen top={<AppBar large title="Profile" />} bar={<TabBar current="profile" />}>
       <div
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: 'var(--space-2)',
-          padding: 'var(--space-2) var(--space-4) var(--space-5)',
+          gap: 'var(--space-6)',
+          padding: 'var(--space-2) var(--space-4) var(--space-6)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: 'var(--space-4) 0' }}>
-          <span
-            style={{
-              width: 64,
-              height: 64,
-              display: 'grid',
-              placeItems: 'center',
-              borderRadius: '50%',
-              background: 'var(--color-hero)',
-              color: 'var(--color-primary-ink)',
-              boxShadow: 'var(--shadow-raised)',
-            }}
-          >
-            <Icon name="user" size={32} />
-          </span>
-          <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
+          <Avatar initials="AG" size={64} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-half)' }}>
             <Text variant="title">Alex Green</Text>
-            <Text variant="caption" tone="muted">
-              8 plants · member since March
+            <Text variant="label" tone="muted">
+              Caring for plants since March
             </Text>
           </div>
         </div>
-        <ListItem title="Reminders" subtitle="Every morning at 8:00" leading={<Icon name="sun" />} to="reminders" />
-        <ListItem title="Rooms" subtitle="6 rooms" leading={<Icon name="leaf" />} to="rooms" />
-        <ListItem
-          title="Plant sitter"
-          subtitle="Someone to water while you are away"
-          leading={<Icon name="user" />}
-          to="sitter-invite"
-        />
-        <ListItem title="Watering history" leading={<Icon name="calendar" />} to="schedule" />
+        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+          <Stat value={String(plants.length)} label="plants" />
+          <Stat value={String(rooms.length)} label="rooms" />
+          <Stat value="96%" label="on time" />
+        </div>
+        <ListGroup>
+          <ListItem
+            title="Reminders"
+            subtitle="Every morning at 8:00"
+            leading={<IconTile icon="bell" />}
+            to="reminders"
+          />
+          <ListItem
+            title="Rooms"
+            subtitle={`${rooms.length} rooms, ${plants.length} plants`}
+            leading={<IconTile icon="house" />}
+            to="rooms"
+          />
+          <ListItem
+            title="Plant sitter"
+            subtitle="Someone to water while you are away"
+            leading={<IconTile icon="users" />}
+            to="sitter-invite"
+          />
+          <ListItem
+            title="Watering history"
+            subtitle="This week and before"
+            leading={<IconTile icon="calendar" />}
+            to="schedule"
+          />
+        </ListGroup>
+        <ListGroup title="Account">
+          <ListItem title="Email" subtitle="alex.green@example.com" leading={<IconTile icon="mail" />} />
+          <ListItem title="Help" subtitle="Questions and plant care guides" leading={<IconTile icon="circle-help" />} />
+          <ListItem title="Sign out" leading={<IconTile icon="log-out" />} />
+        </ListGroup>
       </div>
-    </DeviceScreen>
+    </PhoneScreen>
   );
 }

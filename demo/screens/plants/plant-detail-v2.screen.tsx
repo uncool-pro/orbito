@@ -1,7 +1,7 @@
 import { defineScreen } from '@uncool-pro/orbito-core';
-import { DeviceScreen } from '@uncool-pro/orbito-runtime';
 
-import { AppBar, Button, Icon, PlantThumb, Text } from '../../design-system';
+import { ActionBar, AppBar, Button, ColourHero, Fact, PhoneScreen, Sheet, Stat, Text } from '../../design-system';
+import { plantById } from '../data';
 
 export const meta = defineScreen({
   code: 'PL-02·A',
@@ -11,77 +11,60 @@ export const meta = defineScreen({
   note: 'Version after the October UX audit: watering status moves to the top (finding #1), one primary action (finding #2).',
 });
 
+const monstera = plantById('monstera');
+
 export default function PlantDetailV2() {
   return (
-    <DeviceScreen
-      background="var(--color-bg-glow), var(--color-bg)"
+    <PhoneScreen
+      ground="sage"
+      sheet
       top={
         <AppBar
-          title="Monstera"
           back
-          action={
-            <Button variant="ghost" to="add-plant">
+          title={`${monstera.name} · ${monstera.room}`}
+          actions={
+            <Button size="sm" variant="tonal" icon="pencil" to="add-plant">
               Edit
             </Button>
           }
         />
       }
-      bottom={
-        <div
-          style={{
-            padding: 'var(--space-3) var(--space-4) var(--space-6)',
-            background: 'var(--color-glass)',
-            backdropFilter: 'blur(18px) saturate(1.4)',
-            borderTop: '1px solid var(--color-glass-line)',
-          }}
-        >
-          <Button full icon="drop" to="watered">
-            Water now
+      bar={
+        <ActionBar>
+          <Button icon="droplet" full to="watered">
+            Mark as watered
           </Button>
-        </div>
+        </ActionBar>
       }
     >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-4)',
-          padding: 'var(--space-2) var(--space-4) var(--space-5)',
-        }}
+      <ColourHero
+        look={monstera.look}
+        name={monstera.name}
+        headline={
+          <>
+            Water
+            <br />
+            today.
+          </>
+        }
+        height={452}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-3)',
-            padding: 'var(--space-4)',
-            borderRadius: 'var(--radius-md)',
-            background: 'var(--color-warning-soft)',
-            color: 'var(--color-warning)',
-          }}
-        >
-          <Icon name="drop" size={32} />
-          <div>
-            <Text variant="title" tone="warning">
-              Water today
-            </Text>
-            <Text variant="caption" tone="muted">
-              Last watered 8 days ago · every 7 days
-            </Text>
-          </div>
+        <Stat value="8 days" label="since the last watering" ground="bg" />
+        <Stat value="Every 7" label="days is its rhythm" ground="bg" />
+      </ColourHero>
+      <Sheet>
+        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+          <Fact icon="house" label="Room" value={monstera.room} />
+          <Fact icon="sun" label="Light" value="Bright, indirect" />
         </div>
-        <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
-          <PlantThumb size={88} />
-          <div>
-            <Text variant="heading">Living room</Text>
-            <Text variant="caption" tone="muted">
-              Bright, indirect light
-            </Text>
-          </div>
-        </div>
-        <Text variant="heading">Care notes</Text>
-        <Text tone="muted">Let the top 3 cm of soil dry out between waterings. Wipe the leaves once a month.</Text>
-      </div>
-    </DeviceScreen>
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          <Text variant="title">Care notes</Text>
+          <Text tone="muted">
+            Let the top 3 cm of soil dry out between waterings. Wipe the leaves once a month. Turn the pot a quarter
+            every week so it grows evenly.
+          </Text>
+        </section>
+      </Sheet>
+    </PhoneScreen>
   );
 }

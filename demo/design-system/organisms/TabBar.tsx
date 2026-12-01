@@ -1,11 +1,11 @@
 import { useLinkProps } from '@uncool-pro/orbito-runtime';
 
-import { Glass } from '../atoms/Glass';
+import { HomeIndicator } from '../atoms/HomeIndicator';
 import { Icon } from '../atoms/Icon';
 import type { IconName } from '../atoms/Icon';
 import { Text } from '../atoms/Text';
 
-type TabKey = 'plants' | 'schedule' | 'profile';
+export type TabKey = 'plants' | 'schedule' | 'profile';
 
 const tabs: { key: TabKey; label: string; icon: IconName; to: string }[] = [
   { key: 'plants', label: 'Plants', icon: 'leaf', to: 'plant-list' },
@@ -26,17 +26,17 @@ const Tab = ({ tab, current }: { tab: (typeof tabs)[number]; current: boolean })
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 'var(--space-half)',
-        padding: 'var(--space-2) 0',
-        borderRadius: 'var(--radius-md)',
-        background: current ? 'var(--color-primary-soft)' : 'transparent',
-        color: current ? 'var(--color-primary)' : 'var(--color-ink-muted)',
-        cursor: 'pointer',
+        gap: 'var(--space-1)',
+        minHeight: 52,
+        paddingTop: 'var(--space-2)',
+        boxSizing: 'border-box',
+        color: current ? 'var(--color-ink)' : 'var(--color-ink-muted)',
+        cursor: current ? undefined : 'pointer',
       }}
       {...linkProps}
     >
       <Icon name={tab.icon} />
-      <Text variant="caption" tone={current ? 'primary' : 'muted'}>
+      <Text variant="caption" tone={current ? 'default' : 'muted'}>
         {tab.label}
       </Text>
     </div>
@@ -44,17 +44,24 @@ const Tab = ({ tab, current }: { tab: (typeof tabs)[number]; current: boolean })
 };
 
 /**
- * App navigation, floating on glass above the bottom edge. The current tab is highlighted and is not a link, so the board
- * draws no arrow from a screen to itself.
+ * The app's three sections, at the bottom of the tab root screens, the iOS way: a translucent bar the list scrolls
+ * under, a hairline on top, the home indicator below. The current tab is ink and is not a link (no arrow from a screen
+ * to itself on the board).
  */
 export const TabBar = ({ current }: { current: TabKey }) => (
-  <div style={{ padding: '0 var(--space-4) var(--space-5)' }}>
-    <Glass radius="lg" style={{ padding: 'var(--space-1)' }}>
-      <nav role="tablist" style={{ display: 'flex', gap: 'var(--space-1)' }}>
-        {tabs.map((t) => (
-          <Tab key={t.key} tab={t} current={t.key === current} />
-        ))}
-      </nav>
-    </Glass>
+  <div
+    style={{
+      background: 'var(--color-bar)',
+      backdropFilter: 'var(--effect-bar-blur)',
+      WebkitBackdropFilter: 'var(--effect-bar-blur)',
+      boxShadow: 'inset 0 1px 0 var(--color-line)',
+    }}
+  >
+    <nav role="tablist" style={{ display: 'flex', padding: '0 var(--space-4)' }}>
+      {tabs.map((t) => (
+        <Tab key={t.key} tab={t} current={t.key === current} />
+      ))}
+    </nav>
+    <HomeIndicator />
   </div>
 );

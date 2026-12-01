@@ -16,17 +16,22 @@ Open `#/board` for the flows, `#/ds` for the design system, `#/s/PL-01` for a si
 demo/
   orbito.config.ts             project settings: title, language, default viewport
   index.html, src/main.tsx     entry point (mounts the viewer; nothing to change here)
-  vite.config.ts               Vite + the Orbito plugin    
+  vite.config.ts               Vite + the Orbito plugin
   design-system/
-    tokens.json                every value: colours, type, spacing, radius, elevation, motion — each with a usage note
-    atoms/                     Text, Icon, Button              (built from tokens)
-    molecules/                 ListItem, Field, PlantThumb     (built from atoms)
-    organisms/                 AppBar, TabBar                  (built from molecules and atoms)
-    <Component>.docs.tsx       description, do / don't, variants — shown in the catalog
+    tokens.json                every value: colours (six plant colours), type, tracking, spacing, sizes, radius, effects, motion — each with a usage note
+    fonts.css                  the typeface, loaded from public/fonts (no request leaves the project)
+    atoms/                     Text, Icon, Button, IconButton, Badge, PlantPhoto …   (built from tokens)
+    molecules/                 PlantTile, PlantThumb, ListItem, Field, Stat …         (built from atoms)
+    organisms/                 AppBar, TabBar, ActionBar, ColourHero, DataTable …     (built from molecules and atoms)
+    templates/                 PhoneScreen, AdminPage                                  (the frame of every screen)
+    <Component>.docs.tsx       description, do / don't, every variant and state — shown in the catalog
     index.ts                   the only entry point screens import from
   screens/
     plants/  account/  admin/  one file per screen: <id>.screen.tsx with `meta` (code, title, viewport…)
-    data.ts                    fictional data shared by screens
+    data.ts                    fictional data shared by screens, with each plant's colour and photo
+  public/
+    photos/                    plant photos (Unsplash licence, see below)
+    fonts/                     Bricolage Grotesque (SIL Open Font License, see below)
   flows/                       pages and flows of the board; a flow can have versions (e.g. after a UX audit)
   reviews/                     reports that versions point to (findings #1, #2 … appear on the board)
   .orbito/status.json          screen statuses, written from the board
@@ -35,9 +40,19 @@ demo/
 What it shows:
 
 - **Mobile and web in one project:** the app screens use the `mobile` viewport, the admin screens `desktop`.
-- **Links drawn once:** buttons and rows take `to="<screen id>"`; the board finds the arrows itself.
+- **Links drawn once:** buttons, tiles and rows take `to="<screen id>"`; the board finds the arrows itself.
 - **A review version:** flow P1 has a version "After UX audit" with a reworked detail screen (`plant-detail-v2`) tied to findings in `reviews/2026-10-ux-audit.md`.
 - **A design system that passes every rule:** `npm run check:ds` reports 0 issues; add `color: '#ff0000'` to any screen to see a rule fire.
+- **A look of its own ("Kolor"):** every plant has its own colour, and its photo is either blended into it (a photo on a clean, light background, multiplied into the colour) or framed inside it (a photo with a room behind it). Which one is decided once per photo, in `screens/data.ts`.
+
+## Licences of the photos and the font
+
+The demo's code is MIT, like the rest of Orbito. Two kinds of files in it are not:
+
+- **Photos** in `public/photos/` are from Unsplash, under the [Unsplash License](https://unsplash.com/license) (free to use, commercial use included, no attribution required, but not MIT). `public/photos/SOURCES.md` lists each photo and its page. `peperomia.jpg` shows a Calathea orbifolia and `fern.jpg` a bird's nest fern; the app names them that way.
+- **The font** in `public/fonts/` is Bricolage Grotesque, under the SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
+
+Remove or replace them together with the demo if your project needs everything under one licence.
 
 ## Removing the demo
 

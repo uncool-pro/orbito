@@ -1,39 +1,55 @@
 import { Icon } from '../atoms/Icon';
+import type { PlantLook } from '../atoms/plant';
+import { colourOf } from '../atoms/plant';
+import { PlantPhoto } from '../atoms/PlantPhoto';
 
 /**
- * Placeholder plant photo (mockups never use real photos): a tinted tile with the leaf icon. `hero` is the big, lush
- * version for a plant's own screen.
+ * A plant at a glance, in a row or a table: its colour with its photo. A blended photo fills the square; a framed one
+ * sits inside it with a thin coloured edge; a plant without a photo shows the leaf on its colour.
  */
 export const PlantThumb = ({
-  size = 52,
-  tone = 'primary',
+  look,
+  name,
+  size = 48,
+  round = false,
 }: {
-  size?: number;
-  tone?: 'primary' | 'warning' | 'hero';
-}) => (
-  <span
-    style={{
-      width: size,
-      height: size,
-      flex: 'none',
-      display: 'grid',
-      placeItems: 'center',
-      borderRadius: size >= 100 ? 'var(--radius-lg)' : 'var(--radius-sm)',
-      background:
-        tone === 'hero'
-          ? 'var(--color-hero)'
-          : tone === 'primary'
-            ? 'var(--color-primary-soft)'
-            : 'var(--color-warning-soft)',
-      color:
-        tone === 'hero'
-          ? 'var(--color-primary-ink)'
-          : tone === 'primary'
-            ? 'var(--color-primary)'
-            : 'var(--color-warning)',
-      boxShadow: tone === 'hero' ? 'var(--shadow-raised)' : undefined,
-    }}
-  >
-    <Icon name="leaf" size={Math.round(size * 0.5)} />
-  </span>
-);
+  look: PlantLook;
+  /** The plant's name, as the photo's alt text. */
+  name: string;
+  size?: 32 | 40 | 48 | 56;
+  /** A circle instead of a rounded square (stacks of plants in a room). */
+  round?: boolean;
+}) => {
+  const framed = look.photo && look.fit === 'frame';
+
+  return (
+    <span
+      style={{
+        flex: 'none',
+        display: 'grid',
+        placeItems: 'center',
+        width: size,
+        height: size,
+        boxSizing: 'border-box',
+        padding: framed ? (round ? 'var(--space-half)' : 'var(--space-1)') : 0,
+        overflow: 'hidden',
+        isolation: 'isolate',
+        borderRadius: round ? 'var(--radius-pill)' : size >= 48 ? 'var(--radius-sm)' : 'var(--radius-xs)',
+        background: colourOf(look.colour),
+        color: 'var(--color-ink-muted)',
+      }}
+    >
+      {look.photo ? (
+        <PlantPhoto
+          look={look}
+          alt={name}
+          radius={round ? 'pill' : 'xs'}
+          focus={look.thumb?.focus}
+          zoom={look.thumb?.zoom}
+        />
+      ) : (
+        <Icon name="leaf" size={Math.round(size * 0.45)} label={name} />
+      )}
+    </span>
+  );
+};

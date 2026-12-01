@@ -1,8 +1,7 @@
 import { defineScreen } from '@uncool-pro/orbito-core';
-import { PageScreen } from '@uncool-pro/orbito-runtime';
 
-import { Button, Icon, ListItem, PlantThumb, Text } from '../../design-system';
-import { plants } from '../data';
+import { AdminPage, Badge, BarRow, Button, Card, ListItem, PageHeader, PlantThumb, Stat } from '../../design-system';
+import { catalogue, mostAdded } from '../data';
 
 export const meta = defineScreen({
   code: 'AD-01',
@@ -11,80 +10,75 @@ export const meta = defineScreen({
   requirements: ['REQ-10'],
 });
 
-const Stat = ({ label, value }: { label: string; value: string }) => (
-  <div
-    style={{
-      flex: 1,
-      padding: 'var(--space-5)',
-      borderRadius: 'var(--radius-md)',
-      background: 'var(--color-surface)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 'var(--space-1)',
-    }}
-  >
-    <Text variant="caption" tone="muted">
-      {label}
-    </Text>
-    <Text variant="title">{value}</Text>
-  </div>
-);
-
-// the side navigation stays in place while the dashboard scrolls: it goes into `side`, not into the content
-const SideNav = () => (
-  <nav
-    style={{
-      width: 240,
-      height: '100%',
-      boxSizing: 'border-box',
-      padding: 'var(--space-5)',
-      background: 'var(--color-surface)',
-      borderRight: '1px solid var(--color-line)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 'var(--space-3)',
-    }}
-  >
-    <Text variant="title" tone="primary">
-      Leafy admin
-    </Text>
-    <Text variant="heading">Dashboard</Text>
-    <Text tone="muted">Plant catalogue</Text>
-    <Text tone="muted">Users</Text>
-  </nav>
-);
+const template = (id: string) => catalogue.find((c) => c.id === id)!;
+const missing = catalogue.filter((c) => !c.water);
+const top = mostAdded[0]!.added;
 
 export default function AdminDashboard() {
   return (
-    <PageScreen background="var(--color-bg-glow), var(--color-bg)" side={<SideNav />}>
-      <div>
-        <main style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text variant="title">Good morning</Text>
-            <Button icon="leaf" to="admin-catalog">
-              Open plant catalogue
+    <AdminPage current="dashboard" attention="12">
+      <PageHeader
+        title="Good morning, Sam"
+        subtitle="Tuesday, 1 December · the catalogue serves 12 480 people this week"
+        actions={
+          <Button size="sm" icon="book-open" to="admin-catalog">
+            Open plant catalogue
+          </Button>
+        }
+      />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 'var(--space-4)' }}>
+        <Stat value="12 480" label="Active users" trend="+3.2% this week" outlined />
+        <Stat value="58 213" label="Plants tracked" trend="+1 904 this week" outlined />
+        <Stat value="9 732" label="Reminders sent today" outlined />
+        <Stat value="12" label="Templates without an interval" outlined />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 7fr) minmax(0, 5fr)', gap: 'var(--space-4)' }}>
+        <Card title="Most added this week" subtitle="New plants, by catalogue template">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+            {mostAdded.map((m) => {
+              const t = template(m.id);
+
+              return (
+                <BarRow
+                  key={m.id}
+                  leading={<PlantThumb look={t.look} name={t.name} size={40} />}
+                  label={t.name}
+                  detail={t.latin}
+                  value={m.added.toLocaleString('en-GB').replace(',', ' ')}
+                  share={m.added / top}
+                  colour={t.look.colour}
+                />
+              );
+            })}
+          </div>
+        </Card>
+        <Card
+          title="No watering interval"
+          subtitle="People who add these get no reminders yet"
+          action={
+            <Button size="sm" variant="secondary" to="admin-catalog">
+              Fix in catalogue
             </Button>
-          </div>
-          <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
-            <Stat label="Active users" value="12 480" />
-            <Stat label="Plants tracked" value="58 213" />
-            <Stat label="Reminders sent today" value="9 732" />
-          </div>
-          <Text variant="heading">Most added this week</Text>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
-            {[...plants, ...plants].map((p, i) => (
+          }
+          flush
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', padding: '0 var(--space-2) var(--space-3)' }}>
+            {missing.map((c) => (
               <ListItem
-                // biome-ignore lint/suspicious/noArrayIndexKey: the list repeats to fill the page, so ids repeat
-                key={`${p.id}-${i}`}
-                title={p.name}
-                subtitle={p.room}
-                leading={<PlantThumb size={40} />}
-                trailing={<Icon name="chevron" size={18} />}
+                key={c.id}
+                title={c.name}
+                subtitle={`${c.owners} owners`}
+                leading={<PlantThumb look={c.look} name={c.name} size={40} />}
+                trailing={
+                  <Badge tone="danger" icon="circle-alert">
+                    No interval
+                  </Badge>
+                }
               />
             ))}
           </div>
-        </main>
+        </Card>
       </div>
-    </PageScreen>
+    </AdminPage>
   );
 }

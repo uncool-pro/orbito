@@ -1,21 +1,18 @@
-import { Glass } from '../atoms/Glass';
-
 const Bar = ({ width, strong = false }: { width: string; strong?: boolean }) => (
   <i
     style={{
       display: 'block',
       width,
-      height: strong ? 12 : 9,
+      height: strong ? 14 : 10,
       borderRadius: 'var(--radius-pill)',
       background: 'var(--color-skeleton)',
-      opacity: strong ? 1 : 0.7,
     }}
   />
 );
 
 /**
- * A stand-in for content that is not designed yet: a glass card with grey bars, in the look of the product, so a
- * placeholder screen still reads as part of the app.
+ * A stand-in for content that is not designed yet, in the look of the product (a white card with soft bars), so a
+ * placeholder screen still reads as part of Leafy on the board.
  */
 export const Skeleton = ({
   lines = 2,
@@ -26,32 +23,36 @@ export const Skeleton = ({
   leading?: boolean;
   tall?: boolean;
 }) => (
-  <Glass
+  <div
+    aria-hidden
     style={{
       display: 'flex',
       alignItems: tall ? 'flex-start' : 'center',
       gap: 'var(--space-3)',
       padding: 'var(--space-4)',
-      minHeight: tall ? 140 : undefined,
+      minHeight: tall ? 160 : undefined,
+      borderRadius: 'var(--radius-lg)',
+      background: 'var(--color-surface)',
+      boxShadow: 'inset 0 0 0 1px var(--color-line)',
     }}
   >
     {leading && (
       <span
         style={{
           flex: 'none',
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           borderRadius: 'var(--radius-sm)',
           background: 'var(--color-skeleton)',
         }}
       />
     )}
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
       <Bar width="55%" strong />
       {Array.from({ length: Math.max(0, lines - 1) }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: placeholder bars, nothing else tells them apart
-        <Bar key={i} width={i % 2 ? '60%' : '85%'} />
+        <Bar key={i} width={i % 2 ? '62%' : '86%'} />
       ))}
     </div>
-  </Glass>
+  </div>
 );
