@@ -140,11 +140,11 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       const team = teamDirs(root);
 
       if (team) {
-        server.watcher.add([team.skills, team.agents]);
+        server.watcher.add(team.watch);
         server.watcher.on('all', (_event, file) => {
           const changed = resolve(file);
 
-          if (inside(team.skills, changed) || inside(team.agents, changed)) reload(server);
+          if (team.watch.some((dir) => inside(dir, changed))) reload(server);
         });
       }
       // a fonts.css or a settings file created while the server runs

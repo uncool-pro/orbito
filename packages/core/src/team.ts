@@ -19,8 +19,19 @@ export type ProcessStep = { n: string; step: string; role: string; skill: string
 export type ProcessInfo = { name: string; description: string; steps: ProcessStep[] };
 /** The project's own skills and agents (not installed by Orbito): shown apart, never mixed into Orbito's team. */
 export type OwnTeam = { skills: string[]; agents: AgentInfo[] };
+/** A satellite as the skills map shows it: what it is and which skills and agents it brought. */
+export type SatelliteInfo = {
+  id: string;
+  title: string;
+  description: string;
+  source: 'official' | 'local';
+  skills: string[];
+  agents: string[];
+};
 export type Team = {
   lead: { skills: string[] };
+  /** The satellites on in the project (from 0.10); absent for a project not updated since. */
+  satellites?: SatelliteInfo[];
   processes: ProcessInfo[];
   agents: AgentInfo[];
   skills: SkillInfo[];

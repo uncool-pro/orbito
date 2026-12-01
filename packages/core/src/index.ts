@@ -10,3 +10,4 @@ export * from './ds.ts';
 export * from './flowgraph.ts';
 export * from './team.ts';
 export * from './models.ts';
+export * from './satellites.ts';

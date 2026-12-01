@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process';
 const git = (args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
 /** Paths whose change people notice: they reach a project, the image or what Claude is told. */
-export const NOTICED = [/^packages\//, /^skills\//, /^agents\//, /^templates\//, /^docker\//, /^Dockerfile$/];
+export const NOTICED = [/^packages\//, /^satellites\//, /^templates\//, /^docker\//, /^Dockerfile$/];
 
 export function missingSignOff(commits: { sha: string; author: string; body: string }[]): string[] {
   return commits
@@ -60,7 +60,7 @@ if (/[\\/]scripts[\\/]ci[\\/]pull-request\.ts$/.test(process.argv[1] ?? '')) {
   if (needsChangelog(files, labels)) {
     failed = true;
     console.error(
-      'This pull request changes what people get (packages, skills, agents, template or image) but not CHANGELOG.md.\n' +
+      'This pull request changes what people get (packages, satellites, template or image) but not CHANGELOG.md.\n' +
         'Add a line under `## Unreleased`, or ask the maintainer for the label `no-changelog`.',
     );
   } else console.log('Changelog: fine.');

@@ -49,7 +49,7 @@ People's projects depend on how the board, the flows diagram and the prototype b
 ## Changes and releases (how every change lands)
 - Never push to `main`: every change goes on a branch and through a pull request with green CI. Jakub merges.
 - Every commit is signed off (`git commit -s`, DCO, see `CONTRIBUTING.md`); CI fails a pull request with an unsigned commit.
-- Every pull request that changes something people notice adds a line under `## Unreleased` in `CHANGELOG.md`, for the people who use Orbito; CI fails one that touches `packages/`, `skills/`, `agents/`, `templates/`, `docker/` or the `Dockerfile` without it, unless Jakub labels it `no-changelog`.
+- Every pull request that changes something people notice adds a line under `## Unreleased` in `CHANGELOG.md`, for the people who use Orbito; CI fails one that touches `packages/`, `satellites/`, `templates/`, `docker/` or the `Dockerfile` without it, unless Jakub labels it `no-changelog`.
 - Never create a release tag by hand. Releasing is Jakub's call: when he asks for one, run `node scripts/release/prepare.ts beta|stable [--minor]` on a clean, current `main`; it opens the release pull request, and his merge releases it (`.github/workflows/release.yml` tags, builds, scans, signs and publishes once CI is green). Day-to-day work is betas; a stable release is a beta Jakub has checked.
 - Orbito is MIT, all of it. Nothing under another licence goes into this repository; paid add-ons live in separate repositories.
 
@@ -84,4 +84,4 @@ After a change: typecheck, lint, tests, and look at the board in the browser. A 
 - Comments: the bubble next to a screen (board and prototype, anchored by `data-comment-anchor`, opened through `openComments` in the shell state) in `app/Comments.tsx`, styles in `styles/comments.css`.
 - Icons: only from `app/icons.tsx` (shapes copied from Lucide 0.460.0, ISC, notice in the file). A new icon comes from the same set, added there; no hand-drawn SVG icons elsewhere.
 - Measuring on the prototype (dev mode): `app/Measure.tsx`. The page as features: `flows/FeatureMap.tsx`.
-- What Orbito installs into a project, for `create` and `update` alike: `cli/src/install.ts`.
+- What Orbito installs into a project, for `create` and `update` alike: `cli/src/install.ts`. Skills and agents ship in satellites (`satellites/<id>/satellite.json` + `skills/`, `agents/`; the orbit is always on, `core/src/satellites.ts` decides which are on from the project's `.orbito/satellites.json`). An item the person changed is kept and the new version waits in `.orbito/incoming/`; a skill's `LOCAL.md` is never touched.

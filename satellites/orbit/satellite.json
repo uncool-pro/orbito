@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "orbit",
+  "title": "Orbit",
+  "description": "Orbito itself: the lead that talks to you, the processes it runs, the decisions and feedback, and the quality checks (audits and synthetic users). Always on.",
+  "always": true
+}

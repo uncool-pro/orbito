@@ -43,9 +43,9 @@ describe('models', () => {
   });
 });
 
-describe('the profiles Orbito ships (agents/models.json)', () => {
+describe('the profiles Orbito ships (satellites/orbit/models.json)', () => {
   const shipped = JSON.parse(
-    readFileSync(new URL('../../../agents/models.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../../satellites/orbit/models.json', import.meta.url), 'utf8'),
   ) as ModelProfiles;
   const EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'];
   const atLeast = (c: { model: string; effort?: string }, model: string, effort: string) =>

@@ -20,15 +20,21 @@ const put = (path: string, text: string) => {
 };
 const read = (path: string) => readFileSync(path, 'utf8');
 const run = () => updateProject({ root, tool, install: false, today: '2026-10-26' });
+/** A satellite in a folder of satellites (Orbito's, or the project's own). */
+const satellite = (dir: string, id: string, extra: Record<string, unknown> = {}) =>
+  put(join(dir, 'satellites', id, 'satellite.json'), JSON.stringify({ id, title: id, ...extra }));
+const UX = 'satellites/ux-design';
 
 beforeEach(() => {
   base = mkdtempSync(join(tmpdir(), 'orbito-update-'));
   tool = join(base, 'orbito');
   root = join(base, 'project');
   put(join(tool, 'package.json'), '{ "version": "0.9.4" }');
-  put(join(tool, 'skills/wireframes/SKILL.md'), 'wireframes v1');
-  put(join(tool, 'agents/ux-designer.md'), 'ux v1');
-  put(join(tool, 'agents/models.json'), '{}');
+  satellite(tool, 'orbit', { always: true });
+  put(join(tool, 'satellites/orbit/models.json'), '{}');
+  satellite(tool, 'ux-design');
+  put(join(tool, UX, 'skills/wireframes/SKILL.md'), 'wireframes v1');
+  put(join(tool, UX, 'agents/ux-designer.md'), 'ux v1');
   put(join(root, 'package.json'), '{ "scripts": { "update": "orbito update --pull" } }');
 });
 afterEach(() => rmSync(base, { recursive: true, force: true }));
@@ -61,8 +67,8 @@ describe('orbito update', () => {
     const remote = join(base, 'remote');
 
     put(join(remote, 'package.json'), '{ "version": "0.9.4" }');
-    put(join(remote, 'skills/wireframes/SKILL.md'), 'wireframes');
-    put(join(remote, 'agents/models.json'), '{}');
+    satellite(remote, 'orbit', { always: true });
+    put(join(remote, 'satellites/orbit/models.json'), '{}');
     g(remote, 'init', '-q', '-b', 'main');
     g(remote, 'config', 'user.email', 'test@example.com');
     g(remote, 'config', 'user.name', 'Test');
@@ -133,7 +139,7 @@ describe('orbito update', () => {
 
   it('updates an untouched Orbito skill without a backup', () => {
     run();
-    put(join(tool, 'skills/wireframes/SKILL.md'), 'wireframes v2');
+    put(join(tool, UX, 'skills/wireframes/SKILL.md'), 'wireframes v2');
     const r = run();
 
     expect(r.updated).toContain('skill wireframes');
@@ -141,23 +147,83 @@ describe('orbito update', () => {
     expect(read(join(root, '.claude/skills/wireframes/SKILL.md'))).toBe('wireframes v2');
   });
 
-  it('saves an Orbito skill edited in the project before replacing it', () => {
+  it('keeps an Orbito skill the person changed, and puts the newer version next to it to compare', () => {
     run();
     put(join(root, '.claude/skills/wireframes/SKILL.md'), 'wireframes v1 + my rule');
-    put(join(tool, 'skills/wireframes/SKILL.md'), 'wireframes v2');
+    put(join(tool, UX, 'skills/wireframes/SKILL.md'), 'wireframes v2');
     const r = run();
 
+    expect(read(join(root, '.claude/skills/wireframes/SKILL.md'))).toBe('wireframes v1 + my rule');
+    expect(r.incoming).toEqual(['skill wireframes']);
+    expect(r.backedUp).toEqual([]);
+    expect(read(join(root, '.orbito/incoming/.claude/skills/wireframes/SKILL.md'))).toBe('wireframes v2');
+    // nothing new from Orbito: nothing waits again, and the person's copy still stays
+    expect(run().incoming).toEqual([]);
+    expect(read(join(root, '.claude/skills/wireframes/SKILL.md'))).toBe('wireframes v1 + my rule');
+  });
+
+  it('clears what waited once the person takes the new version', () => {
+    run();
+    put(join(root, '.claude/skills/wireframes/SKILL.md'), 'mine');
+    put(join(tool, UX, 'skills/wireframes/SKILL.md'), 'wireframes v2');
+    run();
+    put(join(root, '.claude/skills/wireframes/SKILL.md'), 'wireframes v2');
+    const r = run();
+
+    expect(r.incoming).toEqual([]);
+    expect(existsSync(join(root, '.orbito/incoming/.claude/skills/wireframes'))).toBe(false);
+  });
+
+  it("never touches a skill's LOCAL.md, and updates the skill around it", () => {
+    run();
+    put(join(root, '.claude/skills/wireframes/LOCAL.md'), 'our copy is in Polish');
+    put(join(tool, UX, 'skills/wireframes/SKILL.md'), 'wireframes v2');
+    const r = run();
+
+    expect(r.updated).toContain('skill wireframes');
+    expect(r.incoming).toEqual([]);
     expect(read(join(root, '.claude/skills/wireframes/SKILL.md'))).toBe('wireframes v2');
-    expect(r.backedUp).toEqual(['.orbito/backup/2026-10-26/.claude/skills/wireframes']);
-    expect(read(join(root, '.orbito/backup/2026-10-26/.claude/skills/wireframes/SKILL.md'))).toBe(
-      'wireframes v1 + my rule',
-    );
+    expect(read(join(root, '.claude/skills/wireframes/LOCAL.md'))).toBe('our copy is in Polish');
+  });
+
+  it('installs only the satellites the project chose, and removes those switched off', () => {
+    run();
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": [] }');
+    const r = run();
+
+    expect(r.satellites).toEqual(['orbit']);
+    expect(r.removed).toEqual(expect.arrayContaining(['skill wireframes', 'agent ux-designer']));
+    expect(existsSync(join(root, '.claude/skills/wireframes'))).toBe(false);
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": ["ux-design"] }');
+    expect(run().added).toEqual(expect.arrayContaining(['skill wireframes']));
+  });
+
+  it("installs the project's own satellite like Orbito's and records which satellite brought what", () => {
+    satellite(root, 'team-banking');
+    put(join(root, 'satellites/team-banking/skills/kyc-flows/SKILL.md'), 'ours');
+    const r = run();
+
+    expect(r.satellites).toEqual(['orbit', 'ux-design', 'team-banking']);
+    expect(read(join(root, '.claude/skills/kyc-flows/SKILL.md'))).toBe('ours');
+    const { satellites } = JSON.parse(read(join(root, MANIFEST)));
+
+    expect(satellites['team-banking']).toMatchObject({ source: 'local', skills: ['kyc-flows'], agents: [] });
+    expect(satellites['ux-design']).toMatchObject({ skills: ['wireframes'], agents: ['ux-designer'] });
+  });
+
+  it('stops before touching anything when the satellites do not add up', () => {
+    satellite(root, 'team-banking');
+    put(join(root, 'satellites/team-banking/skills/wireframes/SKILL.md'), 'ours, same name');
+    expect(() => run()).toThrow(/wireframes is in two satellites, ux-design and team-banking/);
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": ["ux-desing"] }');
+    expect(() => run()).toThrow(/no satellite with that id/);
+    expect(existsSync(join(root, '.claude'))).toBe(false);
   });
 
   it("never overwrites the person's own skill that has a name Orbito starts using", () => {
     run();
     put(join(root, '.claude/skills/brand-rules/SKILL.md'), 'mine');
-    put(join(tool, 'skills/brand-rules/SKILL.md'), "Orbito's");
+    put(join(tool, UX, 'skills/brand-rules/SKILL.md'), "Orbito's");
     const r = run();
 
     expect(r.conflicts).toEqual(['skill brand-rules']);

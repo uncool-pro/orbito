@@ -100,13 +100,15 @@ const updateCmd = () => {
         ),
       ),
     );
-    if (r.backedUp.length)
+    if (r.satellites?.length) console.log(paint(2, `satellites on: ${r.satellites.join(', ')}`));
+    if (r.incoming?.length)
       console.log(
         paint(
           33,
-          `! edits you made to Orbito's items were saved before the update: ${r.backedUp.join(', ')} — put your additions in a skill of your own`,
+          `! you changed ${r.incoming.join(', ')}: yours stay as they are, and Orbito's new versions wait in .orbito/incoming/ — /orbito-update helps you compare and merge them`,
         ),
       );
+    if (r.backedUp.length) console.log(paint(33, `! saved before they were replaced or removed: ${r.backedUp.join(', ')}`));
     console.log(
       paint(
         2,
@@ -145,7 +147,7 @@ const modelsCmd = (mode: string | undefined) => {
         : `saved for you only (${LOCAL_SETTINGS}, not shared through git)`,
     );
   console.log(`models: ${active} — ${from}`);
-  const profile = readProfiles(root, resolve(toolRoot(), 'agents'))?.[active] ?? {};
+  const profile = readProfiles(root, resolve(toolRoot(), 'satellites/orbit'))?.[active] ?? {};
 
   Object.entries(profile).forEach(([role, c]) =>
     console.log(`  ${role.padEnd(36)} ${c.model}${c.effort ? ` · ${c.effort}` : ''}`),

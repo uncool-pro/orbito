@@ -9,12 +9,29 @@ import { join } from 'node:path';
 export const MANIFEST = '.orbito/managed.json';
 export const PROFILES = '.orbito/models.json';
 export const LOCAL_SETTINGS = '.orbito/settings.local.json';
-export type Manifest = { version: string; items: Record<string, string> };
+/** What one satellite put into the project, for the skills map. */
+export type InstalledSatellite = {
+  title: string;
+  description: string;
+  source: 'official' | 'local';
+  skills: string[];
+  agents: string[];
+};
+export type Manifest = {
+  version: string;
+  items: Record<string, string>;
+  /** The satellites on in this project when it was last updated (from 0.10). */
+  satellites?: Record<string, InstalledSatellite>;
+};
 
-/** Fingerprint of a file or a folder (names and contents, in a stable order). */
+/** The team's own rules next to an Orbito skill: never part of the skill's fingerprint, never replaced or removed. */
+export const LOCAL_RULES = 'LOCAL.md';
+
+/** Fingerprint of a file or a folder (names and contents, in a stable order); a folder's own LOCAL.md is left out. */
 export const fingerprint = (path: string): string => {
   const h = createHash('sha1');
   const walk = (p: string, rel: string) => {
+    if (rel === `/${LOCAL_RULES}`) return;
     if (statSync(p).isDirectory()) {
       for (const n of readdirSync(p).sort()) walk(join(p, n), `${rel}/${n}`);
     } else {

@@ -23,8 +23,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { copyTree } from './files.ts';
-import { fingerprint, LOCAL_SETTINGS, MANIFEST, PROFILES } from './manifest.ts';
-import type { Manifest } from './manifest.ts';
+import { PROJECT_SATELLITES, readSatellite, resolveSatellites, SATELLITE_FILE } from '@uncool-pro/orbito-core';
+import type { Satellite, SatelliteChoice, SatelliteSource } from '@uncool-pro/orbito-core';
+
+import { fingerprint, LOCAL_RULES, LOCAL_SETTINGS, MANIFEST, PROFILES } from './manifest.ts';
+import type { InstalledSatellite, Manifest } from './manifest.ts';
+
+/** Where Orbito's satellites live in the Orbito folder, and a team's own in its project. */
+export const SATELLITES_DIR = 'satellites';
+/** A newer version of an item the person changed is left here for them to compare, never over their copy. */
+export const INCOMING_DIR = '.orbito/incoming';
 
 /** Files that are personal to each person and never shared through git. */
 const PERSONAL_FILES = [LOCAL_SETTINGS, 'feedback.md'];
@@ -106,7 +114,7 @@ const readManifest = (file: string): Manifest | null => {
     const manifest = JSON.parse(readFileSync(file, 'utf8')) as Partial<Manifest> | null;
 
     if (manifest && typeof manifest.items === 'object' && manifest.items)
-      return { version: manifest.version ?? '?', items: manifest.items };
+      return { version: manifest.version ?? '?', items: manifest.items, satellites: manifest.satellites };
   } catch {
     /* reported below */
   }
@@ -115,20 +123,70 @@ const readManifest = (file: string): Manifest | null => {
   );
 };
 
-/** Same files with the same content? (folders compared file by file) */
-const same = (a: string, b: string): boolean => {
+/** Same files with the same content? (folders compared file by file; a skill folder's LOCAL.md does not count) */
+const same = (a: string, b: string, top = true): boolean => {
   if (!existsSync(b)) return false;
   if (statSync(a).isDirectory()) {
-    const names = readdirSync(a);
+    const names = (dir: string) => readdirSync(dir).filter((n) => !(top && n === LOCAL_RULES));
+    const mine = names(a);
 
     return (
       statSync(b).isDirectory() &&
-      names.length === readdirSync(b).length &&
-      names.every((n) => same(join(a, n), join(b, n)))
+      mine.length === names(b).length &&
+      mine.every((n) => same(join(a, n), join(b, n), false))
     );
   }
 
   return readFileSync(a).equals(readFileSync(b));
+};
+
+/** The satellites in a folder (`<dir>/<id>/satellite.json`), each with the folder it came from. */
+const readSatellites = (
+  dir: string,
+  source: SatelliteSource,
+): { satellites: Satellite[]; dirs: Map<string, string>; errors: string[] } => {
+  const satellites: Satellite[] = [];
+  const dirs = new Map<string, string>();
+  const errors: string[] = [];
+
+  if (!existsSync(dir)) return { satellites, dirs, errors };
+  for (const d of readdirSync(dir, { withFileTypes: true })) {
+    const file = join(dir, d.name, SATELLITE_FILE);
+
+    if (!d.isDirectory() || !existsSync(file)) continue;
+    let json: unknown;
+
+    try {
+      json = JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+      errors.push(`satellite ${d.name}: ${SATELLITE_FILE} is not valid JSON`);
+      continue;
+    }
+    const { satellite, error } = readSatellite(json, d.name, source);
+
+    if (error || !satellite) errors.push(error ?? `satellite ${d.name} cannot be read`);
+    else {
+      satellites.push(satellite);
+      dirs.set(satellite.id, join(dir, d.name));
+    }
+  }
+
+  return { satellites, dirs, errors };
+};
+
+/** The project's choice of satellites, or `null` when it has made none (then every satellite is on). */
+const readChoice = (root: string): SatelliteChoice | null => {
+  const file = join(root, PROJECT_SATELLITES);
+
+  if (!existsSync(file)) return null;
+  try {
+    const value = JSON.parse(readFileSync(file, 'utf8')) as SatelliteChoice;
+
+    if (value && Array.isArray(value.satellites) && value.satellites.every((s) => typeof s === 'string')) return value;
+  } catch {
+    /* reported below */
+  }
+  throw new Error(`${PROJECT_SATELLITES} must look like {"satellites": ["ux-design", "ui-design"]}: fix it and run the update again`);
 };
 
 export type InstallResult = {
@@ -137,8 +195,12 @@ export type InstallResult = {
   removed: string[];
   /** The person's own items with a name Orbito uses: left as they are, Orbito's version not installed. */
   conflicts: string[];
-  /** Orbito items edited in the project: the edited copy saved here before the new version replaced it. */
+  /** Items saved here before they were replaced or removed (projects from before the list, retired items the person changed). */
   backedUp: string[];
+  /** Items the person changed where Orbito has a newer version: theirs kept, the new one waits in `.orbito/incoming/`. */
+  incoming: string[];
+  /** The satellites on in the project after this update. */
+  satellites: string[];
 };
 
 export const installTeam = ({
@@ -151,10 +213,61 @@ export const installTeam = ({
   today?: string;
 }): InstallResult => {
   root = resolve(root);
-  const result: InstallResult = { added: [], updated: [], removed: [], conflicts: [], backedUp: [] };
+  const result: InstallResult = {
+    added: [],
+    updated: [],
+    removed: [],
+    conflicts: [],
+    backedUp: [],
+    incoming: [],
+    satellites: [],
+  };
   const manifestFile = join(root, MANIFEST);
   const before = readManifest(manifestFile);
-  const after: Manifest = { version: toolVersion(tool), items: {} };
+  const after: Manifest = { version: toolVersion(tool), items: {}, satellites: {} };
+
+  // which satellites are on, and what each brings; anything wrong stops the update before a file is touched
+  const official = readSatellites(join(tool, SATELLITES_DIR), 'official');
+  const local = readSatellites(join(root, SATELLITES_DIR), 'local');
+  const { on, errors } = resolveSatellites({
+    official: official.satellites,
+    local: local.satellites,
+    choice: readChoice(root),
+  });
+  const items: { kind: 'skill' | 'agent'; name: string; from: string; satellite: string }[] = [];
+  const owner = new Map<string, string>();
+
+  errors.unshift(...official.errors, ...local.errors);
+  for (const s of on) {
+    const dir = (s.source === 'official' ? official.dirs : local.dirs).get(s.id) as string;
+    const entry: InstalledSatellite = {
+      title: s.title,
+      description: s.description,
+      source: s.source,
+      skills: [],
+      agents: [],
+    };
+    const add = (kind: 'skill' | 'agent', name: string, from: string) => {
+      const key = `${kind} ${name}`;
+      const other = owner.get(key);
+
+      if (other) errors.push(`the ${kind} ${name} is in two satellites, ${other} and ${s.id}: one name, one place`);
+      owner.set(key, s.id);
+      items.push({ kind, name, from, satellite: s.id });
+      (kind === 'skill' ? entry.skills : entry.agents).push(name);
+    };
+
+    if (existsSync(join(dir, 'skills')))
+      for (const d of readdirSync(join(dir, 'skills'), { withFileTypes: true }))
+        if (d.isDirectory() && existsSync(join(dir, 'skills', d.name, 'SKILL.md')))
+          add('skill', d.name, join(dir, 'skills', d.name));
+    if (existsSync(join(dir, 'agents')))
+      for (const f of readdirSync(join(dir, 'agents')))
+        if (f.endsWith('.md')) add('agent', f.replace(/\.md$/, ''), join(dir, 'agents', f));
+    (after.satellites as Record<string, InstalledSatellite>)[s.id] = entry;
+    result.satellites.push(s.id);
+  }
+  if (errors.length) throw new Error(`the satellites of this project need fixing first:\n  - ${errors.join('\n  - ')}`);
   const rel = (p: string) =>
     p
       .slice(root.length + 1)
@@ -167,9 +280,16 @@ export const installTeam = ({
     copyTree(path, to);
     result.backedUp.push(rel(to));
   };
-  /** Installs one Orbito item (a skill folder, an agent file, a command file) without losing anything of the person's. */
+  /**
+   * Installs one Orbito item (a skill folder, an agent file, a command file) without losing anything of the person's:
+   * - an item the person changed stays as it is; when Orbito's version is newer than the one the change was made on,
+   *   the new version waits in `.orbito/incoming/` to be compared (`/orbito-update` walks the person through it);
+   * - a skill's LOCAL.md (the team's own rules for it) is never replaced or removed.
+   */
   const copy = (from: string, to: string, label: string) => {
     const key = rel(to);
+    const waiting = join(root, INCOMING_DIR, key);
+    const upstream = fingerprint(from);
 
     if (existsSync(to)) {
       const known = before?.items[key];
@@ -180,15 +300,30 @@ export const installTeam = ({
 
         return;
       }
-      if (!same(from, to) && known && fingerprint(to) !== known) backup(to);
-      else if (!same(from, to) && !before) backup(to);
+      if (known && fingerprint(to) !== known && !same(from, to)) {
+        // changed by the person: theirs stays; a newer version from Orbito waits next to it
+        if (upstream !== known) {
+          rmSync(waiting, { recursive: true, force: true });
+          copyTree(from, waiting);
+          result.incoming.push(label);
+        }
+        after.items[key] = upstream !== known ? upstream : known;
+
+        return;
+      }
+      if (!same(from, to) && !before) backup(to);
     }
-    after.items[key] = fingerprint(from);
+    rmSync(waiting, { recursive: true, force: true });
+    after.items[key] = upstream;
     if (same(from, to)) return;
     (existsSync(to) ? result.updated : result.added).push(label);
+    const rules = join(to, LOCAL_RULES);
+    const kept = existsSync(rules) && statSync(to).isDirectory() ? readFileSync(rules) : undefined;
+
     rmSync(to, { recursive: true, force: true });
     mkdirSync(dirname(to), { recursive: true });
     copyTree(from, to);
+    if (kept) writeFileSync(rules, kept);
   };
   /** Removes a retired Orbito item, only if Orbito installed it; a project without the list cannot tell, so a copy is saved first. */
   const retire = (path: string, label: string) => {
@@ -202,15 +337,14 @@ export const installTeam = ({
   };
   const claude = join(root, '.claude');
 
-  for (const d of readdirSync(join(tool, 'skills'), { withFileTypes: true })) {
-    if (d.isDirectory()) copy(join(tool, 'skills', d.name), join(claude, 'skills', d.name), `skill ${d.name}`);
+  // the skills and agents of every satellite that is on; agents exactly as shipped (personal model modes never touch them)
+  for (const i of items) {
+    const to = i.kind === 'skill' ? join(claude, 'skills', i.name) : join(claude, 'agents', `${i.name}.md`);
+
+    copy(i.from, to, `${i.kind} ${i.name}`);
   }
-  // agents exactly as Orbito ships them (the same for everyone in the team); personal model modes never touch them
-  for (const f of readdirSync(join(tool, 'agents'))) {
-    if (f.endsWith('.md')) copy(join(tool, 'agents', f), join(claude, 'agents', f), `agent ${f.replace(/\.md$/, '')}`);
-  }
-  // the two model profiles belong to Orbito; the settings that pick one (team and personal) are never touched
-  copy(join(tool, 'agents', 'models.json'), join(root, PROFILES), 'model profiles');
+  // the two model profiles belong to the orbit; the settings that pick one (team and personal) are never touched
+  copy(join(tool, SATELLITES_DIR, 'orbit', 'models.json'), join(root, PROFILES), 'model profiles');
   // personal files stay out of the team's repository
   const ignore = join(root, '.gitignore');
 
@@ -265,6 +399,12 @@ export const installTeam = ({
   }
   for (const name of RETIRED_SKILLS) retire(join(claude, 'skills', name), `skill ${name}`);
   for (const name of RETIRED_AGENTS) retire(join(claude, 'agents', `${name}.md`), `agent ${name}`);
+  // skills and agents of a satellite switched off (or gone): removed like retired ones, a changed one saved first
+  for (const key of Object.keys(before?.items ?? {})) {
+    const m = /^\.claude\/(skills|agents)\/([^/]+?)(\.md)?$/.exec(key);
+
+    if (m && !(key in after.items)) retire(join(root, key), `${m[1] === 'skills' ? 'skill' : 'agent'} ${m[2]}`);
+  }
   mkdirSync(dirname(manifestFile), { recursive: true });
   writeFileSync(manifestFile, `${JSON.stringify(after, null, 2)}\n`);
 
