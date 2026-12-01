@@ -5,7 +5,6 @@ All from Unsplash, under the Unsplash License (https://unsplash.com/license): fr
 | File | Unsplash page |
 |---|---|
 | monstera-hands.jpg | https://unsplash.com/photos/bwsTJMnhcwE |
-| monstera-corner.jpg | https://unsplash.com/photos/ZUYzwHzUQgM |
 | snake-plant.jpg | https://unsplash.com/photos/-Lh6tVzDdMg |
 | peperomia.jpg (a Calathea orbifolia) | https://unsplash.com/photos/rNjEk8d2vmQ |
 | fiddle-leaf.jpg | https://unsplash.com/photos/0lMsPK8u1EU |
