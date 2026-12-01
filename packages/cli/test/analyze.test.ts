@@ -189,3 +189,34 @@ describe('analyzeProject, screens built from views', () => {
     expect(ex[0]).toMatchObject({ severity: 'info', file: 'screens/invest/views/AccountsView.tsx' });
   });
 });
+
+describe('a screen file with no name', () => {
+  it('is reported with its path, and the rest of the project is still checked', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pd-analyze-noname-'));
+    const put = (p: string, text: string) => {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), text);
+    };
+
+    try {
+      put('design-system/tokens.json', files['design-system/tokens.json']!);
+      put('design-system/atoms/Text.tsx', files['design-system/atoms/Text.tsx']!);
+      put('design-system/index.ts', `export { Text } from './atoms/Text';`);
+      put('screens/invest/.screen.tsx', 'export default () => null;');
+      put(
+        'screens/invest/IN-131.screen.tsx',
+        `import { Text } from '../../design-system';\nexport default () => <Text>x</Text>;`,
+      );
+
+      const r = analyzeProject({ root: dir });
+      const bad = r.issues.find((i) => i.rule === 'screen-file-name');
+
+      expect(bad?.severity).toBe('error');
+      expect(bad?.file).toBe('screens/invest/.screen.tsx');
+      expect(r.screens).toEqual({ 'IN-131': ['Text'] });
+      expect(r.components.map((c) => c.name)).toEqual(['Text']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

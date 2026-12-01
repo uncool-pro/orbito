@@ -7,11 +7,12 @@
  * kickoff in Claude Code (`/orbito-init`). Every option has a flag, so an agent can run it without prompts.
  */
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
+import { copyTree } from '@uncool-pro/orbito-cli/files';
 import { installTeam } from '@uncool-pro/orbito-cli/install';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -75,7 +76,7 @@ const main = async () => {
     fail(`--locale must be a language tag such as en, pl or pt-BR (got "${locale}")`);
 
   console.log(`\nCreating ${title} in ${target}`);
-  cpSync(TEMPLATE, target, { recursive: true, filter: (src) => !/[\\/](node_modules|dist)([\\/]|$)/.test(src) });
+  copyTree(TEMPLATE, target, (src) => !/[\\/](node_modules|dist)([\\/]|$)/.test(src));
   if (existsSync(join(target, 'gitignore'))) renameSync(join(target, 'gitignore'), join(target, '.gitignore'));
 
   const fill = (file: string, map: Record<string, string>) => {

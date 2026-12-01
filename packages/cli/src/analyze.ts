@@ -462,7 +462,19 @@ export const analyzeProject = ({ root }: AnalyzeOptions): DsReport => {
     .filter(isScreenFile)
     .sort()
     .forEach((file) => {
-      const id = /([^/\\]+)\.screen\.[jt]sx$/.exec(file)![1]!;
+      const id = /([^/\\]+)\.screen\.[jt]sx$/.exec(file)?.[1];
+
+      if (!id) {
+        add({
+          rule: 'screen-file-name',
+          severity: 'error',
+          file: rel(file),
+          message: 'a screen file with no name before .screen.tsx: the name is the screen id, so this is no screen',
+          hint: 'Rename it to <id>.screen.tsx, or delete it if it was left over.',
+        });
+
+        return;
+      }
 
       screens[id] = [...usedByScreen(file, id)].sort();
       screens[id]!.forEach((n) => byName.get(n)!.screens.push(id));
