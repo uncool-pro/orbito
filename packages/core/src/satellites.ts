@@ -35,7 +35,8 @@ export const readSatellite = (
 ): { satellite?: Satellite; error?: string } => {
   const where = `satellite ${folder} (${source === 'official' ? "Orbito's" : "the project's"})`;
 
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: `${where}: satellite.json is not an object` };
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    return { error: `${where}: satellite.json is not an object` };
   const v = value as Record<string, unknown>;
 
   if (typeof v.id !== 'string' || !ID.test(v.id))
@@ -75,7 +76,8 @@ export const resolveSatellites = ({
 
   for (const s of official) known.set(s.id, s);
   for (const s of local) {
-    if (known.has(s.id)) errors.push(`the project's satellite ${s.id} has the id of one of Orbito's: rename its folder and id`);
+    if (known.has(s.id))
+      errors.push(`the project's satellite ${s.id} has the id of one of Orbito's: rename its folder and id`);
     else known.set(s.id, s);
   }
   const chosen = choice?.satellites;

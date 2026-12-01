@@ -108,7 +108,8 @@ const updateCmd = () => {
           `! you changed ${r.incoming.join(', ')}: yours stay as they are, and Orbito's new versions wait in .orbito/incoming/ — /orbito-update helps you compare and merge them`,
         ),
       );
-    if (r.backedUp.length) console.log(paint(33, `! saved before they were replaced or removed: ${r.backedUp.join(', ')}`));
+    if (r.backedUp.length)
+      console.log(paint(33, `! saved before they were replaced or removed: ${r.backedUp.join(', ')}`));
     console.log(
       paint(
         2,

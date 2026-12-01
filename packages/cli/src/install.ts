@@ -186,7 +186,9 @@ const readChoice = (root: string): SatelliteChoice | null => {
   } catch {
     /* reported below */
   }
-  throw new Error(`${PROJECT_SATELLITES} must look like {"satellites": ["ux-design", "ui-design"]}: fix it and run the update again`);
+  throw new Error(
+    `${PROJECT_SATELLITES} must look like {"satellites": ["ux-design", "ui-design"]}: fix it and run the update again`,
+  );
 };
 
 export type InstallResult = {

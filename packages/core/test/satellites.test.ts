@@ -15,7 +15,11 @@ const ids = (on: Satellite[]) => on.map((s) => s.id);
 
 describe('readSatellite', () => {
   it('reads a manifest and keeps only what it knows', () => {
-    const r = readSatellite({ id: 'ux-design', title: ' UX Design ', description: 'x', extra: 1 }, 'ux-design', 'official');
+    const r = readSatellite(
+      { id: 'ux-design', title: ' UX Design ', description: 'x', extra: 1 },
+      'ux-design',
+      'official',
+    );
 
     expect(r.satellite).toEqual({ id: 'ux-design', title: 'UX Design', description: 'x', source: 'official' });
   });

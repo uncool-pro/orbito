@@ -78,7 +78,8 @@ const shipped = (() => {
     for (const id of subdirs(root)) {
       for (const s of subdirs(resolve(root, id, 'skills'))) skills.add(s);
       if (existsSync(resolve(root, id, 'agents')))
-        for (const f of readdirSync(resolve(root, id, 'agents'))) if (f.endsWith('.md')) agents.add(f.replace(/\.md$/, ''));
+        for (const f of readdirSync(resolve(root, id, 'agents')))
+          if (f.endsWith('.md')) agents.add(f.replace(/\.md$/, ''));
     }
     cache = { skills, agents };
 
