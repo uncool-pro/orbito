@@ -5,13 +5,13 @@
  *
  * The screen is rendered with the project's own Vite config (SSR), so it resolves exactly as in the viewer.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
 import { tokensToCss } from '@uncool-pro/orbito-core';
 import type { ProjectConfig, TokenFile } from '@uncool-pro/orbito-core';
 
-import { inside } from './files.ts';
+import { copyTree, inside } from './files.ts';
 
 const ENTRY = 'virtual:orbito/export-entry';
 const RESOLVED_ENTRY = `\0${ENTRY}`;
@@ -158,7 +158,7 @@ export const exportSite = async ({ root, screen, out }: ExportOptions): Promise<
     const pub = join(root, 'public');
 
     if (existsSync(pub)) {
-      cpSync(pub, target, { recursive: true, filter: (src) => (statSync(src).isFile() ? ++copied > 0 : true) });
+      copyTree(pub, target, (src) => (statSync(src).isFile() ? ++copied > 0 : true));
     }
     const index = join(target, 'index.html');
 

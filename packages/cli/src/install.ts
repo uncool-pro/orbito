@@ -10,7 +10,6 @@
  * Uses Node's own modules only: a new project is made before Orbito's packages are installed.
  */
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -23,6 +22,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
+import { copyTree } from './files.ts';
 import { fingerprint, LOCAL_SETTINGS, MANIFEST, PROFILES } from './manifest.ts';
 import type { Manifest } from './manifest.ts';
 
@@ -164,7 +164,7 @@ export const installTeam = ({
     const to = join(root, '.orbito', 'backup', today, rel(path));
 
     mkdirSync(dirname(to), { recursive: true });
-    cpSync(path, to, { recursive: true });
+    copyTree(path, to);
     result.backedUp.push(rel(to));
   };
   /** Installs one Orbito item (a skill folder, an agent file, a command file) without losing anything of the person's. */
@@ -188,7 +188,7 @@ export const installTeam = ({
     (existsSync(to) ? result.updated : result.added).push(label);
     rmSync(to, { recursive: true, force: true });
     mkdirSync(dirname(to), { recursive: true });
-    cpSync(from, to, { recursive: true });
+    copyTree(from, to);
   };
   /** Removes a retired Orbito item, only if Orbito installed it; a project without the list cannot tell, so a copy is saved first. */
   const retire = (path: string, label: string) => {

@@ -111,6 +111,14 @@ The update changes the same things as always (Orbito's skills, agents and comman
 
 Run `docker pull` and the first-time update command above in the project folder. It adds `compose.yaml` and marks the project as running in Docker (`.orbito/runtime`). The project's `node_modules` is no longer used and can be deleted. To go back, write `local` into `.orbito/runtime` and run `npm install`.
 
+## Podman instead of Docker
+
+Orbito's image and `compose.yaml` work with Podman too. Every command in this guide stays the same with `podman` in place of `docker`: `podman pull …`, `podman run …`, `podman inspect …`, `podman compose up -d`, `podman compose run --rm admin update`.
+
+- **`podman compose` needs a compose program.** Podman hands the command to `docker-compose` or `podman-compose`, whichever it finds; with neither installed it stops with a message. Install one of them (Podman Desktop offers it during its setup) and check that it runs from the same terminal. Installed but not found? It is in a folder this terminal does not know, often `~/.local/bin`: add that folder to `PATH`.
+- **After a restart of the computer the board does not come back by itself.** Podman has no background service that restarts containers the way Docker Desktop does. On a Mac or Windows start Podman's machine first (`podman machine start`, or Podman Desktop), then `podman compose up -d` in the project folder.
+- **Creating or updating a project on a Mac failed with `EACCES`.** Orbito 0.9.69 and the 0.9.70 betas up to beta 3 copied folders in a way Podman's shared folders on a Mac refuse, so the project was left half made. Use a newer version: for a half-made project, delete its folder and create it again; for an update, run it again.
+
 ## When something does not work
 
 - **The `docker` command is not found, though Docker Desktop is installed:** this window started before the installation and does not know the new path yet. Close it and open a new one. On Windows, Claude can also find the command in `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin` or `C:\Program Files\Docker\Docker\resources\bin`.
@@ -128,6 +136,7 @@ The person may not be technical. Say what is happening in plain words, one step 
 Check `.orbito/runtime` at the start of a session. If it says `docker`:
 
 - Use the Docker commands from "Every day" wherever a skill or document says `npm run …` or `npx --no orbito …`.
+- No `docker` command, but `podman` works: the person uses Podman. Use the same commands with `podman` (see "Podman instead of Docker").
 - Never run `npm install`, `npm run dev` or `npx` in the project.
 - To update, use the commands in "Update", in full.
 - If the person wants a package the image does not have, do not work around it: say so and offer to build it in the design system.
