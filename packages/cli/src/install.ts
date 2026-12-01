@@ -23,7 +23,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { copyTree } from './files.ts';
-import { PROJECT_SATELLITES, readSatellite, resolveSatellites, SATELLITE_FILE } from '@uncool-pro/orbito-core';
+import {
+  PROJECT_FILE,
+  PROJECT_SATELLITES,
+  projectVersionOf,
+  readProjectVersion,
+  readSatellite,
+  resolveSatellites,
+  SATELLITE_FILE,
+} from '@uncool-pro/orbito-core';
 import type { Satellite, SatelliteChoice, SatelliteSource } from '@uncool-pro/orbito-core';
 
 import { fingerprint, LOCAL_RULES, LOCAL_SETTINGS, MANIFEST, PROFILES } from './manifest.ts';
@@ -409,6 +417,12 @@ export const installTeam = ({
   }
   mkdirSync(dirname(manifestFile), { recursive: true });
   writeFileSync(manifestFile, `${JSON.stringify(after, null, 2)}\n`);
+  // which Orbito left the project like this, for the board to compare with the engine it runs on; a format written by a
+  // newer Orbito stays as it is (an older one must not claim to have lowered it)
+  const projectFile = join(root, PROJECT_FILE);
+  const known = readProjectVersion(existsSync(projectFile) ? readFileSync(projectFile, 'utf8') : null);
+
+  writeFileSync(projectFile, `${JSON.stringify(projectVersionOf(after.version, known?.format), null, 2)}\n`);
 
   return result;
 };

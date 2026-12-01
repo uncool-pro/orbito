@@ -21,7 +21,8 @@ import { searchForWorkspaceRoot } from 'vite';
 import type { HotPayload, Plugin, ViteDevServer } from 'vite';
 
 import { analyzeProject } from '@uncool-pro/orbito-cli/analyze';
-import { parseRequirements, tokensToCss } from '@uncool-pro/orbito-core';
+import { toolVersion } from '@uncool-pro/orbito-cli/install';
+import { checkProjectVersion, PROJECT_FILE, parseRequirements, tokensToCss } from '@uncool-pro/orbito-core';
 import type { DsReport, Requirement, TokenFile } from '@uncool-pro/orbito-core';
 
 import { readComments } from './comments.ts';
@@ -39,6 +40,19 @@ const FONTS_FILE = 'design-system/fonts.css';
 const SETTINGS_FILES = ['.orbito/settings.json', '.orbito/settings.local.json', '.orbito/models.json'];
 // the tool's packages: linked from outside the project (file: dependencies), the dev server must be allowed to serve them
 const PACKAGES_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+// the version of the Orbito running this server, for comparing with the one that last updated the project
+const ENGINE_VERSION = toolVersion(resolve(PACKAGES_ROOT, '..'));
+
+/** What the project's `.orbito/project.json` says about its version, as problems for the board. Never throws. */
+const projectVersionProblems = (root: string) => {
+  const file = resolve(root, PROJECT_FILE);
+
+  try {
+    return checkProjectVersion(existsSync(file) ? readFileSync(file, 'utf8') : null, ENGINE_VERSION);
+  } catch {
+    return [];
+  }
+};
 
 /** The stories in `requirements/**\/*.md` (the local mirror of the tracker), for the screen details. */
 const readRequirements = (root: string): Requirement[] => {
@@ -129,6 +143,8 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `const pages = await settle(import.meta.glob('/flows/**/*.flow.{ts,tsx,js}'));`,
         `const docs = Object.values(await settle(import.meta.glob('/design-system/**/*.docs.{tsx,jsx}'))).map((m) => m.default).filter(Boolean);`,
         `const { project, problems } = loadProject(config, screens, pages);`,
+        // the project's version against this engine, first among the problems
+        `problems.unshift(...${json(projectVersionProblems(root))});`,
         `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(existsSync(fontsPath) ? readFileSync(fontsPath, 'utf8') : '')}, docs };`,
         `const team = ${json(readTeam(root))};`,
         `const requirements = ${json(readRequirements(root))};`,
@@ -148,7 +164,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         });
       }
       // a fonts.css or a settings file created while the server runs
-      const createdLater = [FONTS_FILE, '.orbito/settings.json', '.orbito/settings.local.json'].map((f) =>
+      const createdLater = [FONTS_FILE, '.orbito/settings.json', '.orbito/settings.local.json', PROJECT_FILE].map((f) =>
         resolve(root, f),
       );
 
@@ -185,6 +201,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       // text and values the board cannot take in place: the model mode, the stories, the tokens and the typefaces
       if (
         SETTINGS_FILES.includes(rel) ||
+        rel === PROJECT_FILE ||
         /^requirements\/.*\.md$/.test(rel) ||
         rel === 'design-system/tokens.json' ||
         rel === FONTS_FILE

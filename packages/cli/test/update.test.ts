@@ -137,6 +137,20 @@ describe('orbito update', () => {
     );
   });
 
+  it('writes which Orbito left the project, and writes it again on every update', () => {
+    run();
+    expect(JSON.parse(read(join(root, '.orbito/project.json')))).toEqual({ schema: 1, orbito: '0.9.4', format: 1 });
+    put(join(tool, 'package.json'), '{ "version": "0.9.5" }');
+    run();
+    expect(JSON.parse(read(join(root, '.orbito/project.json'))).orbito).toBe('0.9.5');
+  });
+
+  it('keeps a project format written by a newer Orbito instead of lowering it', () => {
+    put(join(root, '.orbito/project.json'), '{ "schema": 1, "orbito": "9.0.0", "format": 7 }');
+    run();
+    expect(JSON.parse(read(join(root, '.orbito/project.json')))).toEqual({ schema: 1, orbito: '0.9.4', format: 7 });
+  });
+
   it('updates an untouched Orbito skill without a backup', () => {
     run();
     put(join(tool, UX, 'skills/wireframes/SKILL.md'), 'wireframes v2');
@@ -324,6 +338,16 @@ describe('a project made by create', () => {
 
     expect(r.removed).toEqual([]);
     expect(read(join(target, '.claude/skills/landing-page/SKILL.md'))).toBe('mine');
+  });
+
+  it('writes .orbito/project.json with the version of the Orbito that made it', () => {
+    const tool = JSON.parse(readFileSync(fileURLToPath(new URL('../../../package.json', import.meta.url)), 'utf8'));
+
+    expect(JSON.parse(read(join(make(), '.orbito/project.json')))).toEqual({
+      schema: 1,
+      orbito: tool.version,
+      format: 1,
+    });
   });
 
   it('takes any product name: quotes stay text in the config, tags stay text in the page', () => {
