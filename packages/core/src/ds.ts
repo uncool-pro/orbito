@@ -75,7 +75,11 @@ export type DsRule =
   | 'undocumented'
   | 'no-variants'
   | 'unused'
-  | 'duplicate-name';
+  | 'duplicate-name'
+  /** A file ends in `.screen.tsx` with no name before it, so it has no screen id. */
+  | 'screen-file-name'
+  /** The check itself could not run: its result says nothing about the rules. */
+  | 'check-failed';
 
 export type DsIssue = {
   rule: DsRule;

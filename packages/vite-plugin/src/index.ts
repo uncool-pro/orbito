@@ -27,6 +27,7 @@ import type { DsReport, Requirement, TokenFile } from '@uncool-pro/orbito-core';
 import { readComments } from './comments.ts';
 import { devEndpoints } from './endpoints.ts';
 import { inside, insideForReal, readJson } from './files.ts';
+import { failedReport } from './report.ts';
 import { readTeam, teamDirs } from './team.ts';
 
 const VIRTUAL = 'virtual:orbito/project';
@@ -55,15 +56,6 @@ const readRequirements = (root: string): Requirement[] => {
       )
   );
 };
-
-/** The report when the check itself fails: the tokens as they are, nothing else. */
-const emptyReport = (tokens: TokenFile): DsReport => ({
-  tokens,
-  components: [],
-  screens: {},
-  issues: [],
-  counts: { error: 0, warning: 0, info: 0 },
-});
 
 export type OrbitoOptions = {
   /** The project config file, relative to the Vite root (default `orbito.config.ts`). */
@@ -124,7 +116,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         report = analyzeProject({ root });
       } catch (e) {
         this.warn(`design-system check failed: ${String(e)}`);
-        report = emptyReport(readJson<TokenFile>(tokensPath, {}));
+        report = failedReport(readJson<TokenFile>(tokensPath, {}), e);
       }
       const json = (value: unknown) => JSON.stringify(value);
 
