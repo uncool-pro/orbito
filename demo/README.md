@@ -52,7 +52,7 @@ The demo's code is MIT, like the rest of Orbito. Two kinds of files in it are no
 - **Photos** in `public/photos/` are from Unsplash, under the [Unsplash License](https://unsplash.com/license) (free to use, commercial use included, no attribution required, but not MIT). `public/photos/SOURCES.md` lists each photo and its page. `peperomia.jpg` shows a Calathea orbifolia and `fern.jpg` a bird's nest fern; the app names them that way.
 - **The font** in `public/fonts/` is Bricolage Grotesque, under the SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
 
-Remove or replace them together with the demo if your project needs everything under one licence.
+They are here only to show what a finished project looks like: look, but do not take them for your own work through Orbito. Orbito's MIT licence does not cover them and gives you no rights to them; any use is between you and their authors, under their own licences. Delete the demo (see the root `CLAUDE.md`) and everything left in Orbito is MIT.
 
 ## Removing the demo
 

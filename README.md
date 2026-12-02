@@ -80,4 +80,4 @@ A skill becomes stable only after it is tested on an example project.
 Orbito keeps anonymous notes about the tool in your project's `feedback.md` (what worked, what did not); add your own. They are what the next versions are built from.
 
 ## Licence
-The code is MIT (see `LICENSE`). The Orbito name and logo are not covered by the MIT licence: you may say your work uses or builds on Orbito, but a fork or another product needs a name and logo of its own.
+The code is MIT (see `LICENSE`). The one exception is the demo's photos and font (`demo/public/photos/`, `demo/public/fonts/`): they keep their own licences, and MIT gives no rights to them (`demo/README.md`); delete the demo and everything left is MIT. The Orbito name and logo are not covered by the MIT licence: you may say your work uses or builds on Orbito, but a fork or another product needs a name and logo of its own.
