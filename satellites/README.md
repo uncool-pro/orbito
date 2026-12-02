@@ -8,6 +8,8 @@ Skills package the product design process of Orbito: what good work looks like a
 2. **Processes** Orbito runs (`process-*`) — the recommended path for a kind of project; each has a **Steps** table: step · role · competence · output · gate (where the person decides).
 3. **Roles and their competences** — agents, each preloading its own skills (`skills:` in the agent file).
 
+Every skill says which layer it is in its front matter, with a flat key: `orbito-kind: lead | process | competence`. The skills map reads it, so a team's own skill with `orbito-kind: process` (and a **Steps** table) shows among the processes, marked as the team's own. A skill without the key is placed as before: the four names above are the lead, a `process-` name is a process, the rest are competences.
+
 ## Processes
 
 | Process | For |

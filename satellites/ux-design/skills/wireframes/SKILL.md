@@ -1,6 +1,7 @@
 ---
 name: wireframes
 description: UX designer's screen design in Orbito — a short spec for every screen in the flows (purpose, content in order, actions, states, stories) and the functional mockups built from it, on the lo-fi kit until the project design system is approved and on the design system after that. Use when flows need screens, when a screen is missing or unclear, and whenever mockups are designed or changed on the UX side.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

@@ -1,6 +1,7 @@
 ---
 name: process-redesign
 description: Orbito's process for an existing product or page — audit what exists, extract requirements and the design system from it, agree a keep / fix / redo list with the person, then design only the changes as versions next to the current state. Use when the person brings screens, an app, a page or a design system that already exists and wants it improved or redesigned.
+orbito-kind: process
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

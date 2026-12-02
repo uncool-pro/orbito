@@ -1,6 +1,7 @@
 ---
 name: accessibility-audit
 description: Accessibility audit (WCAG 2.2, target level AA) of Orbito mockups and the design system — contrast, touch targets, labels, focus and reading order, text alternatives, motion. Mandatory before screens go to a client. Use after the UI audit, when the design system changes, or when someone asks about accessibility or WCAG.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

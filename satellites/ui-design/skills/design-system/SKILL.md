@@ -1,6 +1,7 @@
 ---
 name: design-system
 description: Building and keeping the project design system in Orbito — tokens with usage notes, components by atomic level with docs and variants, importing an existing system from code or a design tool, replacing the lo-fi kit with the project's components, and passing npm run check:ds. Use when a look & feel is approved, when a team brings existing components or brand files, when a screen needs a component that does not exist, or when check:ds reports problems.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

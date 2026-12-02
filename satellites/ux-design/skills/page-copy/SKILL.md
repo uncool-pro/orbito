@@ -1,6 +1,7 @@
 ---
 name: page-copy
 description: UX designer's copy for landing and product pages in Orbito — written section by section from the analyst's value proposition and research, so it reads easily and convinces honestly: headlines, arguments as problem → solution → effect with the mechanism, proof, objections, the first step, price and buttons, checked against lists before and after the page is built. Use in the landing-page process after the value proposition is approved, or whenever a marketing or product page needs its words.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

@@ -1,6 +1,7 @@
 ---
 name: design-decisions
 description: Orbito deciding with the person what happens to findings and proposed changes — every finding from the UX, UI and accessibility audits and from synthetic users gets a decision (fix, defend with a reason, or ask), proposed changes to reviewed work become versions, and versions are reviewed with the client until approved. Use when audit or synthetic-user findings come back, when someone proposes a change to approved work, and at every "review with the client" step.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

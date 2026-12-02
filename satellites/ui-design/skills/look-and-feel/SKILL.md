@@ -1,6 +1,7 @@
 ---
 name: look-and-feel
 description: UI designer's look & feel exploration for a new product, a landing page or a redesign in Orbito — five visual directions for the same first flow or page (two safe, one in between, two bold), shown as versions on the board for the client to choose. Use when a new product has its first flows in lo-fi and needs a visual direction, when a landing page has its approved copy, when someone wants an existing site or product redesigned ("modern", "fresh", "from scratch"), or asks for "look and feel", "visual concepts", "styl", "kierunek wizualny", "redesign".
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

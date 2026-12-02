@@ -1,6 +1,7 @@
 ---
 name: information-architecture
 description: UX designer's information architecture in Orbito — grouping content and functions the way users think, deciding the navigation and where every function lives, before any flow is drawn. Use at the start of UX work on a product or a large area, when navigation feels wrong, or when stories arrive as a long list of functions.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

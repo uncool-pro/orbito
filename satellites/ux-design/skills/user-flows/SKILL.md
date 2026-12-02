@@ -1,6 +1,7 @@
 ---
 name: user-flows
 description: UX designer's user flows in Orbito — the path a person takes to get something done, drawn by UX (not taken from the story): happy path first, then alternative paths, then negative paths with errors and no dead ends; one goal per flow, built from the analyst's stories and linked to them both ways. Use after the information architecture, whenever a story or task has to become a path, and when the flows diagram shows dead ends or unreachable screens.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

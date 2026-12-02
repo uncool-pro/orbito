@@ -1,6 +1,7 @@
 ---
 name: value-proposition
 description: Business analyst's analysis of the business behind a product or page in Orbito — the audience and its own words, problems, an inventory of values pushed to their consequence, the difference against alternatives and competitors, real proof, objections, how much the visitor already knows, the value proposition and personas of the target group. Produces the artifacts UX writes page copy from and synthetic users are built from. Use before page copy is written, before a landing page or product page, when the offer or audience is unclear, or when someone asks for a value proposition, personas or competition.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

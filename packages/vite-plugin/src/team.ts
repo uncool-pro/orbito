@@ -140,7 +140,13 @@ export const readTeam = (root: string): Team | null => {
       .map((name) => {
         const { data, body } = parseFrontmatter(readFileSync(resolve(dir, name, 'SKILL.md'), 'utf8'));
 
-        return { name: data.name || name, description: data.description || '', body, own: ownSkill(name) };
+        return {
+          name: data.name || name,
+          description: data.description || '',
+          body,
+          own: ownSkill(name),
+          kind: data['orbito-kind'],
+        };
       }),
   );
   const agents: AgentSource[] = dirs.agents.flatMap((dir) =>

@@ -1,6 +1,7 @@
 ---
 name: requirements-sync
 description: Business analyst's maintenance of the stories in Orbito — keeping the business requirements consistent with the approved mockups and with the team's tracker. When the person approves a flow or screens (lo-fi or hi-fi) that work differently from the stories, the analyst points out the changes, asks whether to update the stories, and updates stories, acceptance criteria and tests in requirements/ and, through a connector, in the tracker (Jira or similar). Use after any approval of flows or screens, when stories and screens disagree, and when the team wants its tracker connected.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

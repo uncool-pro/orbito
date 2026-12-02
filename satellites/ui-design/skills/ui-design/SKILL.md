@@ -1,6 +1,7 @@
 ---
 name: ui-design
 description: UI designer's high-fidelity screens in Orbito — once the project design system is approved, screens are built or migrated from the lo-fi kit to the design system's components with real visual hierarchy, states and content, and the design system grows where screens need it. Use after the design system is approved, when lo-fi screens wait for migration, and when a screen needs visual design rather than structure.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

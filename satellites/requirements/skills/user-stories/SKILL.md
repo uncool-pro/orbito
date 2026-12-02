@@ -1,6 +1,7 @@
 ---
 name: user-stories
 description: Business analyst's functional requirements in Orbito — checking, verifying, completing (or taking as is) the requirements the person brings, asking about gaps, and writing epics (high-level stories) split into user stories with acceptance criteria testers can check and developers can build from, written by good-practice rules (INVEST, given/when/then, splitting, definition of ready) into requirements/*.md, the local mirror of the team's tracker. Use when stories are missing, too vague, too big or untestable, after a client workshop, or when someone asks what exactly we are building.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

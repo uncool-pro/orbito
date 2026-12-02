@@ -1,6 +1,7 @@
 ---
 name: ui-audit
 description: UI audit of Orbito mockups after the UX designer — consistency with the design system, visual hierarchy, spacing rhythm, colour use, deviations from the norm and implementation quality. Use after a batch of screens is built, before showing screens to a client, or when someone asks to check whether screens are consistent.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

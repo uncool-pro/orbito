@@ -1,6 +1,7 @@
 ---
 name: orbito-workspace
 description: How an Orbito project works — files, conventions, commands, the process file and the change → check → look loop. Use at the start of any work in an Orbito project (screens, flows, design system, statuses, versions) and whenever unsure where something belongs or who does what next.
+orbito-kind: lead
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

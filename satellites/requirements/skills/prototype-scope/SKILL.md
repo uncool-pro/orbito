@@ -1,6 +1,7 @@
 ---
 name: prototype-scope
 description: Business analyst's scoping of a rapid prototype (a vertical slice) in Orbito — analysing all the context there is (call transcripts, offers, functional requirements, notes) and picking the features and the one or two happy paths that show the client the concept best, with the screens they need and the assumptions made. Use at the start of a rapid prototype, before anything is designed.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

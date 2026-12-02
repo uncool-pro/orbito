@@ -1,6 +1,7 @@
 ---
 name: product-feedback
 description: Collects anonymous feedback about Orbito itself while people work — moments when the result was not what they wanted, when the tool or a skill failed or misled, when something was missing or worked especially well — into feedback.md in the project, and from time to time invites the person to review it and send it to the Orbito team. Use when the person is unhappy with a result ("that's not it", "no, not like this"), when you did something against their intent, when a tool or check failed, and at the end of a phase or project.
+orbito-kind: lead
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

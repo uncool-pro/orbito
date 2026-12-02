@@ -1,6 +1,7 @@
 ---
 name: project-kickoff
 description: Starts the design process of an Orbito project (/orbito-init) — sorts the raw material the person dropped into raw/ (inventory, what is good for what, distribution into the project after they agree), finds out whether it is a new product, an existing product, a landing page or a quick prototype, collects what is still missing (requirements, visual guidelines, components, Figma, documents, the target group) and writes the plan into .orbito/process.md. Use when .orbito/process.md says the kickoff is not done, when someone says "start", "init", "new project", or before the first screen of a project.
+orbito-kind: lead
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

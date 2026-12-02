@@ -1,6 +1,7 @@
 ---
 name: process-new-product
 description: Orbito's full design process for a new product (greenfield) — user stories, information architecture, user flows, lo-fi wireframes, review with the client and requirements sync, look & feel, design system, hi-fi screens, audits and synthetic users — with who does each step and where the person decides. Use when the kickoff says the project is a new product, or when someone asks for "the whole process" or "where are we".
+orbito-kind: process
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

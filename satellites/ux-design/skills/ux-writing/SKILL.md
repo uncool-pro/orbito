@@ -1,6 +1,7 @@
 ---
 name: ux-writing
 description: UX designer's interface copy in Orbito — labels, buttons, headings, hints, errors, empty and success states written in the product's language and the users' words, consistent across screens. Use while building wireframes, when screens still have placeholder text, when synthetic users report words they do not understand, and before showing screens to a client.
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

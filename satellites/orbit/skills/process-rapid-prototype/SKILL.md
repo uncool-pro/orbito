@@ -1,6 +1,7 @@
 ---
 name: process-rapid-prototype
 description: Orbito's process for a rapid prototype — a vertical slice: one happy path or the two main functions, cut through end to end and clickable, showing the client what we are building in a very reduced form. The business analyst analyses all the context and picks the features and the flow; the UX designer turns it into a user flow and lo-fi screens with real copy; a critical UX audit and fixes repeat until clean. Use when someone needs a prototype or concept "for a meeting", "to show the client", "quickly", or when a project starts as a rapid prototype.
+orbito-kind: process
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

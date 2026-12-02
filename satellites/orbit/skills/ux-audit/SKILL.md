@@ -1,6 +1,7 @@
 ---
 name: ux-audit
 description: UX audit of Orbito mockups by the design auditor, with fresh eyes — walking each path as the persona and looking for logic gaps, dead ends, missing states, stories without screens and words that do not explain, after every UX stage (architecture, flows, wireframes) and on an existing product before a redesign; repeated after fixes until clean. Use after each UX stage, before showing screens to anyone, in the rapid-prototype loop, or when someone asks "does this make sense?".
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

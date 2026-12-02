@@ -1,6 +1,7 @@
 ---
 name: synthetic-usability
 description: Quick synthetic usability signals in Orbito — a small swarm of personas from the target group looks at the screens and UX writing and says what is unclear; the UX designer then defends or fixes, and a person decides. Not usability testing and not research. Use after the UI audit, before showing screens to a client, or when someone asks "would people understand this?".
+orbito-kind: competence
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.

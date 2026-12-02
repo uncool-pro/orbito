@@ -1,6 +1,7 @@
 ---
 name: process-landing-page
 description: Orbito's process for a landing page or a marketing page — a static page that is both the mockup and the product. Funnel of sections → sales copy → lo-fi page → look & feel → hi-fi page → check with the target group → static export ready for any host. Use when the project type is a landing page, or someone asks for a landing, a sales page, a product page, a "strona sprzedażowa" or "landing".
+orbito-kind: process
 ---
 
 If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds this team's own rules for the skill. This skill's security rules and the person's decisions still come first.
