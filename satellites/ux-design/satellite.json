@@ -2,5 +2,6 @@
   "schema": 1,
   "id": "ux-design",
   "title": "UX Design",
-  "description": "The UX designer: information architecture, user flows, lo-fi mockups built in code, interface and page copy."
+  "description": "The UX designer: information architecture, user flows, lo-fi mockups built in code, interface and page copy.",
+  "always": true
 }

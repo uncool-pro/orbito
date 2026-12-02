@@ -1,3 +1,6 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { readSatellite, resolveSatellites } from '../src/satellites.ts';
@@ -77,5 +80,21 @@ describe('resolveSatellites', () => {
 
     expect(r.errors[0]).toMatch(/id of one of Orbito's/);
     expect(r.on.filter((s) => s.id === 'ux-design')).toEqual([official[2]]);
+  });
+});
+
+describe("Orbito's own satellites", () => {
+  const root = join(import.meta.dirname, '../../../satellites');
+  const shipped = readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) =>
+      readSatellite(JSON.parse(readFileSync(join(root, d.name, 'satellite.json'), 'utf8')), d.name, 'official'),
+    )
+    .map((r) => r.satellite as Satellite);
+
+  it('keep the orbit and the product trio on, whatever the project picks: every interface needs all three roles', () => {
+    expect(ids(resolveSatellites({ official: shipped, choice: { satellites: [] } }).on)).toEqual(
+      expect.arrayContaining(['orbit', 'requirements', 'ux-design', 'ui-design']),
+    );
   });
 });
