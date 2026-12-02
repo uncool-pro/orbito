@@ -3,7 +3,7 @@
 How to update a project: `npm run update` in the project (or `/orbito-update` in Claude Code). It pulls the newest Orbito and refreshes the skills, agents and commands in `.claude/`; your screens, flows and design system are never changed. Entries marked **template** add something to new projects only: ask Orbito to bring it into an existing one.
 
 ## Unreleased
-These changes are Orbito 0.10. What to do by hand when you move to it, step by step, is in [UPGRADE_NOTES.md](UPGRADE_NOTES.md).
+These changes are Orbito 0.9.71. What to do by hand when you move to it, step by step, is in [UPGRADE_NOTES.md](UPGRADE_NOTES.md).
 
 - **A project remembers which Orbito last updated it, and the board tells you when it is out of step.** `create` and every update write `.orbito/project.json` (the Orbito version and the project format). When you open a project with another version of Orbito than the one that last updated it, the board shows a problem: "this project was last updated with Orbito X, the engine is Y: run `npm run update`". A project made for a newer Orbito than you run shows an error that asks you to update Orbito. Projects without the file (made before this) show nothing until their next update. What to do: nothing; commit `.orbito/project.json` with the rest of the project.
 - **For developers and teams: `COMPATIBILITY.md` says what your project and your satellites can rely on.** It lists the file formats, the markup, the exported names, the CLI and the skill front matter Orbito promises to keep, and how each may change (frozen, stable, additive, internal). The list of names that `core` and `runtime` export is pinned by a test, so a change to it shows in review. Nothing to do.
