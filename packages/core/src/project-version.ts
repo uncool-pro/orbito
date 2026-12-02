@@ -9,6 +9,8 @@ import type { ProjectProblem } from './load.ts';
 export const PROJECT_FILE = '.orbito/project.json';
 /** The layout of a project's files this Orbito reads (the file convention, `.orbito/`). Raised only with a migration. */
 export const PROJECT_FORMAT = 1;
+/** How the person updates: the command works on npm and in Docker; the npm script is the same thing by hand. */
+const UPDATE = '`/orbito-update` in Claude Code (or `npm run update`)';
 
 export type ProjectVersion = {
   schema: 1;
@@ -62,7 +64,7 @@ export const checkProjectVersion = (text: string | null, engine: string): Projec
       {
         level: 'warning',
         file,
-        message: `${file} cannot be read: run \`npm run update\` and it is written again`,
+        message: `${file} cannot be read: run ${UPDATE} and it is written again`,
       },
     ];
   if (v.format > PROJECT_FORMAT)
@@ -70,7 +72,7 @@ export const checkProjectVersion = (text: string | null, engine: string): Projec
       {
         level: 'error',
         file,
-        message: `this project was made for a newer Orbito (project format ${v.format}, this Orbito reads up to ${PROJECT_FORMAT}): update Orbito with \`npm run update\``,
+        message: `this project was made for a newer Orbito (project format ${v.format}, this Orbito reads up to ${PROJECT_FORMAT}): update Orbito with ${UPDATE}`,
       },
     ];
   if (engine !== '?' && v.orbito !== engine)
@@ -78,7 +80,7 @@ export const checkProjectVersion = (text: string | null, engine: string): Projec
       {
         level: 'warning',
         file,
-        message: `this project was last updated with Orbito ${v.orbito}, the engine is ${engine}: run \`npm run update\``,
+        message: `this project was last updated with Orbito ${v.orbito}, the engine is ${engine}: run ${UPDATE}`,
       },
     ];
 
