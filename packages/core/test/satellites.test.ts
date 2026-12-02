@@ -31,6 +31,12 @@ describe('readSatellite', () => {
     expect(readSatellite({ id: 'x' }, 'x', 'local').error).toMatch(/title/);
     expect(readSatellite({ id: 'x', title: 'x', requires: 'y' }, 'x', 'local').error).toMatch(/requires/);
   });
+
+  it('refuses a satellite made for a newer Orbito instead of installing half of it', () => {
+    expect(readSatellite({ schema: 1, id: 'x', title: 'x' }, 'x', 'local').satellite?.id).toBe('x');
+    expect(readSatellite({ schema: 2, id: 'x', title: 'x' }, 'x', 'local').error).toMatch(/newer Orbito/);
+    expect(readSatellite({ schema: '1', id: 'x', title: 'x' }, 'x', 'local').error).toMatch(/schema/);
+  });
 });
 
 describe('resolveSatellites', () => {

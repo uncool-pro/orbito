@@ -26,6 +26,12 @@ export type Satellite = {
 export type SatelliteChoice = { satellites?: string[] };
 
 const ID = /^[a-z][a-z0-9-]{0,47}$/;
+/**
+ * The `satellite.json` layout this Orbito reads. New optional fields need no change (unknown fields are ignored); a
+ * field an older Orbito must not ignore (say, a satellite that runs in an image of its own) raises it, so an older
+ * Orbito refuses the satellite instead of installing half of it.
+ */
+const SATELLITE_SCHEMA = 1;
 
 /** A satellite manifest checked field by field; an error names the folder and what is wrong. */
 export const readSatellite = (
@@ -39,6 +45,12 @@ export const readSatellite = (
     return { error: `${where}: satellite.json is not an object` };
   const v = value as Record<string, unknown>;
 
+  if (v.schema !== undefined && !(Number.isInteger(v.schema) && (v.schema as number) >= 1))
+    return { error: `${where}: "schema" must be a whole number from 1` };
+  if (typeof v.schema === 'number' && v.schema > SATELLITE_SCHEMA)
+    return {
+      error: `${where}: made for a newer Orbito (satellite schema ${v.schema}, this Orbito reads up to ${SATELLITE_SCHEMA}): update Orbito first`,
+    };
   if (typeof v.id !== 'string' || !ID.test(v.id))
     return { error: `${where}: "id" must be lowercase letters, digits and hyphens` };
   if (v.id !== folder) return { error: `${where}: "id" is "${v.id}", but the folder is ${folder}: they must match` };
