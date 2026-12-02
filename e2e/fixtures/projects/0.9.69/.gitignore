@@ -1,0 +1,18 @@
+node_modules
+dist
+*.local
+*.local.*
+
+# keys and tokens for connected tools: never committed
+.env
+.env.*
+.DS_Store
+exports/
+
+# raw materials from the client or the team: often confidential, never committed by default
+raw/*
+!raw/README.md
+
+# personal: each person's own Orbito settings and feedback notes
+.orbito/settings.local.json
+feedback.md

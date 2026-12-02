@@ -18,6 +18,8 @@
     "templates/base/flows",
     "scripts"
   ],
+  // frozen copies of projects made by released versions: they are inputs of tests, not code of Orbito
+  "exclude": ["e2e/fixtures"],
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true

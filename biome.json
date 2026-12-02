@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!demo/comments", "!**/package-lock.json", "!**/*.md", "!**/*.yml", "!**/*.yaml"]
+    "includes": [
+      "**",
+      "!demo/comments",
+      "!e2e/fixtures",
+      "!**/package-lock.json",
+      "!**/*.md",
+      "!**/*.yml",
+      "!**/*.yaml"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
