@@ -20,7 +20,7 @@ export type InstalledSatellite = {
 export type Manifest = {
   version: string;
   items: Record<string, string>;
-  /** The satellites on in this project when it was last updated (from 0.10). */
+  /** The satellites on in this project when it was last updated (from 0.9.71). */
   satellites?: Record<string, InstalledSatellite>;
 };
 

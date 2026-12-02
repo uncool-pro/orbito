@@ -30,7 +30,7 @@ export type SatelliteInfo = {
 };
 export type Team = {
   lead: { skills: string[] };
-  /** The satellites on in the project (from 0.10); absent for a project not updated since. */
+  /** The satellites on in the project (from 0.9.71); absent for a project not updated since. */
   satellites?: SatelliteInfo[];
   processes: ProcessInfo[];
   agents: AgentInfo[];
