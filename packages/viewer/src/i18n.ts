@@ -281,7 +281,7 @@ const en = {
   createStep1Text: 'Who it is for and what they do. Paste this and change it to fit your team:',
   createPromptLabel: 'Prompt for your AI, in this project',
   createPrompt:
-    'Build a satellite for our translators: a localization role that translates the interface copy into German and Czech with our glossary and checks that every text still fits its screen. Follow the build-satellite skill and show me the plan before you create anything.',
+    'Build a satellite for our team: who it is for, what they do, and what should come out of it. Follow the build-satellite skill and show me the plan before you create anything.',
   createStep2: 'Your AI creates it in satellites/<name>',
   createStep2Text:
     "It lands on your team's shelf in git. Commit and push it, and everyone on the team has it after their next pull. Want it only for yourself? Ask for a local one: it stays on this computer.",

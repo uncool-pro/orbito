@@ -14,7 +14,7 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 
 ## 1. Ask what the team needs
 One or two questions at a time, with your recommendation:
-- **Who is it for and what do they do?** Translators localizing the interface, a content team writing in the brand's voice, a legal team reviewing consent screens.
+- **Who is it for and what do they do?** In the person's own words. Never suggest a role or a kind of work yourself: the team knows its process, you do not.
 - **What should come out?** Files, where they go, who reads them next.
 - **For the whole team, or only for you?** The team: committed to git, everyone gets it. Only you: it stays on this computer.
 
@@ -23,7 +23,7 @@ One or two questions at a time, with your recommendation:
 |---|---|
 | do something Orbito already does, its own way (language, kit, tracker, conventions) | **team rules:** a `LOCAL.md` next to that Orbito skill (`.claude/skills/<skill>/LOCAL.md`). Every Orbito skill reads it first; no update touches it |
 | add work that belongs to one of Orbito's roles (a UX skill, an analyst's export) | **an extension:** a satellite of its own with `"extends": "<orbito satellite>"`, on whenever that one is |
-| add a new kind of work or people Orbito has no role for (localization, content, legal review), or something people switch on for themselves | **a new satellite** |
+| add a new kind of work or people Orbito has no role for, or something people switch on for themselves | **a new satellite** |
 | change one of Orbito's roles more deeply than rules can say (rewrite its skills, other steps, another agent), or it simply does not suit the team | **the team's own version:** a copy of that Orbito satellite in the project, changed, with `"replaces": ["<orbito satellite>"]`. Orbito's is then not installed; the team's takes its place |
 
 Rule of thumb: change how Orbito does something → `LOCAL.md`; add to what an Orbito role does → `extends`; new people or new work → a new satellite; an Orbito role the team wants done differently, through and through → its own version.
@@ -40,7 +40,7 @@ In the project (never in Orbito's folder): `satellites/<id>/satellite.json`, `sa
 - **An agent:** front matter `name`, `description` (who it is, "Use for …"), `model` and `effort` (`opus`/`medium` for the work, `opus`/`high` for decisions everything builds on; never below `sonnet`/`high`), `skills:` (its own skills and `orbito-workspace`). Then a few lines: what it does, in what order, what it brings back.
 - **The team's own version of an Orbito satellite:** copy the whole folder of that satellite from Orbito's folder (`<orbito>/satellites/<id>/`) to `satellites/team-<id>/`, bring along the team's `LOCAL.md` rules for its skills, then change what the team wants. In `satellite.json`: a new `id` (the folder name) and title, `"schema": 2` and `"replaces": ["<id>"]`. Keep the names of the skills and agents that Orbito's processes call (`wireframes`, `ux-designer`), so every process still finds the role: a version may reuse them, because Orbito's is not installed next to it. It is the team's choice: never `"scope": "local"`, and if `.orbito/satellites.json` exists, add the new id there. It cannot be an extension or a group, and it cannot replace the orbit (rules for it go in `LOCAL.md`) or a group (replace its members one by one: `ux-design`, not `product-design`).
 - **A process:** a skill named `process-<name>` with `orbito-kind: process` and a `## Steps` table: `| # | Step | Role | Skill | Output | Gate |`. Number steps 1, 2, 3 (3a, 3b run side by side); a dash where there is no gate; **bold** where the person decides. A gate that sends the work back ends with `↺ <step number>` (`audit clean ↺ 5`: when it fails, back to step 5).
-- **When Orbito should use it:** the `description` says when. If a step of an Orbito process should call it, write that in the process's `LOCAL.md` ("after step 5, `team-translator` translates the approved copy").
+- **When Orbito should use it:** the `description` says when. If a step of an Orbito process should call it, write that in the process's `LOCAL.md` ("after step 5, `team-<agent>` does <its part>").
 - **Team scope with a team choice:** if `.orbito/satellites.json` exists, add the id there for everyone, or leave it out so each person launches it. An extension needs no entry.
 
 ## 5. Bring it on and show it
@@ -59,12 +59,12 @@ Run the update without moving Orbito to another version: `npx --no orbito update
 - The update ran without "need fixing first", and its warnings are read. Then look at the problems on the board: a satellite error shows there.
 - The person saw where it is and how to launch it.
 
-## Example (fictional)
-"Our translators need the interface copy in German and Czech, with our glossary, and each text has to fit its screen." New people and new work → a new satellite; for the team, but only translators use it, so it stays out of `.orbito/satellites.json` and each translator launches it. Plan shown, the person says yes.
+## The shape of a new satellite
+The person describes new people and new work Orbito has no role for; only some of the team use it, so it stays out of `.orbito/satellites.json` and each of them launches it. Plan shown, the person says yes.
 ```
-satellites/team-l10n/satellite.json        { "schema": 1, "id": "team-l10n", "title": "Localization",
-                                             "description": "For our translators: the interface copy in German and Czech, with our glossary, checked against each screen." }
-satellites/team-l10n/agents/team-translator.md          model: opus, effort: medium; skills: team-localize, orbito-workspace
-satellites/team-l10n/skills/team-localize/SKILL.md      orbito-kind: competence; reads content/ and the glossary, writes content/<locale>/, flags texts that do not fit the screen
+satellites/team-<name>/satellite.json        { "schema": 1, "id": "team-<name>", "title": "<the person's name for it>",
+                                               "description": "For <who>: <what they get>." }
+satellites/team-<name>/agents/team-<role>.md          model: opus, effort: medium; skills: team-<skill>, orbito-workspace
+satellites/team-<name>/skills/team-<skill>/SKILL.md   orbito-kind: competence; what it reads, what it writes and where
 ```
-Update, then: "Localization is in the Satellites list as your team's. Translators switch it on for themselves on the board and run the update. Commit `satellites/team-l10n/`."
+Update, then: "<Title> is in the Satellites list as your team's. Each of you switches it on on the board and runs the update. Commit `satellites/team-<name>/`."
