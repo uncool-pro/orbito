@@ -4,7 +4,7 @@ Skills package the product design process of Orbito: what good work looks like a
 
 ## Satellites
 
-Skills and agents ship in satellites: a folder `satellites/<id>/` with a `satellite.json` and its `skills/` and `agents/`. A satellite is data (nothing in it is run), so a team can add its own the same way.
+Skills and agents ship in satellites: a folder `satellites/<id>/` with a `satellite.json` and its `skills/` and `agents/`. A satellite is data (nothing in it is run), so a team can add its own the same way. How a team builds and tunes satellites, what an update does with each, and the file reference: [docs/satellites.md](../docs/satellites.md).
 
 | Satellite | What |
 |---|---|

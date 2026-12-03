@@ -26,6 +26,11 @@ Current: **0 · Kickoff not done** — run `/orbito-init` in Claude Code.
 | 4 | Information architecture and flows | to do | |
 | 5 | Screens | to do | |
 
+## Process progress
+Where the project stands in its process, kept current by Orbito; the board draws the process from it. Under the `Process:` line, one line per step number from the process's Steps table, such as `- 3: current` or `- 1: done — approved by Anna, 2026-12-01`; the statuses are todo, current, done and skipped (with the reason after a dash). A step without a line is todo.
+
+Process: _not chosen yet_
+
 ## Sources
 What already exists and where (visual guidelines, existing screens, component code, Figma, requirements, documents). The material dropped into `raw/` is listed item by item in `.orbito/sources.md` by the kickoff. Nothing yet.
 
