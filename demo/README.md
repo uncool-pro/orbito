@@ -30,6 +30,7 @@ demo/
   flows/                       pages and flows of the board; a flow can have versions (e.g. after a UX audit)
   reviews/                     reports that versions point to (findings #1, #2 … appear on the board)
   .orbito/status.json          screen statuses, written from the board
+  satellites/leafy-content/    a satellite of the team's own: a content writer and its care-tips skill
 ```
 
 What it shows:
@@ -37,6 +38,7 @@ What it shows:
 - **Mobile and web in one project:** the app screens use the `mobile` viewport, the admin screens `desktop`.
 - **Links drawn once:** buttons and rows take `to="<screen id>"`; the board finds the arrows itself.
 - **A review version:** flow P1 has a version "After UX audit" with a reworked detail screen (`plant-detail-v2`) tied to findings in `reviews/2026-10-ux-audit.md`.
+- **A team's own satellite:** `satellites/leafy-content/` adds a content writer and a skill for care tips in the app's voice; the board lists it as the team's, next to Orbito's satellites ([docs/satellites.md](../docs/satellites.md)).
 - **A design system that passes every rule:** `npm run check:ds` reports 0 issues; add `color: '#ff0000'` to any screen to see a rule fire.
 
 ## Removing the demo
