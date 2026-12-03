@@ -207,8 +207,7 @@ describe('processProgress', () => {
 
   it('reports unknown steps, bad statuses and two current steps', () => {
     const bad = ['## Process progress', '- 99: done', '- 2: maybe', '- 1: current', '- 3: current', '- hello'];
-    const p = processProgress(graph, bad.join('
-'));
+    const p = processProgress(graph, bad.join('\n'));
 
     expect(p.errors).toHaveLength(4);
     expect(p.current).toBeUndefined();
