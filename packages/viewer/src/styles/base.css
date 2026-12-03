@@ -85,8 +85,10 @@
   --pd-orb-shade: rgba(6, 7, 28, 0.42);
   --pd-orb-rim: rgba(255, 255, 255, 0.18);
   --pd-orb-glint: rgba(255, 255, 255, 0.08);
-  /* satellite hues: identity, never state (satellites/model.ts, hueOf). Orbito's own are fixed, a team's satellite
-     gets one of the four team hues from its id (no mint: that is the Uncool logo's, not Orbito's). Each: body, light, deep, glow; the product trio's three moons too */
+  /* satellite hues: identity, never state (satellites/model.ts, hueOf). Colourful on purpose, warm ones included; the
+     planet alone keeps Orbito's violet and indigo, and no satellite is the Uncool logo's mint or plum. Orbito's own are
+     fixed, a team's satellite gets one of the six team hues from its id. Each: body, light, deep, glow; the product
+     trio's three moons too */
   --pd-hue-cyan: #86cfec;
   --pd-hue-cyan-light: #d2f1fb;
   --pd-hue-cyan-deep: #5c9fe0;
@@ -102,22 +104,30 @@
   --pd-hue-lavender-light: #ddd2ff;
   --pd-hue-lavender-deep: #7a5fe6;
   --pd-hue-lavender-glow: rgba(165, 140, 255, 0.22);
-  --pd-hue-periwinkle: #c9cdf6;
-  --pd-hue-periwinkle-light: #e4e8fb;
-  --pd-hue-periwinkle-deep: #9aa3e6;
-  --pd-hue-periwinkle-glow: rgba(201, 205, 246, 0.22);
-  --pd-hue-violet: #b49cf0;
-  --pd-hue-violet-light: #e2d8fb;
-  --pd-hue-violet-deep: #8c6fdc;
-  --pd-hue-violet-glow: rgba(180, 156, 240, 0.22);
+  --pd-hue-coral: #f2735f;
+  --pd-hue-coral-light: #fbd0c7;
+  --pd-hue-coral-deep: #d24f3e;
+  --pd-hue-coral-glow: rgba(242, 115, 95, 0.25);
+  --pd-hue-orange: #f59a4a;
+  --pd-hue-orange-light: #fcd9b5;
+  --pd-hue-orange-deep: #d9762a;
+  --pd-hue-orange-glow: rgba(245, 154, 74, 0.25);
+  --pd-hue-amber: #f2c45a;
+  --pd-hue-amber-light: #fbe9b8;
+  --pd-hue-amber-deep: #d19f2f;
+  --pd-hue-amber-glow: rgba(242, 196, 90, 0.25);
+  --pd-hue-rose: #ee82ad;
+  --pd-hue-rose-light: #fad2e2;
+  --pd-hue-rose-deep: #cf5a8a;
+  --pd-hue-rose-glow: rgba(238, 130, 173, 0.25);
+  --pd-hue-green: #7fcf6a;
+  --pd-hue-green-light: #d3f0c9;
+  --pd-hue-green-deep: #57a947;
+  --pd-hue-green-glow: rgba(127, 207, 106, 0.25);
   --pd-hue-sky: #a6c8f0;
   --pd-hue-sky-light: #dde9fa;
   --pd-hue-sky-deep: #7aa3dc;
   --pd-hue-sky-glow: rgba(166, 200, 240, 0.22);
-  --pd-hue-lilac: #d3b6ee;
-  --pd-hue-lilac-light: #efe2fa;
-  --pd-hue-lilac-deep: #a988d6;
-  --pd-hue-lilac-glow: rgba(211, 182, 238, 0.22);
   /* hover on any surface, white or the canvas */
   --pd-hover: rgba(15, 18, 34, 0.06);
   /* glass, only on what floats over the board (island, menus) */

@@ -48,15 +48,17 @@ export const listRows = (all: readonly SatelliteView[]): SatelliteView[] => {
 export const orbitOf = (all: readonly SatelliteView[]) => all.find((s) => s.id === ORBIT_ID);
 
 /**
- * The hue of a satellite: its identity, never its state (state is the line, the dashes and the dimming). Orbito's own
- * satellites have fixed hues; a team's satellite gets one of four team hues worked out from its id, so it is always
- * the same one and nothing new is needed in `satellite.json`. One family of colours, no warm ones. A moon and an
- * extension take the hue of the satellite they belong to. The colours themselves are tokens in `styles/base.css`.
+ * The hue of a satellite: its identity, never its state (state is the line, the dashes and the dimming). The planet in
+ * the middle keeps Orbito's own violet and indigo; the satellites are colourful on purpose (Jakub, 3.12.2026), warm
+ * colours included, but never the Uncool logo's mint or plum. Orbito's own satellites have fixed hues; a team's
+ * satellite gets one of six team hues worked out from its id, so it is always the same one and nothing new is needed in
+ * `satellite.json`. A moon and an extension take the hue of the satellite they belong to. The colours themselves are
+ * tokens in `styles/base.css`.
  */
-export type Hue = 'cyan' | 'blue' | 'lavender' | 'periwinkle' | 'violet' | 'sky' | 'lilac';
+export type Hue = 'cyan' | 'blue' | 'lavender' | 'coral' | 'orange' | 'amber' | 'rose' | 'green' | 'sky';
 
 const OFFICIAL_HUES: Record<string, Hue> = { 'product-design': 'cyan', dev: 'blue', research: 'lavender' };
-const TEAM_HUES: readonly Hue[] = ['periwinkle', 'violet', 'sky', 'lilac'];
+const TEAM_HUES: readonly Hue[] = ['coral', 'orange', 'amber', 'rose', 'sky', 'green'];
 
 export const hueOf = (s: Pick<SatelliteView, 'id' | 'origin' | 'group' | 'extends'>): Hue => {
   const owner = s.group ?? s.extends ?? s.id;

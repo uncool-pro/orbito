@@ -369,29 +369,41 @@
   --orb-deep: var(--pd-hue-lavender-deep);
   --orb-glow: var(--pd-hue-lavender-glow);
 }
-.is-periwinkle {
-  --orb: var(--pd-hue-periwinkle);
-  --orb-light: var(--pd-hue-periwinkle-light);
-  --orb-deep: var(--pd-hue-periwinkle-deep);
-  --orb-glow: var(--pd-hue-periwinkle-glow);
+.is-coral {
+  --orb: var(--pd-hue-coral);
+  --orb-light: var(--pd-hue-coral-light);
+  --orb-deep: var(--pd-hue-coral-deep);
+  --orb-glow: var(--pd-hue-coral-glow);
 }
-.is-violet {
-  --orb: var(--pd-hue-violet);
-  --orb-light: var(--pd-hue-violet-light);
-  --orb-deep: var(--pd-hue-violet-deep);
-  --orb-glow: var(--pd-hue-violet-glow);
+.is-orange {
+  --orb: var(--pd-hue-orange);
+  --orb-light: var(--pd-hue-orange-light);
+  --orb-deep: var(--pd-hue-orange-deep);
+  --orb-glow: var(--pd-hue-orange-glow);
+}
+.is-amber {
+  --orb: var(--pd-hue-amber);
+  --orb-light: var(--pd-hue-amber-light);
+  --orb-deep: var(--pd-hue-amber-deep);
+  --orb-glow: var(--pd-hue-amber-glow);
+}
+.is-rose {
+  --orb: var(--pd-hue-rose);
+  --orb-light: var(--pd-hue-rose-light);
+  --orb-deep: var(--pd-hue-rose-deep);
+  --orb-glow: var(--pd-hue-rose-glow);
+}
+.is-green {
+  --orb: var(--pd-hue-green);
+  --orb-light: var(--pd-hue-green-light);
+  --orb-deep: var(--pd-hue-green-deep);
+  --orb-glow: var(--pd-hue-green-glow);
 }
 .is-sky {
   --orb: var(--pd-hue-sky);
   --orb-light: var(--pd-hue-sky-light);
   --orb-deep: var(--pd-hue-sky-deep);
   --orb-glow: var(--pd-hue-sky-glow);
-}
-.is-lilac {
-  --orb: var(--pd-hue-lilac);
-  --orb-light: var(--pd-hue-lilac-light);
-  --orb-deep: var(--pd-hue-lilac-deep);
-  --orb-glow: var(--pd-hue-lilac-glow);
 }
 .pd-sats__note {
   margin: 0;
