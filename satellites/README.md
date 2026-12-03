@@ -2,6 +2,28 @@
 
 Skills package the product design process of Orbito: what good work looks like at each stage, how to check it, and when to hand over. They are written as principles, criteria and examples, not as step-by-step scripts, so they work with any capable model. creating a project (`packages/create`) copies them into a project's `.claude/skills/` and the agents into `.claude/agents/`; `orbito update` refreshes them. The skills map in Orbito (`#/skills`) shows the same structure.
 
+## Satellites
+
+Skills and agents ship in satellites: a folder `satellites/<id>/` with a `satellite.json` and its `skills/` and `agents/`. A satellite is data (nothing in it is run), so a team can add its own the same way.
+
+| Satellite | What |
+|---|---|
+| `orbit` | Orbito itself: the lead, the processes, the audits and synthetic users. Always on |
+| `product-design` | a group: the product trio as one satellite with three moons, `requirements`, `ux-design` and `ui-design`. Always on (every interface needs all three roles, even when one person plays them all); the group has no skills of its own |
+| `dev` | for testers and developers: switches on the dev seat of the board (feature `dev-mode`) and brings `dev-handoff` |
+
+`satellite.json`: `id` (the folder name), `title`, `description`, and optional `always`, `requires`, `members`, `features`, `extends`, `scope`.
+- `members`: a group. Its members must exist, cannot be groups, and belong to one group at most. A group is on exactly when its members are; naming the group in a choice names its members.
+- `features`: parts of the interface the satellite switches on (known now: `dev-mode`). Honoured only for Orbito's own satellites; a team's satellite that declares one gets a warning and nothing happens.
+- `extends`: a team's satellite adds its skills and agents to an Orbito satellite (`"extends": "ux-design"`). It is on whenever the parent is, shown inside the parent on the board as coming from the team, and may not use a name the parent has. It cannot be a group, cannot extend another extension and cannot extend a group.
+- `scope`: `team` (default; in git) or `local` (only on this computer; never committed). `local` needs `"schema": 2` so an older Orbito refuses it instead of committing it. Orbito keeps the folder and the skills it installs out of git (`.git/info/exclude`); change the field and update to move it. A file git already tracks has to leave git by hand (`git rm --cached`).
+
+## Which satellites are on: two layers
+1. **The team's shelf, in git:** every satellite folder, and `.orbito/satellites.json` (`{"satellites": [...]}`), the team's default choice. Without the file every satellite is on.
+2. **A person's launch, local:** `.orbito/satellites.local.json` (`{"satellites": [...], "off": [...]}`, already ignored by `*.local.*`). `satellites` adds satellites for this person; `off` turns off ones the team chose. An always-on satellite cannot be turned off. A mistake in this file is a warning, never an error for the team.
+
+The effective choice is the always-on ones, plus the team's, plus the person's additions, minus the person's `off`. Whatever is on only because of the personal file has scope `local`: its skills and agents are installed into `.claude/` like the others, recorded as local in `.orbito/managed.json`, and listed in a block Orbito owns in `.git/info/exclude`, rewritten on every update. The shared `.gitignore` is never touched, and outside git nothing is written. One rule makes the block: every installed or project item whose scope is local. A satellite switched off *for a person only* removes its (committed) skills from that person's `.claude/`, which shows in `git status` as deleted: do not commit it.
+
 ## Three layers
 
 1. **Orbito, the lead** (the main session, strongest model) — talks to the person, writes the project strategy, picks and adapts a process, routes work to the roles, asks for decisions. Skills: `orbito`, `orbito-workspace`, `project-kickoff`, `product-feedback`.
