@@ -59,6 +59,7 @@ const EXPORTS = [
   'parseSteps',
   'processGraph',
   'processProgress',
+  'progressBelongsTo',
   'projectVersionOf',
   'purposeOf',
   'readProjectVersion',

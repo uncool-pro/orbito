@@ -280,6 +280,8 @@ export type StepProgress = { status: StepStatus; note?: string };
 export type ProcessProgress = {
   /** False when `.orbito/process.md` has no progress section: nothing is known, every step is `todo`. */
   tracked: boolean;
+  /** The process named on the `Process: process-<name>` line; none when the line is missing or not filled in. */
+  process?: string;
   steps: Record<string, StepProgress>;
   /** The step marked `current`, if exactly one is. */
   current?: string;
@@ -290,11 +292,13 @@ export type ProcessProgress = {
  * Progress of a project through a process, read from a section of `.orbito/process.md` written for this:
  *
  *     ## Process progress
+ *     Process: process-new-product
  *     - 1: done — approved by Anna, 2026-12-01
  *     - 2: done
  *     - 3: current
  *     - 5: skipped — no accessibility audit this round
  *
+ * The `Process: process-<name>` line says which process the steps belong to (`progressBelongsTo`).
  * One line per step: `- <number as in the table>: <todo|current|done|skipped>`, then an optional note after a dash
  * (`—`, `–`, `-`) or a colon. Steps not listed are `todo`. The phase table of the template (phases 0–5) is not
  * read: it counts phases, not the steps of a process, so any mapping would be a guess.
@@ -304,6 +308,7 @@ export const processProgress = (graph: ProcessGraph, processMd: string): Process
   const errors: string[] = [];
 
   for (const node of graph.nodes) steps[node.id] = { status: 'todo' };
+  let which: string | undefined;
   const lines = processMd.split(/\r?\n/);
   const start = lines.findIndex((l) => /^##\s+process progress\s*$/i.test(l.trim()));
 
@@ -313,6 +318,15 @@ export const processProgress = (graph: ProcessGraph, processMd: string): Process
     const line = lines[i]!.trim();
 
     if (/^#{1,6}\s/.test(line)) break;
+    const named = /^process\s*:\s*`?([a-z0-9][a-z0-9-]*)`?\s*$/i.exec(line);
+
+    if (named) {
+      const name = named[1]!.toLowerCase();
+
+      if (which && which !== name) errors.push('The progress section names more than one process.');
+      else which = name;
+      continue;
+    }
     const m = /^[-*]\s+(?:step\s+)?(\d+[a-z]?)\s*:\s*([a-z]+)\b\s*(?:[—–:-]\s*(.*))?$/i.exec(line);
 
     if (!m) {
@@ -331,5 +345,18 @@ export const processProgress = (graph: ProcessGraph, processMd: string): Process
 
   if (current.length > 1) errors.push(`More than one step is current: ${current.map(([id]) => id).join(', ')}.`);
 
-  return { tracked: true, steps, ...(current.length === 1 ? { current: current[0]![0] } : {}), errors };
+  return {
+    tracked: true,
+    ...(which ? { process: which } : {}),
+    steps,
+    ...(current.length === 1 ? { current: current[0]![0] } : {}),
+    errors,
+  };
 };
+
+/**
+ * Does this progress belong to the process `name`? Only when the section says so on its `Process:` line: progress
+ * with no such line, or for another process, is never shown on this one.
+ */
+export const progressBelongsTo = (progress: ProcessProgress, name: string): boolean =>
+  progress.tracked && progress.process === name.toLowerCase();

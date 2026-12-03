@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { gateOf, parseProcessSteps, processGraph, processProgress } from '../src/process-graph.ts';
+import { gateOf, parseProcessSteps, processGraph, processProgress, progressBelongsTo } from '../src/process-graph.ts';
 
 const skills = join(__dirname, '../../../satellites/orbit/skills');
 const real = (name: string) => readFileSync(join(skills, `process-${name}`, 'SKILL.md'), 'utf8');
@@ -255,5 +255,28 @@ describe('processProgress', () => {
 
     expect(p.errors).toHaveLength(4);
     expect(p.current).toBeUndefined();
+  });
+
+  it('reads which process the progress belongs to, and only shows it on that one', () => {
+    const p = processProgress(graph, ['## Process progress', 'Process: process-new-product', '- 1: done'].join('\n'));
+
+    expect(p.process).toBe('process-new-product');
+    expect(p.errors).toEqual([]);
+    expect(p.steps['1']!.status).toBe('done');
+    expect(progressBelongsTo(p, 'process-new-product')).toBe(true);
+    expect(progressBelongsTo(p, 'process-redesign')).toBe(false);
+  });
+
+  it('does not attach progress with no Process line, with the template placeholder, or with two processes', () => {
+    const none = processProgress(graph, '## Process progress\n- 1: done');
+    const placeholder = processProgress(graph, '## Process progress\nProcess: _not chosen yet_\n- 1: done');
+    const two = processProgress(graph, '## Process progress\nProcess: process-a\nProcess: process-b\n- 1: done');
+
+    expect(none.process).toBeUndefined();
+    expect(progressBelongsTo(none, 'process-new-product')).toBe(false);
+    expect(placeholder.process).toBeUndefined();
+    expect(placeholder.errors).toEqual([]);
+    expect(two.errors).toEqual(['The progress section names more than one process.']);
+    expect(progressBelongsTo(processProgress(graph, 'no section'), 'process-new-product')).toBe(false);
   });
 });
