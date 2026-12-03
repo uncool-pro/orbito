@@ -38,7 +38,7 @@ describe('parseProcessSteps on the real process skills', () => {
       }
       const graph = processGraph(steps);
 
-      expect(graph.edges).toHaveLength(count - 1);
+      expect(graph.edges.filter((e) => e.kind !== 'loop')).toHaveLength(count - 1);
     });
   }
 
@@ -169,6 +169,50 @@ describe('parseProcessSteps edge cases', () => {
 
   it('reports a missing column', () => {
     expect(parseProcessSteps('| # | Step | Role |\n|---|---|---|\n| 1 | A | r |').errors[0]).toMatch(/Skill/);
+  });
+});
+
+describe('loop marker in the Gate cell', () => {
+  const rows = (gate: string) =>
+    table([
+      '| 1 | A | r | s | o | — |',
+      '| 2 | B | r | s | o | — |',
+      `| 3 | C | r | s | o | ${gate} |`,
+      '| 4 | D | r | s | o | — |',
+    ]);
+
+  it('reads the target, leaves it out of the gate text and adds a back edge', () => {
+    const { steps, errors } = parseProcessSteps(rows('audit clean ↺ 2'));
+
+    expect(errors).toEqual([]);
+    expect(steps[2]!.loopTo).toBe('2');
+    expect(steps[2]!.gate).toEqual({ text: 'audit clean', kind: 'check' });
+    const edges = processGraph(steps).edges;
+
+    expect(edges).toHaveLength(4);
+    expect(edges.at(-1)).toEqual({ from: '3', to: '2', gate: { text: 'audit clean', kind: 'check' }, kind: 'loop' });
+    expect(edges.slice(0, 3).every((e) => !e.kind)).toBe(true);
+  });
+
+  it('allows a loop to the step itself and to a bold gate', () => {
+    expect(parseProcessSteps(rows('**person approves** ↺ 3')).errors).toEqual([]);
+    expect(parseProcessSteps(rows('**person approves** ↺ 3')).steps[2]!.gate?.kind).toBe('person');
+  });
+
+  it('reports a forward target, an unknown step and two markers, without throwing', () => {
+    expect(parseProcessSteps(rows('x ↺ 4')).errors[0]).toMatch(/earlier step/);
+    expect(parseProcessSteps(rows('x ↺ 9')).errors[0]).toMatch(/not a step/);
+    expect(parseProcessSteps(rows('x ↺ 1 ↺ 2')).errors[0]).toMatch(/more than one/);
+    expect(parseProcessSteps(rows('↺ 1 x')).errors[0]).toMatch(/must end the gate/);
+    expect(parseProcessSteps(rows('x ↺ 4')).steps[2]!.loopTo).toBeUndefined();
+  });
+
+  it('is used by the rapid prototype: the audit loop goes back from step 6 to step 5', () => {
+    const { steps, errors } = parseProcessSteps(real('rapid-prototype'));
+
+    expect(errors).toEqual([]);
+    expect(steps.filter((s) => s.loopTo).map((s) => [s.n, s.loopTo])).toEqual([['6', '5']]);
+    expect(steps[5]!.gate?.text).toBe('audit clean');
   });
 });
 

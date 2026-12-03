@@ -138,7 +138,7 @@ orbito-kind: competence
 ---
 ```
 
-`orbito-kind` is `competence` or `process`. A process has a `## Steps` table, `| # | Step | Role | Skill | Output | Gate |`, the same as Orbito's, and shows among the processes on `#/skills`.
+`orbito-kind` is `competence` or `process`. A process has a `## Steps` table, `| # | Step | Role | Skill | Output | Gate |`, the same as Orbito's, and shows among the processes on `#/skills`. A gate that sends the work back to an earlier step ends with `↺ <step number>`, for example `audit clean ↺ 5`.
 
 An agent is `agents/<name>.md`, with `name`, `description` ("Use for …"), `model`, `effort` and `skills` (the skills it preloads, usually with `orbito-workspace`), then a few lines on how it works.
 

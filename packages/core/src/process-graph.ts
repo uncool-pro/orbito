@@ -31,11 +31,16 @@ export type GraphStep = {
   optional?: boolean;
   /** Steps numbered 3a, 3b share the group "3": they run side by side, between the steps around them. */
   parallelGroup?: string;
+  /** The Gate cell ends with `↺ <step number>`: when the gate fails, work goes back to that step (an earlier one, or this one). */
+  loopTo?: string;
 };
 
 export type ProcessNode = { id: string; step: GraphStep; lane: string };
-/** `gate` is the gate of the step the edge leaves: the check or approval that stands between the two steps. */
-export type ProcessEdge = { from: string; to: string; gate?: ProcessGate };
+/**
+ * `gate` is the gate of the step the edge leaves: the check or approval that stands between the two steps.
+ * `kind: 'loop'` marks a back edge (the gate failed, go back); an edge without `kind` goes forward.
+ */
+export type ProcessEdge = { from: string; to: string; gate?: ProcessGate; kind?: 'loop' };
 export type ProcessLane = { id: string; label: string; steps: string[] };
 export type ProcessGraph = { nodes: ProcessNode[]; edges: ProcessEdge[]; lanes: ProcessLane[] };
 
@@ -76,6 +81,10 @@ const splitRow = (line: string): string[] => {
 const isDash = (text: string) => /^[—–-]*$/.test(text);
 
 const isSeparator = (cells: string[]) => cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+
+/** The loop marker at the end of a Gate cell: `↺ 5`. */
+const LOOP_MARK = '↺';
+const LOOP_AT_END = /\s*↺\s*(\d+[a-z]?)\s*$/i;
 
 const PERSON_GATE =
   /\b(person|client|ba|user)\b.*\b(approves?|confirms?|picks?|decides?|says? yes|accepts?|publishes?)\b|\bdecided\b/i;
@@ -156,7 +165,20 @@ export const parseProcessSteps = (markdown: string): { steps: GraphStep[]; error
     }
     seen.add(id);
     const title = stripMarkdown(cell(iStep!));
-    const gate = gateOf(cell(iGate!));
+    let gateCell = cell(iGate!);
+    let loopTo: string | undefined;
+    const marks = gateCell.split(LOOP_MARK).length - 1;
+    const loop = LOOP_AT_END.exec(gateCell);
+
+    if (marks > 1) errors.push(`Step ${n}: more than one ${LOOP_MARK} marker in the gate.`);
+    else if (marks === 1 && !loop) {
+      errors.push(`Step ${n}: the ${LOOP_MARK} marker must end the gate, like "${LOOP_MARK} 5".`);
+    }
+    else if (loop) {
+      loopTo = loop[1]!.toLowerCase();
+      gateCell = gateCell.slice(0, loop.index);
+    }
+    const gate = gateOf(gateCell);
 
     steps.push({
       id,
@@ -168,7 +190,22 @@ export const parseProcessSteps = (markdown: string): { steps: GraphStep[]; error
       ...(gate ? { gate } : {}),
       ...(/\((?:only if|if|optional)\b|\boptional\b/i.test(title) ? { optional: true as const } : {}),
       ...(m[2] ? { parallelGroup: m[1]! } : {}),
+      ...(loopTo ? { loopTo } : {}),
     });
+  }
+
+  // a loop goes back: its target is a step that comes earlier in the table, or the step itself
+  const order = steps.map((s) => s.id);
+
+  for (const s of steps) {
+    if (!s.loopTo) continue;
+    const target = order.indexOf(s.loopTo);
+
+    if (target < 0) errors.push(`Step ${s.n}: ${LOOP_MARK} ${s.loopTo} is not a step of this process.`);
+    else if (target > order.indexOf(s.id)) {
+      errors.push(`Step ${s.n}: ${LOOP_MARK} ${s.loopTo} must go back to an earlier step (or this one), not forward.`);
+    } else continue;
+    delete s.loopTo;
   }
 
   const runs = new Map<string, number>();
@@ -195,6 +232,7 @@ const label = (role: string) => (role ? role.charAt(0).toUpperCase() + role.slic
  * - A gate is a property of the edge that leaves its step, not a node: in a lane diagram the line between two steps
  *   gets a marker (a person's approval, a check), and a gate adds no box that would break the lanes. A step with a gate
  *   and no next step (the last one) keeps the gate on its node (`step.gate`) only.
+ * - A step whose Gate cell ends with `↺ <n>` gets a back edge (`kind: 'loop'`) to step n.
  * - Lanes are the roles, in order of first appearance; a step with no role goes to the lane "unassigned".
  */
 export const processGraph = (steps: GraphStep[]): ProcessGraph => {
@@ -214,6 +252,13 @@ export const processGraph = (steps: GraphStep[]): ProcessGraph => {
       for (const to of columns[c + 1]!) {
         edges.push({ from: from.id, to: to.id, ...(from.gate ? { gate: from.gate } : {}) });
       }
+    }
+  }
+
+  // a loop adds a back edge from the step whose gate can fail to the step work returns to
+  for (const step of steps) {
+    if (step.loopTo && steps.some((s) => s.id === step.loopTo)) {
+      edges.push({ from: step.id, to: step.loopTo, ...(step.gate ? { gate: step.gate } : {}), kind: 'loop' });
     }
   }
 
