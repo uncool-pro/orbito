@@ -101,6 +101,8 @@ const updateCmd = () => {
       ),
     );
     if (r.satellites?.length) console.log(paint(2, `satellites on: ${r.satellites.join(', ')}`));
+    if (r.personal?.length) console.log(paint(2, `on only for you (.orbito/satellites.local.json): ${r.personal.join(', ')}`));
+    r.warnings?.forEach((w) => console.log(paint(33, `! ${w}`)));
     if (r.incoming?.length)
       console.log(
         paint(

@@ -29,6 +29,7 @@ import { readComments } from './comments.ts';
 import { devEndpoints } from './endpoints.ts';
 import { inside, insideForReal, readJson } from './files.ts';
 import { failedReport } from './report.ts';
+import { readSatelliteViews } from './satellites.ts';
 import { readTeam, teamDirs } from './team.ts';
 
 const VIRTUAL = 'virtual:orbito/project';
@@ -38,6 +39,8 @@ const COMMENTS_DIR = 'comments';
 const FONTS_FILE = 'design-system/fonts.css';
 /** Settings that pick the model mode, shown in the top bar and on the skills map. */
 const SETTINGS_FILES = ['.orbito/settings.json', '.orbito/settings.local.json', '.orbito/models.json'];
+/** The team's and the person's choice of satellites, and what was installed: a change reloads the board. */
+const SATELLITE_FILES = ['.orbito/satellites.json', '.orbito/satellites.local.json', '.orbito/managed.json'];
 // the tool's packages: linked from outside the project (file: dependencies), the dev server must be allowed to serve them
 const PACKAGES_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // the version of the Orbito running this server, for comparing with the one that last updated the project
@@ -133,6 +136,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         report = failedReport(readJson<TokenFile>(tokensPath, {}), e);
       }
       const json = (value: unknown) => JSON.stringify(value);
+      const { satellites, problems: satelliteProblems } = readSatelliteViews(root, resolve(PACKAGES_ROOT, '..'));
 
       return [
         `import config from ${json(configPath)};`,
@@ -144,11 +148,11 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `const docs = Object.values(await settle(import.meta.glob('/design-system/**/*.docs.{tsx,jsx}'))).map((m) => m.default).filter(Boolean);`,
         `const { project, problems } = loadProject(config, screens, pages);`,
         // the project's version against this engine, first among the problems
-        `problems.unshift(...${json(projectVersionProblems(root))});`,
+        `problems.unshift(...${json([...projectVersionProblems(root), ...satelliteProblems])});`,
         `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(existsSync(fontsPath) ? readFileSync(fontsPath, 'utf8') : '')}, docs };`,
         `const team = ${json(readTeam(root))};`,
         `const requirements = ${json(readRequirements(root))};`,
-        `export default { project, problems, statuses: ${json(readJson(statusPath, {}))}, comments: ${json(readComments(resolve(root, COMMENTS_DIR)))}, dev: ${dev}, ds, team, requirements };`,
+        `export default { project, problems, statuses: ${json(readJson(statusPath, {}))}, comments: ${json(readComments(resolve(root, COMMENTS_DIR)))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)} };`,
       ].join('\n');
     },
     configureServer(server) {
@@ -164,8 +168,8 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         });
       }
       // a fonts.css or a settings file created while the server runs
-      const createdLater = [FONTS_FILE, '.orbito/settings.json', '.orbito/settings.local.json', PROJECT_FILE].map((f) =>
-        resolve(root, f),
+      const createdLater = [FONTS_FILE, '.orbito/settings.json', '.orbito/settings.local.json', PROJECT_FILE, ...SATELLITE_FILES].map(
+        (f) => resolve(root, f),
       );
 
       server.watcher.on('add', (file) => {
@@ -201,6 +205,8 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       // text and values the board cannot take in place: the model mode, the stories, the tokens and the typefaces
       if (
         SETTINGS_FILES.includes(rel) ||
+        SATELLITE_FILES.includes(rel) ||
+        /^satellites\/.*\/satellite\.json$/.test(rel) ||
         rel === PROJECT_FILE ||
         /^requirements\/.*\.md$/.test(rel) ||
         rel === 'design-system/tokens.json' ||
