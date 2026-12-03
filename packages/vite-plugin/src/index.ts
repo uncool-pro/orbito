@@ -5,6 +5,7 @@
 //      screens/**/<id>.screen.tsx        default export = screen component, `meta` = defineScreen({...})
 //      flows/**/*.flow.ts                default export = definePage({...})
 //      .orbito/status.json                   screen statuses (inlined into the build, read-only there)
+//      .orbito/process.md                    the design process state, with its progress section (as text)
 //      design-system/tokens.json         tokens -> CSS variables (injected by the viewer)
 //      design-system/fonts.css           optional: @font-face / @import of the typefaces the tokens name (injected too)
 //      design-system/**/*.docs.tsx       component docs and variants for the catalog
@@ -35,6 +36,8 @@ import { readTeam, teamDirs } from './team.ts';
 const VIRTUAL = 'virtual:orbito/project';
 const RESOLVED = `\0${VIRTUAL}`;
 const STATUS_FILE = '.orbito/status.json';
+/** The design process state: which process, and how far it got (`## Process progress`); read as text by the viewer. */
+const PROCESS_FILE = '.orbito/process.md';
 const COMMENTS_DIR = 'comments';
 const FONTS_FILE = 'design-system/fonts.css';
 /** Settings that pick the model mode, shown in the top bar and on the skills map. */
@@ -137,6 +140,8 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       }
       const json = (value: unknown) => JSON.stringify(value);
       const { satellites, problems: satelliteProblems } = readSatelliteViews(root, resolve(PACKAGES_ROOT, '..'));
+      const processPath = resolve(root, PROCESS_FILE);
+      const processState = existsSync(processPath) ? readFileSync(processPath, 'utf8') : null;
 
       return [
         `import config from ${json(configPath)};`,
@@ -152,7 +157,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(existsSync(fontsPath) ? readFileSync(fontsPath, 'utf8') : '')}, docs };`,
         `const team = ${json(readTeam(root))};`,
         `const requirements = ${json(readRequirements(root))};`,
-        `export default { project, problems, statuses: ${json(readJson(statusPath, {}))}, comments: ${json(readComments(resolve(root, COMMENTS_DIR)))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)} };`,
+        `export default { project, problems, statuses: ${json(readJson(statusPath, {}))}, comments: ${json(readComments(resolve(root, COMMENTS_DIR)))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)}, processState: ${json(processState)} };`,
       ].join('\n');
     },
     configureServer(server) {
@@ -168,7 +173,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         });
       }
       // a fonts.css or a settings file created while the server runs
-      const createdLater = [FONTS_FILE, '.orbito/settings.json', '.orbito/settings.local.json', PROJECT_FILE, ...SATELLITE_FILES].map(
+      const createdLater = [FONTS_FILE, '.orbito/settings.json', '.orbito/settings.local.json', PROJECT_FILE, PROCESS_FILE, ...SATELLITE_FILES].map(
         (f) => resolve(root, f),
       );
 
@@ -212,6 +217,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         SATELLITE_FILES.includes(rel) ||
         /^satellites\/.*\/satellite\.json$/.test(rel) ||
         rel === PROJECT_FILE ||
+        rel === PROCESS_FILE ||
         /^requirements\/.*\.md$/.test(rel) ||
         rel === 'design-system/tokens.json' ||
         rel === FONTS_FILE

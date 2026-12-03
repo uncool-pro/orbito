@@ -33,6 +33,8 @@ export type ViewerState = {
   dev: boolean;
   /** The satellites and which are on for this person; `null` in a project an older Orbito set up. */
   satellites: SatelliteView[] | null;
+  /** `.orbito/process.md` as text (which process the project follows, and how far it got); `null` without the file. */
+  processState: string | null;
   /** Links found by the probe; `null` while it runs. */
   links: LinkMap | null;
   /** The screens that lead to each screen (the links read the other way round); empty while the probe runs. */

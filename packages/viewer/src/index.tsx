@@ -32,6 +32,8 @@ export type LoadedProject = {
   requirements?: Requirement[];
   /** The satellites of this project and what each person has on (`.orbito/satellites*.json`); absent before 0.9.72. */
   satellites?: SatelliteView[];
+  /** `.orbito/process.md` as text: the design process state and its progress; absent before 0.9.72, `null` without the file. */
+  processState?: string | null;
 };
 
 const Root = ({ loaded }: { loaded: LoadedProject }) => {
@@ -91,6 +93,7 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
       ds: loaded.ds,
       team: loaded.team ?? null,
       satellites: loaded.satellites ?? null,
+      processState: loaded.processState ?? null,
       dev: loaded.dev,
       links,
       sources: links ? linkSources(links) : new Map(),

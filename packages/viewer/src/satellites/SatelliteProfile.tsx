@@ -4,7 +4,7 @@ import { SATELLITES_HASH } from '../app/routes';
 import { useT } from '../i18n';
 import { humanName, itemTags } from './model';
 import type { ItemTag, Profile, ProfileProcess, ProfileRole, ProfileSection, ProfileSkill } from './model';
-import { countsLine } from './model';
+import { countsLine, progressOf } from './model';
 import { Disc, OnItsWay, OriginBadges } from './parts';
 import { SatelliteSwitch, useLaunch } from './SatelliteSwitch';
 
@@ -91,28 +91,44 @@ const Section = ({ section, titled }: { section: ProfileSection; titled: boolean
   );
 };
 
-const Process = ({ p, roles }: { p: ProfileProcess; roles: Set<string> }) => (
-  <article className="pd-role pd-proc">
-    <header>
-      <b className="pd-role__name">{humanName(p.name)}</b>
-      <code>{p.name}</code>
-    </header>
-    {p.steps.length > 0 && (
-      <ol className="pd-proc__steps">
-        {p.steps.map((s) => (
-          <li key={s.n}>
-            <span className="pd-proc__n">{s.n}</span>
-            <span>
-              <b>{s.step}</b>
-              <i className={`pd-tag${roles.has(s.role) ? ' is-official' : ''}`}>{humanName(s.role)}</i>
-              <code>{s.skill}</code>
-            </span>
-          </li>
-        ))}
-      </ol>
-    )}
-  </article>
-);
+const Process = ({ p, roles }: { p: ProfileProcess; roles: Set<string> }) => {
+  const t = useT();
+  const { processState } = useViewer();
+  // the project's progress, only on the process it follows: done steps get a tick, the current one stands out
+  const progress = progressOf(p, processState);
+
+  return (
+    <article className={`pd-role pd-proc${progress ? ' is-followed' : ''}`}>
+      <header>
+        <b className="pd-role__name">{humanName(p.name)}</b>
+        <code>{p.name}</code>
+        {progress && <i className="pd-tag is-rules">{t.processFollowed}</i>}
+      </header>
+      {p.steps.length > 0 && (
+        <ol className="pd-proc__steps">
+          {p.steps.map((s) => {
+            const status = progress?.[s.n.toLowerCase()];
+
+            return (
+              <li
+                key={s.n}
+                className={status ? `is-${status}` : undefined}
+                aria-current={status === 'current' ? 'step' : undefined}
+              >
+                <span className="pd-proc__n">{status === 'done' ? <Icon name="check" size={12} /> : s.n}</span>
+                <span>
+                  <b>{s.step}</b>
+                  <i className={`pd-tag${roles.has(s.role) ? ' is-official' : ''}`}>{humanName(s.role)}</i>
+                  <code>{s.skill}</code>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </article>
+  );
+};
 
 /**
  * The profile of one satellite (`#/satellites/<id>`): what it is, and what it brings: a section for each moon of a group, with

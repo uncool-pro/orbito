@@ -266,6 +266,7 @@ const en = {
   skillsOfSatellite: 'Skills',
   processesOfSatellite: 'Processes it takes part in',
   processesOfSatelliteLead: 'Steps where one of its roles or skills works.',
+  processFollowed: 'Your project follows it',
   tagOfficial: 'Official',
   tagRules: "Your team's rules",
   tagUpdate: 'New version',

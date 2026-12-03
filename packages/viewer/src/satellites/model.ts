@@ -3,8 +3,17 @@
  * A group counts once (its moons are not rows and not satellites of their own), and so do extensions (they show inside
  * the official satellite they extend). The orbit is not a peer of the others: it is the line above the list.
  */
-import { purposeOf } from '@uncool-pro/orbito-core';
-import type { ProcessInfo, ProcessStep, SatelliteCounts, SatelliteItem, SatelliteView, Team } from '@uncool-pro/orbito-core';
+import { processGraph, processProgress, progressBelongsTo, purposeOf } from '@uncool-pro/orbito-core';
+import type {
+  GraphStep,
+  ProcessInfo,
+  ProcessStep,
+  SatelliteCounts,
+  SatelliteItem,
+  SatelliteView,
+  StepStatus,
+  Team,
+} from '@uncool-pro/orbito-core';
 
 /** The satellite that is Orbito itself. */
 export const ORBIT_ID = 'orbit';
@@ -151,4 +160,25 @@ export const profileOf = (id: string, all: readonly SatelliteView[], team: Team 
   const sections = (moons.length ? moons : [satellite]).map((s) => sectionOf(s, team));
 
   return { satellite, group: moons.length > 0, sections, processes: processesOf(satellite, team?.processes ?? []) };
+};
+
+/**
+ * How far the project got in this process, from `.orbito/process.md`: the status of each step by its number, or `null`
+ * when the file names another process (or none), so progress shows only on the process the project follows.
+ */
+export const progressOf = (p: ProfileProcess, processState: string | null): Record<string, StepStatus> | null => {
+  if (!processState) return null;
+  const steps: GraphStep[] = p.steps.map((s) => ({
+    id: s.n.toLowerCase(),
+    n: s.n,
+    title: s.step,
+    role: s.role,
+    skills: s.skill ? [s.skill] : [],
+    output: s.output,
+  }));
+  const progress = processProgress(processGraph(steps), processState);
+
+  if (!progress.tracked || !progressBelongsTo(progress, p.name)) return null;
+
+  return Object.fromEntries(Object.entries(progress.steps).map(([id, step]) => [id, step.status]));
 };

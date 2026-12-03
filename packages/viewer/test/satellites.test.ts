@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { SatelliteItem, SatelliteView, Team } from '@uncool-pro/orbito-core';
 
-import { countsLine, graphicSatellites, itemTags, listRows, orbitStats, processesOf, profileOf } from '../src/satellites/model';
+import { countsLine, graphicSatellites, itemTags, listRows, orbitStats, processesOf, profileOf, progressOf } from '../src/satellites/model';
 
 const item = (name: string, extra: Partial<SatelliteItem> = {}): SatelliteItem => ({
   name,
@@ -209,5 +209,22 @@ describe('processesOf', () => {
 
   it('leaves out a process the satellite has no part in', () => {
     expect(processesOf(all.find((s) => s.id === 'dev') as SatelliteView, team.processes)).toEqual([]);
+  });
+});
+
+describe('progressOf', () => {
+  const step = (n: string) => ({ n, step: `Step ${n}`, role: 'ux-designer', skill: 'wireframes', output: '', gate: '' });
+  const p = { name: 'process-rapid-prototype', description: '', steps: ['1', '2', '3'].map(step) };
+  const state = (name: string) =>
+    `# Process\n\n## Process progress\nProcess: ${name}\n- 1: done — approved by Anna, 2026-12-01\n- 2: current\n`;
+
+  it('gives each step its status on the process the project follows', () => {
+    expect(progressOf(p, state('process-rapid-prototype'))).toEqual({ 1: 'done', 2: 'current', 3: 'todo' });
+  });
+
+  it('shows nothing on another process, without a progress section, or without the file', () => {
+    expect(progressOf(p, state('process-new-product'))).toBeNull();
+    expect(progressOf(p, '# Process\n\nNothing chosen yet.\n')).toBeNull();
+    expect(progressOf(p, null)).toBeNull();
   });
 });

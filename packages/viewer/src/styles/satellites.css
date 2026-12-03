@@ -600,6 +600,24 @@
   font: 12px var(--pd-mono);
   color: var(--pd-faint);
 }
+/* the project's progress, on the process it follows (.orbito/process.md) */
+.pd-proc__steps li.is-done .pd-proc__n {
+  color: var(--pd-accent);
+}
+.pd-proc__steps li.is-current {
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-accent-soft);
+}
+.pd-proc__steps li.is-current .pd-proc__n {
+  font-weight: 700;
+  color: var(--pd-accent);
+}
+.pd-proc__steps li.is-skipped > span:last-child {
+  text-decoration: line-through;
+  color: var(--pd-faint);
+}
 
 /* create your own */
 .pd-create {
