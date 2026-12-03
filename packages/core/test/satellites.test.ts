@@ -107,6 +107,24 @@ describe("Orbito's own satellites", () => {
       expect.arrayContaining(['orbit', 'requirements', 'ux-design', 'ui-design']),
     );
   });
+
+  it('never use the team- prefix, which COMPATIBILITY.md leaves to teams', () => {
+    const names = readdirSync(root, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .flatMap((d) => [
+        d.name,
+        ...['skills', 'agents'].flatMap((kind) => {
+          try {
+            return readdirSync(join(root, d.name, kind)).map((n) => n.replace(/\.md$/, ''));
+          } catch {
+            return [];
+          }
+        }),
+      ]);
+
+    expect(names.length).toBeGreaterThan(5);
+    expect(names.filter((n) => n.startsWith('team-'))).toEqual([]);
+  });
 });
 
 describe('group satellites', () => {

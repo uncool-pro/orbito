@@ -141,6 +141,16 @@ describe('the personal launch from the board', () => {
     expect(existsSync(personalFile())).toBe(false);
   });
 
+  it('asks to turn on first what a satellite needs, without sending the person to the team file', () => {
+    satellite(root, 'needs-dev', { requires: ['dev'] });
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": ["research"] }');
+    const error = refused('needs-dev', true);
+    expect(error.code).toBe(409);
+    expect(error.message).toMatch(/needs dev: turn it on first/);
+    expect(error.message).not.toMatch(/satellites\.json/);
+    expect(existsSync(personalFile())).toBe(false);
+  });
+
   it('does not follow an extension on its own: it is on when its parent is', () => {
     satellite(root, 'dev-team', { extends: 'dev' });
     expect(refused('dev-team', true).code).toBe(409);

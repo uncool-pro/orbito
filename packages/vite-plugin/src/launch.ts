@@ -101,6 +101,11 @@ export const launchSatellite = (
   // a change that makes a satellite miss what it needs is refused, whatever the cause: the board shows no half-working set
   const broken = after.errors.filter((e) => !before.errors.includes(e));
 
+  // turning one on that needs another one that is off: say so for this person, not with the team's file in mind
+  const missing = on ? (target.requires ?? []).filter((r) => !isOn(r)) : [];
+
+  if (missing.length)
+    throw new RequestError(`"${target.title}" needs ${missing.join(', ')}: turn ${missing.length > 1 ? 'those' : 'it'} on first`, 409);
   if (broken.length) throw new RequestError(`"${target.title}" cannot be turned ${on ? 'on' : 'off'}: ${broken.join('; ')}`, 409);
 
   const result = next();

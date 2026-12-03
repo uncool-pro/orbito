@@ -48,7 +48,7 @@ Run the update without moving Orbito to another version: `npx --no orbito update
 
 ## Checks
 - The id is lowercase letters, digits and hyphens, starts with a letter, matches its folder, and is not one of Orbito's (`orbit`, `product-design`, `requirements`, `ux-design`, `ui-design`, `dev`).
-- No skill or agent name is used twice, across all satellites or by a skill already in `.claude/`. A prefix of the team's own (`acme-`, `team-`) on the id and every name keeps it clear of Orbito's, today and after future updates.
+- No skill or agent name is used twice, across all satellites or by a skill already in `.claude/`. Start the id and every name with `team-` (or a prefix of the team's own, like `acme-`): Orbito promises never to ship a name starting with `team-`, so it stays clear of Orbito's after every future update.
 - No `features`; local has `"schema": 2`; an extension extends one of Orbito's satellites, not a group (`product-design`: extend one of its members).
 - The update ran without "need fixing first", and its warnings are read. Then look at the problems on the board: a satellite error shows there.
 - The person saw where it is and how to launch it.

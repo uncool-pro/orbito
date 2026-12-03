@@ -90,7 +90,7 @@ Your own satellites have no state: they are yours, and an update only copies the
 
 ### When a name clashes
 
-An update never overwrites your work. If a future Orbito ships a skill or agent with a name one of yours already uses, the update stops before it touches a file and says which name to change. Give your satellite id and every skill and agent name a prefix of your own (`acme-`, `team-`) and that never happens.
+An update never overwrites your work. If a future Orbito ships a skill or agent with a name one of yours already uses, the update stops before it touches a file and says which name to change. Start your satellite id and every skill and agent name with `team-` and that never happens: Orbito never ships a name with that prefix (see [COMPATIBILITY.md](../COMPATIBILITY.md)). A prefix of your own, like `acme-`, works too.
 
 ## Features: official only
 
