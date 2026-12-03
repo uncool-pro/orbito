@@ -414,6 +414,46 @@ describe('orbito update', () => {
     run();
     expect(read(join(root, 'compose.yaml'))).toBe('image: orbito:0.9.4');
   });
+
+  describe("Orbito's own compose.yaml", () => {
+    const template = read(fileURLToPath(new URL('../../../templates/base/compose.yaml', import.meta.url))).replaceAll('\r\n', '\n');
+    const renderer = template.slice(template.indexOf('  renderer:'), template.indexOf('  gate:'));
+
+    beforeEach(() => {
+      put(join(tool, 'templates/base/compose.yaml'), template);
+      put(join(root, '.orbito/runtime'), 'docker\n');
+    });
+
+    it("shows the team's satellites read-only and lets the board write this person's own choice, in a file that exists first", () => {
+      expect(renderer).toContain('- ./satellites:/project/satellites:ro');
+      expect(renderer).toContain('- ./.orbito/satellites.local.json:/project/.orbito/satellites.local.json\n');
+      expect(renderer).toContain('- ./.orbito/status.json:/project/.orbito/status.json\n');
+      run();
+      // a single file mounted that does not exist would be made a folder by Docker
+      expect(read(join(root, '.orbito/satellites.local.json'))).toBe('{}\n');
+      expect(existsSync(join(root, 'satellites'))).toBe(true);
+      // a choice already made is left alone
+      put(join(root, '.orbito/satellites.local.json'), '{ "satellites": ["dev"] }');
+      run();
+      expect(read(join(root, '.orbito/satellites.local.json'))).toBe('{ "satellites": ["dev"] }');
+    });
+
+    it('says what stays visible in git status when the admin container cannot see the history', () => {
+      satellite(tool, 'dev');
+      put(join(tool, 'satellites/dev/skills/dev-handoff/SKILL.md'), 'handoff');
+      put(join(root, '.orbito/satellites.json'), '{ "satellites": [] }');
+      put(join(root, '.orbito/satellites.local.json'), '{ "satellites": ["dev"] }');
+      // what the container sees in place of .git: an empty folder
+      mkdirSync(join(root, '.git'));
+      process.env.ORBITO_CONTAINER = '1';
+      try {
+        expect(run().warnings.join()).toMatch(/\.git\/info\/exclude: \.claude\/skills\/dev-handoff\//);
+        expect(existsSync(join(root, '.git/info'))).toBe(false);
+      } finally {
+        delete process.env.ORBITO_CONTAINER;
+      }
+    });
+  });
 });
 
 describe('a project made by create', () => {

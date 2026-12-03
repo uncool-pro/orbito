@@ -8,6 +8,7 @@
 //   GET  /__orbito/comments               every screen's comments (comments/<screen-id>/<comment-id>.md)
 //   POST /__orbito/comments {action,screen,...}  adds a comment to one screen, changes its status or removes it
 //   GET  /__orbito/source?path=<rel>      the code of a screen or a design-system component (dev mode)
+//   POST /__orbito/satellites {id,on}     switches one satellite on or off for this person (.orbito/satellites.local.json only)
 // Every one of them, and Vite's own /__open-in-editor, answers the board only: see `fromOtherSite`.
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -17,6 +18,8 @@ import { changeComments, readComments } from './comments.ts';
 import type { CommentChange } from './comments.ts';
 import { RequestError } from './errors.ts';
 import { insideForReal, readJson } from './files.ts';
+import { launchSatellite } from './launch.ts';
+import type { LaunchChange } from './launch.ts';
 import { saveStatus } from './status.ts';
 import type { StatusChange } from './status.ts';
 
@@ -116,7 +119,7 @@ export const fromOtherSite = ({ headers }: { headers: Headers }): boolean => {
 
 /** Middleware for the dev server: the endpoints above, for the project in `root`. */
 export const devEndpoints =
-  (root: string, statusFile: string, commentsDir = resolve(root, 'comments')) =>
+  (root: string, statusFile: string, commentsDir = resolve(root, 'comments'), tool?: string) =>
   (req: EndpointRequest, res: EndpointResponse, next: () => void): void => {
     const url = new URL(req.url ?? '/', 'http://x');
     const reply: Reply = (code, body, type = 'application/json; charset=utf-8') => {
@@ -209,6 +212,13 @@ export const devEndpoints =
           .unref();
 
         return reply(200, { ok: true });
+      }
+      // the personal launch: one satellite on or off for this person, in their own file only; the update installs it
+      case '/__orbito/satellites': {
+        if (!only('POST')) return;
+        if (!tool) return reply(501, { error: 'not available here' });
+
+        return withBody(req, reply, (change: LaunchChange) => ({ ok: true, ...launchSatellite(root, tool, change) }));
       }
       case '/__orbito/status': {
         if (!only('GET', 'POST')) return;

@@ -90,6 +90,18 @@ export const readPersonal = (root: string): { personal: SatellitePersonal | null
   };
 };
 
+/**
+ * True when the project has a `.git` that is not a repository: in the `admin` container the history is covered by an
+ * empty folder (or an empty file), so there is nothing to write an exclusion to.
+ */
+export const gitCovered = (root: string): boolean => {
+  const dot = join(root, '.git');
+
+  if (!existsSync(dot)) return false;
+
+  return statSync(dot).isDirectory() ? !existsSync(join(dot, 'HEAD')) : !/^gitdir:/m.test(readFileSync(dot, 'utf8'));
+};
+
 const BEGIN = '# orbito: local satellites';
 const END = '# /orbito';
 

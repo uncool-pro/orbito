@@ -39,7 +39,7 @@ browser ── localhost:5190, this computer only ──> gate ─────�
 ```
 
 - **Claude Code stays outside.** It works on the project folder as usual and keeps its skills in `.claude/`. The renderer only reads the files and shows them; a change appears on the board by itself.
-- **The renderer sees only what it needs**, read-only: `screens`, `flows`, `design-system`, `public`, `src`, `content`, `reviews`, `requirements`, `.claude`, `.orbito` and three config files. It never sees `raw/`, `.env`, `.git` or anything else on your computer. It can write two things, both set by you on the board: `.orbito/status.json` (statuses) and the `comments/` folder (comments on screens, one file per comment). It knows the path of the project folder on your computer (`ORBITO_HOST_ROOT`, passed by compose) only to show and copy real paths in dev mode; it still cannot open anything outside what is mounted.
+- **The renderer sees only what it needs**, read-only: `screens`, `flows`, `design-system`, `public`, `src`, `content`, `reviews`, `requirements`, `.claude`, `.orbito` and three config files. It never sees `raw/`, `.env`, `.git` or anything else on your computer. It can write three things, all set by you on the board: `.orbito/status.json` (statuses), `.orbito/satellites.local.json` (your own choice of satellites, never committed) and the `comments/` folder (comments on screens, one file per comment). The update creates the two files if they are missing: a file that is mounted on its own and does not exist would be made into a folder by Docker. It knows the path of the project folder on your computer (`ORBITO_HOST_ROOT`, passed by compose) only to show and copy real paths in dev mode; it still cannot open anything outside what is mounted.
 - **The renderer has no internet.** The gate is a few lines that pass your browser's connections to it, on this computer only.
 - **The page in the browser cannot call other sites** (a Content Security Policy). So external fonts and images do not load: keep them in `public/` and `design-system/fonts.css`.
 
@@ -106,6 +106,14 @@ docker run --rm --network none -v "${PWD}:/project" -e "ORBITO_IMAGE_DIGEST=$(do
 ```
 
 The update changes the same things as always (Orbito's skills, agents and commands in `.claude/`, `.orbito/models.json`, `.orbito/managed.json`) plus `compose.yaml`, which pins the new version. Your screens, flows and design system are not touched. `docker compose up -d` then restarts the board on the new version. Each project keeps the exact version number in its `compose.yaml` until you update it, so a team stays in step by committing that file, and going back is an update with the older number.
+
+## Satellites and your own additions
+
+A team's own satellites (skills and agents of its own) live in the project's `satellites/` folder, in git. The board sees that folder read-only, and the update installs their skills and agents into `.claude/`, as it does Orbito's. Switching a satellite on or off for yourself on the board changes only `.orbito/satellites.local.json`; the satellite is "on its way" until the next update installs it (`docker compose run --rm admin update`, or `/orbito-update`).
+
+`compose.yaml` is managed by the update: every update rewrites it, and an edit of yours is reported and kept as a copy in `.orbito/backup/`. A team's own additions (another mounted folder, a port) go in `compose.override.yaml` next to it, which Docker Compose merges in by itself and the update never touches.
+
+One thing the admin container cannot do: it never sees the project's git history, so it cannot add your local satellites to `.git/info/exclude`. The update then lists the paths in its warnings; add them there yourself, or run the update once from the code.
 
 ## Move an existing project to Docker
 
