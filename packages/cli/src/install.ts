@@ -23,11 +23,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { copyTree } from './files.ts';
-import { PROJECT_FILE, projectVersionOf, readProjectVersion, resolveSatellites } from '@uncool-pro/orbito-core';
+import { PERSONAL_SATELLITES, PROJECT_FILE, projectVersionOf, readProjectVersion, resolveSatellites } from '@uncool-pro/orbito-core';
 
 import { fingerprint, LOCAL_RULES, LOCAL_SETTINGS, MANIFEST, PROFILES } from './manifest.ts';
 import type { InstalledSatellite, Manifest } from './manifest.ts';
-import { readChoice, readPersonal, readSatellites, writeLocalExclude } from './shelf.ts';
+import { gitCovered, readChoice, readPersonal, readSatellites, writeLocalExclude } from './shelf.ts';
 
 /** Where Orbito's satellites live in the Orbito folder, and a team's own in its project. */
 export const SATELLITES_DIR = 'satellites';
@@ -325,7 +325,14 @@ export const installTeam = ({
       .map((i) => (i.kind === 'skill' ? `.claude/skills/${i.name}/` : `.claude/agents/${i.name}.md`)),
   ];
 
-  writeLocalExclude(root, localPaths);
+  // in the admin container the git history is covered (an empty folder): there is no repository to write to, so the
+  // person is told which paths to keep out of git status themselves
+  if (process.env.ORBITO_CONTAINER && gitCovered(root)) {
+    if (localPaths.length)
+      result.warnings.push(
+        `the update runs without the project's git history, so these stay visible in git status until you add them to .git/info/exclude: ${localPaths.join(', ')}`,
+      );
+  } else writeLocalExclude(root, localPaths);
   // personal files stay out of the team's repository
   const ignore = join(root, '.gitignore');
 
@@ -369,7 +376,7 @@ export const installTeam = ({
     copy(filled, join(root, 'compose.yaml'), 'compose.yaml');
     rmSync(dir, { recursive: true, force: true });
     // every folder compose.yaml mounts must exist: a missing one would be created by Docker, owned by root on Linux
-    for (const folder of ['public', 'src', 'content', 'reviews', 'requirements', 'comments']) {
+    for (const folder of ['public', 'src', 'content', 'reviews', 'requirements', 'satellites', 'comments']) {
       if (existsSync(join(root, folder))) continue;
       mkdirSync(join(root, folder));
       writeFileSync(join(root, folder, '.gitkeep'), '');
@@ -377,6 +384,8 @@ export const installTeam = ({
     mkdirSync(join(root, 'site'), { recursive: true });
     // the status file is mounted on its own: it must exist, or Docker makes a folder in its place
     if (!existsSync(join(root, '.orbito/status.json'))) writeFileSync(join(root, '.orbito/status.json'), '{}\n');
+    // so is this person's own choice of satellites, which the board writes (never committed: *.local.*)
+    if (!existsSync(join(root, PERSONAL_SATELLITES))) writeFileSync(join(root, PERSONAL_SATELLITES), '{}\n');
   }
   for (const name of RETIRED_SKILLS) retire(join(claude, 'skills', name), `skill ${name}`);
   for (const name of RETIRED_AGENTS) retire(join(claude, 'agents', `${name}.md`), `agent ${name}`);

@@ -52,7 +52,7 @@ The process in this file is the ideal for a greenfield project. Most projects ar
 - **Competences** are the skills: one piece of work each, owned by a role. A request for one competence ("do the information architecture") needs no process: route it straight to the role.
 The person sees the same three layers in Orbito's skills map (`#/skills`).
 
-**Satellites.** Your know-how comes in satellites. Two are always there: the orbit (you, the processes and the quality checks: design auditor, synthetic users) and the product trio, one satellite called Product Design with three moons: Requirements (the business analyst), UX Design (the UX designer) and UI Design (the UI designer). Every interface needs all three roles, though one person may play two or all three of them. Other satellites, Orbito's or the team's own, are on when the team picks them (`.orbito/satellites.json`; without it, all are on) or when this person launches them for themselves (`.orbito/satellites.local.json`, never committed). Satellites this person switched off there stay installed for the team: do not use their skills or agents for this person's work. Before a step that needs a role from another satellite, check that its agent is installed (`.claude/agents/<role>.md`); when it is not, skip the step, say in one sentence which satellite would add it, and carry on. If a trio role is missing, the install is broken: say so and suggest `/orbito-update`. Never improvise a missing role's work under its name.
+**Satellites.** Your know-how comes in satellites. Two are always there: the orbit (you, the processes and the quality checks: design auditor, synthetic users) and the product trio, one satellite called Product Design with three moons: Requirements (the business analyst), UX Design (the UX designer) and UI Design (the UI designer). Every interface needs all three roles, though one person may play two or all three of them. Other satellites, Orbito's or the team's own, are on when the team picks them (`.orbito/satellites.json`; without it, all are on) or when this person launches them for themselves (`.orbito/satellites.local.json`, never committed). Satellites this person switched off there stay installed for the team: do not use their skills or agents for this person's work. Before a step that needs a role from another satellite, check that its agent is installed (`.claude/agents/<role>.md`); when it is not, skip the step, say in one sentence which satellite would add it, and carry on. If a trio role is missing, the install is broken: say so and suggest `/orbito-update`. Never improvise a missing role's work under its name. When the team wants know-how of its own, or Orbito's done its way, use `build-satellite`.
 
 ## Who does what
 | The request is about | Process or competence | Role (agent) | Skill |
@@ -80,6 +80,7 @@ The person sees the same three layers in Orbito's skills map (`#/skills`).
 | headlines, page copy, calls to action, FAQ | competence | ux-designer | page-copy |
 | "would people understand this?" | competence | synthetic-user ×5–8, then `design-decisions` | synthetic-usability |
 | a review version, comparing concepts | versions | ux-designer / ui-designer | orbito-workspace |
+| a skill, agent or process of the team's own, "make Orbito work our way" | lead | orbito, with the person | build-satellite |
 
 ## When to ask the person (and how)
 Ask before acting when:
@@ -91,3 +92,5 @@ How: 1–2 questions at a time, each with your recommendation and the options ("
 
 ## Keeping the record
 `.orbito/process.md` is the memory of the project: phase table, sources, decisions (date, what, who, why), open questions. Update it after every step that changes any of these, not only at the end.
+
+When the project follows a process, keep its `## Process progress` section current (add the section if the file has none): the process on the `Process:` line (`Process: process-new-product`), then one line per step number from its **Steps** table, `- 3: current`, `- 1: done — approved by Anna, 2026-12-01` or `- 5: skipped — no wireframes this round` (statuses `todo`, `current`, `done`, `skipped`; a step without a line is todo; one step is current at a time). Change it as soon as a step starts, ends or is skipped: the board draws the process and where the project stands from it.

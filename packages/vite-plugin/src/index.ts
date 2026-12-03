@@ -175,6 +175,10 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       server.watcher.on('add', (file) => {
         if (createdLater.includes(resolve(file))) reload(server);
       });
+      // the personal file is removed when nothing is left in it: the board must see that too
+      server.watcher.on('unlink', (file) => {
+        if (createdLater.includes(resolve(file))) reload(server);
+      });
       // a comments file added or removed (the first comment on a screen, the last one gone, or Claude): push them all
       const commentsDir = resolve(root, COMMENTS_DIR);
       const commentsChanged = (file: string) => {
@@ -184,7 +188,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       server.watcher.add(commentsDir);
       server.watcher.on('add', commentsChanged);
       server.watcher.on('unlink', commentsChanged);
-      server.middlewares.use(devEndpoints(root, resolve(root, STATUS_FILE), commentsDir));
+      server.middlewares.use(devEndpoints(root, resolve(root, STATUS_FILE), commentsDir, resolve(PACKAGES_ROOT, '..')));
     },
     handleHotUpdate({ file, server }) {
       const rel = relative(root, resolve(file)).split(sep).join('/');
