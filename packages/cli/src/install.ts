@@ -23,19 +23,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { copyTree } from './files.ts';
-import {
-  PROJECT_FILE,
-  PROJECT_SATELLITES,
-  projectVersionOf,
-  readProjectVersion,
-  readSatellite,
-  resolveSatellites,
-  SATELLITE_FILE,
-} from '@uncool-pro/orbito-core';
-import type { Satellite, SatelliteChoice, SatelliteSource } from '@uncool-pro/orbito-core';
+import { PROJECT_FILE, projectVersionOf, readProjectVersion, resolveSatellites } from '@uncool-pro/orbito-core';
 
 import { fingerprint, LOCAL_RULES, LOCAL_SETTINGS, MANIFEST, PROFILES } from './manifest.ts';
 import type { InstalledSatellite, Manifest } from './manifest.ts';
+import { readChoice, readPersonal, readSatellites, writeLocalExclude } from './shelf.ts';
 
 /** Where Orbito's satellites live in the Orbito folder, and a team's own in its project. */
 export const SATELLITES_DIR = 'satellites';
@@ -148,57 +140,6 @@ const same = (a: string, b: string, top = true): boolean => {
   return readFileSync(a).equals(readFileSync(b));
 };
 
-/** The satellites in a folder (`<dir>/<id>/satellite.json`), each with the folder it came from. */
-const readSatellites = (
-  dir: string,
-  source: SatelliteSource,
-): { satellites: Satellite[]; dirs: Map<string, string>; errors: string[] } => {
-  const satellites: Satellite[] = [];
-  const dirs = new Map<string, string>();
-  const errors: string[] = [];
-
-  if (!existsSync(dir)) return { satellites, dirs, errors };
-  for (const d of readdirSync(dir, { withFileTypes: true })) {
-    const file = join(dir, d.name, SATELLITE_FILE);
-
-    if (!d.isDirectory() || !existsSync(file)) continue;
-    let json: unknown;
-
-    try {
-      json = JSON.parse(readFileSync(file, 'utf8'));
-    } catch {
-      errors.push(`satellite ${d.name}: ${SATELLITE_FILE} is not valid JSON`);
-      continue;
-    }
-    const { satellite, error } = readSatellite(json, d.name, source);
-
-    if (error || !satellite) errors.push(error ?? `satellite ${d.name} cannot be read`);
-    else {
-      satellites.push(satellite);
-      dirs.set(satellite.id, join(dir, d.name));
-    }
-  }
-
-  return { satellites, dirs, errors };
-};
-
-/** The project's choice of satellites, or `null` when it has made none (then every satellite is on). */
-const readChoice = (root: string): SatelliteChoice | null => {
-  const file = join(root, PROJECT_SATELLITES);
-
-  if (!existsSync(file)) return null;
-  try {
-    const value = JSON.parse(readFileSync(file, 'utf8')) as SatelliteChoice;
-
-    if (value && Array.isArray(value.satellites) && value.satellites.every((s) => typeof s === 'string')) return value;
-  } catch {
-    /* reported below */
-  }
-  throw new Error(
-    `${PROJECT_SATELLITES} must look like {"satellites": ["ux-design", "ui-design"]}: fix it and run the update again`,
-  );
-};
-
 export type InstallResult = {
   added: string[];
   updated: string[];
@@ -211,6 +152,10 @@ export type InstallResult = {
   incoming: string[];
   /** The satellites on in the project after this update. */
   satellites: string[];
+  /** Of those, the ones on only because of this person's `.orbito/satellites.local.json`. */
+  personal: string[];
+  /** Things Orbito ignored and the person should know (a mistake in their own file, features a team satellite declared). */
+  warnings: string[];
 };
 
 export const installTeam = ({
@@ -231,6 +176,8 @@ export const installTeam = ({
     backedUp: [],
     incoming: [],
     satellites: [],
+    personal: [],
+    warnings: [],
   };
   const manifestFile = join(root, MANIFEST);
   const before = readManifest(manifestFile);
@@ -239,11 +186,18 @@ export const installTeam = ({
   // which satellites are on, and what each brings; anything wrong stops the update before a file is touched
   const official = readSatellites(join(tool, SATELLITES_DIR), 'official');
   const local = readSatellites(join(root, SATELLITES_DIR), 'local');
-  const { on, errors } = resolveSatellites({
+  const { personal, warnings: personalWarnings } = readPersonal(root);
+  const { on, errors, warnings, personal: launched } = resolveSatellites({
     official: official.satellites,
     local: local.satellites,
     choice: readChoice(root),
+    personal,
   });
+
+  result.warnings.push(...official.warnings, ...local.warnings, ...personalWarnings, ...warnings);
+  result.personal = launched.on;
+  // local: the satellite's own folder says so, or only this person's file turns it on
+  const isLocal = (s: { id: string; scope?: string }) => s.scope === 'local' || launched.on.includes(s.id);
   const items: { kind: 'skill' | 'agent'; name: string; from: string; satellite: string }[] = [];
   const owner = new Map<string, string>();
 
@@ -254,6 +208,8 @@ export const installTeam = ({
       title: s.title,
       description: s.description,
       source: s.source,
+      scope: isLocal(s) ? 'local' : 'team',
+      ...(s.extends ? { extends: s.extends } : {}),
       skills: [],
       agents: [],
     };
@@ -355,6 +311,17 @@ export const installTeam = ({
   }
   // the two model profiles belong to the orbit; the settings that pick one (team and personal) are never touched
   copy(join(tool, SATELLITES_DIR, 'orbit', 'models.json'), join(root, PROFILES), 'model profiles');
+  // everything whose scope is local stays out of `git status` (the managed block in `.git/info/exclude`), never out of `.gitignore`
+  const localSatellites = new Set(on.filter(isLocal).map((s) => s.id));
+  const localPaths = [
+    // a satellite folder of the team's own that is marked local, on or not: it is never committed
+    ...local.satellites.filter((s) => s.scope === 'local').map((s) => `${SATELLITES_DIR}/${s.id}/`),
+    ...items
+      .filter((i) => localSatellites.has(i.satellite) && !result.conflicts.includes(`${i.kind} ${i.name}`))
+      .map((i) => (i.kind === 'skill' ? `.claude/skills/${i.name}/` : `.claude/agents/${i.name}.md`)),
+  ];
+
+  writeLocalExclude(root, localPaths);
   // personal files stay out of the team's repository
   const ignore = join(root, '.gitignore');
 

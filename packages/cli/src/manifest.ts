@@ -14,6 +14,10 @@ export type InstalledSatellite = {
   title: string;
   description: string;
   source: 'official' | 'local';
+  /** `local`: only on this computer (its folder says so, or only the personal file turns it on); kept out of `git status`. */
+  scope?: 'team' | 'local';
+  /** The official satellite it extends. */
+  extends?: string;
   skills: string[];
   agents: string[];
 };

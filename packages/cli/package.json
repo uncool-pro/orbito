@@ -9,7 +9,9 @@
   "exports": {
     "./analyze": "./src/analyze.ts",
     "./files": "./src/files.ts",
-    "./install": "./src/install.ts"
+    "./install": "./src/install.ts",
+    "./manifest": "./src/manifest.ts",
+    "./shelf": "./src/shelf.ts"
   },
   "dependencies": {
     "@uncool-pro/orbito-core": "*",

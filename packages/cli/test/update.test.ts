@@ -225,6 +225,102 @@ describe('orbito update', () => {
     expect(satellites['ux-design']).toMatchObject({ skills: ['wireframes'], agents: ['ux-designer'] });
   });
 
+  describe('personal launch and local scope', () => {
+    const exclude = () => join(root, '.git/info/exclude');
+    const launch = (value: unknown) => put(join(root, '.orbito/satellites.local.json'), JSON.stringify(value));
+    const MINE = '# mine\n*.swp\n';
+    const block = (...paths: string[]) => `${MINE}# orbito: local satellites\n${paths.join('\n')}\n# /orbito\n`;
+    const manifest = () => JSON.parse(read(join(root, MANIFEST))).satellites;
+
+    beforeEach(() => {
+      satellite(tool, 'dev', { features: ['dev-mode'] });
+      put(join(tool, 'satellites/dev/skills/dev-handoff/SKILL.md'), 'handoff');
+      put(join(root, '.orbito/satellites.json'), '{ "satellites": ["ux-design"] }');
+      mkdirSync(join(root, '.git/info'), { recursive: true });
+      put(exclude(), MINE);
+    });
+
+    it('installs a satellite chosen only by the person, records it as local and keeps it out of git status', () => {
+      launch({ satellites: ['dev'] });
+      const r = run();
+
+      expect(r.personal).toEqual(['dev']);
+      expect(read(join(root, '.claude/skills/dev-handoff/SKILL.md'))).toBe('handoff');
+      expect(manifest().dev).toMatchObject({ scope: 'local' });
+      expect(manifest()['ux-design']).toMatchObject({ scope: 'team' });
+      expect(read(exclude())).toBe(block('/.claude/skills/dev-handoff/'));
+      expect(existsSync(join(root, '.gitignore'))).toBe(false);
+    });
+
+    it('rewrites the block on every update and removes it when nothing is local any more', () => {
+      launch({ satellites: ['dev'] });
+      run();
+      run();
+      expect(read(exclude()).match(/# orbito: local satellites/g)).toHaveLength(1);
+      launch({ satellites: [] });
+      const r = run();
+
+      expect(r.removed).toContain('skill dev-handoff');
+      expect(read(exclude())).toBe(MINE);
+    });
+
+    it('does not list what the team chose, and does nothing outside a git repository', () => {
+      launch({ satellites: ['ux-design'] });
+      expect(run().personal).toEqual([]);
+      expect(read(exclude())).toBe(MINE);
+      rmSync(join(root, '.git'), { recursive: true });
+      launch({ satellites: ['dev'] });
+      expect(run().personal).toEqual(['dev']);
+      expect(existsSync(join(root, '.git'))).toBe(false);
+    });
+
+    it('turns off what the team chose, never the orbit, and only warns about a broken personal file', () => {
+      launch({ off: ['ux-design', 'orbit'] });
+      const r = run();
+
+      expect(r.satellites).toEqual(['orbit']);
+      expect(r.warnings.join()).toMatch(/orbit, which is always on/);
+      put(join(root, '.orbito/satellites.local.json'), '{ nope');
+      expect(run().warnings.join()).toMatch(/must look like/);
+    });
+
+    it("ignores the features of a team's own satellite with a warning", () => {
+      satellite(root, 'team-dev', { features: ['dev-mode'] });
+      put(join(root, '.orbito/satellites.json'), '{ "satellites": ["team-dev"] }');
+
+      expect(run().warnings.join()).toMatch(/team-dev.*"features" is ignored/);
+    });
+
+    it("keeps a team satellite marked local out of git, its folder and its installed skills, and moves it back when the field goes", () => {
+      satellite(root, 'my-notes', { schema: 2, scope: 'local' });
+      put(join(root, 'satellites/my-notes/skills/notes/SKILL.md'), 'mine');
+      const r = run();
+
+      expect(r.satellites).toContain('my-notes');
+      expect(manifest()['my-notes']).toMatchObject({ scope: 'local', source: 'local' });
+      expect(read(exclude())).toBe(block('/satellites/my-notes/', '/.claude/skills/notes/'));
+      satellite(root, 'my-notes', { schema: 2 });
+      put(join(root, '.orbito/satellites.json'), '{ "satellites": ["ux-design", "my-notes"] }');
+      run();
+      expect(read(exclude())).toBe(MINE);
+    });
+
+    it("installs an extension next to its parent's skills, on while the parent is, and refuses a name the parent has", () => {
+      satellite(root, 'ux-team', { extends: 'ux-design' });
+      put(join(root, 'satellites/ux-team/skills/our-ia/SKILL.md'), 'ours');
+      const r = run();
+
+      expect(r.satellites).toEqual(['orbit', 'ux-design', 'ux-team']);
+      expect(read(join(root, '.claude/skills/our-ia/SKILL.md'))).toBe('ours');
+      expect(manifest()['ux-team']).toMatchObject({ extends: 'ux-design', scope: 'team' });
+      put(join(root, '.orbito/satellites.json'), '{ "satellites": [] }');
+      expect(run().satellites).toEqual(['orbit']);
+      put(join(root, '.orbito/satellites.json'), '{ "satellites": ["ux-design"] }');
+      put(join(root, 'satellites/ux-team/skills/wireframes/SKILL.md'), 'same name as the parent');
+      expect(() => run()).toThrow(/wireframes is in two satellites/);
+    });
+  });
+
   it('stops before touching anything when the satellites do not add up', () => {
     satellite(root, 'team-banking');
     put(join(root, 'satellites/team-banking/skills/wireframes/SKILL.md'), 'ours, same name');
