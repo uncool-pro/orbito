@@ -360,12 +360,12 @@ test.describe('pages of their own', () => {
     await expect(page).toHaveURL(/#\/flows\/plants$/);
   });
 
-  test('Esc leaves the skills map', async ({ page }) => {
+  test('Esc leaves the satellites page', async ({ page }) => {
     await openBoard(page);
     await page.locator('.pd-topnav').click();
-    await expect(page).toHaveURL(/#\/skills$/);
+    await expect(page).toHaveURL(/#\/satellites$/);
     // the address changes before the page has drawn and started listening for Esc
-    await expect(page.locator('.pd-backbar')).toBeVisible();
+    await expect(page.locator('.pd-sats')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/#\/board\/plants$/);
   });
@@ -386,7 +386,16 @@ test('the whole tour runs without an error in the console', async ({ page }) => 
   // the feature map too: the switch is remembered, so every later visit to the page's flows shows it
   await page.locator('.pd-mapswitch button', { hasText: 'Features' }).click();
   await expect(page.locator('.pd-fmap__box').first()).toBeVisible();
-  for (const address of ['#/board/plants', '#/flows/plants', '#/s/plant-list', '#/ds', '#/ds/health', '#/skills']) {
+  for (const address of [
+    '#/board/plants',
+    '#/flows/plants',
+    '#/s/plant-list',
+    '#/ds',
+    '#/ds/health',
+    '#/skills',
+    '#/satellites',
+    '#/satellites/product-design',
+  ]) {
     await page.goto(`/${address}`);
     await expect(page.locator('.pd-top')).toBeVisible();
   }
