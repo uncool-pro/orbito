@@ -14,7 +14,7 @@ import { Icon } from '../icons';
 
 export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
   const { project, problems, ds } = useViewer();
-  const { togglePanel, devMode, toggleDev } = useShell();
+  const { togglePanel } = useShell();
   const t = useT();
   const flow = page?.flows.find((f) => f.key === flowKey);
   const issues = problems.length + ds.report.counts.error + ds.report.counts.warning;
@@ -75,20 +75,6 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
       <a className={`pd-health-pill${issues ? ' is-warn' : ''}`} href={dsHash('health')} title={t.health}>
         {issues ? `${issues} ${t.issuesShort}` : `✓ ${t.health}`}
       </a>
-      {!isPage(mode) && (
-        // Dev mode is on or off: a switch, its state readable from its position
-        <button
-          type="button"
-          role="switch"
-          className={`pd-devtoggle${devMode ? ' is-on' : ''}`}
-          aria-checked={devMode}
-          onClick={toggleDev}
-          title={t.devModeTip}
-        >
-          {t.devMode}
-          <span className="pd-devtoggle__track" aria-hidden="true" />
-        </button>
-      )}
       {!isPage(mode) && (
         <button
           type="button"

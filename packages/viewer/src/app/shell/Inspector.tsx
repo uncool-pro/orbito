@@ -13,18 +13,19 @@ import { useViewer } from '../context';
 import { canvasHash, canvasOf, dsHash, pickScreen, screenHash } from '../routes';
 import type { Mode } from '../routes';
 import { useCopy } from '../useCopy';
-import { useInspectorExtra, useShell } from './state';
+import { useInspectorExtra, useSeat, useShell } from './state';
 import { Icon } from '../icons';
 
-/** The right panel answers by mode: product mode, what the screen is and what was agreed on it; dev mode, its code. */
+/** The right panel answers by seat: the product seat shows what the screen is and what was agreed on it; the dev seat, its code. */
 export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
-  const { selected, devMode } = useShell();
+  const { selected } = useShell();
+  const seat = useSeat();
   const t = useT();
   const { screens } = useViewer();
   const extra = useInspectorExtra();
   const s = selected ? screens.get(selected) : undefined;
 
-  if (s && devMode)
+  if (s && seat.inspector === 'code')
     return (
       <aside className="pd-inspector pd-inspector--code" data-pd-ui aria-label={t.code}>
         <DevInspector screen={s} />
@@ -48,7 +49,7 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
 /**
  * What a person looking at a screen asks first: what it is, which features it belongs to, what the team said about it and
  * where it leads within the feature. Ways out to other features fold into one line, the menu shows once, and everything
- * for developers waits in dev mode.
+ * for developers waits in the dev seat.
  */
 const ScreenInspector = ({
   screen: s,
@@ -256,7 +257,7 @@ const Requirements = ({ ids, ofFeature }: { ids: string[]; ofFeature: boolean })
   );
 };
 
-/** Outside dev mode one thing stays for designers too: a reference to the screen to paste into the chat with Claude. */
+/** Outside the dev seat one thing stays for designers too: a reference to the screen to paste into the chat with Claude. */
 const ClaudeRef = ({ screen: s }: { screen: Screen<ComponentType> }) => {
   const t = useT();
   const { copied, copy } = useCopy();
@@ -273,7 +274,7 @@ const ClaudeRef = ({ screen: s }: { screen: Screen<ComponentType> }) => {
   );
 };
 
-/** Dev mode with a screen selected: where it lives, then its code and the code of its components, filling the panel. */
+/** The dev seat with a screen selected: where it lives, then its code and the code of its components, filling the panel. */
 const DevInspector = ({ screen: s }: { screen: Screen<ComponentType> }) => {
   return (
     <>
@@ -291,7 +292,7 @@ const DevInspector = ({ screen: s }: { screen: Screen<ComponentType> }) => {
 };
 
 /**
- * Where the screen lives in code, for whoever builds it (dev mode): the path on this computer to copy, the file in the
+ * Where the screen lives in code, for whoever builds it (the dev seat): the path on this computer to copy, the file in the
  * editor, the file manager outside a container, and a reference for Claude.
  */
 const DevSection = ({ screen: s }: { screen: Screen<ComponentType> }) => {

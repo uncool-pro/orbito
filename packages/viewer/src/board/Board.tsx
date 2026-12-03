@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { computeLayout, flowStatusId, groupTargets, statusOf, STATUSES, targetsOf } from '@uncool-pro/orbito-core';
 import type { Card, Page, Status } from '@uncool-pro/orbito-core';
 
-import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
+import { setInspectorExtra, setZoom, useSeat, useShell } from '../app/shell/state';
 
 import { useViewer } from '../app/context';
 import { useT } from '../i18n';
@@ -54,10 +54,10 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     canvas,
     inspectorOpen,
     togglePanel,
-    devMode,
     commentsOn,
     openComments,
   } = useShell();
+  const { overlays } = useSeat();
   const showClosed = options.showClosed;
   const layout = useMemo(
     () =>
@@ -240,7 +240,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     if (c && ctrl.current && focusTick) ctrl.current.set(centerOn(ctrl.current.camera, c, sizeOf(root.current), 0.7));
   }, [focusTick]);
 
-  // ---- clicks: a click on a screen selects it and shows its details on the right (in dev mode, its code), the same in
+  // ---- clicks: a click on a screen selects it and shows its details on the right (in the dev seat, its code), the same in
   // every mode; the prototype starts from ▶ above the screen or a double click; a click on the empty board clears the
   // selection; never after a drag
   /** The screen under the pointer, not the event target: whatever the browser picks as a click's target (a captured
@@ -401,7 +401,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       onPointerLeave={() => setHover({})}
     >
       {flows.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
-      {devMode && <Measure host={root} on="board" />}
+      {overlays.measure && <Measure host={root} on="board" />}
 
       <div ref={world} className="pd-world" style={{ width: layout.w, height: layout.h }}>
         {layout.lanes.map((l) => (

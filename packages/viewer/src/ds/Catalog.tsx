@@ -7,7 +7,7 @@ import { FrameContext } from '@uncool-pro/orbito-runtime';
 import { dsHash, screenHash } from '../app/routes';
 import { ErrorBoundary } from '../app/ErrorBoundary';
 import { useViewer } from '../app/context';
-import { useShell } from '../app/shell/state';
+import { useSeat } from '../app/shell/state';
 import { useT } from '../i18n';
 
 /**
@@ -221,7 +221,7 @@ const IssueRow = ({ issue: i }: { issue: DsIssue }) => (
 
 const ComponentPage = ({ c, docs, issues }: { c: DsComponent; docs?: ComponentDocs<ReactNode>; issues: DsIssue[] }) => {
   const { screens: byId, nameOf } = useViewer();
-  const { devMode } = useShell();
+  const { overlays } = useSeat();
   const t = useT();
   const [hero, ...rest] = docs?.variants ?? [];
   const guide: { do?: string[]; dont?: string[] } = docs?.guidelines ?? {};
@@ -232,7 +232,7 @@ const ComponentPage = ({ c, docs, issues }: { c: DsComponent; docs?: ComponentDo
       <p className="pd-eyebrow">{t.level[c.level]}</p>
       <h1>{c.name}</h1>
       {docs ? <p className="pd-lead">{docs.description}</p> : <p className="pd-lead pd-muted">{t.noDocs(c.name)}</p>}
-      {devMode && <code className="pd-ds-file">{c.file}</code>}
+      {overlays.paths && <code className="pd-ds-file">{c.file}</code>}
       <nav className="pd-ds-tabs" aria-label={c.name}>
         {hero && (
           <a href={`${dsHash(c.name)}`} onClick={jumpTo('pd-variants')}>

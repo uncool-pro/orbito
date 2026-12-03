@@ -13,7 +13,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { Measure } from './Measure';
 import { useCopy } from './useCopy';
 import { useViewer } from './context';
-import { useShell } from './shell/state';
+import { useSeat, useShell } from './shell/state';
 
 // room the side panels and the stage padding take from the window
 const CHROME = 640;
@@ -95,11 +95,12 @@ const sizesOf = (
  * Prototype mode: one screen, clickable like the real product; its links navigate, the inspector follows.
  * A responsive page (`viewports` in its meta) is shown at one size at a time, as big as the stage allows; a phone screen can
  * be seen on a small and a large phone too. The switch in the top right corner changes the size, and the choice stays while
- * you click through the prototype. Dev mode adds the file's path above the screen and measuring on it; the code is in the right panel.
+ * you click through the prototype. The dev seat adds the file's path above the screen and measuring on it; the code is in the right panel.
  */
 export const ScreenView = ({ screen }: { screen: Screen<ComponentType> }) => {
   const { project } = useViewer();
-  const { select, devMode, codeWidth, inspectorOpen, commentsOn, openComments } = useShell();
+  const { select, codeWidth, inspectorOpen, commentsOn, openComments } = useShell();
+  const { inspector, overlays } = useSeat();
   const t = useT();
   const width = useWindowWidth();
   const { sizes, store } = sizesOf(screen, project.viewports, t.phoneLabel);
@@ -124,13 +125,13 @@ export const ScreenView = ({ screen }: { screen: Screen<ComponentType> }) => {
   };
 
   // a screen wider than the stage is shown scaled down (CSS zoom keeps scrolling and hit-testing right); a phone keeps room for its bezel
-  const room = width - CHROME + (devMode && inspectorOpen ? 300 - codeWidth : 0);
+  const room = width - CHROME + (inspector === 'code' && inspectorOpen ? 300 - codeWidth : 0);
   const zoom = Math.max(0.4, Math.min(1, room / (vp.kind === 'page' ? vp.width : vp.width + 40)));
 
   return (
-    <div className={`pd-screen-page${devMode ? ' is-dev' : ''}`}>
+    <div className={`pd-screen-page${overlays.measure || overlays.paths ? ' is-dev' : ''}`}>
       <div className="pd-sizebar">
-        {devMode && <DevPath file={screen.file} />}
+        {overlays.paths && <DevPath file={screen.file} />}
         <div className="pd-sizebar__end">
           <CommentsToggle
             open={commentsOpen}
@@ -158,9 +159,9 @@ export const ScreenView = ({ screen }: { screen: Screen<ComponentType> }) => {
       </div>
       <div ref={stage} className={`pd-stage pd-stage--${vp.kind}`}>
         <Frame key={vp.key} screen={screen} vp={vp} zoom={zoom} />
-        {devMode && <Measure key={`${screen.id}/${vp.key}`} host={stage} on="prototype" />}
+        {overlays.measure && <Measure key={`${screen.id}/${vp.key}`} host={stage} on="prototype" />}
       </div>
-      {devMode && <p className="pd-measure__hint">{t.measureHint}</p>}
+      {overlays.measure && <p className="pd-measure__hint">{t.measureHint}</p>}
     </div>
   );
 };
@@ -179,7 +180,7 @@ const CommentsToggle = ({ open, onClick, screen }: { open: boolean; onClick: () 
   );
 };
 
-/** Dev mode: where the screen lives, above it, also when the side panel is closed. */
+/** The dev seat: where the screen lives, above it, also when the side panel is closed. */
 const DevPath = ({ file }: { file: string }) => {
   const dev = useDevEnv();
   const t = useT();

@@ -7,7 +7,7 @@ import { isTextField } from '../../dom';
 import { useT } from '../../i18n';
 import { go, lastCanvasHash, parseRoute } from '../routes';
 import type { Mode } from '../routes';
-import { useShell } from './state';
+import { useSeat, useShell } from './state';
 import { isPage } from './common';
 import { TopBar } from './TopBar';
 import { Drawer } from './Drawer';
@@ -25,10 +25,11 @@ type ShellProps = { mode: Mode; page?: Page; flowKey?: string; dsSection?: strin
  * an inspector on the right (the selected screen, or view options), and an island at the bottom to switch modes and zoom.
  */
 export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) => {
-  const { drawerOpen, inspectorOpen, devMode, selected, codeWidth } = useShell();
-  // in dev mode the right panel shows the selected screen's code, as wide as the person dragged it
-  const width =
-    devMode && selected && !isPage(mode) ? ({ '--pd-insp-w': `${codeWidth}px` } as CSSProperties) : undefined;
+  const { drawerOpen, inspectorOpen, selected, codeWidth } = useShell();
+  const seat = useSeat();
+  // when the seat puts code in the right panel, it is as wide as the person dragged it
+  const wide = seat.inspector === 'code' && selected && !isPage(mode);
+  const width = wide ? ({ '--pd-insp-w': `${codeWidth}px` } as CSSProperties) : undefined;
 
   return (
     <div

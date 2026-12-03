@@ -484,6 +484,34 @@
   color: #fff;
   box-shadow: var(--pd-shadow-card);
 }
+.pd-island__seats {
+  display: flex;
+  gap: 2px;
+  padding-left: 8px;
+  border-left: 1px solid var(--pd-line);
+}
+.pd-island__seats button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pd-r-md);
+  background: transparent;
+  color: var(--pd-muted);
+  font: 600 13px var(--pd-font);
+  cursor: pointer;
+}
+.pd-island__seats button:hover {
+  color: var(--pd-ink);
+  background: var(--pd-hover);
+}
+.pd-island__seats button.is-on {
+  background: var(--pd-accent);
+  color: #fff;
+  box-shadow: var(--pd-shadow-card);
+}
 .pd-island__zoom {
   display: flex;
   align-items: center;
@@ -884,64 +912,6 @@
 }
 .pd-backbar__link:hover {
   background: var(--pd-surface-2);
-}
-/* dev mode switch in the top bar */
-/* Dev mode is either on or off: a switch, its state readable from its position */
-.pd-devtoggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--pd-r-sm);
-  background: transparent;
-  color: var(--pd-muted);
-  font: 600 13px var(--pd-font);
-  cursor: pointer;
-}
-.pd-devtoggle__track {
-  position: relative;
-  width: 32px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--pd-line);
-  transition: background 0.15s;
-}
-.pd-devtoggle__track::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 18, 34, 0.25);
-  transition: transform 0.15s;
-}
-.pd-devtoggle.is-on .pd-devtoggle__track {
-  background: var(--pd-accent);
-}
-.pd-devtoggle.is-on .pd-devtoggle__track::after {
-  transform: translateX(14px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .pd-devtoggle__track,
-  .pd-devtoggle__track::after {
-    transition: none;
-  }
-}
-.pd-devtoggle svg {
-  width: 16px;
-  height: 16px;
-}
-.pd-devtoggle:hover {
-  background: var(--pd-hover);
-  color: var(--pd-ink);
-}
-.pd-devtoggle.is-on {
-  color: var(--pd-ink);
 }
 /* screen details: connections in three kinds */
 .pd-insp__more {

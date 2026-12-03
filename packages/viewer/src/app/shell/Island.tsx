@@ -1,3 +1,6 @@
+import { useRef } from 'react';
+import type { KeyboardEvent } from 'react';
+
 import { STATUSES } from '@uncool-pro/orbito-core';
 import type { Page, Status } from '@uncool-pro/orbito-core';
 
@@ -6,6 +9,7 @@ import { canvasHash, screenHash } from '../routes';
 import type { Mode } from '../routes';
 import { useShell, useZoom } from './state';
 import { Icon } from '../icons';
+import type { SeatId } from './seats';
 
 /** View options of the canvas (filter, versions, other links, wheel), in a small menu on the island. */
 const ViewMenu = ({ mode }: { mode: Mode }) => {
@@ -80,6 +84,55 @@ const ViewOptionsPanel = ({ mode }: { mode: Mode }) => {
   );
 };
 
+/**
+ * The seat switch: a point of view on the same project. A group of radio buttons (arrow keys move between them, Tab
+ * leaves the group); it shows only when the project offers more than one seat.
+ */
+const SeatSwitch = () => {
+  const { seat, seats, setSeat } = useShell();
+  const t = useT();
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  if (seats.length < 2) return null;
+  const move = (e: KeyboardEvent<HTMLButtonElement>, from: number) => {
+    const forward = e.key === 'ArrowRight' || e.key === 'ArrowDown';
+    const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
+    const step = forward ? 1 : back ? -1 : 0;
+
+    if (!step) return;
+    e.preventDefault();
+    const next = seats[(from + step + seats.length) % seats.length];
+
+    if (!next) return;
+    setSeat(next.id as SeatId);
+    refs.current[next.id]?.focus();
+  };
+
+  return (
+    <div className="pd-island__seats" role="radiogroup" aria-label={t.seats}>
+      {seats.map((s, i) => (
+        <button
+          key={s.id}
+          ref={(el) => {
+            refs.current[s.id] = el;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={s.id === seat.id}
+          tabIndex={s.id === seat.id ? 0 : -1}
+          className={s.id === seat.id ? 'is-on' : ''}
+          title={t[s.hint]}
+          onClick={() => setSeat(s.id)}
+          onKeyDown={(e) => move(e, i)}
+        >
+          <Icon name={s.icon} size={14} />
+          {t[s.label]}
+        </button>
+      ))}
+    </div>
+  );
+};
+
 export const Island = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
   const { canvas, selected } = useShell();
   const zoom = useZoom();
@@ -116,6 +169,7 @@ export const Island = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
           </button>
         </div>
       )}
+      <SeatSwitch />
     </div>
   );
 };

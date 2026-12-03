@@ -45,7 +45,7 @@ test.describe('board', () => {
 
   test('dev mode measures a screen on the board and shows its code on the right', async ({ page }) => {
     await openBoard(page);
-    await page.locator('.pd-devtoggle').click();
+    await page.getByRole('radio', { name: 'Dev' }).click();
     const { x, y } = await centre(page, 'plant-list');
 
     await page.mouse.move(x, y);
@@ -317,9 +317,27 @@ test.describe('prototype sizes and dev mode', () => {
     await expect.poll(async () => await frame.evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(430);
   });
 
+  test('the seat switch on the island works from the keyboard and is remembered', async ({ page }) => {
+    await page.goto('/#/s/plant-list');
+    const product = page.getByRole('radio', { name: 'Product' });
+    const dev = page.getByRole('radio', { name: 'Dev' });
+
+    await expect(product).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.pd-devpath')).toHaveCount(0);
+    await product.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(dev).toBeFocused();
+    await expect(dev).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.pd-devpath')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Dev' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('radio', { name: 'Product' }).click();
+    await expect(page.locator('.pd-devpath')).toHaveCount(0);
+  });
+
   test('dev mode shows the path, the code and measures without leaving the screen', async ({ page }) => {
     await page.goto('/#/s/plant-list');
-    await page.locator('.pd-devtoggle').click();
+    await page.getByRole('radio', { name: 'Dev' }).click();
     await expect(page.locator('.pd-devpath code')).toHaveText('screens/plants/plant-list.screen.tsx');
     await expect(page.locator('.pd-code__text')).toContainText('defineScreen');
     const item = page.locator('.pd-stage__frame [data-pd-to]').first();

@@ -4,6 +4,9 @@ import type { ReactNode } from 'react';
 import type { Status } from '@uncool-pro/orbito-core';
 
 import { recall, remember } from '../../remembered';
+import { useViewer } from '../context';
+import { availableSeats, recallSeat, SEAT_KEY, seatFor } from './seats';
+import type { Seat, SeatId } from './seats';
 
 /**
  * State shared by the whole app shell, so it survives switching between board, flows and prototype:
@@ -26,10 +29,12 @@ type Shell = {
   drawerOpen: boolean;
   inspectorOpen: boolean;
   togglePanel: (which: 'drawer' | 'inspector') => void;
-  /** Dev mode: the screen's code, real paths and distances, for whoever builds the product. Remembered on this computer. */
-  devMode: boolean;
-  toggleDev: () => void;
-  /** Width of the right panel while it shows code (dev mode), dragged at its edge. */
+  /** The point of view: what fills the drawer, the right panel and the overlays. Remembered on this computer. */
+  seat: Seat;
+  /** The seats this project offers (the first is always `product`). */
+  seats: Seat[];
+  setSeat: (id: SeatId) => void;
+  /** Width of the right panel while it shows code (the dev seat), dragged at its edge. */
   codeWidth: number;
   setCodeWidth: (w: number) => void;
   /** The screen whose comments show in the bubble next to it (board or prototype), or null. */
@@ -47,6 +52,9 @@ export const useShell = (): Shell => {
   return s;
 };
 
+/** The seat in use: components ask what it puts in their slot (`useSeat().inspector`), never which seat it is. */
+export const useSeat = (): Seat => useShell().seat;
+
 const narrow = () => typeof window !== 'undefined' && window.innerWidth < 900;
 
 export const ShellProvider = ({ children }: { children: ReactNode }) => {
@@ -60,7 +68,10 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
   }));
   const [drawerOpen, setDrawer] = useState(() => !narrow());
   const [inspectorOpen, setInspector] = useState(() => !narrow());
-  const [devMode, setDev] = useState(() => recall('pd.devMode') === '1');
+  const { team } = useViewer();
+  const [chosen, setChosen] = useState<SeatId>(() => recallSeat(recall, remember));
+  const seats = useMemo(() => availableSeats(team), [team]);
+  const seat = seatFor(chosen, seats);
   const [codeWidth, setWidth] = useState(() => Number(recall('pd.codeWidth')) || 420);
   const [commentsOn, openComments] = useState<string | null>(null);
   const canvas = useRef<CanvasApi | null>(null);
@@ -78,15 +89,10 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
       return next;
     });
   }, []);
-  const toggleDev = useCallback(
-    () =>
-      setDev((v) => {
-        remember('pd.devMode', v ? '0' : '1');
-
-        return !v;
-      }),
-    [],
-  );
+  const setSeat = useCallback((id: SeatId) => {
+    setChosen(id);
+    remember(SEAT_KEY, id);
+  }, []);
   const setCodeWidth = useCallback((w: number) => {
     setWidth(w);
     remember('pd.codeWidth', String(w));
@@ -107,8 +113,9 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
       drawerOpen,
       inspectorOpen,
       togglePanel,
-      devMode,
-      toggleDev,
+      seat,
+      seats,
+      setSeat,
       codeWidth,
       setCodeWidth,
       commentsOn,
@@ -123,8 +130,9 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
       drawerOpen,
       inspectorOpen,
       togglePanel,
-      devMode,
-      toggleDev,
+      seat,
+      seats,
+      setSeat,
       codeWidth,
       setCodeWidth,
       commentsOn,
