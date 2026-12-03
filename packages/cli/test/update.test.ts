@@ -237,7 +237,17 @@ describe('orbito update', () => {
       put(join(tool, 'satellites/dev/skills/dev-handoff/SKILL.md'), 'handoff');
       put(join(root, '.orbito/satellites.json'), '{ "satellites": ["ux-design"] }');
       mkdirSync(join(root, '.git/info'), { recursive: true });
+      put(join(root, '.git/HEAD'), 'ref: refs/heads/main\n');
       put(exclude(), MINE);
+    });
+
+    it('never follows a .git file to a folder that is not a repository', () => {
+      rmSync(join(root, '.git'), { recursive: true });
+      put(join(root, '.git'), 'gitdir: ../elsewhere\n');
+      launch({ satellites: ['dev'] });
+      run();
+
+      expect(existsSync(join(root, '../elsewhere/info/exclude'))).toBe(false);
     });
 
     it('installs a satellite chosen only by the person, records it as local and keeps it out of git status', () => {

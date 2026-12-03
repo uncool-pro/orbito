@@ -141,7 +141,8 @@ const excludeFile = (root: string): { file: string; prefix: string } | undefined
 export const writeLocalExclude = (root: string, paths: string[]): boolean => {
   const target = excludeFile(root);
 
-  if (!target) return false;
+  // only into a real repository: a `.git` file that points somewhere without one is not followed
+  if (!target || !existsSync(join(dirname(dirname(target.file)), 'HEAD'))) return false;
   const old = existsSync(target.file) ? readFileSync(target.file, 'utf8') : '';
   const block = new RegExp(`(?:^|\\r?\\n)${BEGIN}\\r?\\n[\\s\\S]*?${END}[ \\t]*(?=\\r?\\n|$)`);
   const without = old.replace(block, '').replace(/^\r?\n/, '');
@@ -152,7 +153,7 @@ export const writeLocalExclude = (root: string, paths: string[]): boolean => {
 
   if (next === old) return false;
   if (!old && !next) return false;
-  mkdirSync(dirname(target.file), { recursive: true });
+  if (!existsSync(dirname(target.file))) mkdirSync(dirname(target.file));
   writeFileSync(target.file, next);
 
   return true;
