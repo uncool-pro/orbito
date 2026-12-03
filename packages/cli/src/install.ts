@@ -187,7 +187,7 @@ export const installTeam = ({
   const official = readSatellites(join(tool, SATELLITES_DIR), 'official');
   const local = readSatellites(join(root, SATELLITES_DIR), 'local');
   const { personal, warnings: personalWarnings } = readPersonal(root);
-  const { on, errors, warnings, personal: launched } = resolveSatellites({
+  const { all, on, errors, warnings, personal: launched } = resolveSatellites({
     official: official.satellites,
     local: local.satellites,
     choice: readChoice(root),
@@ -202,7 +202,11 @@ export const installTeam = ({
   const owner = new Map<string, string>();
 
   errors.unshift(...official.errors, ...local.errors);
-  for (const s of on) {
+  // what the person turned off for themselves stays installed: it is the team's, and deleting a committed file here is one
+  // careless commit away from deleting it for everyone (the AI is told not to use it, see the orbito skill)
+  const installing = all.filter((s) => on.includes(s) || launched.off.includes(s.id));
+
+  for (const s of installing) {
     const dir = (s.source === 'official' ? official.dirs : local.dirs).get(s.id) as string;
     const entry: InstalledSatellite = {
       title: s.title,
@@ -231,7 +235,7 @@ export const installTeam = ({
       for (const f of readdirSync(join(dir, 'agents')))
         if (f.endsWith('.md')) add('agent', f.replace(/\.md$/, ''), join(dir, 'agents', f));
     (after.satellites as Record<string, InstalledSatellite>)[s.id] = entry;
-    result.satellites.push(s.id);
+    if (on.includes(s)) result.satellites.push(s.id);
   }
   if (errors.length) throw new Error(`the satellites of this project need fixing first:\n  - ${errors.join('\n  - ')}`);
   const rel = (p: string) =>

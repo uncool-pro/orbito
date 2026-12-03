@@ -274,11 +274,16 @@ describe('orbito update', () => {
       expect(existsSync(join(root, '.git'))).toBe(false);
     });
 
-    it('turns off what the team chose, never the orbit, and only warns about a broken personal file', () => {
+    it('turns off for the person what the team chose without deleting its files, never the orbit, and only warns about a broken file', () => {
+      run();
       launch({ off: ['ux-design', 'orbit'] });
       const r = run();
 
       expect(r.satellites).toEqual(['orbit']);
+      expect(r.removed).toEqual([]);
+      expect(read(join(root, '.claude/skills/wireframes/SKILL.md'))).toBe('wireframes v1');
+      expect(manifest()['ux-design']).toMatchObject({ scope: 'team' });
+      expect(read(exclude())).toBe(MINE);
       expect(r.warnings.join()).toMatch(/orbit, which is always on/);
       put(join(root, '.orbito/satellites.local.json'), '{ nope');
       expect(run().warnings.join()).toMatch(/must look like/);
