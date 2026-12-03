@@ -25,23 +25,19 @@ describe('the registry', () => {
 });
 
 describe('which seats a project offers', () => {
-  it('offers dev when the project data says nothing about satellites (older projects)', () => {
+  it('offers dev in a project an older Orbito set up, which has no satellites list', () => {
     expect(ids(null)).toEqual(['product', 'dev']);
-    expect(ids({})).toEqual(['product', 'dev']);
-    expect(ids({ satellites: [] })).toEqual(['product', 'dev']);
+    expect(ids(undefined)).toEqual(['product', 'dev']);
   });
 
-  it('offers dev when satellites carry no features yet', () => {
-    expect(ids({ satellites: [{}, {}] })).toEqual(['product', 'dev']);
+  it('offers dev when a satellite that is on for this person brings dev-mode', () => {
+    expect(ids([{ on: true, features: [] }, { on: true, features: ['dev-mode'] }])).toEqual(['product', 'dev']);
   });
 
-  it('offers dev when a satellite that is on brings dev-mode', () => {
-    expect(ids({ satellites: [{ features: [] }, { features: ['dev-mode'] }] })).toEqual(['product', 'dev']);
-  });
-
-  it('offers only product when features are known and none is dev-mode', () => {
-    expect(ids({ satellites: [{ features: [] }, { features: ['other'] }] })).toEqual(['product']);
-    expect(ids({ satellites: [{ features: [] }] })).toEqual(['product']);
+  it('offers only product when Dev is off for this person, or not in the project', () => {
+    expect(ids([{ on: true, features: [] }, { on: false, features: ['dev-mode'] }])).toEqual(['product']);
+    expect(ids([{ on: true, features: [] }])).toEqual(['product']);
+    expect(ids([])).toEqual(['product']);
   });
 });
 
@@ -80,7 +76,7 @@ describe('the remembered seat', () => {
   });
 
   it('falls back to the product seat when the project does not offer the remembered one', () => {
-    expect(seatFor('dev', availableSeats({ satellites: [{ features: [] }] })).id).toBe('product');
+    expect(seatFor('dev', availableSeats([{ on: true, features: [] }])).id).toBe('product');
     expect(seatFor('dev', availableSeats(null)).id).toBe('dev');
   });
 });

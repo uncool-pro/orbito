@@ -53,25 +53,19 @@ export const DEFAULT_SEAT: SeatId = 'product';
 
 export const seatById = (id: SeatId): Seat => SEATS.find((s) => s.id === id) ?? (SEATS[0] as Seat);
 
-/** The part of the project data that says which satellites are on and what they add (`Team` has it from 0.9.71). */
-export type SeatSource =
-  | { satellites?: ReadonlyArray<{ id?: string; features?: readonly string[] }> }
-  | null
-  | undefined;
+/** The satellites of the project, as the board gets them: which are on for this person and what each one adds. */
+export type SeatSource = ReadonlyArray<{ on?: boolean; features?: readonly string[] }> | null | undefined;
 
 /**
- * The seats this project offers. `product` always. A seat that needs a feature is offered when some satellite that is
- * on brings it. When the project data says nothing about features (a project not updated since they exist), every seat
- * is offered, as it was when dev mode was a switch for everyone.
+ * The seats this project offers. `product` always. A seat that needs a feature is offered when a satellite that is on
+ * for this person brings it (Dev brings `dev-mode`). A project an older Orbito set up has no satellites list: there
+ * every seat is offered, as it was when dev mode was a switch for everyone.
  */
-export const availableSeats = (source: SeatSource): Seat[] => {
-  const list = source?.satellites;
-  const known = !!list?.some((s) => Array.isArray(s.features));
-
-  return SEATS.filter(
-    (seat) => !seat.feature || !known || !!list?.some((s) => s.features?.includes(seat.feature as string)),
+export const availableSeats = (satellites: SeatSource): Seat[] =>
+  SEATS.filter(
+    (seat) =>
+      !seat.feature || !satellites || satellites.some((s) => s.on !== false && !!s.features?.includes(seat.feature as string)),
   );
-};
 
 export const SEAT_KEY = 'pd.seat';
 const OLD_DEV_KEY = 'pd.devMode';

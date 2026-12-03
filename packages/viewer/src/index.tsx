@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { linkSources, screenName, sharedTargets } from '@uncool-pro/orbito-core';
-import type { LinkMap, Project, ProjectProblem, Requirement, StatusFile, Team } from '@uncool-pro/orbito-core';
+import type { LinkMap, Project, ProjectProblem, Requirement, SatelliteView, StatusFile, Team } from '@uncool-pro/orbito-core';
 import { registerParents } from '@uncool-pro/orbito-runtime';
 
 import { App } from './app/App';
@@ -30,6 +30,8 @@ export type LoadedProject = {
   ds: DsData;
   team?: Team | null;
   requirements?: Requirement[];
+  /** The satellites of this project and what each person has on (`.orbito/satellites*.json`); absent before 0.9.72. */
+  satellites?: SatelliteView[];
 };
 
 const Root = ({ loaded }: { loaded: LoadedProject }) => {
@@ -88,6 +90,7 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
       problems: loaded.problems,
       ds: loaded.ds,
       team: loaded.team ?? null,
+      satellites: loaded.satellites ?? null,
       links,
       sources: links ? linkSources(links) : new Map(),
       shared: links ? sharedTargets(links) : new Set(),

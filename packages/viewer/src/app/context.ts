@@ -9,6 +9,7 @@ import type {
   Project,
   ProjectProblem,
   Requirement,
+  SatelliteView,
   Screen,
   Team,
   TokenFile,
@@ -28,6 +29,8 @@ export type ViewerState = {
   ds: DsData;
   /** Orbito, its agents and their skills (from .claude/); `null` when the project has none. */
   team: Team | null;
+  /** The satellites and which are on for this person; `null` in a project an older Orbito set up. */
+  satellites: SatelliteView[] | null;
   /** Links found by the probe; `null` while it runs. */
   links: LinkMap | null;
   /** The screens that lead to each screen (the links read the other way round); empty while the probe runs. */

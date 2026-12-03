@@ -68,9 +68,9 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
   }));
   const [drawerOpen, setDrawer] = useState(() => !narrow());
   const [inspectorOpen, setInspector] = useState(() => !narrow());
-  const { team } = useViewer();
+  const { satellites } = useViewer();
   const [chosen, setChosen] = useState<SeatId>(() => recallSeat(recall, remember));
-  const seats = useMemo(() => availableSeats(team), [team]);
+  const seats = useMemo(() => availableSeats(satellites), [satellites]);
   const seat = seatFor(chosen, seats);
   const [codeWidth, setWidth] = useState(() => Number(recall('pd.codeWidth')) || 420);
   const [commentsOn, openComments] = useState<string | null>(null);
