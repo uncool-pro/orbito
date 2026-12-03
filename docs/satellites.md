@@ -29,7 +29,7 @@ Your team's satellites live in the project, in `satellites/<id>/`, the same shap
 
 ## Two layers: the team's shelf and your launch
 
-1. **The team's shelf, in git.** Every satellite folder in the project, and `.orbito/satellites.json`, the team's default choice: `{ "satellites": ["dev", "acme-qa"] }`. Without that file every satellite is on.
+1. **The team's shelf, in git.** Every satellite folder in the project, and `.orbito/satellites.json`, the team's default choice: `{ "satellites": ["dev", "acme-l10n"] }`. Without that file every satellite is on.
 2. **Your launch, on your computer.** `.orbito/satellites.local.json`: `{ "satellites": ["dev"], "off": ["acme-research"] }`. `satellites` adds satellites for you; `off` turns off, for you, some the team chose. It is never committed (`*.local.*` is in `.gitignore`). A mistake in it is a warning for you, never an error for the team.
 
 What is on for you: the always-on ones, plus the team's choice, plus what you added, minus what you turned off. The orbit and Product Design cannot be turned off.
@@ -60,7 +60,7 @@ It rewrites that block on every update and never touches the rest of the file or
 
 ## Groups
 
-A group shows several satellites as one, with moons. Product Design is a group of Requirements, UX Design and UI Design. A group has no skills of its own: it is on exactly when all its members are, and naming it in a choice names its members. A member belongs to one group at most, and a group cannot be a member. Your team can make a group of its own satellites (`"members": ["acme-qa", "acme-research"]`); it cannot add members to Orbito's groups.
+A group shows several satellites as one, with moons. Product Design is a group of Requirements, UX Design and UI Design. A group has no skills of its own: it is on exactly when all its members are, and naming it in a choice names its members. A member belongs to one group at most, and a group cannot be a member. Your team can make a group of its own satellites (`"members": ["acme-l10n", "acme-research"]`); it cannot add members to Orbito's groups.
 
 ## Four ways to make Orbito yours
 
@@ -70,7 +70,7 @@ From the lightest:
 |---|---|---|
 | do something Orbito already does, your way (your language, your kit, your tracker) | **Team rules:** a `LOCAL.md` next to the Orbito skill, `.claude/skills/<skill>/LOCAL.md`. Every Orbito skill reads it first | never creates, changes or removes it |
 | add work that belongs to one of Orbito's roles (a UX skill, an analyst's export) | **An extension:** a satellite of yours with `"extends": "ux-design"` | installs it next to the satellite it extends; never changes your folder |
-| add a new kind of work or people Orbito has no role for (QA, content, research) | **A new satellite** in `satellites/<id>/` | installs it like Orbito's; never changes your folder |
+| add a new kind of work or people Orbito has no role for (localization, content, legal review) | **A new satellite** in `satellites/<id>/` | installs it like Orbito's; never changes your folder |
 | do one of Orbito's roles differently through and through, or it does not suit you | **Your own version:** a copy of that Orbito satellite, changed, with `"replaces": ["ux-design"]` | leaves Orbito's out and installs yours in its place; never changes your folder, and tells you when Orbito's original has a new version |
 
 The rule of thumb: change *how* Orbito does something → `LOCAL.md`; add to what an Orbito role does → `extends`; new people or new work → a new satellite; an Orbito role you want done your way through and through → your own version.
@@ -161,7 +161,7 @@ An agent is `agents/<name>.md`, with `name`, `description` ("Use for …"), `mod
 ### `.orbito/satellites.json` (committed)
 
 ```json
-{ "satellites": ["dev", "acme-qa"] }
+{ "satellites": ["dev", "acme-l10n"] }
 ```
 
 The team's choice. Without the file, every satellite is on. A group's id stands for its members; extensions follow their parent and need no entry.
@@ -169,7 +169,7 @@ The team's choice. Without the file, every satellite is on. A group's id stands 
 ### `.orbito/satellites.local.json` (never committed)
 
 ```json
-{ "satellites": ["acme-qa"], "off": ["acme-research"] }
+{ "satellites": ["acme-l10n"], "off": ["acme-research"] }
 ```
 
 Your own launch. Never an always-on satellite in `off`, never an extension on its own.
@@ -184,7 +184,7 @@ After any change to a satellite, run the update: `npx --no orbito update` instal
 
 Orbito's `build-satellite` skill walks your AI through these: it asks what you need, picks the lightest way, shows you the plan before creating anything, and checks the result.
 
-- "Our testers need test cases from the stories and the approved screens. Build us a satellite for that."
+- "Our translators need the interface copy in German and Czech, with our glossary, checked against each screen. Build us a satellite for that."
 - "Our UX designer should also write usability test scripts. Add that to UX Design as our own extension."
 - "Write all interface copy in Polish, with our glossary: add it as our team's rules for `ux-writing`."
 - "Make me a satellite only for myself, kept out of git, that summarises client calls into `raw/`."
@@ -194,4 +194,4 @@ Orbito's `build-satellite` skill walks your AI through these: it asks what you n
 - "Move our research satellite from my computer to the team."
 - "We don't like Orbito's UI Design. Make our own version from it and use it instead."
 - "Orbito says its UX Design has a new version. Compare it with ours and tell me what is worth bringing over."
-- "After step 5 of the new-product process, our QA tester should write test cases. Add that to the process's rules."
+- "After step 5 of the new-product process, our translator should translate the approved copy. Add that to the process's rules."
