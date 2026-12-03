@@ -91,6 +91,7 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
       ds: loaded.ds,
       team: loaded.team ?? null,
       satellites: loaded.satellites ?? null,
+      dev: loaded.dev,
       links,
       sources: links ? linkSources(links) : new Map(),
       shared: links ? sharedTargets(links) : new Set(),

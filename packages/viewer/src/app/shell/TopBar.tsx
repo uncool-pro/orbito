@@ -6,7 +6,7 @@ import type { Page, Screen } from '@uncool-pro/orbito-core';
 import { OrbitoWordmark } from '../Logo';
 import { useT } from '../../i18n';
 import { useViewer } from '../context';
-import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, parseRoute, SKILLS_HASH } from '../routes';
+import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, parseRoute, SATELLITES_HASH } from '../routes';
 import type { Mode } from '../routes';
 import { useShell } from './state';
 import { isPage, pageOfScreen } from './common';
@@ -39,10 +39,10 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
         <a className="pd-crumbs__project" href={canvasHash('board')}>
           {project.config.title}
         </a>
-        {mode === 'ds' || mode === 'skills' ? (
+        {mode === 'ds' || mode === 'satellites' ? (
           <>
             <span>/</span>
-            <a href={mode === 'ds' ? dsHash() : SKILLS_HASH}>{mode === 'ds' ? t.designSystem : t.skills}</a>
+            <a href={mode === 'ds' ? dsHash() : SATELLITES_HASH}>{mode === 'ds' ? t.designSystem : t.satellites}</a>
           </>
         ) : (
           page && (
@@ -61,14 +61,14 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
           )
         )}
       </nav>
-      {/* a toggle: on the skills map, the same link takes you back to where you were */}
+      {/* a toggle: on the satellites page, the same link takes you back to where you were */}
       <a
-        className={`pd-topnav${mode === 'skills' ? ' is-on' : ''}`}
-        href={mode === 'skills' ? lastCanvasHash() : SKILLS_HASH}
-        aria-current={mode === 'skills' ? 'page' : undefined}
-        title={mode === 'skills' ? t.closeSkills : undefined}
+        className={`pd-topnav${mode === 'satellites' ? ' is-on' : ''}`}
+        href={mode === 'satellites' ? lastCanvasHash() : SATELLITES_HASH}
+        aria-current={mode === 'satellites' ? 'page' : undefined}
+        title={mode === 'satellites' ? t.closeSatellites : undefined}
       >
-        {t.skills}
+        {t.satellites}
       </a>
       <ModelsBadge />
       <Search mode={mode} />
@@ -100,7 +100,7 @@ export const ModelsBadge = () => {
 
   return (
     <span className="pd-models">
-      <a className={`pd-models__pill is-${mode}`} href={SKILLS_HASH} aria-describedby="pd-models-tip">
+      <a className={`pd-models__pill is-${mode}`} href={SATELLITES_HASH} aria-describedby="pd-models-tip">
         {t.modelsBadge[mode]}
       </a>
       <span id="pd-models-tip" role="tooltip" className="pd-models__tip">

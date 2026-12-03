@@ -29,6 +29,8 @@ export type ViewerState = {
   ds: DsData;
   /** Orbito, its agents and their skills (from .claude/); `null` when the project has none. */
   team: Team | null;
+  /** False in a static build: there is no dev server to change anything with (a person's launch needs it). */
+  dev: boolean;
   /** The satellites and which are on for this person; `null` in a project an older Orbito set up. */
   satellites: SatelliteView[] | null;
   /** Links found by the probe; `null` while it runs. */

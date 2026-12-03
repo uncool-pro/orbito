@@ -41,7 +41,7 @@ export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) 
       <CommentBubble />
       {drawerOpen && <Drawer mode={mode} page={page} flowKey={flowKey} dsSection={dsSection} />}
       <main className="pd-main">
-        {isPage(mode) && <BackBar />}
+        {isPage(mode) && <BackBar visible={mode !== 'satellites'} />}
         {children}
         {!isPage(mode) && <Island mode={mode} page={page} flowKey={flowKey} />}
       </main>
@@ -51,10 +51,11 @@ export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) 
 };
 
 /**
- * The skills map and the design-system catalog are places you visit from the board: a way back where people look for
- * it (top left, under the bar) and Esc, so neither is a dead end with only the breadcrumbs to leave by.
+ * The satellites page and the design-system catalog are places you visit from the board: a way back where people look for
+ * it (top left, under the bar) and Esc, so neither is a dead end with only the breadcrumbs to leave by. The satellites
+ * page fills the whole frame and its top bar entry leads back, so it keeps only Esc.
  */
-const BackBar = () => {
+const BackBar = ({ visible }: { visible: boolean }) => {
   const t = useT();
   const back = lastCanvasHash();
 
@@ -68,6 +69,8 @@ const BackBar = () => {
 
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  if (!visible) return null;
 
   return (
     <div className="pd-backbar" data-pd-ui>

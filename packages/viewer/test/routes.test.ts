@@ -8,6 +8,7 @@ import {
   parseRoute,
   pickScreen,
   rememberCanvas,
+  satelliteHash,
   screenHash,
 } from '../src/app/routes';
 
@@ -32,6 +33,12 @@ describe('parseRoute', () => {
   it('treats anything else as the start', () => {
     for (const hash of ['', '#', '#/', '#/nothing', '#/s']) expect(parseRoute(hash)).toEqual({ view: 'start' });
     expect(parseRoute('#/skills')).toEqual({ view: 'skills' });
+  });
+
+  it('reads the satellites page, with an optional satellite, and leads the old skills address there', () => {
+    expect(parseRoute('#/satellites')).toEqual({ view: 'satellites' });
+    expect(parseRoute('#/satellites/product-design')).toEqual({ view: 'satellites', id: 'product-design' });
+    expect(satelliteHash('ux design')).toBe('#/satellites/ux%20design');
   });
 
   it('survives a malformed address', () => {
@@ -60,7 +67,7 @@ describe('addresses', () => {
 
   it('keeps the flows diagram and sends every other mode to the board', () => {
     expect(canvasOf('flows')).toBe('flows');
-    for (const mode of ['board', 'prototype', 'ds', 'skills'] as const) expect(canvasOf(mode)).toBe('board');
+    for (const mode of ['board', 'prototype', 'ds', 'satellites'] as const) expect(canvasOf(mode)).toBe('board');
   });
 });
 

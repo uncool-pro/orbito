@@ -5,10 +5,10 @@ import { findScreen } from '@uncool-pro/orbito-core';
 import { Board } from '../board/Board';
 import { Catalog } from '../ds/Catalog';
 import { FlowsPage } from '../flows/FeatureMap';
-import { SkillsMap } from '../skills/SkillsMap';
+import { SatellitesPage } from '../satellites/SatellitesPage';
 import { useT } from '../i18n';
 import { useViewer } from './context';
-import { canvasHash, lastCanvasHash, parseRoute, rememberCanvas } from './routes';
+import { canvasHash, lastCanvasHash, parseRoute, rememberCanvas, SATELLITES_HASH } from './routes';
 import { pageOfScreen, Shell } from './shell/Shell';
 import { ScreenView } from './ScreenView';
 
@@ -76,9 +76,14 @@ export const App = () => {
     );
   }
   if (route.view === 'skills') {
+    window.location.replace(SATELLITES_HASH);
+
+    return null;
+  }
+  if (route.view === 'satellites') {
     return (
-      <Shell mode="skills">
-        <SkillsMap />
+      <Shell mode="satellites">
+        <SatellitesPage id={route.id} />
       </Shell>
     );
   }

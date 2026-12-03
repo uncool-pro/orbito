@@ -1,19 +1,20 @@
 /**
  * The one place that knows the viewer's addresses and where to go back to.
- * Routes: `#/board[/<page>[/<flow>]]`, `#/flows[/<page>[/<flow>]]`, `#/s/<screen id or code>`, `#/ds[/<section>]`, `#/skills`.
+ * Routes: `#/board[/<page>[/<flow>]]`, `#/flows[/<page>[/<flow>]]`, `#/s/<screen id or code>`, `#/ds[/<section>]`, `#/satellites[/<id>]` (`#/skills` leads there).
  * Anything else is the start, which leads to the board.
  */
 import { screenHash } from '@uncool-pro/orbito-runtime';
 
 export { screenHash };
 
-export type Mode = 'board' | 'flows' | 'prototype' | 'ds' | 'skills';
+export type Mode = 'board' | 'flows' | 'prototype' | 'ds' | 'satellites';
 export type Canvas = 'board' | 'flows';
 
 export type Route =
   | { view: Canvas; page?: string; flow?: string }
   | { view: 'screen'; screen: string }
   | { view: 'ds'; section?: string }
+  | { view: 'satellites'; id?: string }
   | { view: 'skills' }
   | { view: 'start' };
 
@@ -34,6 +35,8 @@ export const parseRoute = (hash: string): Route => {
 
   if (view === 'board' || view === 'flows') return { view, page: rest[0] || undefined, flow: rest[1] || undefined };
   if (view === 'ds') return { view, section: rest.join('/') || undefined };
+  if (view === 'satellites') return { view, id: rest[0] || undefined };
+  // the old address of the skills map: App leads it to the satellites
   if (view === 'skills') return { view };
   if (view === 's' && rest[0]) return { view: 'screen', screen: rest[0].replace(/\?.*$/, '') };
 
@@ -49,7 +52,9 @@ export const canvasHash = (canvas: Canvas, page?: string, flow?: string) => {
 export const dsHash = (section?: string) =>
   ['#/ds', ...(section ? section.split('/').map(encodeURIComponent) : [])].join('/');
 
-export const SKILLS_HASH = '#/skills';
+export const SATELLITES_HASH = '#/satellites';
+
+export const satelliteHash = (id: string) => `${SATELLITES_HASH}/${encodeURIComponent(id)}`;
 
 /** The canvas that stays in view for this mode: everything but the flows diagram leads to the board. */
 export const canvasOf = (mode: Mode): Canvas => (mode === 'flows' ? 'flows' : 'board');
