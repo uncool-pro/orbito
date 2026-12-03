@@ -117,7 +117,7 @@ describe('hueOf', () => {
 
   it("gives a team's satellite a team hue from its id: always the same one, never an official or a warm one", () => {
     const hues = ['qa-checks', 'team-legal', 'brand', 'analytics', 'a', 'zz-top'].map((id) => hueOf(sat(id)));
-    for (const h of hues) expect(['periwinkle', 'violet', 'aqua', 'lilac']).toContain(h);
+    for (const h of hues) expect(['periwinkle', 'violet', 'sky', 'lilac']).toContain(h);
     expect(hueOf(sat('qa-checks'))).toBe(hueOf(sat('qa-checks')));
     expect(new Set(hues).size).toBeGreaterThan(1);
   });

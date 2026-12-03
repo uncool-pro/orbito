@@ -86,7 +86,7 @@
   --pd-orb-rim: rgba(255, 255, 255, 0.18);
   --pd-orb-glint: rgba(255, 255, 255, 0.08);
   /* satellite hues: identity, never state (satellites/model.ts, hueOf). Orbito's own are fixed, a team's satellite
-     gets one of the four team hues from its id. Each: body, light, deep, glow; the product trio's three moons too */
+     gets one of the four team hues from its id (no mint: that is the Uncool logo's, not Orbito's). Each: body, light, deep, glow; the product trio's three moons too */
   --pd-hue-cyan: #86cfec;
   --pd-hue-cyan-light: #d2f1fb;
   --pd-hue-cyan-deep: #5c9fe0;
@@ -110,10 +110,10 @@
   --pd-hue-violet-light: #e2d8fb;
   --pd-hue-violet-deep: #8c6fdc;
   --pd-hue-violet-glow: rgba(180, 156, 240, 0.22);
-  --pd-hue-aqua: #9fdcd8;
-  --pd-hue-aqua-light: #dcf4f2;
-  --pd-hue-aqua-deep: #6fb8c4;
-  --pd-hue-aqua-glow: rgba(159, 220, 216, 0.22);
+  --pd-hue-sky: #a6c8f0;
+  --pd-hue-sky-light: #dde9fa;
+  --pd-hue-sky-deep: #7aa3dc;
+  --pd-hue-sky-glow: rgba(166, 200, 240, 0.22);
   --pd-hue-lilac: #d3b6ee;
   --pd-hue-lilac-light: #efe2fa;
   --pd-hue-lilac-deep: #a988d6;

@@ -381,11 +381,11 @@
   --orb-deep: var(--pd-hue-violet-deep);
   --orb-glow: var(--pd-hue-violet-glow);
 }
-.is-aqua {
-  --orb: var(--pd-hue-aqua);
-  --orb-light: var(--pd-hue-aqua-light);
-  --orb-deep: var(--pd-hue-aqua-deep);
-  --orb-glow: var(--pd-hue-aqua-glow);
+.is-sky {
+  --orb: var(--pd-hue-sky);
+  --orb-light: var(--pd-hue-sky-light);
+  --orb-deep: var(--pd-hue-sky-deep);
+  --orb-glow: var(--pd-hue-sky-glow);
 }
 .is-lilac {
   --orb: var(--pd-hue-lilac);
