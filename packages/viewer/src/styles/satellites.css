@@ -369,11 +369,11 @@
   --orb-deep: var(--pd-hue-lavender-deep);
   --orb-glow: var(--pd-hue-lavender-glow);
 }
-.is-coral {
-  --orb: var(--pd-hue-coral);
-  --orb-light: var(--pd-hue-coral-light);
-  --orb-deep: var(--pd-hue-coral-deep);
-  --orb-glow: var(--pd-hue-coral-glow);
+.is-red {
+  --orb: var(--pd-hue-red);
+  --orb-light: var(--pd-hue-red-light);
+  --orb-deep: var(--pd-hue-red-deep);
+  --orb-glow: var(--pd-hue-red-glow);
 }
 .is-orange {
   --orb: var(--pd-hue-orange);

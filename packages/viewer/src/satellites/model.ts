@@ -55,10 +55,10 @@ export const orbitOf = (all: readonly SatelliteView[]) => all.find((s) => s.id =
  * `satellite.json`. A moon and an extension take the hue of the satellite they belong to. The colours themselves are
  * tokens in `styles/base.css`.
  */
-export type Hue = 'cyan' | 'blue' | 'lavender' | 'coral' | 'orange' | 'amber' | 'rose' | 'green' | 'sky';
+export type Hue = 'cyan' | 'red' | 'lavender' | 'blue' | 'orange' | 'amber' | 'rose' | 'sky' | 'green';
 
-const OFFICIAL_HUES: Record<string, Hue> = { 'product-design': 'cyan', dev: 'blue', research: 'lavender' };
-const TEAM_HUES: readonly Hue[] = ['coral', 'orange', 'amber', 'rose', 'sky', 'green'];
+const OFFICIAL_HUES: Record<string, Hue> = { 'product-design': 'cyan', dev: 'red', research: 'lavender' };
+const TEAM_HUES: readonly Hue[] = ['blue', 'orange', 'amber', 'rose', 'sky', 'green'];
 
 export const hueOf = (s: Pick<SatelliteView, 'id' | 'origin' | 'group' | 'extends'>): Hue => {
   const owner = s.group ?? s.extends ?? s.id;

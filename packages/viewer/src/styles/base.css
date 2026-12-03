@@ -96,6 +96,10 @@
   --pd-hue-cyan-moon-1: #d6f3fc;
   --pd-hue-cyan-moon-2: #a9def3;
   --pd-hue-cyan-moon-3: #86b9ef;
+  --pd-hue-red: #ef5a5a;
+  --pd-hue-red-light: #fcc8c4;
+  --pd-hue-red-deep: #c93a3e;
+  --pd-hue-red-glow: rgba(239, 90, 90, 0.25);
   --pd-hue-blue: #4f74e8;
   --pd-hue-blue-light: #a3bcf7;
   --pd-hue-blue-deep: #3b5bd8;
@@ -104,10 +108,6 @@
   --pd-hue-lavender-light: #ddd2ff;
   --pd-hue-lavender-deep: #7a5fe6;
   --pd-hue-lavender-glow: rgba(165, 140, 255, 0.22);
-  --pd-hue-coral: #f2735f;
-  --pd-hue-coral-light: #fbd0c7;
-  --pd-hue-coral-deep: #d24f3e;
-  --pd-hue-coral-glow: rgba(242, 115, 95, 0.25);
   --pd-hue-orange: #f59a4a;
   --pd-hue-orange-light: #fcd9b5;
   --pd-hue-orange-deep: #d9762a;
