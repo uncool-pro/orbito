@@ -45,6 +45,79 @@
   --pd-night-ink: #e6e8ee;
   --pd-night-muted: #9aa1b2;
   --pd-accent-on-night: #c2adff;
+  /* the orbit picture on the Satellites screen (direction E, 3.12.2026): deep space, dust, the planet, the orbs */
+  --pd-space: #06071c;
+  --pd-space-glow: rgba(47, 84, 235, 0.22);
+  --pd-space-glow-2: rgba(108, 58, 245, 0.1);
+  --pd-space-dust: rgb(231, 236, 255);
+  --pd-space-ink: #ffffff;
+  --pd-space-muted: rgba(226, 231, 255, 0.76);
+  --pd-space-pill: rgba(8, 10, 32, 0.84);
+  --pd-space-line: rgba(231, 236, 255, 0.22);
+  --pd-space-ring: rgba(231, 236, 255, 0.55);
+  --pd-halo-a: rgba(205, 214, 255, 0.55);
+  --pd-halo-b: rgba(159, 140, 255, 0.22);
+  --pd-halo-c: rgba(108, 58, 245, 0);
+  /* the planet: a marble of violet and indigo */
+  --pd-planet-base: #2f3fd8;
+  --pd-planet-glow: rgba(108, 58, 245, 0.55);
+  --pd-planet-mist-1: rgba(200, 210, 255, 0.72);
+  --pd-planet-mist-2: rgba(170, 150, 255, 0.62);
+  --pd-planet-mist-3: rgba(150, 170, 255, 0.5);
+  --pd-planet-pale: #b3bfff;
+  --pd-planet-violet: #8b63ff;
+  --pd-planet-royal: #4f7bff;
+  --pd-planet-lavender: #9c86ff;
+  --pd-planet-cobalt: #3d5bff;
+  --pd-planet-light: #f1f4ff;
+  --pd-planet-ice: #b6c4ff;
+  --pd-planet-blue: #3f63f2;
+  --pd-planet-indigo: #2f54eb;
+  --pd-planet-deep: #141f7a;
+  --pd-planet-sheen: rgba(241, 244, 255, 0.55);
+  --pd-planet-sheen-2: rgba(182, 196, 255, 0.22);
+  --pd-planet-shade: rgba(10, 8, 60, 0.5);
+  --pd-planet-rim: rgba(190, 200, 255, 0.26);
+  --pd-planet-depth: rgba(12, 8, 70, 0.35);
+  /* light on any orb */
+  --pd-orb-shine: rgba(255, 255, 255, 0.92);
+  --pd-orb-sheen: rgba(255, 255, 255, 0.28);
+  --pd-orb-shade: rgba(6, 7, 28, 0.42);
+  --pd-orb-rim: rgba(255, 255, 255, 0.18);
+  --pd-orb-glint: rgba(255, 255, 255, 0.08);
+  /* satellite hues: identity, never state (satellites/model.ts, hueOf). Orbito's own are fixed, a team's satellite
+     gets one of the four team hues from its id. Each: body, light, deep, glow; the product trio's three moons too */
+  --pd-hue-cyan: #86cfec;
+  --pd-hue-cyan-light: #d2f1fb;
+  --pd-hue-cyan-deep: #5c9fe0;
+  --pd-hue-cyan-glow: rgba(134, 207, 236, 0.25);
+  --pd-hue-cyan-moon-1: #d6f3fc;
+  --pd-hue-cyan-moon-2: #a9def3;
+  --pd-hue-cyan-moon-3: #86b9ef;
+  --pd-hue-blue: #4f74e8;
+  --pd-hue-blue-light: #a3bcf7;
+  --pd-hue-blue-deep: #3b5bd8;
+  --pd-hue-blue-glow: rgba(79, 116, 232, 0.25);
+  --pd-hue-lavender: #a58cff;
+  --pd-hue-lavender-light: #ddd2ff;
+  --pd-hue-lavender-deep: #7a5fe6;
+  --pd-hue-lavender-glow: rgba(165, 140, 255, 0.22);
+  --pd-hue-periwinkle: #c9cdf6;
+  --pd-hue-periwinkle-light: #e4e8fb;
+  --pd-hue-periwinkle-deep: #9aa3e6;
+  --pd-hue-periwinkle-glow: rgba(201, 205, 246, 0.22);
+  --pd-hue-violet: #b49cf0;
+  --pd-hue-violet-light: #e2d8fb;
+  --pd-hue-violet-deep: #8c6fdc;
+  --pd-hue-violet-glow: rgba(180, 156, 240, 0.22);
+  --pd-hue-aqua: #9fdcd8;
+  --pd-hue-aqua-light: #dcf4f2;
+  --pd-hue-aqua-deep: #6fb8c4;
+  --pd-hue-aqua-glow: rgba(159, 220, 216, 0.22);
+  --pd-hue-lilac: #d3b6ee;
+  --pd-hue-lilac-light: #efe2fa;
+  --pd-hue-lilac-deep: #a988d6;
+  --pd-hue-lilac-glow: rgba(211, 182, 238, 0.22);
   /* hover on any surface, white or the canvas */
   --pd-hover: rgba(15, 18, 34, 0.06);
   /* glass, only on what floats over the board (island, menus) */
@@ -62,6 +135,8 @@
   --pd-shadow-dialog: 0 24px 64px rgba(15, 18, 34, 0.28);
   /* type */
   --pd-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* the one serif of the interface: "your" on the planet, nowhere else */
+  --pd-font-accent: Georgia, "Times New Roman", serif;
   --pd-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   /* the plain text a project's own content starts from, wherever Orbito shows it. Fixed values of their own, not the
      tool's font and ink above: a new look of Orbito must never restyle anyone's screens */

@@ -47,11 +47,51 @@ export const listRows = (all: readonly SatelliteView[]): SatelliteView[] => {
 
 export const orbitOf = (all: readonly SatelliteView[]) => all.find((s) => s.id === ORBIT_ID);
 
+/**
+ * The hue of a satellite: its identity, never its state (state is the line, the dashes and the dimming). Orbito's own
+ * satellites have fixed hues; a team's satellite gets one of four team hues worked out from its id, so it is always
+ * the same one and nothing new is needed in `satellite.json`. One family of colours, no warm ones. A moon and an
+ * extension take the hue of the satellite they belong to. The colours themselves are tokens in `styles/base.css`.
+ */
+export type Hue = 'cyan' | 'blue' | 'lavender' | 'periwinkle' | 'violet' | 'aqua' | 'lilac';
+
+const OFFICIAL_HUES: Record<string, Hue> = { 'product-design': 'cyan', dev: 'blue', research: 'lavender' };
+const TEAM_HUES: readonly Hue[] = ['periwinkle', 'violet', 'aqua', 'lilac'];
+
+export const hueOf = (s: Pick<SatelliteView, 'id' | 'origin' | 'group' | 'extends'>): Hue => {
+  const owner = s.group ?? s.extends ?? s.id;
+  const fixed = OFFICIAL_HUES[owner];
+  if (fixed) return fixed;
+  let h = 0;
+  for (const ch of owner) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+
+  return TEAM_HUES[h % TEAM_HUES.length]!;
+};
+
+export type OrbitSatellite = {
+  id: string;
+  title: string;
+  hue: Hue;
+  /** Tiny moons around it (a group: the product trio has three). */
+  moons: number;
+  /** Not on: drawn as a dashed ring at its place, only so a profile can show where the satellite would sit. */
+  off?: true;
+  /** On, but not installed yet: it waits further out on its way in, faint, with a dashed ring. */
+  way?: true;
+};
+
 /** What the orbit picture draws: the satellites that are on, in the order of the list, with the moons of a group. */
-export const graphicSatellites = (all: readonly SatelliteView[], profiled?: string) =>
+export const graphicSatellites = (all: readonly SatelliteView[], profiled?: string): OrbitSatellite[] =>
   listRows(all)
     .filter((s) => s.on || s.id === profiled)
-    .map((s) => ({ id: s.id, title: s.title, moons: s.members?.length ?? 0, ...(s.on ? {} : { off: true as const }) }));
+    .map((s) => ({
+      id: s.id,
+      title: s.title,
+      hue: hueOf(s),
+      moons: s.members?.length ?? 0,
+      ...(s.on ? {} : { off: true as const }),
+      ...(s.on && s.state === 'on-its-way' ? { way: true as const } : {}),
+    }));
 
 /** "3 roles · 13 skills · 1 process": what is zero is left out. */
 export const countsLine = (

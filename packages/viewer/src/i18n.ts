@@ -232,7 +232,9 @@ const en = {
   orbitNote:
     'The numbers count everything your AI works by: the orbit’s own lead, quality checks and processes, plus every satellite that is on.',
   orbitGraphicLabel: 'Your orbit: your product, and the satellites that are on',
-  yourProduct: 'your product',
+  planetYour: 'your',
+  planetProduct: 'product',
+  orbitRing: 'the orbit',
   satellitesTitle: 'Satellites',
   satellitesLead:
     'Each satellite brings roles, skills and processes your AI works by. Switch one on to put it on your orbit. It changes only your orbit; your teammates choose their own.',

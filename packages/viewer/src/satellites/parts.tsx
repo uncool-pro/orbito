@@ -3,6 +3,7 @@ import type { SatelliteView } from '@uncool-pro/orbito-core';
 import { Icon } from '../app/icons';
 import { useCopy } from '../app/useCopy';
 import { useT } from '../i18n';
+import { hueOf } from './model';
 
 /** The command that brings what was chosen in the files into the project. */
 export const UPDATE_COMMAND = '/orbito-update';
@@ -46,10 +47,15 @@ export const OnItsWay = ({ id }: { id: string }) => {
   );
 };
 
-/** The round marker of a satellite: filled when it is on, a plain circle when it is off. */
+/**
+ * The orb of a satellite, the same one as on the orbit picture: its own hue, whatever its state. On its way it is faint
+ * inside a dashed ring. Decoration only: the name and the state are said next to it.
+ */
 export const Disc = ({ s, large }: { s: SatelliteView; large?: boolean }) => (
   <span
-    className={`pd-disc${s.on ? ' is-on' : ''}${s.state === 'on-its-way' ? ' is-way' : ''}${large ? ' is-large' : ''}`}
+    className={`pd-orb pd-disc is-${hueOf(s)}${s.state === 'on-its-way' ? ' is-way' : ''}${large ? ' is-large' : ''}`}
     aria-hidden="true"
-  />
+  >
+    <i className="pd-orb__body" />
+  </span>
 );

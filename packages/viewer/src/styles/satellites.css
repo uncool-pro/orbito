@@ -30,8 +30,9 @@
   overflow: hidden;
   border-radius: var(--pd-r-lg);
   background:
-    radial-gradient(ellipse at 35% 62%, var(--pd-accent-ring), transparent 60%),
-    linear-gradient(180deg, var(--pd-night-2), var(--pd-night));
+    radial-gradient(46% 40% at 50% 58%, var(--pd-space-glow), transparent 70%),
+    radial-gradient(40% 36% at 30% 92%, var(--pd-space-glow-2), transparent 70%),
+    var(--pd-space);
   color: var(--pd-night-ink);
 }
 .pd-sats__top {
@@ -77,10 +78,8 @@
 }
 .pd-sats__eyebrow {
   margin: 0 0 14px;
-  font: 600 11px var(--pd-font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--pd-night-muted);
+  font: 500 15px var(--pd-font);
+  color: var(--pd-space-ink);
 }
 .pd-stats {
   display: flex;
@@ -104,62 +103,295 @@
   display: flex;
   align-items: center;
 }
+/* the orbit picture (OrbitGraphic.tsx): a stage of fixed units, scaled to the room it has */
 .pd-orbit {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+}
+.pd-orbit__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.pd-orbit__stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 610px;
+  height: 440px;
+  transform-origin: 0 0;
+}
+.pd-orbit__layer {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-height: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
 }
-.pd-orbit__ring {
+.pd-orbit__trail {
   fill: none;
-  stroke: var(--pd-night-muted);
-  stroke-opacity: 0.5;
+  stroke: var(--pd-space-dust);
   stroke-width: 1;
+  stroke-linecap: round;
 }
-.pd-orbit__ring-label {
-  font: 12px var(--pd-font);
-  fill: var(--pd-night-muted);
+.pd-orbit__planet,
+.pd-orbit__sat {
+  position: absolute;
+  transform: translate(-50%, -50%);
 }
-.pd-orbit__planet-a {
-  stop-color: var(--pd-accent-on-night);
+.pd-orbit__planet > .pd-orb {
+  width: 100%;
+  height: 100%;
 }
-.pd-orbit__planet-b {
-  stop-color: var(--pd-accent);
-}
-.pd-orbit__planet-label {
-  font: 700 18px var(--pd-font);
-  fill: var(--pd-surface);
-}
-.pd-orbit__disc {
-  fill: var(--pd-line);
-  stroke: var(--pd-surface-2);
-  stroke-width: 1;
-}
-.pd-orbit__moon {
-  fill: var(--pd-panel-line);
-}
-.pd-orbit__tag {
-  fill: var(--pd-night);
-  stroke: var(--pd-night-muted);
-  stroke-opacity: 0.5;
-}
-.pd-orbit__tag-text {
-  font: 600 12px var(--pd-font);
-  fill: var(--pd-night-ink);
-}
-.pd-orbit__halo {
-  fill: var(--pd-accent-ring);
-  stroke: var(--pd-accent-on-night);
+.pd-orbit__sat > .pd-orb {
+  position: absolute;
+  inset: 0;
 }
 .pd-orbit__sat.is-dim {
   opacity: 0.45;
 }
-.pd-orbit__sat.is-picked .pd-orbit__tag {
-  stroke: var(--pd-accent-on-night);
-  stroke-opacity: 1;
+.pd-orbit__ghost {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px dashed var(--pd-space-ring);
+  background: var(--pd-space);
 }
-.pd-orbit__sat.is-off .pd-orbit__disc {
+.pd-orbit__halo {
+  position: absolute;
+  inset: -90%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--pd-halo-a) 0%, var(--pd-halo-b) 45%, var(--pd-halo-c) 100%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.pd-orbit__pulse {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid var(--pd-space-ring);
+  pointer-events: none;
+}
+.pd-orbit__moons {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+.pd-orbit__moon-ring {
   fill: none;
-  stroke: var(--pd-night-muted);
-  stroke-dasharray: 3 3;
+  stroke: var(--pd-space-line);
+  stroke-width: 1;
+}
+.pd-orbit__moons.is-front .pd-orbit__moon-ring {
+  stroke: var(--pd-space-ring);
+  stroke-opacity: 0.6;
+}
+.pd-orbit__moon {
+  fill: var(--orb-light);
+}
+.is-cyan .pd-orbit__moon.is-m0 {
+  fill: var(--pd-hue-cyan-moon-1);
+}
+.is-cyan .pd-orbit__moon.is-m1 {
+  fill: var(--pd-hue-cyan-moon-2);
+}
+.is-cyan .pd-orbit__moon.is-m2 {
+  fill: var(--pd-hue-cyan-moon-3);
+}
+.pd-orbit__planet-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 500 18px / 1.05 var(--pd-font);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--pd-space-ink);
+  text-shadow: 0 2px 18px var(--pd-planet-shade);
+  pointer-events: none;
+}
+.pd-orbit__planet-label small {
+  display: block;
+  font: italic 400 15px var(--pd-font-accent);
+  color: var(--pd-space-muted);
+}
+.pd-orbit__ring-label,
+.pd-orbit__tag {
+  position: absolute;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid var(--pd-space-line);
+  background: var(--pd-space-pill);
+  pointer-events: none;
+}
+.pd-orbit__ring-label {
+  transform: translate(-50%, -50%);
+  padding: 5px 11px;
+  font: 500 12px / 1.2 var(--pd-font);
+  color: var(--pd-space-muted);
+  background: var(--pd-space);
+}
+.pd-orbit__ring-label b {
+  font-weight: 500;
+  color: var(--pd-space-ink);
+}
+.pd-orbit__tag {
+  padding: 6px 12px;
+  font: 500 13px / 1.2 var(--pd-font);
+  color: var(--pd-space-ink);
+}
+.pd-orbit__tag.is-below {
+  transform: translateX(-50%);
+}
+.pd-orbit__tag.is-above {
+  transform: translate(-50%, -100%);
+}
+.pd-orbit__tag.is-way {
+  border-style: dashed;
+  border-color: var(--pd-space-ring);
+  color: var(--pd-space-muted);
+}
+.pd-orbit__tag.is-picked {
+  border-color: var(--pd-accent-on-night);
+}
+.pd-orbit__tag.is-dim {
+  opacity: 0.45;
+}
+
+/* an orb: the planet, a satellite on the orbit, the marker in a row and in a profile. Its hue is its identity */
+.pd-orb {
+  --orb-ring: var(--pd-accent);
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  isolation: isolate;
+  box-shadow: 0 10px 26px -10px var(--orb-glow);
+}
+.pd-orbit .pd-orb {
+  --orb-ring: var(--pd-space-ring);
+}
+.pd-orb__body {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(60% 55% at 34% 32%, var(--orb-light) 0%, transparent 100%),
+    linear-gradient(140deg, var(--orb-light) 0%, var(--orb) 45%, var(--orb-deep) 100%);
+}
+.pd-orb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 16% 10% at 33% 22%, var(--pd-orb-shine), transparent 100%),
+    radial-gradient(circle at 34% 28%, var(--pd-orb-sheen), transparent 40%),
+    radial-gradient(circle at 66% 76%, transparent 30%, var(--pd-orb-shade) 100%);
+  box-shadow:
+    inset 0 0 0 1px var(--pd-orb-rim),
+    inset 0 -6px 18px var(--pd-orb-glint);
+}
+/* on its way: faint, inside a dashed ring */
+.pd-orb.is-way {
+  box-shadow: none;
+}
+.pd-orb.is-way > .pd-orb__body,
+.pd-orb.is-way::after {
+  opacity: 0.4;
+}
+.pd-orb.is-way::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px dashed var(--orb-ring);
+}
+.pd-orb.is-planet {
+  overflow: hidden;
+  box-shadow: 0 40px 120px -30px var(--pd-planet-glow);
+}
+.pd-orb.is-planet > .pd-orb__body {
+  inset: -16%;
+  border-radius: 0;
+  background:
+    radial-gradient(52% 4.5% at 50% 22%, var(--pd-planet-mist-1) 0%, transparent 100%),
+    radial-gradient(4.5% 34% at 86.97% 54.21%, var(--pd-planet-mist-2) 0%, transparent 100%),
+    radial-gradient(40% 4% at 46.12% 81.11%, var(--pd-planet-mist-3) 0%, transparent 100%),
+    radial-gradient(22% 20% at 32.82% 33.55%, var(--pd-planet-pale) 0%, transparent 100%),
+    radial-gradient(34% 30% at 74.85% 62.23%, var(--pd-planet-violet) 0%, transparent 100%),
+    radial-gradient(30% 34% at 24.22% 74.34%, var(--pd-accent) 0%, transparent 100%),
+    radial-gradient(28% 26% at 68.44% 33.6%, var(--pd-planet-royal) 0%, transparent 100%),
+    radial-gradient(18% 16% at 52.96% 44.76%, var(--pd-planet-lavender) 0%, transparent 100%),
+    radial-gradient(20% 22% at 50.46% 86.7%, var(--pd-planet-cobalt) 0%, transparent 100%),
+    var(--pd-planet-base);
+}
+.pd-orb__base {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.32;
+  background:
+    radial-gradient(circle at 32% 28%, var(--pd-planet-light) 0%, var(--pd-planet-ice) 12%, transparent 42%),
+    radial-gradient(circle at 70% 78%, var(--pd-planet-violet) 0%, var(--pd-accent) 26%, transparent 62%),
+    radial-gradient(circle at 50% 50%, var(--pd-planet-blue) 0%, var(--pd-planet-indigo) 45%, var(--pd-planet-deep) 100%);
+}
+.pd-orb.is-planet::after {
+  background:
+    radial-gradient(ellipse 9% 6% at 32% 23%, var(--pd-orb-shine), transparent 100%),
+    radial-gradient(circle at 32% 27%, var(--pd-planet-sheen) 0%, var(--pd-planet-sheen-2) 12%, transparent 36%),
+    radial-gradient(circle at 64% 72%, transparent 36%, var(--pd-planet-shade) 100%),
+    radial-gradient(circle at 50% 50%, transparent 66%, var(--pd-planet-rim) 70.6%, transparent 71%);
+  box-shadow:
+    inset 0 0 0 1px var(--pd-orb-glint),
+    inset -18px -26px 50px var(--pd-planet-depth);
+}
+.is-cyan {
+  --orb: var(--pd-hue-cyan);
+  --orb-light: var(--pd-hue-cyan-light);
+  --orb-deep: var(--pd-hue-cyan-deep);
+  --orb-glow: var(--pd-hue-cyan-glow);
+}
+.is-blue {
+  --orb: var(--pd-hue-blue);
+  --orb-light: var(--pd-hue-blue-light);
+  --orb-deep: var(--pd-hue-blue-deep);
+  --orb-glow: var(--pd-hue-blue-glow);
+}
+.is-lavender {
+  --orb: var(--pd-hue-lavender);
+  --orb-light: var(--pd-hue-lavender-light);
+  --orb-deep: var(--pd-hue-lavender-deep);
+  --orb-glow: var(--pd-hue-lavender-glow);
+}
+.is-periwinkle {
+  --orb: var(--pd-hue-periwinkle);
+  --orb-light: var(--pd-hue-periwinkle-light);
+  --orb-deep: var(--pd-hue-periwinkle-deep);
+  --orb-glow: var(--pd-hue-periwinkle-glow);
+}
+.is-violet {
+  --orb: var(--pd-hue-violet);
+  --orb-light: var(--pd-hue-violet-light);
+  --orb-deep: var(--pd-hue-violet-deep);
+  --orb-glow: var(--pd-hue-violet-glow);
+}
+.is-aqua {
+  --orb: var(--pd-hue-aqua);
+  --orb-light: var(--pd-hue-aqua-light);
+  --orb-deep: var(--pd-hue-aqua-deep);
+  --orb-glow: var(--pd-hue-aqua-glow);
+}
+.is-lilac {
+  --orb: var(--pd-hue-lilac);
+  --orb-light: var(--pd-hue-lilac-light);
+  --orb-deep: var(--pd-hue-lilac-deep);
+  --orb-glow: var(--pd-hue-lilac-glow);
 }
 .pd-sats__note {
   margin: 0;
@@ -368,21 +600,11 @@
 }
 
 /* the round marker, and the orbit's ring */
+/* the orb as the marker of a row and of a profile; the orbit's ring */
 .pd-disc {
   flex: none;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
-  border: 1px solid var(--pd-line);
-  background: radial-gradient(circle at 35% 30%, var(--pd-surface), var(--pd-panel-line));
-}
-.pd-disc.is-on {
-  border-color: var(--pd-accent-ring);
-  background: radial-gradient(circle at 35% 30%, var(--pd-accent-soft), var(--pd-tie));
-}
-.pd-disc.is-way {
-  border: 1px dashed var(--pd-accent);
-  background: none;
 }
 .pd-disc.is-large {
   width: 44px;

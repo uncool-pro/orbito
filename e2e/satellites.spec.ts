@@ -54,6 +54,30 @@ test.describe('satellites page', () => {
     await expect(page.locator('[data-satellite="dev"] .pd-switch')).toHaveAttribute('aria-checked', 'true');
   });
 
+  test('a satellite that has just come on flies in on a thin line and lands with a halo; reduced motion skips it', async ({
+    page,
+  }) => {
+    // the last picture this tab saw had only Product Design: as after switching the others on (a switch reloads)
+    const before = () => sessionStorage.setItem('orbito:orbit-picture', JSON.stringify([['product-design', false]]));
+    await page.goto('/#/satellites');
+    await page.evaluate(before);
+    await page.reload();
+    await expect(page.locator('.pd-orbit__trail').first()).toBeAttached();
+    await expect(page.locator('.pd-orbit__sat[data-satellite="dev"] .pd-orbit__halo')).toBeAttached();
+    await expect(page.locator('.pd-orbit__trail')).toHaveCount(0, { timeout: 8000 });
+    // each satellite in its own hue: the same orb on the orbit and in its row
+    await expect(page.locator('.pd-orbit__sat[data-satellite="dev"] .pd-orb')).toHaveClass(/is-blue/);
+    await expect(page.locator('.pd-sats__list [data-satellite="dev"] .pd-orb')).toHaveClass(/is-blue/);
+    await expect(page.locator('.pd-sats__list [data-satellite="product-design"] .pd-orb')).toHaveClass(/is-cyan/);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(before);
+    await page.reload();
+    await expect(page.locator('.pd-orbit__sat[data-satellite="dev"]')).toBeVisible();
+    await expect(page.locator('.pd-orbit__trail')).toHaveCount(0);
+    await expect(page.locator('.pd-orbit__halo')).toHaveCount(0);
+  });
+
   test('a satellite opens as a profile and Satellites leads back', async ({ page }) => {
     await page.goto('/#/satellites');
     await page.locator('[data-satellite="product-design"] .pd-sat__main').click();
