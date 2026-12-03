@@ -23,7 +23,7 @@ Orbito ships these:
 |---|---|---|
 | Orbit (`orbit`) | Orbito itself: the lead, the processes, decisions and feedback, the audits and synthetic users | always |
 | Product Design (`product-design`) | a group with three moons: Requirements (business analyst), UX Design (UX designer), UI Design (UI designer) | always |
-| Dev (`dev`) | for developers and testers: the dev seat of the board and the `dev-handoff` skill | when chosen |
+| Dev mode (`dev`) | for developers and testers: the dev seat of the board and the `dev-handoff` skill | when chosen |
 
 Your team's satellites live in the project, in `satellites/<id>/`, the same shape.
 
