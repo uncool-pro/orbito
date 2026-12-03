@@ -369,6 +369,28 @@ test.describe('pages of their own', () => {
     await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/#\/board\/plants$/);
   });
+
+  test('the satellites are a screen of their own: no board around them, a way back, Esc from a profile to the list', async ({
+    page,
+  }) => {
+    await openBoard(page);
+    await page.locator('.pd-topnav').click();
+    await expect(page.locator('.pd-sats')).toBeVisible();
+    // not a panel of the board: no top bar, no drawers, no island
+    await expect(page.locator('.pd-shell')).toHaveCount(0);
+    const box = await page.locator('.pd-sats').boundingBox();
+    const view = page.viewportSize();
+    expect(box && view && Math.round(box.width) === view.width && Math.round(box.height) === view.height).toBe(true);
+
+    await page.locator('[data-satellite="dev"] .pd-sat__main').click();
+    await expect(page).toHaveURL(/#\/satellites\/dev$/);
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/#\/satellites$/);
+
+    await page.locator('.pd-sats__home').click();
+    await expect(page).toHaveURL(/#\/board\/plants$/);
+    await expect(page.locator('.pd-shell')).toBeVisible();
+  });
 });
 
 test('the whole tour runs without an error in the console', async ({ page }) => {

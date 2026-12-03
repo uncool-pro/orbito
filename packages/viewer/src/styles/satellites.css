@@ -1,9 +1,11 @@
-/* The satellites page (#/satellites, #/satellites/<id>): split in half. The left half (your orbit: numbers and the picture)
-   does not scroll; the right half (the list, or one satellite's profile) scrolls by itself. */
+/* The satellites screen (#/satellites, #/satellites/<id>): a screen of its own, outside the board, filling the window and
+   split in half. The left half (the way back, your orbit: numbers and the picture) does not scroll; the right half (the
+   list, or one satellite's profile) scrolls by itself. */
 .pd-sats {
+  position: fixed;
+  inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  height: 100%;
   background: var(--pd-panel);
   font-family: var(--pd-font);
   color: var(--pd-ink);
@@ -31,6 +33,47 @@
     radial-gradient(ellipse at 35% 62%, var(--pd-accent-ring), transparent 60%),
     linear-gradient(180deg, var(--pd-night-2), var(--pd-night));
   color: var(--pd-night-ink);
+}
+.pd-sats__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -6px -8px 22px;
+}
+.pd-sats__home {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--pd-r-sm);
+  font: 600 13px var(--pd-font);
+  color: var(--pd-night-ink);
+  text-decoration: none;
+}
+.pd-sats__home:hover {
+  background: var(--pd-night-2);
+}
+.pd-sats__home:focus-visible {
+  outline: 2px solid var(--pd-accent-on-night);
+  outline-offset: 1px;
+}
+.pd-sats__project {
+  overflow: hidden;
+  font: 12px var(--pd-font);
+  color: var(--pd-night-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* a project an older Orbito set up: the old map under the same way back, one column */
+.pd-sats--old {
+  display: block;
+  overflow-y: auto;
+}
+.pd-sats--old > .pd-sats__top {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--pd-night);
 }
 .pd-sats__eyebrow {
   margin: 0 0 14px;

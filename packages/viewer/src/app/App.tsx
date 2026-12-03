@@ -81,11 +81,8 @@ export const App = () => {
     return null;
   }
   if (route.view === 'satellites') {
-    return (
-      <Shell mode="satellites">
-        <SatellitesPage id={route.id} />
-      </Shell>
-    );
+    // a screen of its own, not a panel of the board: no top bar, no drawers, no island; it has its own way back
+    return <SatellitesPage id={route.id} />;
   }
   if (route.view === 'screen') {
     const screen = findScreen(project.screens, route.screen);

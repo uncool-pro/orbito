@@ -41,7 +41,7 @@ export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) 
       <CommentBubble />
       {drawerOpen && <Drawer mode={mode} page={page} flowKey={flowKey} dsSection={dsSection} />}
       <main className="pd-main">
-        {isPage(mode) && <BackBar visible={mode !== 'satellites'} />}
+        {isPage(mode) && <BackBar />}
         {children}
         {!isPage(mode) && <Island mode={mode} page={page} flowKey={flowKey} />}
       </main>
@@ -51,11 +51,11 @@ export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) 
 };
 
 /**
- * The satellites page and the design-system catalog are places you visit from the board: a way back where people look for
- * it (top left, under the bar) and Esc, so neither is a dead end with only the breadcrumbs to leave by. The satellites
- * page fills the whole frame and its top bar entry leads back, so it keeps only Esc.
+ * The design-system catalog is a place you visit from the board: a way back where people look for it (top left, under the
+ * bar) and Esc, so it is not a dead end with only the breadcrumbs to leave by. (The satellites screen is not in the shell
+ * at all: it is a screen of its own with its own way back.)
  */
-const BackBar = ({ visible }: { visible: boolean }) => {
+const BackBar = () => {
   const t = useT();
   const back = lastCanvasHash();
 
@@ -69,8 +69,6 @@ const BackBar = ({ visible }: { visible: boolean }) => {
 
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  if (!visible) return null;
 
   return (
     <div className="pd-backbar" data-pd-ui>

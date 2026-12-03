@@ -6,7 +6,7 @@ import type { Page, Screen } from '@uncool-pro/orbito-core';
 import { OrbitoWordmark } from '../Logo';
 import { useT } from '../../i18n';
 import { useViewer } from '../context';
-import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, parseRoute, SATELLITES_HASH } from '../routes';
+import { canvasHash, canvasOf, dsHash, go, openScreen, parseRoute, SATELLITES_HASH } from '../routes';
 import type { Mode } from '../routes';
 import { useShell } from './state';
 import { isPage, pageOfScreen } from './common';
@@ -39,10 +39,10 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
         <a className="pd-crumbs__project" href={canvasHash('board')}>
           {project.config.title}
         </a>
-        {mode === 'ds' || mode === 'satellites' ? (
+        {mode === 'ds' ? (
           <>
             <span>/</span>
-            <a href={mode === 'ds' ? dsHash() : SATELLITES_HASH}>{mode === 'ds' ? t.designSystem : t.satellites}</a>
+            <a href={dsHash()}>{t.designSystem}</a>
           </>
         ) : (
           page && (
@@ -61,13 +61,8 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
           )
         )}
       </nav>
-      {/* a toggle: on the satellites page, the same link takes you back to where you were */}
-      <a
-        className={`pd-topnav${mode === 'satellites' ? ' is-on' : ''}`}
-        href={mode === 'satellites' ? lastCanvasHash() : SATELLITES_HASH}
-        aria-current={mode === 'satellites' ? 'page' : undefined}
-        title={mode === 'satellites' ? t.closeSatellites : undefined}
-      >
+      {/* the satellites screen is a screen of its own: this opens it, and it has its own way back */}
+      <a className="pd-topnav" href={SATELLITES_HASH}>
         {t.satellites}
       </a>
       <ModelsBadge />

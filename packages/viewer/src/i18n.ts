@@ -18,7 +18,6 @@ const en = {
   noFlows: 'No flows yet. Add a file in flows/.',
   backToBoard: 'Back to board',
   backToFlows: 'Back to flows',
-  closeSatellites: 'Close the satellites',
   resizePages: 'Drag to show more or fewer pages (or use the arrow keys)',
   notFound: 'No such screen',
   problems: 'Problems in the project',

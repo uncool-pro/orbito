@@ -1,10 +1,12 @@
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 
 import type { SatelliteView } from '@uncool-pro/orbito-core';
 
 import { useViewer } from '../app/context';
 import { Icon } from '../app/icons';
-import { satelliteHash, SATELLITES_HASH } from '../app/routes';
+import { isTextField } from '../dom';
+import { go, lastCanvasHash, parseRoute, satelliteHash, SATELLITES_HASH } from '../app/routes';
 import { useCopy } from '../app/useCopy';
 import { useT } from '../i18n';
 import { SkillsMap } from '../skills/SkillsMap';
@@ -139,15 +141,59 @@ const CreateTile = () => {
 };
 
 /**
- * The satellites page (`#/satellites`, and `#/satellites/<id>` for one): split in half. The left half stays where it is: your
- * orbit, with the numbers and the picture. The right half scrolls by itself: the list, or the profile of one satellite.
+ * Esc: from a profile back to the list, from the list back to the board (or the flows) the person came from. Read from the
+ * address when the key is pressed, not from the page drawn last: right after a click the address is already the profile's.
+ */
+const useEscapeBack = () => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || isTextField(e.target)) return;
+      const route = parseRoute(window.location.hash);
+
+      go(route.view === 'satellites' && route.id ? SATELLITES_HASH : lastCanvasHash());
+    };
+
+    window.addEventListener('keydown', onKey);
+
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+};
+
+/** The way back to the board, top left of the screen: the satellites screen is a place of its own, not a panel of the board. */
+const BackToBoard = ({ title }: { title: string }) => {
+  const t = useT();
+  const back = lastCanvasHash();
+
+  return (
+    <nav className="pd-sats__top" aria-label={t.backToBoard}>
+      <a className="pd-sats__home" href={back}>
+        <Icon name="chevron-left" size={16} />
+        {parseRoute(back).view === 'flows' ? t.backToFlows : t.backToBoard}
+      </a>
+      <span className="pd-sats__project">{title}</span>
+    </nav>
+  );
+};
+
+/**
+ * The satellites screen (`#/satellites`, and `#/satellites/<id>` for one): a screen of its own, outside the board (no top
+ * bar, no panels, no island), split in half. The left half stays where it is: the way back, your orbit, with the numbers
+ * and the picture. The right half scrolls by itself: managing the satellites, the list or the profile of one.
  */
 export const SatellitesPage = ({ id }: { id?: string }) => {
-  const { satellites, team } = useViewer();
+  const { satellites, team, project } = useViewer();
   const t = useT();
 
+  useEscapeBack();
+
   // a project an older Orbito set up has no satellites yet: the old map of roles and skills is all there is to show
-  if (!satellites) return <SkillsMap />;
+  if (!satellites)
+    return (
+      <div className="pd-sats pd-sats--old" data-pd-ui>
+        <BackToBoard title={project.config.title} />
+        <SkillsMap />
+      </div>
+    );
   const stats = orbitStats(satellites);
   const profile = id ? profileOf(id, satellites, team) : null;
   const orbit = orbitOf(satellites);
@@ -156,6 +202,7 @@ export const SatellitesPage = ({ id }: { id?: string }) => {
   return (
     <div className="pd-sats" data-pd-ui>
       <section className="pd-sats__orbit" aria-label={t.orbitTitle}>
+        <BackToBoard title={project.config.title} />
         <h2 className="pd-sats__eyebrow">{t.orbitTitle}</h2>
         <dl className="pd-stats">
           {(
