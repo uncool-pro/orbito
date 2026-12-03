@@ -419,7 +419,8 @@ test('the whole tour runs without an error in the console', async ({ page }) => 
     '#/satellites/product-design',
   ]) {
     await page.goto(`/${address}`);
-    await expect(page.locator('.pd-top')).toBeVisible();
+    // the satellites are a screen of their own, without the board's top bar
+    await expect(page.locator(/^#\/(satellites|skills)/.test(address) ? '.pd-sats' : '.pd-top')).toBeVisible();
   }
   expect(errors).toEqual([]);
 });
