@@ -49,6 +49,11 @@ export type Satellite = {
   features?: SatelliteFeature[];
   /** The official satellite this one extends (a team's satellite only). */
   extends?: string;
+  /**
+   * Orbito's satellites this one takes the place of: the team's own version of them (a team's satellite only, the
+   * team's choice only). While it is on, the replaced ones are not installed and it may use their skill names.
+   */
+  replaces?: string[];
   /** `local`: never committed (a team's satellite only; needs `"schema": 2`). Absent means `team`. */
   scope?: 'local';
   source: SatelliteSource;
@@ -69,7 +74,8 @@ const SATELLITE_SCHEMA = 2;
 /**
  * Schema 2 is only for what an older Orbito must not ignore: `"scope": "local"`. An older Orbito that skipped it would
  * install the satellite and leave it where git would commit it. `extends` needs no bump: an older Orbito installs the
- * extension as an ordinary satellite, which is harmless.
+ * extension as an ordinary satellite, which is harmless. `replaces` needs schema 2: an older Orbito would put Orbito's
+ * version back next to the team's own.
  */
 
 const idList = (v: unknown): v is string[] => Array.isArray(v) && v.every((r) => typeof r === 'string');
@@ -117,6 +123,23 @@ export const readSatellite = (
     if (Array.isArray(v.members) && v.members.length)
       return { error: `${where}: an extension cannot be a group (it has "members")` };
   }
+  if (v.replaces !== undefined) {
+    if (!idList(v.replaces) || !v.replaces.length || v.replaces.some((r) => !ID.test(r)))
+      return { error: `${where}: "replaces" must be a list of the ids of Orbito's satellites it takes the place of` };
+    if (source === 'official') return { error: `${where}: only a team's satellite can replace one of Orbito's` };
+    if (v.replaces.includes(v.id)) return { error: `${where}: a satellite cannot replace itself` };
+    if (v.extends !== undefined) return { error: `${where}: a satellite either extends one of Orbito's or replaces it, not both` };
+    if (Array.isArray(v.members) && v.members.length)
+      return { error: `${where}: a group cannot replace a satellite: make one replacement per satellite` };
+    if (v.scope === 'local')
+      return {
+        error: `${where}: a satellite that replaces one of Orbito's is the team's choice and cannot be local: remove "scope"`,
+      };
+    if (!(typeof v.schema === 'number' && v.schema >= 2))
+      return {
+        error: `${where}: "replaces" needs "schema": 2 next to it, so an older Orbito does not put Orbito's version back next to yours`,
+      };
+  }
   const warnings: string[] = [];
   const local = source === 'local' && v.scope === 'local';
 
@@ -153,6 +176,7 @@ export const readSatellite = (
       ...(Array.isArray(v.members) && v.members.length ? { members: v.members as string[] } : {}),
       ...(features.length ? { features } : {}),
       ...(typeof v.extends === 'string' ? { extends: v.extends } : {}),
+      ...(Array.isArray(v.replaces) && v.replaces.length ? { replaces: [...new Set(v.replaces as string[])] } : {}),
       ...(local ? { scope: 'local' as const } : {}),
       source,
     },
@@ -170,8 +194,10 @@ export type SatelliteResolved = {
   groups: SatelliteGroup[];
   /** On, or off, only because of this person's file. */
   personal: { on: string[]; off: string[] };
-  /** The features switched on by the satellites that are on (Orbito's own only). */
+  /** The features switched on by the satellites that are on (Orbito's own, and those the team's versions replace). */
   features: SatelliteFeature[];
+  /** Orbito's satellites the team replaced with its own version, each with the satellite that took its place. */
+  replaced: Record<string, string>;
   errors: string[];
   warnings: string[];
 };
@@ -291,9 +317,55 @@ export const resolveSatellites = ({
   for (const id of personal?.off ?? []) {
     if (!known.has(id)) warnings.push(`${PERSONAL_SATELLITES} turns off ${id}, but there is no satellite with that id: ignored`);
     else if (alwaysOn.has(id)) warnings.push(`${PERSONAL_SATELLITES} turns off ${id}, which is always on: ignored`);
+    else if (known.get(id)?.replaces?.length && teamOn.has(id))
+      warnings.push(
+        `${PERSONAL_SATELLITES} turns off ${id}, your team's version of ${known.get(id)?.replaces?.join(', ')}: ignored (the team chooses which version it works with, in ${PROJECT_SATELLITES})`,
+      );
     else for (const m of expand([id])) if (!alwaysOn.has(m)) wanted.delete(m);
   }
   withGroups(wanted);
+
+  // the team's own version of one of Orbito's satellites: while the team has it on, it takes that satellite's place. The
+  // replaced one is not installed (the AI never sees two versions of a role) and the role stays, in the team's version
+  const replaced: Record<string, string> = {};
+  const claimed = new Map<string, string>();
+
+  for (const s of known.values()) {
+    for (const t of s.replaces ?? []) {
+      const target = known.get(t);
+
+      if (!target) errors.push(`satellite ${s.id} replaces ${t}, but there is no satellite with that id`);
+      else if (target.source !== 'official')
+        errors.push(`satellite ${s.id} replaces ${t}, which is not one of Orbito's: change that satellite itself`);
+      else if (isGroup(t)) errors.push(`satellite ${s.id} replaces ${t}, which is a group: replace its members one by one`);
+      else if (target.always && !groupOf.has(t))
+        errors.push(`satellite ${s.id} replaces ${t}, which is Orbito itself: add your team's rules in a LOCAL.md instead`);
+      else if (claimed.has(t)) errors.push(`${t} is replaced by two satellites, ${claimed.get(t)} and ${s.id}: keep one`);
+      else {
+        claimed.set(t, s.id);
+        if (!wanted.has(s.id)) continue;
+        if (!teamOn.has(s.id)) {
+          warnings.push(
+            `satellite ${s.id} replaces ${t}, but it is on only for you: a replacement is the team's choice, in ${PROJECT_SATELLITES}; ignored`,
+          );
+          wanted.delete(s.id);
+        } else replaced[t] = s.id;
+      }
+    }
+  }
+  for (const t of Object.keys(replaced)) wanted.delete(t);
+  for (const [e, parent] of parentOf) {
+    if (!replaced[parent] || !wanted.has(e)) continue;
+    wanted.delete(e);
+    warnings.push(`satellite ${e} extends ${parent}, which your team replaced with ${replaced[parent]}: put what it adds into ${replaced[parent]}`);
+  }
+  // a group stays on when a member is there in the team's version
+  for (const g of known.values()) {
+    if (!isGroup(g.id)) continue;
+    const members = membersOf(g.id);
+
+    if (members.length && members.every((m) => wanted.has(m) || (replaced[m] && wanted.has(replaced[m])))) wanted.add(g.id);
+  }
 
   const rank = (s: Satellite) => (s.always ? 0 : s.source === 'official' ? 1 : 2);
   const all = [...known.values()].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id));
@@ -301,7 +373,7 @@ export const resolveSatellites = ({
 
   for (const s of on) {
     for (const r of s.requires ?? []) {
-      if (!wanted.has(r))
+      if (!wanted.has(r) && !(replaced[r] && wanted.has(replaced[r])))
         errors.push(
           !known.has(r)
             ? `satellite ${s.id} needs ${r}, which does not exist`
@@ -311,7 +383,14 @@ export const resolveSatellites = ({
         );
     }
   }
-  const features = [...new Set(on.filter((s) => s.source === 'official').flatMap((s) => s.features ?? []))];
+  // the parts of the interface stay with the role: a replaced satellite's features come with its replacement
+  const features = [
+    ...new Set(
+      [...on.filter((s) => s.source === 'official'), ...Object.keys(replaced).map((t) => known.get(t) as Satellite)].flatMap(
+        (s) => s.features ?? [],
+      ),
+    ),
+  ];
 
   return {
     all,
@@ -319,9 +398,10 @@ export const resolveSatellites = ({
     groups: all.filter((s) => isGroup(s.id)).map((s) => ({ id: s.id, members: membersOf(s.id), on: wanted.has(s.id) })),
     personal: {
       on: all.filter((s) => wanted.has(s.id) && !teamOn.has(s.id)).map((s) => s.id),
-      off: all.filter((s) => !wanted.has(s.id) && teamOn.has(s.id)).map((s) => s.id),
+      off: all.filter((s) => !wanted.has(s.id) && teamOn.has(s.id) && !replaced[s.id]).map((s) => s.id),
     },
     features,
+    replaced,
     errors,
     warnings,
   };
@@ -367,6 +447,10 @@ export type SatelliteView = {
   extends?: string;
   /** The extensions of this official satellite (their items are in its lists, marked `from`). */
   extensions?: string[];
+  /** Orbito's satellites this team's satellite takes the place of. */
+  replaces?: string[];
+  /** One of Orbito's, replaced in this project by the team's own version: that satellite's id. */
+  replacedBy?: string;
   /** Parts of the interface it switches on (Orbito's own satellites only). */
   features: SatelliteFeature[];
   /** On for this person: the team's choice and the personal launch together. */
@@ -462,6 +546,8 @@ export const satelliteViews = ({
       ...(groupOf.has(s.id) ? { group: groupOf.get(s.id) as string } : {}),
       ...(s.extends ? { extends: s.extends } : {}),
       ...(extensions.length ? { extensions } : {}),
+      ...(s.replaces ? { replaces: s.replaces } : {}),
+      ...(resolved.replaced[s.id] ? { replacedBy: resolved.replaced[s.id] } : {}),
       features: s.source === 'official' ? (s.features ?? []) : [],
       on: on.has(s.id),
       ...(personal ? { personal } : {}),
@@ -475,5 +561,5 @@ export const satelliteViews = ({
 
 /** The interface features that are switched on, from the list the project module carries. */
 export const activeFeatures = (satellites: readonly SatelliteView[]): SatelliteFeature[] => [
-  ...new Set(satellites.filter((s) => s.on && s.source === 'official').flatMap((s) => s.features)),
+  ...new Set(satellites.filter((s) => (s.on || s.replacedBy) && s.source === 'official').flatMap((s) => s.features)),
 ];

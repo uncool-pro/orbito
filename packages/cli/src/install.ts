@@ -114,7 +114,12 @@ const readManifest = (file: string): Manifest | null => {
     const manifest = JSON.parse(readFileSync(file, 'utf8')) as Partial<Manifest> | null;
 
     if (manifest && typeof manifest.items === 'object' && manifest.items)
-      return { version: manifest.version ?? '?', items: manifest.items, satellites: manifest.satellites };
+      return {
+        version: manifest.version ?? '?',
+        items: manifest.items,
+        satellites: manifest.satellites,
+        replaced: manifest.replaced,
+      };
   } catch {
     /* reported below */
   }
@@ -154,6 +159,11 @@ export type InstallResult = {
   satellites: string[];
   /** Of those, the ones on only because of this person's `.orbito/satellites.local.json`. */
   personal: string[];
+  /**
+   * Orbito's satellites the team replaced with its own version: Orbito's is not installed, the team's works in its
+   * place. `changed`: Orbito's version is new since the last update, worth comparing with the team's (`path`).
+   */
+  replaced: { id: string; by: string; path: string; changed: boolean }[];
   /** Things Orbito ignored and the person should know (a mistake in their own file, features a team satellite declared). */
   warnings: string[];
 };
@@ -177,6 +187,7 @@ export const installTeam = ({
     incoming: [],
     satellites: [],
     personal: [],
+    replaced: [],
     warnings: [],
   };
   const manifestFile = join(root, MANIFEST);
@@ -187,7 +198,7 @@ export const installTeam = ({
   const official = readSatellites(join(tool, SATELLITES_DIR), 'official');
   const local = readSatellites(join(root, SATELLITES_DIR), 'local');
   const { personal, warnings: personalWarnings } = readPersonal(root);
-  const { all, on, errors, warnings, personal: launched } = resolveSatellites({
+  const { all, on, errors, warnings, personal: launched, replaced } = resolveSatellites({
     official: official.satellites,
     local: local.satellites,
     choice: readChoice(root),
@@ -236,6 +247,15 @@ export const installTeam = ({
         if (f.endsWith('.md')) add('agent', f.replace(/\.md$/, ''), join(dir, 'agents', f));
     (after.satellites as Record<string, InstalledSatellite>)[s.id] = entry;
     if (on.includes(s)) result.satellites.push(s.id);
+  }
+  // Orbito's version of a replaced satellite stays in the Orbito folder, for the team to compare with its own
+  for (const [id, by] of Object.entries(replaced)) {
+    const path = official.dirs.get(id) as string;
+    const print = fingerprint(path);
+    const was = before?.replaced?.[id];
+
+    after.replaced = { ...after.replaced, [id]: { by, fingerprint: print } };
+    result.replaced.push({ id, by, path, changed: !!was && was.fingerprint !== print });
   }
   if (errors.length) throw new Error(`the satellites of this project need fixing first:\n  - ${errors.join('\n  - ')}`);
   const rel = (p: string) =>

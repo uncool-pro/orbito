@@ -225,6 +225,44 @@ describe('orbito update', () => {
     expect(satellites['ux-design']).toMatchObject({ skills: ['wireframes'], agents: ['ux-designer'] });
   });
 
+  describe("the team's own version of Orbito's satellite", () => {
+    const ours = () => {
+      satellite(root, 'team-ux', { schema: 2, replaces: ['ux-design'] });
+      put(join(root, 'satellites/team-ux/skills/wireframes/SKILL.md'), 'our wireframes');
+    };
+
+    it("installs the team's version in place of Orbito's, under the same skill names, and leaves Orbito's out", () => {
+      ours();
+      const r = run();
+
+      expect(r.satellites).toEqual(['orbit', 'team-ux']);
+      expect(read(join(root, '.claude/skills/wireframes/SKILL.md'))).toBe('our wireframes');
+      expect(existsSync(join(root, '.claude/agents/ux-designer.md'))).toBe(false);
+      expect(r.replaced).toEqual([{ id: 'ux-design', by: 'team-ux', path: join(tool, UX), changed: false }]);
+    });
+
+    it("takes over from Orbito's version that was installed before, without a copy of an untouched skill", () => {
+      run();
+      ours();
+      const r = run();
+
+      expect(read(join(root, '.claude/skills/wireframes/SKILL.md'))).toBe('our wireframes');
+      expect(r.removed).toEqual(expect.arrayContaining(['agent ux-designer']));
+      expect(existsSync(join(root, '.orbito/backup'))).toBe(false);
+    });
+
+    it("says when Orbito's original has changed since the last update, once", () => {
+      ours();
+      run();
+      expect(run().replaced[0]?.changed).toBe(false);
+      put(join(tool, UX, 'skills/wireframes/SKILL.md'), 'wireframes v2');
+      expect(run().replaced[0]?.changed).toBe(true);
+      expect(run().replaced[0]?.changed).toBe(false);
+      // the team's version is never touched by Orbito's update
+      expect(read(join(root, '.claude/skills/wireframes/SKILL.md'))).toBe('our wireframes');
+    });
+  });
+
   describe('personal launch and local scope', () => {
     const exclude = () => join(root, '.git/info/exclude');
     const launch = (value: unknown) => put(join(root, '.orbito/satellites.local.json'), JSON.stringify(value));

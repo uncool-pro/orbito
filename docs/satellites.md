@@ -62,7 +62,7 @@ It rewrites that block on every update and never touches the rest of the file or
 
 A group shows several satellites as one, with moons. Product Design is a group of Requirements, UX Design and UI Design. A group has no skills of its own: it is on exactly when all its members are, and naming it in a choice names its members. A member belongs to one group at most, and a group cannot be a member. Your team can make a group of its own satellites (`"members": ["acme-qa", "acme-research"]`); it cannot add members to Orbito's groups.
 
-## Three ways to make Orbito yours
+## Four ways to make Orbito yours
 
 From the lightest:
 
@@ -71,12 +71,27 @@ From the lightest:
 | do something Orbito already does, your way (your language, your kit, your tracker) | **Team rules:** a `LOCAL.md` next to the Orbito skill, `.claude/skills/<skill>/LOCAL.md`. Every Orbito skill reads it first | never creates, changes or removes it |
 | add work that belongs to one of Orbito's roles (a UX skill, an analyst's export) | **An extension:** a satellite of yours with `"extends": "ux-design"` | installs it next to the satellite it extends; never changes your folder |
 | add a new kind of work or people Orbito has no role for (QA, content, research) | **A new satellite** in `satellites/<id>/` | installs it like Orbito's; never changes your folder |
+| do one of Orbito's roles differently through and through, or it does not suit you | **Your own version:** a copy of that Orbito satellite, changed, with `"replaces": ["ux-design"]` | leaves Orbito's out and installs yours in its place; never changes your folder, and tells you when Orbito's original has a new version |
 
-The rule of thumb: change *how* Orbito does something → `LOCAL.md`; add to what an Orbito role does → `extends`; new people or new work → a new satellite.
+The rule of thumb: change *how* Orbito does something → `LOCAL.md`; add to what an Orbito role does → `extends`; new people or new work → a new satellite; an Orbito role you want done your way through and through → your own version.
 
-You can also edit an Orbito skill or agent itself. The update keeps your version and puts Orbito's newer one in `.orbito/incoming/`, and `/orbito-update` compares the two with you and merges only what you approve. It works, but every new version needs a merge; `LOCAL.md` says the same without one.
+Never edit Orbito's skills or agents in place, in `.claude/` or in Orbito's folder. If someone does, the update keeps their version and puts Orbito's newer one in `.orbito/incoming/`, and `/orbito-update` merges the two with them, but every new version needs that merge again. `LOCAL.md` or your own version say the same without one.
 
 **An extension** is on whenever the satellite it extends is, and the board shows its skills and agents inside that satellite, marked as your team's. It cannot use a name the parent already has, cannot be a group, cannot extend a group (extend one of its members, such as `ux-design`) and cannot extend another extension. It follows its parent, so it cannot be launched or turned off on its own.
+
+### Your own version of an Orbito satellite
+
+When UX Design (or any other of Orbito's satellites except the orbit) does not suit your team, make your own: copy its folder from Orbito's `satellites/ux-design/` to your project's `satellites/team-ux/`, change what you want, and say in `satellite.json` which one it takes the place of:
+
+```json
+{ "schema": 2, "id": "team-ux", "title": "Our UX", "replaces": ["ux-design"] }
+```
+
+- While your team has it on, Orbito's UX Design is not installed: your AI never sees two versions of the role. Your version may keep the names of Orbito's skills and agents (`wireframes`, `ux-designer`), and it should: Orbito's processes call the role by those names.
+- Product Design stays on with your version as its moon, a satellite that needs UX Design is satisfied by yours, and the parts of the board Orbito's satellite switched on stay on (replace Dev mode, and the dev seat stays).
+- It is your team's choice: it needs `"schema": 2`, it cannot be local, and in a project with `.orbito/satellites.json` its id goes in that list. One person cannot switch your version on or off for themselves. Turn it off for the team and Orbito's comes back by itself.
+- It replaces single satellites: not the orbit (rules for Orbito itself go in `LOCAL.md`), not a group (replace `ux-design`, not `product-design`), and one satellite has one replacement at most. An extension of the satellite you replaced is turned off with a warning: put what it adds into your version.
+- Orbito never changes your version. When Orbito's original changes, the update says so and where it is; `/orbito-update` compares the two with you and brings over only what you approve. If a new Orbito makes your version stop working, the update and the board say what is wrong, and your AI fixes your version.
 
 ### How the board marks Orbito's skills
 
@@ -113,7 +128,7 @@ More in [DOCKER.md](../DOCKER.md), "Satellites and your own additions".
 
 | Field | Required | What |
 |---|---|---|
-| `schema` | no | the layout version: `1`, or `2` when the satellite uses `"scope": "local"`. An Orbito older than the schema refuses the satellite |
+| `schema` | no | the layout version: `1`, or `2` when the satellite uses `"scope": "local"` or `"replaces"`. An Orbito older than the schema refuses the satellite |
 | `id` | yes | lowercase letters, digits and hyphens, starting with a letter, at most 48 characters; the same as the folder name; not one of Orbito's ids |
 | `title` | yes | the name people see |
 | `description` | no | one or two sentences: who it is for and what it brings |
@@ -122,6 +137,7 @@ More in [DOCKER.md](../DOCKER.md), "Satellites and your own additions".
 | `members` | no | makes it a group of these satellites |
 | `extends` | no | the id of one of Orbito's satellites this one adds to (team satellites only) |
 | `scope` | no | `team` (default) or `local` (needs `"schema": 2`; team satellites only) |
+| `replaces` | no | the ids of Orbito's satellites this one takes the place of (needs `"schema": 2`; team satellites only, never local, never with `extends`) |
 | `features` | no | parts of the interface it switches on; Orbito's satellites only |
 
 Unknown fields are ignored.
@@ -160,7 +176,7 @@ Your own launch. Never an always-on satellite in `off`, never an extension on it
 
 ### Written by the update
 
-`.claude/skills/` and `.claude/agents/` (the installed copies: edit the satellite, not these), `.orbito/managed.json` (what Orbito installed, with each satellite's scope), `.orbito/incoming/` (Orbito's newer versions of items your team changed), and the block in `.git/info/exclude`.
+`.claude/skills/` and `.claude/agents/` (the installed copies: edit the satellite, not these), `.orbito/managed.json` (what Orbito installed, with each satellite's scope, and the satellites your team replaced, with a fingerprint of Orbito's version to tell you when it changes), `.orbito/incoming/` (Orbito's newer versions of items your team changed), and the block in `.git/info/exclude`.
 
 After any change to a satellite, run the update: `npx --no orbito update` installs what is on without moving Orbito to another version (`npm run update`, or `/orbito-update`, also fetches the newest Orbito first). If something is wrong, the update stops before it touches a file and lists what to fix; the board shows the same as problems.
 
@@ -176,4 +192,6 @@ Orbito's `build-satellite` skill walks your AI through these: it asks what you n
 - "Which satellites are on for me, and which only because of my own file?"
 - "An Orbito skill says there is a new version. Show me what changed, and what our team changed."
 - "Move our research satellite from my computer to the team."
+- "We don't like Orbito's UI Design. Make our own version from it and use it instead."
+- "Orbito says its UX Design has a new version. Compare it with ours and tell me what is worth bringing over."
 - "After step 5 of the new-product process, our QA tester should write test cases. Add that to the process's rules."

@@ -316,6 +316,95 @@ describe('scope and extensions', () => {
   });
 });
 
+describe("the team's own version of one of Orbito's satellites (replaces)", () => {
+  const base = { id: 'team-ux', title: 'Our UX', schema: 2 };
+
+  it('reads replaces only on a team satellite, with schema 2, never with extends, members or a local scope', () => {
+    expect(readSatellite({ ...base, replaces: ['ux-design'] }, 'team-ux', 'local').satellite?.replaces).toEqual(['ux-design']);
+    expect(readSatellite({ ...base, schema: 1, replaces: ['ux-design'] }, 'team-ux', 'local').error).toMatch(/needs "schema": 2/);
+    expect(readSatellite({ ...base, replaces: ['ux-design'] }, 'team-ux', 'official').error).toMatch(/only a team's/);
+    expect(readSatellite({ ...base, replaces: [] }, 'team-ux', 'local').error).toMatch(/"replaces" must be/);
+    expect(readSatellite({ ...base, replaces: ['team-ux'] }, 'team-ux', 'local').error).toMatch(/itself/);
+    expect(readSatellite({ ...base, replaces: ['ux-design'], extends: 'ux-design' }, 'team-ux', 'local').error).toMatch(/not both/);
+    expect(readSatellite({ ...base, replaces: ['ux-design'], members: ['a'] }, 'team-ux', 'local').error).toMatch(/group/);
+    expect(readSatellite({ ...base, replaces: ['ux-design'], scope: 'local' }, 'team-ux', 'local').error).toMatch(/cannot be local/);
+  });
+
+  const trio = [
+    sat('orbit', { always: true }),
+    sat('product-design', { always: true, members: ['requirements', 'ux-design', 'ui-design'] }),
+    sat('requirements', { always: true }),
+    sat('ux-design', { always: true }),
+    sat('ui-design', { always: true }),
+    sat('dev', { features: ['dev-mode'] }),
+  ];
+  const mine = sat('team-ux', { source: 'local', replaces: ['ux-design'] });
+
+  it("takes the place of Orbito's satellite while the team has it on: the role stays, the group stays on", () => {
+    const r = resolveSatellites({ official: trio, local: [mine] });
+
+    expect(r.replaced).toEqual({ 'ux-design': 'team-ux' });
+    expect(ids(r.on)).not.toContain('ux-design');
+    expect(ids(r.on)).toContain('team-ux');
+    expect(r.groups.find((g) => g.id === 'product-design')?.on).toBe(true);
+    // Orbito's is not "turned off for you": it is not installed at all
+    expect(r.personal.off).toEqual([]);
+    expect(r.errors).toEqual([]);
+  });
+
+  it("brings Orbito's back by itself when the team turns its own version off", () => {
+    const r = resolveSatellites({ official: trio, local: [mine], choice: { satellites: [] } });
+
+    expect(r.replaced).toEqual({});
+    expect(ids(r.on)).toContain('ux-design');
+    expect(ids(r.on)).not.toContain('team-ux');
+  });
+
+  it("is the team's choice: on only for one person it is ignored, and one person cannot turn it off", () => {
+    const only = resolveSatellites({ official: trio, local: [mine], choice: { satellites: [] }, personal: { satellites: ['team-ux'] } });
+
+    expect(only.replaced).toEqual({});
+    expect(ids(only.on)).toContain('ux-design');
+    expect(only.warnings.join()).toMatch(/on only for you/);
+    const off = resolveSatellites({ official: trio, local: [mine], personal: { off: ['team-ux'] } });
+
+    expect(off.replaced).toEqual({ 'ux-design': 'team-ux' });
+    expect(off.warnings.join()).toMatch(/the team chooses which version/);
+  });
+
+  it('keeps the interface features and satisfies what needs the replaced satellite', () => {
+    const devs = sat('team-dev', { source: 'local', replaces: ['dev'] });
+    const needs = sat('team-qa', { source: 'local', requires: ['dev'] });
+    const r = resolveSatellites({ official: trio, local: [devs, needs] });
+
+    expect(r.features).toEqual(['dev-mode']);
+    expect(r.errors).toEqual([]);
+    const views = satelliteViews({ resolved: r, contents: {} });
+
+    expect(views.find((v) => v.id === 'dev')?.replacedBy).toBe('team-dev');
+    expect(views.find((v) => v.id === 'team-dev')?.replaces).toEqual(['dev']);
+    expect(activeFeatures(views)).toEqual(['dev-mode']);
+  });
+
+  it("refuses to replace the orbit, a group, a team's satellite, something missing, or one satellite twice", () => {
+    const errors = (local: Satellite[]) => resolveSatellites({ official: trio, local }).errors.join(' | ');
+
+    expect(errors([sat('x', { source: 'local', replaces: ['orbit'] })])).toMatch(/Orbito itself/);
+    expect(errors([sat('x', { source: 'local', replaces: ['product-design'] })])).toMatch(/is a group/);
+    expect(errors([sat('a', { source: 'local' }), sat('x', { source: 'local', replaces: ['a'] })])).toMatch(/not one of Orbito's/);
+    expect(errors([sat('x', { source: 'local', replaces: ['ghost'] })])).toMatch(/no satellite with that id/);
+    expect(errors([mine, sat('x', { source: 'local', replaces: ['ux-design'] })])).toMatch(/replaced by two satellites/);
+  });
+
+  it("turns off an extension of the replaced satellite and says where its part belongs", () => {
+    const ext = sat('ux-extra', { source: 'local', extends: 'ux-design' });
+    const r = resolveSatellites({ official: trio, local: [mine, ext] });
+
+    expect(ids(r.on)).not.toContain('ux-extra');
+    expect(r.warnings.join()).toMatch(/put what it adds into team-ux/);
+  });
+});
+
 describe('satelliteViews', () => {
   const pd = sat('product-design', { always: true, members: ['requirements', 'ux-design'] });
   const dev = sat('dev', { features: ['dev-mode'] });

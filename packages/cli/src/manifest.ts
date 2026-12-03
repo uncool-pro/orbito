@@ -26,6 +26,8 @@ export type Manifest = {
   items: Record<string, string>;
   /** The satellites on in this project when it was last updated (from 0.9.71). */
   satellites?: Record<string, InstalledSatellite>;
+  /** Orbito's satellites the team replaced with its own version: by which, and a fingerprint of Orbito's version then. */
+  replaced?: Record<string, { by: string; fingerprint: string }>;
 };
 
 /** The team's own rules next to an Orbito skill: never part of the skill's fingerprint, never replaced or removed. */
