@@ -121,14 +121,17 @@ test.describe('Orbito never restyles a screen', () => {
     expect(found).toEqual([]);
   });
 
-  test('in the catalog of the design system', async ({ page }) => {
-    await page.goto('/#/ds/ListItem');
-    await expect(page.locator('[data-pd-content]').first()).toBeVisible();
-    const { hosts, found } = await reached(page);
+  // the cover (tiles), a component with variants only (tiles), the large one with do / don't beside it, and the grid of
+  // variants and states: every place the catalog draws a component
+  for (const address of ['#/ds', '#/ds/ListItem', '#/ds/Button', '#/ds/Field'])
+    test(`in the catalog of the design system: ${address}`, async ({ page }) => {
+      await page.goto(`/${address}`);
+      await expect(page.locator('[data-pd-content]').first()).toBeVisible();
+      const { hosts, found } = await reached(page);
 
-    expect(hosts).toBeGreaterThan(0);
-    expect(found).toEqual([]);
-  });
+      expect(hosts).toBeGreaterThan(0);
+      expect(found).toEqual([]);
+    });
 });
 
 /** How every element of the screen in `host` is drawn: the properties a restyling would change. */

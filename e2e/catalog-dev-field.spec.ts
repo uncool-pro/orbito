@@ -1,0 +1,122 @@
+// The design-system catalog (cover, grid of variants and states, swatches, specimen), the Dev panel and the field behind
+// the screens of a feature on the board: what a person sees, in a real browser.
+import { expect, test } from '@playwright/test';
+
+test.describe('design-system catalog', () => {
+  test('the cover shows foundations and a live tile for every component, with the health beside the title', async ({
+    page,
+  }) => {
+    await page.goto('/#/ds');
+    await expect(page.getByRole('heading', { name: 'Design system', level: 1 })).toBeVisible();
+    await expect(page.locator('.pd-healthpill')).toContainText('0 issues');
+    await expect(page.locator('.pd-foundation')).toHaveCount(7);
+    await expect(page.locator('.pd-foundation').first()).toContainText('18 tokens');
+    // each tile holds the component itself, inside the content marker, and leads to its page
+    const tiles = page.locator('.pd-gallery__item');
+
+    expect(await tiles.count()).toBeGreaterThanOrEqual(10);
+    await expect(tiles.first().locator('[data-pd-content]')).toBeVisible();
+    await tiles.filter({ hasText: 'Button' }).first().click();
+    await expect(page).toHaveURL(/#\/ds\/Button$/);
+  });
+
+  test('a component with states shows variants as rows and states as columns, every cell live', async ({ page }) => {
+    await page.goto('/#/ds/Field');
+    await expect(page.getByRole('heading', { name: 'Variants × states' })).toBeVisible();
+    await expect(page.locator('.pd-vgrid__col')).toHaveText(['Empty', 'Filled']);
+    await expect(page.locator('.pd-vgrid__row')).toHaveText([/Plain/, /With hint/]);
+    await expect(page.locator('.pd-vgrid__cell [data-pd-content]')).toHaveCount(4);
+    // do and don't are cards, one for each line
+    await expect(page.locator('.pd-guidecol.is-do .pd-guide')).toHaveCount(2);
+    await expect(page.locator('.pd-guidecol.is-dont .pd-guide')).toHaveCount(1);
+  });
+
+  test('a component without states keeps tiles, and the large one follows the switch', async ({ page }) => {
+    await page.goto('/#/ds/Button');
+    await expect(page.getByRole('heading', { name: 'Variants', exact: true })).toBeVisible();
+    await expect(page.locator('.pd-vgrid')).toHaveCount(0);
+    await expect(page.locator('.pd-variant')).toHaveCount(7);
+    const hero = page.locator('.pd-hero__stage');
+
+    await expect(hero).toContainText('Save plant');
+    await page.locator('.pd-segmented').getByRole('button', { name: 'Secondary' }).click();
+    await expect(hero).toContainText('Edit');
+    // the old "used on screens" list is gone for good
+    await expect(page.getByText(/used on screens/i)).toHaveCount(0);
+  });
+
+  test('colours are swatches with their value, usage and contrast; typography is a specimen', async ({ page }) => {
+    await page.goto('/#/ds/tokens/color');
+    const ink = page.locator('.pd-swatch', { hasText: 'color-ink-muted' }).first();
+
+    await expect(page.locator('.pd-swatch')).toHaveCount(18);
+    await expect(ink).toContainText('#4a5f50');
+    await expect(ink.locator('.pd-contrast').first()).toContainText(/\d+\.\d:1 on color-bg · AA/);
+    await page.goto('/#/ds/tokens/type');
+    await expect(page.locator('.pd-specimen')).toContainText('Inter');
+    await expect(page.locator('.pd-typestyle')).toHaveCount(4);
+    await expect(page.locator('.pd-typestyle').first()).toContainText('750 · 28 / 34 px · Inter');
+  });
+});
+
+test.describe('Dev panel', () => {
+  test('shows the file, what the screen is built with as chips by level, and what check:ds says about it', async ({
+    page,
+  }) => {
+    await page.goto('/#/s/plant-list');
+    await page.getByRole('radio', { name: 'Dev' }).click();
+    const panel = page.locator('.pd-inspector--code');
+
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('.pd-insp__path code')).toHaveText('screens/plants/plant-list.screen.tsx');
+    await expect(panel.getByRole('button', { name: 'Open in editor' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Built with' })).toBeVisible();
+    await expect(panel.locator('.pd-dev__levelname')).toHaveText(['Atoms', 'Molecules', 'Organisms']);
+    const chip = panel.locator('.pd-dev__level', { hasText: 'Atoms' }).locator('a.pd-mini-chip', { hasText: 'Button' });
+
+    await expect(chip).toHaveAttribute('href', '#/ds/Button');
+    await expect(panel.locator('.pd-checkchip')).toContainText('check:ds · 0 issues on this screen');
+    // a screen the project names no states for shows no list of them
+    await expect(panel.getByRole('heading', { name: /States/ })).toHaveCount(0);
+    // the code still takes the rest of the panel
+    await expect(panel.locator('.pd-code__text')).toContainText('defineScreen');
+  });
+
+  test('a chip leads to the component in the catalog', async ({ page }) => {
+    await page.goto('/#/s/plant-list');
+    await page.getByRole('radio', { name: 'Dev' }).click();
+    await page.locator('.pd-inspector--code a.pd-mini-chip', { hasText: 'AppBar' }).click();
+    await expect(page).toHaveURL(/#\/ds\/AppBar$/);
+  });
+});
+
+test.describe('the field behind the screens of a feature on the board', () => {
+  test('is a light, cool grey-violet translucent fill from one token, with no blur; version lanes keep their violet', async ({
+    page,
+  }) => {
+    await page.goto('/#/board/plants');
+    await expect(page.locator('.pd-lane').first()).toBeVisible();
+    const token = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--pd-field').trim(),
+    );
+    const look = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => {
+          const s = getComputedStyle(el);
+
+          return { background: s.backgroundColor, blur: s.backdropFilter };
+        });
+    const field = await look('.pd-lane:not(.pd-lane--version)');
+    const version = await look('.pd-lane--version');
+
+    expect(token).toMatch(/^rgba\(/);
+    // the token is what is painted: a plain colour with alpha, never a blur behind it
+    expect(field.background.replace(/\s/g, '')).toBe(token.replace(/\s/g, ''));
+    expect(field.blur).toBe('none');
+    expect(version.blur).toBe('none');
+    // the version keeps its violet tint, which is not the grey of the field
+    expect(version.background).not.toBe(field.background);
+  });
+});
