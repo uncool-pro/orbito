@@ -10,7 +10,7 @@ import { recall, remember } from '../remembered';
 import { useOpenCount } from '../comments';
 import { Icon } from './icons';
 import { ErrorBoundary } from './ErrorBoundary';
-import { Measure } from './Measure';
+import { Measure, useMeasureOn } from './Measure';
 import { useCopy } from './useCopy';
 import { useViewer } from './context';
 import { useSeat, useShell } from './shell/state';
@@ -95,12 +95,13 @@ const sizesOf = (
  * Prototype mode: one screen, clickable like the real product; its links navigate, the inspector follows.
  * A responsive page (`viewports` in its meta) is shown at one size at a time, as big as the stage allows; a phone screen can
  * be seen on a small and a large phone too. The switch in the top right corner changes the size, and the choice stays while
- * you click through the prototype. The dev seat adds the file's path above the screen and measuring on it; the code is in the right panel.
+ * you click through the prototype. The dev seat adds the file's path above the screen and keeps measuring on (in every seat it is on while Alt is held); the code is in the right panel.
  */
 export const ScreenView = ({ screen }: { screen: Screen<ComponentType> }) => {
   const { project } = useViewer();
   const { select, codeWidth, inspectorOpen, commentsOn, openComments } = useShell();
   const { inspector, overlays } = useSeat();
+  const measuring = useMeasureOn();
   const t = useT();
   const width = useWindowWidth();
   const { sizes, store } = sizesOf(screen, project.viewports, t.phoneLabel);
@@ -159,7 +160,7 @@ export const ScreenView = ({ screen }: { screen: Screen<ComponentType> }) => {
       </div>
       <div ref={stage} className={`pd-stage pd-stage--${vp.kind}`}>
         <Frame key={vp.key} screen={screen} vp={vp} zoom={zoom} />
-        {overlays.measure && <Measure key={`${screen.id}/${vp.key}`} host={stage} on="prototype" />}
+        {measuring && <Measure key={`${screen.id}/${vp.key}`} host={stage} on="prototype" />}
       </div>
       {overlays.measure && <p className="pd-measure__hint">{t.measureHint}</p>}
     </div>

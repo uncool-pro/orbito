@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { computeLayout, flowStatusId, groupTargets, statusOf, STATUSES, targetsOf } from '@uncool-pro/orbito-core';
 import type { Card, Page, Status } from '@uncool-pro/orbito-core';
 
-import { setInspectorExtra, setZoom, useSeat, useShell } from '../app/shell/state';
+import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
 
 import { useViewer } from '../app/context';
 import { useT } from '../i18n';
@@ -14,7 +14,7 @@ import type { Camera } from '../canvas/camera';
 import { CanvasController } from '../canvas/controller';
 import { placeWorld } from '../canvas/place';
 import type { Scroller } from '../canvas/controller';
-import { Measure } from '../app/Measure';
+import { Measure, useMeasureOn } from '../app/Measure';
 import { StatusChip } from '../app/StatusChip';
 import { canvasHash, openScreen } from '../app/routes';
 import { BoardCard } from './BoardCard';
@@ -48,7 +48,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const flows = useMemo(() => (flowKey ? page.flows.filter((f) => f.key === flowKey) : page.flows), [page, flowKey]);
   const { options, selected, select, focusTick, canvas, inspectorOpen, togglePanel, commentsOn, openComments } =
     useShell();
-  const { overlays } = useSeat();
+  const measuring = useMeasureOn();
   const showClosed = options.showClosed;
   const layout = useMemo(
     () =>
@@ -392,7 +392,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       onPointerLeave={() => setHover({})}
     >
       {flows.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
-      {overlays.measure && <Measure host={root} on="board" />}
+      {measuring && <Measure host={root} on="board" />}
 
       <div ref={world} className="pd-world" style={{ width: layout.w, height: layout.h }}>
         {layout.lanes.map((l) => (
