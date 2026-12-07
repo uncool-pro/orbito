@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { findScreen } from '@uncool-pro/orbito-core';
+import { findScreen, screenInView } from '@uncool-pro/orbito-core';
 
 import { Board } from '../board/Board';
 import { Catalog } from '../ds/Catalog';
 import { FlowsPage } from '../flows/FeatureMap';
 import { Settings } from './Settings';
+import { ReviewPage } from '../review/ReviewPage';
 import { SatellitesPage } from '../satellites/SatellitesPage';
 import { useT } from '../i18n';
 import { useViewer } from './context';
-import { canvasHash, lastCanvasHash, parseRoute, rememberCanvas, SATELLITES_HASH } from './routes';
+import { canvasHash, lastCanvasHash, parseRoute, rememberCanvas, SATELLITES_HASH, screenHash } from './routes';
+
 import { pageOfScreen, Shell } from './shell/Shell';
+import { useShell } from './shell/state';
 import { ScreenView } from './ScreenView';
 
 const useHash = () => {
@@ -34,6 +37,16 @@ export const App = () => {
   const t = useT();
   const hash = useHash();
   const route = parseRoute(hash);
+  const { changeView } = useShell();
+  // The prototype follows the view: in Latest a link to a screen a change replaces (or that a change puts a new screen
+  // before) leads to the newer screen. This is navigation, not the link probe: the links stay as they are drawn.
+  const requested = route.view === 'screen' ? findScreen(project.screens, route.screen)?.id : undefined;
+  const shownBefore = useRef<string | undefined>(undefined);
+  const target = requested ? screenInView(project.pages, changeView, requested, shownBefore.current) : undefined;
+
+  useEffect(() => {
+    shownBefore.current = target;
+  }, [target]);
 
   if (route.view === 'board') {
     const page = project.pages.find((p) => p.key === route.page) ?? project.pages[0];
@@ -96,9 +109,15 @@ export const App = () => {
     // a screen of its own, not a panel of the board: no top bar, no drawers, no island; it has its own way back
     return <SatellitesPage id={route.id} />;
   }
+  if (route.view === 'review') return <ReviewPage changeId={route.change} />;
   if (route.view === 'screen') {
     const screen = findScreen(project.screens, route.screen);
 
+    if (screen && target && target !== screen.id) {
+      window.location.replace(screenHash(target));
+
+      return null;
+    }
     if (screen) {
       // keep the page the person came from when the screen is on it; otherwise the first page that lists it
       const last = parseRoute(lastCanvasHash());

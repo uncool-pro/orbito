@@ -29,5 +29,5 @@ Run by **Orbito** (the lead). Each step names the role (agent) and the competenc
 
 ## Notes
 - From step 9 on, the UX designer builds new screens straight on the design system (hi-fi); the lo-fi kit is a temporary, earlier cost.
-- Every change to approved screens is a version of the flow; after approval, step 7 runs again for the features it touches.
+- Every change to approved screens is a change to approve (a version of the flow, `approve-change`); after approval, step 7 runs again for the features it touches.
 - Steps 11–13 repeat after each larger batch of screens, not once at the end.

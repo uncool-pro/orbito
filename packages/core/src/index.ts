@@ -14,3 +14,4 @@ export * from './satellites.ts';
 export * from './project-version.ts';
 export * from './process-graph.ts';
 export * from './settings.ts';
+export * from './screen-history.ts';

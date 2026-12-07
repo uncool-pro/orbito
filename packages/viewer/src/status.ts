@@ -46,8 +46,8 @@ export const useStatuses = () =>
 
 export const canEditStatuses = () => editable;
 
-/** What one change sets: a status, a stage (`null` takes it away), or both. The note stays as it is. */
-export type FeatureChange = { status?: Status; stage?: Stage | null };
+/** What one change sets: a status, a stage (`null` takes it away), or both; a note when given (otherwise the note stays as it is). */
+export type FeatureChange = { status?: Status; stage?: Stage | null; note?: string };
 
 export const setFeature = async (id: string, change: FeatureChange) => {
   const prev = state;
@@ -55,6 +55,7 @@ export const setFeature = async (id: string, change: FeatureChange) => {
   const next: Record<string, unknown> = { ...old, updatedAt: new Date().toISOString().slice(0, 10) };
 
   if (change.status) next.status = change.status;
+  if (change.note !== undefined) next.note = change.note;
   if (change.stage === null) delete next.stage;
   else if (change.stage) next.stage = change.stage;
   state = { ...state, [id]: next };
@@ -64,7 +65,7 @@ export const setFeature = async (id: string, change: FeatureChange) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // the note travels with the change: the server keeps only the note it is sent
-      body: JSON.stringify({ id, ...change, note: old.note }),
+      body: JSON.stringify({ id, ...change, note: change.note ?? old.note }),
     });
 
     if (!r.ok) throw new Error(((await r.json()) as { error?: string }).error ?? `HTTP ${r.status}`);

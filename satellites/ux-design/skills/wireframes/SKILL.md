@@ -48,4 +48,4 @@ Labels, errors and empty states are part of the wireframe: write them with `ux-w
 ## Done means
 - Every screen in the flows exists, with its spec covered and its stories referenced.
 - `#/flows` shows no dead ends or steps without a link; `npm run check:ds` passes.
-- A change to screens someone already reviewed is a version of the flow, with what changed and why.
+- A change to screens someone already reviewed is a change to approve: a version of the flow (`approve-change`), with what changed and why (a one-line `note` on the screen).

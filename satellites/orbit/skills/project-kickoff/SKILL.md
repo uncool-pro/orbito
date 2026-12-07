@@ -36,7 +36,7 @@ If `raw/` is empty and the person has nothing yet, skip this and ask as below.
 
 ## First question: which kind of project
 - **New product (greenfield)** — nothing designed yet: `process-new-product` (requirements → information architecture → flows → lo-fi wireframes → review and notes for the tracker → look & feel → design system → hi-fi → audits).
-- **Existing product** — screens, components or documents already exist. `process-redesign`. Start from the sources, not from scratch: rebuild the design system and the screens "as they are", then design changes as versions. A redesign starts with an audit and a keep / fix / redo list the person confirms (`orbito` → "Start from what exists"); the same goes for an existing landing page.
+- **Existing product** — screens, components or documents already exist. `process-redesign`. Start from the sources, not from scratch: rebuild the design system and the screens "as they are", then design changes as changes to approve (versions). A redesign starts with an audit and a keep / fix / redo list the person confirms (`orbito` → "Start from what exists"); the same goes for an existing landing page.
 - **Landing page** — a static marketing or sales page whose approved mockup is exported as the real site: run `process-landing-page` (funnel of sections → copy → lo-fi → look & feel → hi-fi → check → export). Collect its brief as that skill lists (the one conversion, who arrives and from where, the offer, real proof, brand assets).
 - **Quick prototype** — show an idea fast: run `process-rapid-prototype` (the UX designer picks the 1–2 paths that show the concept best). A product demo will get its own skill.
 

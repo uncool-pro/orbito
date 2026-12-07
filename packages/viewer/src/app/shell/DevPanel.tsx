@@ -10,6 +10,7 @@ import { useViewer } from '../context';
 import { Icon } from '../icons';
 import { dsHash } from '../routes';
 import { useCopy } from '../useCopy';
+import { ChangedNote } from './ChangedNote';
 import { builtWithByLevel, issuesOnScreen, stateScreens } from './devModel';
 import { useShell } from './state';
 
@@ -27,7 +28,7 @@ export const DevPanel = ({ screen: s }: { screen: Screen<ComponentType> }) => (
       </div>
       <FileSection screen={s} />
       <BuiltWith screen={s} />
-      {/* "Changed in <change> · Review" goes here (the approval work adds it) */}
+      <ChangedNote screen={s.id} />
       <ScreenStates screen={s} />
     </div>
     <CodePanel screen={s} />

@@ -81,12 +81,13 @@ The person sees the same three layers in Orbito's skills map (`#/skills`).
 | value proposition, audience, competition, proof, personas | competence | ux-designer | value-proposition |
 | headlines, page copy, calls to action, FAQ | competence | ux-designer | page-copy |
 | "would people understand this?" | competence | synthetic-user ×5–8, then `design-decisions` | synthetic-usability |
-| a review version, comparing concepts | versions | ux-designer / ui-designer | orbito-workspace |
+| a change to reviewed work, a review before and after, comparing concepts | versions | ux-designer / ui-designer | orbito-workspace |
+| a change was approved or asked back, "how did this look before?" | lead | orbito, with the person | approve-change |
 | a skill, agent or process of the team's own, "make Orbito work our way" | lead | orbito, with the person | build-satellite |
 
 ## When to ask the person (and how)
 Ask before acting when:
-- a **decision** is needed: direction, scope, priority, which variant, whether to keep a finding or defend the design, approving a version;
+- a **decision** is needed: direction, scope, priority, which variant, whether to keep a finding or defend the design, approving a change;
 - **information is missing**: no stories, unknown target group, unknown platform, no visual guidelines for a look & feel;
 - **sources disagree**: stories vs. mockups, the ticket vs. the mockups, brand file vs. existing components;
 - a role is **not sure enough** to continue (the UX designer sees two equally good structures, it does not know a business rule: ask the person, who asks the product manager).

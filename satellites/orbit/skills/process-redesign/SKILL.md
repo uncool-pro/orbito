@@ -1,6 +1,6 @@
 ---
 name: process-redesign
-description: Orbito's process for an existing product or page — audit what exists, extract requirements and the design system from it, agree a keep / fix / redo list with the person, then design only the changes as versions next to the current state. Use when the person brings screens, an app, a page or a design system that already exists and wants it improved or redesigned.
+description: Orbito's process for an existing product or page — audit what exists, extract requirements and the design system from it, agree a keep / fix / redo list with the person, then design only the changes as changes to approve (versions) next to the current state. Use when the person brings screens, an app, a page or a design system that already exists and wants it improved or redesigned.
 orbito-kind: process
 ---
 
@@ -20,11 +20,11 @@ Run by **Orbito** (the lead), following `orbito` → "Start from what exists". N
 | 5 | Audit of the current state | design-auditor | ux-audit | findings on the current state (paths and words; then `ui-audit` for the look) | — |
 | 6 | Accessibility of the current state | design-auditor | accessibility-audit | findings on the current state | — |
 | 7 | Keep / fix / redo | orbito | design-decisions | a list per part, with reasons | **person approves the list** |
-| 8 | Changes to paths | ux-designer | user-flows | changed flows as versions | UX audit |
-| 9 | Changed screens | ux-designer | wireframes | changed screens in versions | UX audit |
-| 10 | Review with the client | orbito | design-decisions | approved versions | **client and product manager approve** |
+| 8 | Changes to paths | ux-designer | user-flows | changed flows as changes to approve | UX audit |
+| 9 | Changed screens | ux-designer | wireframes | changed screens in changes to approve | UX audit |
+| 10 | Review with the client | orbito | design-decisions | approved changes | **client and product manager approve** |
 | 11 | Notes for the tracker | ux-designer | tracker-notes | what was approved and what changed against the tickets, as plain text to paste | the person takes it to the tracker, or skips |
 
 ## Notes
-- The current state stays on the board as the original; every change is a version next to it, so people compare before and after.
+- The current state stays on the board as the original; every change is a version next to it, waiting for approval: while it is open the approved and the new screen both exist, so people compare before and after (the board's Latest view and the review screen); when it is approved, `approve-change` brings it in and git keeps the old screens.
 - When the visual direction itself changes, insert `look-and-feel` (ui-designer) before step 9 and `ui-design` after it.

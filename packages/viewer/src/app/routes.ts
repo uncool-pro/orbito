@@ -1,6 +1,6 @@
 /**
  * The one place that knows the viewer's addresses and where to go back to.
- * Routes: `#/board[/<page>[/<flow>]]`, `#/flows[/<page>[/<flow>]]`, `#/s/<screen id or code>`, `#/ds[/<section>]`, `#/satellites[/<id>]` (`#/skills` leads there), `#/settings`.
+ * Routes: `#/board[/<page>[/<flow>]]`, `#/flows[/<page>[/<flow>]]`, `#/s/<screen id or code>`, `#/review/<change>`, `#/ds[/<section>]`, `#/satellites[/<id>]` (`#/skills` leads there), `#/settings`.
  * Anything else is the start, which leads to the board.
  */
 import { screenHash } from '@uncool-pro/orbito-runtime';
@@ -16,6 +16,7 @@ export type Route =
   | { view: 'screen'; screen: string }
   | { view: 'ds'; section?: string }
   | { view: 'satellites'; id?: string }
+  | { view: 'review'; change: string }
   | { view: 'skills' }
   | { view: 'settings' }
   | { view: 'start' };
@@ -42,6 +43,8 @@ export const parseRoute = (hash: string): Route => {
   if (view === 'settings') return { view };
   // the old address of the skills map: App leads it to the satellites
   if (view === 'skills') return { view };
+  // a change waiting for approval; its key is the one in the status file (`change:<key>`), written as one part
+  if (view === 'review' && rest[0]) return { view, change: rest[0] };
   if (view === 's' && rest[0]) return { view: 'screen', screen: rest[0].replace(/\?.*$/, '') };
 
   return { view: 'start' };
@@ -55,6 +58,9 @@ export const canvasHash = (canvas: Canvas, page?: string, flow?: string) => {
 
 export const dsHash = (section?: string) =>
   ['#/ds', ...(section ? section.split('/').map(encodeURIComponent) : [])].join('/');
+
+/** The review of a change: `change` is its key in the status file (`change:<key>`). */
+export const reviewHash = (change: string) => `#/review/${encodeURIComponent(change)}`;
 
 export const SATELLITES_HASH = '#/satellites';
 export const SETTINGS_HASH = '#/settings';

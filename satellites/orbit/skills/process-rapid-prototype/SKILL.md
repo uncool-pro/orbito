@@ -34,7 +34,7 @@ The audit is done by the UX designer in auditor mode — ideally a separate agen
 ## Step 8 — ready to show
 - Click the first screen on the board (or open `#/s/<first screen>`) and walk the slice; the board shows it whole for discussion.
 - Write in `.orbito/process.md`: what the slice shows, which stories it covers, what was deliberately left out, the assumptions still open.
-- Changes after the meeting go into a version of the flow so the original stays for comparison.
+- Changes after the meeting go into a change to approve (a version of the flow) so the original stays for comparison until the change is approved.
 - **Later (not in this version):** a narrated demo video of the prototype, for the person who presents it or sends it to the client — what was built and which functions it shows. When the demo skill exists, Orbito will ask here whether to make one.
 
 ## Quality bar
