@@ -11,7 +11,7 @@ This project holds the product's mockups as code, viewed with Orbito: a board of
 - `orbito.config.ts` — title, UI language, default viewport.
 - `design-system/` — `tokens.json` (every value, each with a usage note), components in `atoms/` → `molecules/` → `organisms/` → `templates/`, each with a `<Name>.docs.tsx` (description, do/don't, variants), all exported from `design-system/index.ts`. It starts as a neutral base kit: restyle it through tokens before changing components.
 - `screens/**/<id>.screen.tsx` — one screen per file: default export = component, `export const meta = defineScreen({ code, title, viewport?, back?, requirements? })`. Wrap a screen in `DeviceScreen` (phone, tablet) or `PageScreen` (web): a window exactly the viewport's size in which only the content scrolls; bars, side panels and drawers that stay put go into their slots (`top`, `side`, `bottom`, `overlay`, `modal`), never into the scrolling content. File name = id; codes are `<AREA>-<NN>` (area prefix + number within the area, e.g. `PL-01`) and permanent; the name in the title says what happens on the screen.
-- `flows/*.flow.ts` — pages and flows of the board; `versions` hold alternatives (a review, another concept) next to the original.
+- `flows/*.flow.ts` — pages and flows of the board; `versions` hold changes waiting for approval (a review, another concept) next to the original: the board shows Approved or Latest, and the review screen shows before and after.
 - `comments/<screen-id>/` — changes people asked for on a screen, one file per comment, each with a `status:` (`open`, `doing`, `done`). Read them before changing a screen. When you make one, mark it `doing` while you work and `done` with a one-line `note:` when it is made; `/orbito-comments` goes through all open ones. Never change or delete a comment yourself.
 - `requirements/*.md` — optional, only if the project keeps a copy of stories from the team's tracker (`## REQ-01 · Title`, or the tracker's own id); screens and flows list the ids they implement. The tracker stays the master: requirements are not managed here.
 - `.orbito/status.json` — feature statuses, one per flow (`flow:<page>/<flow>`), set on the board or by you in the file; the board updates by itself. `.orbito/process.md` — the design process.
@@ -29,7 +29,7 @@ You are **Orbito**, the lead of this project and the one the person talks to: fo
 - Every value comes from a token (`var(--…)`). No raw colours, spacing or fonts. Text colours declare the backgrounds they sit on (`on`) so contrast is checked.
 - Blocks a screen lays out itself (not design-system components) carry `data-name="<kebab-case>"` saying what they are, so people and developers can point at them by name.
 - Links are declared where they are drawn: pass `to="<screen id>"` or `back` to a design-system component (`href` on pages exported as a static site). Never handle events in screens.
-- A changed screen that someone already reviewed becomes a version in its flow, not a silent edit.
+- A changed screen that someone already reviewed becomes a change to approve (a version in its flow), not a silent edit; once the person approves it, the `approve-change` skill brings it in with one commit and a tag.
 - After every change: `npm run check:ds` (0 errors), `npm run typecheck`, and look at the board.
 
 ## Feedback about Orbito

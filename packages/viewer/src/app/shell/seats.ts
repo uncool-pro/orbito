@@ -1,5 +1,5 @@
 import { activeFeatures } from '@uncool-pro/orbito-core';
-import type { SatelliteFeature, SatelliteView } from '@uncool-pro/orbito-core';
+import type { ChangeView, SatelliteFeature, SatelliteView } from '@uncool-pro/orbito-core';
 
 import type { IconName } from '../icons';
 
@@ -28,6 +28,8 @@ export type Seat = {
   inspector: 'screen' | 'code';
   /** What the seat draws over the canvas and the screens. */
   overlays: { measure: boolean; paths: boolean };
+  /** Which screens the board and the prototype open on until the person chooses: everything waiting (`latest`) or what is approved. */
+  changes: ChangeView;
 };
 
 export const SEATS: readonly Seat[] = [
@@ -39,6 +41,7 @@ export const SEATS: readonly Seat[] = [
     drawer: 'trees',
     inspector: 'screen',
     overlays: { measure: false, paths: false },
+    changes: 'latest',
   },
   {
     id: 'dev',
@@ -49,6 +52,7 @@ export const SEATS: readonly Seat[] = [
     drawer: 'trees',
     inspector: 'code',
     overlays: { measure: true, paths: true },
+    changes: 'approved',
   },
 ];
 

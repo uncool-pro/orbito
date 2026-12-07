@@ -5,6 +5,7 @@ import type { Screen } from '@uncool-pro/orbito-core';
 
 import { LiveScreen } from '../../board/BoardCard';
 import { CodePanel } from '../CodePanel';
+import { ChangedNote } from './ChangedNote';
 import { CommentsLine } from '../Comments';
 import { openInEditor, pathOnComputer, revealFile, useDevEnv, vscodeLink } from '../../dev';
 import { useT } from '../../i18n';
@@ -131,6 +132,7 @@ const DevInspector = ({ screen: s }: { screen: Screen<ComponentType> }) => {
             {screenName(s)} <small className="pd-insp__key">{s.code}</small>
           </b>
         </div>
+        <ChangedNote screen={s.id} />
         <DevSection screen={s} />
       </div>
       <CodePanel screen={s} />

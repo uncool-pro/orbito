@@ -83,6 +83,8 @@ export type VersionScreen = {
   after?: string;
   /** Finding numbers (from the version's report) this screen addresses. */
   findings?: number[];
+  /** One line for the review screen: what changed on this screen. */
+  note?: string;
 };
 
 /** A version (branch) of a flow: e.g. the result of a UX review or an alternative concept for a client. */

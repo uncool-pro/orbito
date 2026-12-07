@@ -17,7 +17,7 @@ The UX designer decides structure and behaviour; the UI designer makes each scre
 2. Apply the visual hierarchy of the direction: the most important thing is the most prominent (size, weight, colour, position); one primary action per area; secondary information visibly quieter.
 3. Check every state the screen has (empty, loading, error, long values, many items) with the new components.
 4. A need the design system does not cover → add it to the system (`design-system`) with docs and variants, then use it. Never style a screen locally.
-5. Mark the screen as migrated in `.orbito/process.md`; a screen someone already approved changes in a version of its flow.
+5. Mark the screen as migrated in `.orbito/process.md`; a screen someone already approved changes as a change to approve (a version of its flow).
 
 ## Designing a new screen in hi-fi
 Start from the UX spec (`wireframes`), then build it directly on the design system with the same steps 2–4. Keep the `data-name` of every block the screen lays out itself (see `wireframes`), and name new ones the same way, so people and developers can keep pointing at them.

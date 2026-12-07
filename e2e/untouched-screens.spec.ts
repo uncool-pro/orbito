@@ -169,6 +169,8 @@ test('a screen is drawn the same on the board, in the screen details and in the 
   // a screen with frosted glass, gradients and shadows: the effects a shortcut would be tempted to drop
   const id = 'plant-detail';
 
+  // the prototype follows the Latest view, where this screen has a newer one waiting: compare the approved screen
+  await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
   await page.goto(`/#/s/${id}`);
   await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
   const prototype = await drawn(page, '.pd-stage__frame[data-pd-content]');
@@ -237,7 +239,8 @@ test('a screen starts from the same plain text wherever it is shown, never from 
 // leaves out the blur behind frosted glass, the costliest thing to draw. Nothing else, nowhere else.
 test.describe('far away, the board leaves out only the blur behind glass', () => {
   const id = 'plant-detail';
-  const host = `[data-card][data-screen="${id}"] [data-pd-content]`;
+  // the card of the first feature (without the lane of the change, a second feature's card can be in view as well)
+  const host = `[data-card="P1:${id}:1"] [data-pd-content]`;
   // the same lines as `drawn`, without the one property the far board may change
   const withoutBlur = (lines: string[]) =>
     lines.map((line) =>
@@ -259,6 +262,8 @@ test.describe('far away, the board leaves out only the blur behind glass', () =>
   });
 
   test('below it only the blur is left out, and it comes back when you zoom in', async ({ page }) => {
+    // the prototype follows the Latest view, where this screen has a newer one waiting: compare the approved screen
+    await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
     await page.goto(`/#/s/${id}`);
     await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
     const prototype = await drawn(page, '.pd-stage__frame[data-pd-content]');

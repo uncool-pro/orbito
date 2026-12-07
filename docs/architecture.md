@@ -52,6 +52,10 @@ npm workspaces; every package runs from its TypeScript sources (Node 22.18+ stri
 - **Claude edits `status.json` or a comment file:** the plugin sees the change and pushes it to open boards the same way.
 - **Tokens, fonts, requirements, model settings:** the page reloads; these are read once when the project module is built.
 
+## Changes to approve
+
+Reviewed work is not edited in place: a change sits in an open `version` of a flow, next to the approved screens. `core/src/screen-history.ts` is the one place that knows what a change is (versions with the same key and name, across flows, are one), which versions a screen has (the approved one and one per open change) and what happens to a replaced screen when its change is approved (nothing is stored; git keeps it). The board filters the flows it gives to the layout (`flowsForView`: Approved has no lane of versions, Latest has them), the prototype maps a link to the newer screen in Latest (`screenInView`), and the review screen shows a screen of a change next to the approved one. The decision goes to `.orbito/status.json` (`change:<key>`), the only thing the board writes; the skill `approve-change` does the rest in the files and in git (one commit, the tag `approve/<key>`).
+
 ## Decisions worth knowing
 
 - **No backend.** The files are the database and git is the history and the sync between people. Nothing to host, nothing to back up, and the agent works on the same files people review.
@@ -72,4 +76,6 @@ npm workspaces; every package runs from its TypeScript sources (Node 22.18+ stri
 | what a new project gets | `templates/base`, `cli/src/install.ts` |
 | an address in the viewer | `viewer/src/app/routes.ts` |
 | a panel of the interface | `viewer/src/app/shell/` (one file per panel) |
+| what a change to approve is, what a screen's versions are | `core/src/screen-history.ts` (+ `core/test/screen-history.test.ts`) |
+| the review of a change | `viewer/src/review/ReviewPage.tsx` |
 | a colour or size of the interface | `viewer/src/styles/base.css` (every `--pd-*` token) |

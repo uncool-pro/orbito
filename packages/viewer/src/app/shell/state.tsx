@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
-import type { Status } from '@uncool-pro/orbito-core';
+import type { ChangeView, Status } from '@uncool-pro/orbito-core';
 
 import { recall, remember } from '../../remembered';
 import { useViewer } from '../context';
-import { availableSeats, recallSeat, SEAT_KEY, seatFor } from './seats';
+import { changeViewKey, recallChangeView } from './changeView';
+import { availableSeats, recallSeat, SEAT_KEY, SEATS, seatFor } from './seats';
 import type { Seat, SeatId } from './seats';
 
 /**
@@ -34,6 +35,9 @@ type Shell = {
   /** The seats this project offers (the first is always `product`). */
   seats: Seat[];
   setSeat: (id: SeatId) => void;
+  /** Which screens the board and the prototype show: only the approved ones, or those and the changes waiting. Remembered per seat. */
+  changeView: ChangeView;
+  setChangeView: (view: ChangeView) => void;
   /** Width of the right panel while it shows code (the dev seat), dragged at its edge. */
   codeWidth: number;
   setCodeWidth: (w: number) => void;
@@ -72,6 +76,10 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
   const [chosen, setChosen] = useState<SeatId>(() => recallSeat(recall, remember));
   const seats = useMemo(() => availableSeats(satellites), [satellites]);
   const seat = seatFor(chosen, seats);
+  const [views, setViews] = useState<Record<string, ChangeView>>(() =>
+    Object.fromEntries(SEATS.map((s) => [s.id, recallChangeView(recall, s)])),
+  );
+  const changeView = views[seat.id] ?? seat.changes;
   const [codeWidth, setWidth] = useState(() => Number(recall('pd.codeWidth')) || 420);
   const [commentsOn, openComments] = useState<string | null>(null);
   const canvas = useRef<CanvasApi | null>(null);
@@ -93,6 +101,13 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
     setChosen(id);
     remember(SEAT_KEY, id);
   }, []);
+  const setChangeView = useCallback(
+    (view: ChangeView) => {
+      setViews((v) => ({ ...v, [seat.id]: view }));
+      remember(changeViewKey(seat), view);
+    },
+    [seat],
+  );
   const setCodeWidth = useCallback((w: number) => {
     setWidth(w);
     remember('pd.codeWidth', String(w));
@@ -116,6 +131,8 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
       seat,
       seats,
       setSeat,
+      changeView,
+      setChangeView,
       codeWidth,
       setCodeWidth,
       commentsOn,
@@ -133,6 +150,8 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
       seat,
       seats,
       setSeat,
+      changeView,
+      setChangeView,
       codeWidth,
       setCodeWidth,
       commentsOn,

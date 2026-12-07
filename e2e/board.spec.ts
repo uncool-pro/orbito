@@ -40,7 +40,8 @@ test.describe('board', () => {
     const { x, y } = await centre(page, 'plant-detail');
 
     await page.mouse.dblclick(x, y);
-    await expect(page).toHaveURL(/#\/s\/plant-detail$/);
+    // the board opens on Latest, where the UX audit has a newer detail screen: the prototype follows it (e2e/changes.spec.ts)
+    await expect(page).toHaveURL(/#\/s\/plant-detail-v2$/);
   });
 
   test('dev mode measures a screen on the board and shows its code on the right', async ({ page }) => {

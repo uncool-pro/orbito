@@ -52,14 +52,14 @@ Examples (fictional, from the Leafy app):
 - Use only the design system's components and tokens; layout with its components and tokens (the screen's own blocks carry a `data-name`). No raw colours, spacing, fonts or `<button>`, no event handlers.
 - Keep what the request did not touch: the links, the states, the copy, the codes and the `data-name` of the blocks.
 - Check every state the screen has (empty, loading, error, long values) and every viewport it declares.
-- A screen someone already reviewed or approved is not edited silently: make a version of its flow (`orbito-workspace`, "Changing reviewed work").
+- A screen someone already reviewed or approved is not edited silently: make a change to approve of its flow (`orbito-workspace`, "Changing reviewed work").
 
 ## 3b. A design-system error: fix the system first
 1. **Fix at the root, in the smallest place.** A value → the token in `design-system/tokens.json` (keep its `usage` honest; if its meaning changes, rewrite the note; text colours keep their `on` list so contrast is checked). A shape or behaviour → the component, at its own level, built only from tokens and lower levels. A need that no component covers → add one (right level, exported from `design-system/index.ts`).
 2. **Update the docs in the same step.** `<Name>.docs.tsx`: the description and the do / don't if the rule changed, and a variant for every new state or variant. A component whose docs no longer match is a second kind of error.
 3. **Keep the way people use it.** Do not rename or remove a prop to fix a look; add an optional one. If a name must change, change every use of it in the same step.
 4. **Apply it everywhere it is used.** Most fixes reach the screens by themselves, but do not assume it: take the list of screens that use the token or component (`check:ds --json`, the catalog) and look at each one. Also remove what the bug had caused: local workarounds on screens (a `// ds-exception` that only worked around this, a raw value, an extra wrapper) go, so the screens use the fixed system.
-5. **Approved work.** When the fix visibly changes screens that are already approved, say which ones before you finish, and let the person decide whether those flows get a version (`design-decisions`) or accept the change as it is. A small correction that only brings a screen back to what was approved (contrast, a tap target) is reported, not versioned.
+5. **Approved work.** When the fix visibly changes screens that are already approved, say which ones before you finish, and let the person decide whether those flows get a change to approve (`design-decisions`) or accept the change as it is. A small correction that only brings a screen back to what was approved (contrast, a tap target) is reported, not versioned.
 6. A new token or component is also what makes the next request easier: if the same local change is asked for a third time, propose making it a variant.
 
 ## 4. Check
@@ -69,8 +69,8 @@ Examples (fictional, from the Leafy app):
 
 ## 5. Close the loop
 - **Comments:** set `status: doing` when you start; when the change is made and checked, set `status: done` and add `note: <what you changed, one line>`. If you did not make it (unclear, a decision for the person, not the UI), leave it `open` and say why. Never change a comment's text and never delete a comment file: the person does that on the board.
-- **Tell the person plainly**, in their language, without file names where words do: what changed, where it shows, and what needs their decision. For a system change always say so and how far it reaches. For example: "The Primary button is now 44 px high on all screens (it was 36 px, too small to tap): I fixed it in the design system, so it changed on 12 screens, including the approved Watered screen. The check is clean. Do you want those flows kept as they were as a version?"
-- **Record** a decision that came out of it (a one-off accepted, a flow versioned) in `.orbito/process.md`.
+- **Tell the person plainly**, in their language, without file names where words do: what changed, where it shows, and what needs their decision. For a system change always say so and how far it reaches. For example: "The Primary button is now 44 px high on all screens (it was 36 px, too small to tap): I fixed it in the design system, so it changed on 12 screens, including the approved Watered screen. The check is clean. Do you want those flows kept as they were, so the new look waits for your approval as a change?"
+- **Record** a decision that came out of it (a one-off accepted, a flow put up as a change) in `.orbito/process.md`.
 
 ## Never
 - Style a screen so it looks right while the component stays wrong.

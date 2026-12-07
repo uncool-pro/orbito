@@ -8,6 +8,7 @@ import {
   parseRoute,
   pickScreen,
   rememberCanvas,
+  reviewHash,
   satelliteHash,
   screenHash,
 } from '../src/app/routes';
@@ -117,5 +118,16 @@ describe('the way back', () => {
     });
     expect(() => rememberCanvas('#/flows')).not.toThrow();
     expect(lastCanvasHash()).toBe('#/board');
+  });
+});
+
+describe('the review of a change', () => {
+  it('reads the change as one part, whatever characters its key has', () => {
+    expect(reviewHash('change:hifi/after-the-hi-fi-audits')).toBe('#/review/change%3Ahifi%2Fafter-the-hi-fi-audits');
+    expect(parseRoute(reviewHash('change:hifi/after-the-hi-fi-audits'))).toEqual({
+      view: 'review',
+      change: 'change:hifi/after-the-hi-fi-audits',
+    });
+    expect(parseRoute('#/review')).toEqual({ view: 'start' });
   });
 });

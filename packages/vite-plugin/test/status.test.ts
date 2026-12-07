@@ -51,3 +51,32 @@ describe('saveStatus', () => {
     expect(existsSync(file)).toBe(false);
   });
 });
+
+describe('the decision on a change (`change:<key>`)', () => {
+  it('is saved beside the features, approved or with a note asking for changes, and every key a change gets is accepted', () => {
+    saveStatus(file, { id: 'flow:shop/S1', status: 'review' }, '2026-12-07');
+    saveStatus(file, { id: 'change:hifi', status: 'approved' }, '2026-12-07');
+    saveStatus(
+      file,
+      { id: 'change:hifi/after-the-hi-fi-audits', status: 'changes', note: ' price too small ' },
+      '2026-12-07',
+    );
+
+    expect(read()).toEqual({
+      'change:hifi': { status: 'approved', updatedAt: '2026-12-07' },
+      'change:hifi/after-the-hi-fi-audits': { status: 'changes', note: 'price too small', updatedAt: '2026-12-07' },
+      'flow:shop/S1': { status: 'review', updatedAt: '2026-12-07' },
+    });
+  });
+
+  it('keeps what another package wrote in the same entry, as it does for a feature', () => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, '{ "change:hifi": { "status": "changes", "by": "Ola" } }');
+
+    expect(saveStatus(file, { id: 'change:hifi', status: 'approved' }, '2026-12-07')).toEqual({
+      by: 'Ola',
+      status: 'approved',
+      updatedAt: '2026-12-07',
+    });
+  });
+});

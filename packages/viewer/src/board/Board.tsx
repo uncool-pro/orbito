@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { computeLayout, flowStatusId, statusOf, STATUSES, targetsOf } from '@uncool-pro/orbito-core';
+import {
+  computeLayout,
+  flowsForView,
+  flowStatusId,
+  replacedScreenIds,
+  screenHistory,
+  statusOf,
+  STATUSES,
+  targetsOf,
+} from '@uncool-pro/orbito-core';
 import type { Card, Page, Status } from '@uncool-pro/orbito-core';
 
 import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
@@ -18,6 +27,7 @@ import { Measure, useMeasureOn } from '../app/Measure';
 import { StatusChip } from '../app/StatusChip';
 import { canvasHash, openScreen } from '../app/routes';
 import { BoardCard } from './BoardCard';
+import { ChangesBar } from './ChangesBar';
 import { isFar } from './detail';
 import { useFindingTitles } from './findings';
 import { liveCards, sameKeys } from './live';
@@ -45,9 +55,28 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const { project, links, sources, screens: byId, nameOf } = useViewer();
   const t = useT();
   const statuses = useStatuses();
-  const flows = useMemo(() => (flowKey ? page.flows.filter((f) => f.key === flowKey) : page.flows), [page, flowKey]);
-  const { options, selected, select, focusTick, canvas, inspectorOpen, togglePanel, commentsOn, openComments } =
-    useShell();
+  const {
+    options,
+    selected,
+    select,
+    focusTick,
+    canvas,
+    inspectorOpen,
+    togglePanel,
+    commentsOn,
+    openComments,
+    changeView,
+  } = useShell();
+  // Approved: no lane of versions; Latest: the open changes as lanes (versions with no screens are records and draw nothing)
+  const flows = useMemo(
+    () => flowsForView(flowKey ? page.flows.filter((f) => f.key === flowKey) : page.flows, changeView),
+    [page, flowKey, changeView],
+  );
+  // the versions of each screen an open change replaces, once for the whole board
+  const versionsOf = useMemo(
+    () => new Map(replacedScreenIds(project.pages).map((id) => [id, screenHistory.versionsOf(project.pages, id)])),
+    [project.pages],
+  );
   const measuring = useMeasureOn();
   const showClosed = options.showClosed;
   const layout = useMemo(
@@ -368,6 +397,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     >
       {flows.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
       {measuring && <Measure host={root} on="board" />}
+      <ChangesBar page={page} />
 
       <div ref={world} className="pd-world" style={{ width: layout.w, height: layout.h }}>
         {layout.lanes.map((l) => (
@@ -410,6 +440,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
               state={cardState(c)}
               active={active === c.key}
               findingTitles={findingTitles[c.laneKey]}
+              versions={versionsOf.get(c.screenId)}
+              view={changeView}
             />
           );
         })}
