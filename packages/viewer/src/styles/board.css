@@ -135,6 +135,10 @@
 .pd-edge--back .pd-edge__line {
   stroke-dasharray: 6 4;
 }
+.pd-edge--outer .pd-edge__line {
+  stroke: var(--pd-tie);
+  stroke-dasharray: 4 3;
+}
 .pd-edge.is-on .pd-edge__line {
   stroke: var(--pd-accent);
   stroke-width: 2;

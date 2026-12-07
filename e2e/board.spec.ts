@@ -72,10 +72,12 @@ test.describe('board', () => {
     await expect.poll(async () => Math.round((await centre(page, 'plant-list')).y)).toBeLessThan(Math.round(y));
   });
 
-  test('no ways-out arrows under the cards and no arrows to other lanes', async ({ page }) => {
+  test('no ways-out stubs under the cards, and the arrows from a version to its original still draw', async ({
+    page,
+  }) => {
     await openBoard(page);
     await expect(page.locator('.pd-stub, [data-stub]')).toHaveCount(0);
-    await expect(page.locator('.pd-edge--outer')).toHaveCount(0);
+    await expect(page.locator('.pd-edge--outer').first()).toBeAttached();
     await expect(page.locator('.pd-edge').first()).toBeAttached();
   });
 

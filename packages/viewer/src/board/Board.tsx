@@ -18,7 +18,6 @@ import { Measure } from '../app/Measure';
 import { StatusChip } from '../app/StatusChip';
 import { canvasHash, openScreen } from '../app/routes';
 import { BoardCard } from './BoardCard';
-import { drawnEdges } from './edges';
 import { isFar } from './detail';
 import { useFindingTitles } from './findings';
 import { liveCards, sameKeys } from './live';
@@ -62,7 +61,6 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       }),
     [flows, byId, project.viewports, links, showClosed],
   );
-  const edges = useMemo(() => drawnEdges(layout.edges), [layout.edges]);
   const findingTitles = useFindingTitles(flows);
 
   const root = useRef<HTMLDivElement>(null);
@@ -286,7 +284,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const [hover, setHover] = useState<{ card?: string; edge?: string }>({});
   const statusFilter = options.statusFilter;
   const related = useMemo(() => {
-    const edge = hover.edge ? edges.find((e) => e.id === hover.edge) : undefined;
+    const edge = hover.edge ? layout.edges.find((e) => e.id === hover.edge) : undefined;
 
     if (edge) return new Set([edge.from, edge.to]);
     const card = hover.card ? layout.cards.find((c) => c.key === hover.card) : undefined;
@@ -294,7 +292,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     if (!card || !links) return null;
 
     return new Set([card.screenId, ...targetsOf(links, card.screenId), ...(sources.get(card.screenId) ?? [])]);
-  }, [hover, edges, layout, links, sources]);
+  }, [hover, layout, links, sources]);
   // statuses belong to features (flows); a card takes the status of the flow its lane shows
   const flowOfLane = useMemo(() => new Map(layout.lanes.map((l) => [l.key, l.flowKey])), [layout.lanes]);
   const flowStatus = useCallback(
@@ -308,7 +306,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
 
     return 'idle';
   };
-  const hoveredEdge = hover.edge ? edges.find((e) => e.id === hover.edge) : undefined;
+  const hoveredEdge = hover.edge ? layout.edges.find((e) => e.id === hover.edge) : undefined;
 
   const counts = useMemo(() => {
     const n = new Map<Status, number>();
@@ -437,7 +435,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
           {layout.ties.map((tie) => (
             <path key={tie.id} d={tie.d} className="pd-tie" markerEnd="url(#pd-arrow-tie)" />
           ))}
-          {edges.map((e) => {
+          {layout.edges.map((e) => {
             const on = hover.edge === e.id || (!!hover.card && (e.fromCard === hover.card || e.toCard === hover.card));
             const faded = !!related && !on;
 
@@ -449,7 +447,11 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
                   onPointerEnter={() => setHover({ edge: e.id })}
                   onPointerLeave={() => setHover({})}
                 />
-                <path d={e.d} className="pd-edge__line" markerEnd={`url(#pd-arrow${on ? '-hl' : ''})`} />
+                <path
+                  d={e.d}
+                  className="pd-edge__line"
+                  markerEnd={`url(#pd-arrow${on ? '-hl' : e.kind === 'outer' ? '-tie' : ''})`}
+                />
               </g>
             );
           })}
