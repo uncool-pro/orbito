@@ -262,6 +262,27 @@
   display: inline-block;
 }
 /* each status: its dot, and the tint of its chip */
+.pd-status--none {
+  --st: var(--pd-faint);
+  --st-bg: var(--pd-surface-2);
+  --st-fg: var(--pd-muted);
+}
+/* a handover stage: green when it is somebody else's turn, violet when it is the turn of your role (never a work status) */
+.pd-handover--set {
+  --st: var(--pd-dot-ok);
+  --st-bg: var(--pd-ok-soft);
+  --st-fg: var(--pd-ok);
+}
+.pd-handover--yours {
+  --st: var(--pd-accent);
+  --st-bg: var(--pd-accent-soft);
+  --st-fg: var(--pd-accent-strong);
+}
+.pd-handover--none {
+  --st: var(--pd-faint);
+  --st-bg: var(--pd-surface-2);
+  --st-fg: var(--pd-muted);
+}
 .pd-status--todo {
   --st: var(--pd-faint);
   --st-bg: var(--pd-surface-2);

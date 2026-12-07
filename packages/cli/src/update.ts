@@ -15,7 +15,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { installTeam, toolVersion } from './install.ts';
+import { ensureMountedFiles, installTeam, toolVersion } from './install.ts';
 import { moveToRelease } from './releases.ts';
 import type { Channel } from './releases.ts';
 import type { InstallResult } from './install.ts';
@@ -108,8 +108,8 @@ export const updateProject = ({
 
   if (process.env.ORBITO_CONTAINER) {
     writeFileSync(join(root, '.orbito', 'runtime'), 'docker\n');
-    // mounted on its own: if it were missing, Docker would create a folder in its place
-    if (!existsSync(join(root, '.orbito', 'status.json'))) writeFileSync(join(root, '.orbito', 'status.json'), '{}\n');
+    // mounted file by file: if one were missing, Docker would create a folder in its place
+    ensureMountedFiles(root);
   }
   // projects created before `npm run update` existed get the script once
   const pkgFile = join(root, 'package.json');

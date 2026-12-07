@@ -1,26 +1,44 @@
 import type { ComponentType } from 'react';
 
-import { screenName } from '@uncool-pro/orbito-core';
-import type { Screen } from '@uncool-pro/orbito-core';
+import { flowStatusId, screenName, statusOf } from '@uncool-pro/orbito-core';
+import type { Flow, Page, Screen } from '@uncool-pro/orbito-core';
 
 import { LiveScreen } from '../../board/BoardCard';
 import { CommentsLine } from '../Comments';
 import { useT } from '../../i18n';
+import { useSettings } from '../../settings';
+import { useStatuses } from '../../status';
 import { useViewer } from '../context';
 import { canvasHash, canvasOf, screenHash } from '../routes';
 import type { Mode } from '../routes';
+import { FeaturePills } from '../StatusChip';
 import { useCopy } from '../useCopy';
 import { DevPanel } from './DevPanel';
 import { useInspectorExtra, useSeat, useShell } from './state';
 
-/** The right panel answers by seat: the product seat shows what the screen is and what was agreed on it; the dev seat, its code. */
-export const Inspector = ({ mode }: { mode: Mode }) => {
+/**
+ * The feature the panel is about: the flow of the selected screen (the one in the address when it holds that screen,
+ * else the first on the page), or the flow in the address when no screen is selected.
+ */
+const featureOf = (page: Page | undefined, flowKey: string | undefined, selected: string | undefined) => {
+  if (!page) return undefined;
+  const holds = (f: Flow) => selected !== undefined && f.screens.includes(selected);
+  const flow = selected
+    ? (page.flows.find((f) => f.key === flowKey && holds(f)) ?? page.flows.find(holds))
+    : page.flows.find((f) => f.key === flowKey);
+
+  return flow ? { page, flow } : undefined;
+};
+
+/** The right panel answers by seat: the product seat shows the feature, the screen and what was agreed on it; the dev seat, its code. */
+export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
   const { selected } = useShell();
   const seat = useSeat();
   const t = useT();
   const { screens } = useViewer();
   const extra = useInspectorExtra();
   const s = selected ? screens.get(selected) : undefined;
+  const feature = featureOf(page, flowKey, s?.id);
 
   if (s && seat.inspector === 'code')
     return (
@@ -32,9 +50,14 @@ export const Inspector = ({ mode }: { mode: Mode }) => {
   return (
     <aside className="pd-inspector" data-pd-ui aria-label={t.details}>
       {s ? (
-        <ScreenInspector key={s.id} screen={s} mode={mode} />
+        <ScreenInspector key={s.id} screen={s} mode={mode} feature={feature} />
       ) : (
         <>
+          {feature && (
+            <div className="pd-insp">
+              <FeatureSection page={feature.page} flow={feature.flow} />
+            </div>
+          )}
           {mode !== 'prototype' && extra}
           <p className="pd-muted pd-insp__hint">{mode === 'prototype' ? t.prototypeHint : t.selectHint}</p>
         </>
@@ -44,11 +67,56 @@ export const Inspector = ({ mode }: { mode: Mode }) => {
 };
 
 /**
- * What a person looking at a screen asks first: what it is, which features it belongs to and what the team said about it.
+ * What belongs to a feature and is not a screen: its name, what the team turned on to follow it (work status, handover
+ * stage, as pills with a dropdown) and the note Claude or a person left on it, e.g. why a change became a proposal.
+ */
+const FeatureSection = ({ page, flow }: { page: Page; flow: Flow }) => {
+  const t = useT();
+  const { team } = useSettings();
+  const { stages } = useSeat();
+  const statuses = useStatuses();
+  const id = flowStatusId(page.key, flow.key);
+  const entry = statusOf(statuses, id);
+
+  return (
+    <section className="pd-insp__feature" aria-label={t.featureHeading}>
+      <h4>{t.featureHeading}</h4>
+      <p className="pd-insp__featurename">
+        {flow.name} <small className="pd-tree__code">{flow.key}</small>
+      </p>
+      {(team.workStatus || (team.handoverStages && stages)) && (
+        <div className="pd-insp__pills">
+          <FeaturePills id={id} entry={entry} />
+        </div>
+      )}
+      {team.handoverStages && stages && <p className="pd-insp__fine">{t.stageHint}</p>}
+      {entry.note && (
+        <p className="pd-insp__guard">
+          <b>{t.featureNote}</b> {entry.note}
+        </p>
+      )}
+    </section>
+  );
+};
+
+/** "390 × 844 · mobile": the size of the screen and what that size is called. */
+const sizeOf = (t: ReturnType<typeof useT>, vp: { label: string; width: number; height: number }) =>
+  t.screenSize(vp.width, vp.height, /^[A-Z][^A-Z]*$/.test(vp.label) ? vp.label.toLowerCase() : vp.label);
+
+/**
+ * What a person looking at a screen asks first: what it is, which feature it belongs to and what the team said about it.
  * Where it leads, the requirements and the components it is built with are in the files Claude reads; everything for
  * developers waits in the dev seat.
  */
-const ScreenInspector = ({ screen: s, mode }: { screen: Screen<ComponentType>; mode: Mode }) => {
+const ScreenInspector = ({
+  screen: s,
+  mode,
+  feature,
+}: {
+  screen: Screen<ComponentType>;
+  mode: Mode;
+  feature?: { page: Page; flow: Flow };
+}) => {
   const { project } = useViewer();
   const t = useT();
   const vp = project.viewports[s.viewport ?? project.config.defaultViewport]!;
@@ -65,18 +133,20 @@ const ScreenInspector = ({ screen: s, mode }: { screen: Screen<ComponentType>; m
       <p className="pd-insp__title">
         {s.title} <small>{s.code}</small>
       </p>
+      {!(s.viewports && s.viewports.length > 1) && <p className="pd-insp__size">{sizeOf(t, vp)}</p>}
       {mode !== 'prototype' && (
         <div className="pd-insp__preview" style={{ width: frame.w, height: frame.h }}>
           <LiveScreen screen={s} viewport={vp} card={{ frame }} />
         </div>
       )}
+      {feature && <FeatureSection page={feature.page} flow={feature.flow} />}
       {s.note && (
         <section>
           <h4>{t.note}</h4>
           <p>{s.note}</p>
         </section>
       )}
-      {inFlows.length > 0 && (
+      {inFlows.length > 1 && (
         <section>
           <h4>{t.inFlows}</h4>
           {inFlows.map(({ p, f }) => (
@@ -87,11 +157,11 @@ const ScreenInspector = ({ screen: s, mode }: { screen: Screen<ComponentType>; m
         </section>
       )}
       <CommentsLine screen={s} />
-      <p className="pd-insp__meta">
-        {s.viewports && s.viewports.length > 1
-          ? `${t.responsive}: ${s.viewports.map((k) => project.viewports[k]?.label ?? k).join(' · ')}`
-          : `${vp.label} · ${vp.width}×${vp.height}`}
-      </p>
+      {s.viewports && s.viewports.length > 1 && (
+        <p className="pd-insp__meta">
+          {`${t.responsive}: ${s.viewports.map((k) => project.viewports[k]?.label ?? k).join(' · ')}`}
+        </p>
+      )}
       <ClaudeRef screen={s} />
       {mode !== 'prototype' && (
         <a className="pd-btn pd-btn--primary pd-insp__open" href={screenHash(s.id)}>

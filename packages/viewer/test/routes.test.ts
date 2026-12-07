@@ -2,12 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   canvasHash,
+  cameFromSettings,
   canvasOf,
   dsHash,
   lastCanvasHash,
   parseRoute,
   pickScreen,
   rememberCanvas,
+  rememberSettings,
+  SETTINGS_HASH,
   satelliteHash,
   screenHash,
 } from '../src/app/routes';
@@ -46,6 +49,29 @@ describe('parseRoute', () => {
   });
 });
 
+describe('settings', () => {
+  it('has an address of its own', () => {
+    expect(parseRoute('#/settings')).toEqual({ view: 'settings' });
+    expect(SETTINGS_HASH).toBe('#/settings');
+    expect(canvasOf('settings')).toBe('board');
+  });
+
+  it('remembers that settings was the last place, until a canvas is shown again', () => {
+    const store = new Map<string, string>();
+
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k),
+    });
+    expect(cameFromSettings()).toBe(false);
+    rememberSettings();
+    expect(cameFromSettings()).toBe(true);
+    rememberCanvas('#/board/web');
+    expect(cameFromSettings()).toBe(false);
+  });
+});
+
 describe('addresses', () => {
   it('reads back what it builds, also for names with spaces and Polish letters', () => {
     expect(parseRoute(canvasHash('board', 'strona główna', 'krok 1'))).toEqual({
@@ -67,7 +93,8 @@ describe('addresses', () => {
 
   it('keeps the flows diagram and sends every other mode to the board', () => {
     expect(canvasOf('flows')).toBe('flows');
-    for (const mode of ['board', 'prototype', 'ds', 'satellites'] as const) expect(canvasOf(mode)).toBe('board');
+    for (const mode of ['board', 'prototype', 'ds', 'satellites', 'settings'] as const)
+      expect(canvasOf(mode)).toBe('board');
   });
 });
 

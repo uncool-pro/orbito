@@ -3,6 +3,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { chooseMode } from './settings-helpers.ts';
+
 const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
 
 const openBoard = async (page: Page) => {
@@ -122,7 +124,7 @@ test.describe('hold Alt to measure', () => {
 
   test('the Dev seat keeps measuring on without Alt', async ({ page }) => {
     await openBoard(page);
-    await page.getByRole('radio', { name: 'Dev' }).click();
+    await chooseMode(page, 'Dev');
     const { x, y } = await centre(page, 'plant-list');
 
     await page.mouse.move(x, y);

@@ -37,10 +37,13 @@ services:
       - ./index.html:/project/index.html:ro
       - ./orbito.config.ts:/project/orbito.config.ts:ro
       - ./tsconfig.json:/project/tsconfig.json:ro
-      # what the board writes, all set by the person: the statuses, this person's own choice of satellites (the update
-      # creates both files, a missing one would become a folder), and the comments on screens (one file per comment)
+      # what the board writes, all set by the person: the statuses and stages, this person's own choice of satellites, the
+      # team's settings and this person's own (name and role, never committed) (the update creates these four files, a
+      # missing one would become a folder), and the comments on screens (one file per comment)
       - ./.orbito/status.json:/project/.orbito/status.json
       - ./.orbito/satellites.local.json:/project/.orbito/satellites.local.json
+      - ./.orbito/settings.json:/project/.orbito/settings.json
+      - ./.orbito/local/settings.json:/project/.orbito/local/settings.json
       - ./comments:/project/comments
     networks: [sealed]
     restart: unless-stopped

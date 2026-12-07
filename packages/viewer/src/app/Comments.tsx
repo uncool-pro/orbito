@@ -4,8 +4,10 @@ import type { ComponentType } from 'react';
 import { COMMENT_STATUSES, screenName } from '@uncool-pro/orbito-core';
 import type { CommentStatus, Screen, ScreenComment } from '@uncool-pro/orbito-core';
 
-import { addComment, canComment, readAuthor, removeComment, setCommentStatus, useComments } from '../comments';
+import { addComment, canComment, removeComment, setCommentStatus, useComments } from '../comments';
 import { useT } from '../i18n';
+import { authorOf, saveLocal, useSettings } from '../settings';
+import { SETTINGS_HASH } from './routes';
 import { useViewer } from './context';
 import { Icon } from './icons';
 import { useShell } from './shell/state';
@@ -151,8 +153,12 @@ const Thread = ({ screen }: { screen: string }) => {
   const list = useComments(screen);
   const t = useT();
   const [text, setText] = useState('');
-  const [author, setAuthor] = useState(readAuthor);
-  const [naming, setNaming] = useState(() => !readAuthor());
+  const settings = useSettings();
+  const me = authorOf(settings);
+  // no name yet (settings are read, and neither saved nor taken from git): the box asks for it, and saves it to the settings
+  const [typed, setTyped] = useState<string | null>(null);
+  const suggestion = typed ?? settings.gitName ?? '';
+  const naming = settings.ready && !me.name;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showDone, setShowDone] = useState(false);
@@ -174,11 +180,17 @@ const Thread = ({ screen }: { screen: string }) => {
     );
   };
   const submit = () => {
-    if (text.trim() && !busy)
-      run(addComment(screen, text, author), () => {
-        setText('');
-        if (author.trim()) setNaming(false);
-      });
+    if (!text.trim() || busy) return;
+    const name = me.name || suggestion.trim();
+
+    run(
+      (async () => {
+        // the name given here is kept in the person's own settings first, so the next comment needs no asking
+        if (!me.name && name) await saveLocal({ name });
+        await addComment(screen, text, name, me.role);
+      })(),
+      () => setText(''),
+    );
   };
 
   return (
@@ -213,9 +225,10 @@ const Thread = ({ screen }: { screen: string }) => {
             <input
               className="pd-input"
               placeholder={t.yourName}
-              value={author}
+              title={t.setNameHere}
+              value={suggestion}
               maxLength={80}
-              onChange={(e) => setAuthor(e.target.value)}
+              onChange={(e) => setTyped(e.target.value)}
             />
           )}
           <div className="pd-bubble__write">
@@ -245,10 +258,8 @@ const Thread = ({ screen }: { screen: string }) => {
           </div>
           {!naming && (
             <p className="pd-bubble__as">
-              {author ? t.signedAs(author) : t.anonymous} ·{' '}
-              <button type="button" onClick={() => setNaming(true)}>
-                {t.changeName}
-              </button>
+              {t.signedAs(t.signedWithRole(me.name || t.anonymous, me.role && t.roleLabels[me.role]))} ·{' '}
+              <a href={SETTINGS_HASH}>{t.changeName}</a>
             </p>
           )}
           {error && <p className="pd-warn">{error}</p>}
@@ -273,6 +284,7 @@ const Item = ({
 }) => {
   const t = useT();
   const who = c.author ?? t.anonymous;
+  const signed = t.signedWithRole(who, c.role && t.roleLabels[c.role]);
 
   return (
     <article className={`pd-comment pd-comment--${c.status}`}>
@@ -280,7 +292,7 @@ const Item = ({
         <span className="pd-avatar" aria-hidden="true">
           {who.trim().charAt(0).toUpperCase() || '?'}
         </span>
-        <b className="pd-comment__author">{who}</b>
+        <b className="pd-comment__author">{signed}</b>
         <time className="pd-comment__when" dateTime={c.createdAt}>
           {when(c.createdAt)}
         </time>

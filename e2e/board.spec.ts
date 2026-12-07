@@ -5,7 +5,15 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { chooseMode, clearSettings, setSettings } from './settings-helpers.ts';
+
 const DEMO = resolve(dirname(fileURLToPath(import.meta.url)), '../demo');
+
+const STATUS_FILE = join(DEMO, '.orbito/status.json');
+
+// the tests that set a name, a role or a switch leave the demo as it was
+test.beforeEach(() => clearSettings(DEMO));
+test.afterAll(() => clearSettings(DEMO));
 
 const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
 
@@ -45,7 +53,7 @@ test.describe('board', () => {
 
   test('dev mode measures a screen on the board and shows its code on the right', async ({ page }) => {
     await openBoard(page);
-    await page.getByRole('radio', { name: 'Dev' }).click();
+    await chooseMode(page, 'Dev');
     const { x, y } = await centre(page, 'plant-list');
 
     await page.mouse.move(x, y);
@@ -298,23 +306,113 @@ test.describe('prototype', () => {
   });
 });
 
+test.describe('settings, stages and signed comments', () => {
+  const before = readFileSync(STATUS_FILE, 'utf8');
+
+  test.afterEach(() => writeFileSync(STATUS_FILE, before));
+
+  test('your name and role are set in Settings and sign the next comment', async ({ page }) => {
+    const folder = join(DEMO, 'comments/watered');
+
+    expect(existsSync(folder)).toBe(false);
+    await openBoard(page);
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/#\/settings$/);
+    await page.getByLabel('Name', { exact: true }).fill('Ola');
+    await page.getByLabel('Name', { exact: true }).press('Enter');
+    await page.getByRole('radio', { name: 'UX', exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'UX', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await expect
+      .poll(() => readFileSync(join(DEMO, '.orbito/local/settings.json'), 'utf8'))
+      .toMatch(/"name": "Ola"[\s\S]*"role": "ux"|"role": "ux"[\s\S]*"name": "Ola"/);
+    // the personal file stays out of git, and the team's file is untouched
+    expect(existsSync(join(DEMO, '.orbito/settings.json'))).toBe(false);
+    await page.goto('/#/s/watered');
+    await page.locator('.pd-commentstoggle').click();
+    const bubble = page.getByRole('dialog', { name: /^Comments on/ });
+
+    await expect(bubble).toContainText('Signed as Ola · UX');
+    await bubble.getByPlaceholder('What should change on this screen?').fill('Signed');
+    await bubble.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(bubble.locator('.pd-comment', { hasText: 'Signed' })).toContainText('Ola · UX');
+    const file = join(folder, readdirSync(folder)[0]!);
+
+    expect(readFileSync(file, 'utf8')).toContain('author: Ola\nrole: ux\n');
+    await bubble.locator('.pd-comment').getByRole('button', { name: 'Remove this comment' }).click();
+    await expect.poll(() => existsSync(folder)).toBe(false);
+  });
+
+  test('a comment box without a name offers to set it, and keeps it in your settings', async ({ page }) => {
+    await page.goto('/#/s/watered');
+    await page.locator('.pd-commentstoggle').click();
+    const bubble = page.getByRole('dialog', { name: /^Comments on/ });
+    const name = bubble.getByPlaceholder('Your name');
+
+    await expect(async () => {
+      await name.fill('Kasia');
+      await expect(name).toHaveValue('Kasia', { timeout: 500 });
+    }).toPass();
+    await bubble.getByPlaceholder('What should change on this screen?').fill('Named here');
+    await bubble.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(bubble.locator('.pd-comment', { hasText: 'Named here' })).toContainText('Kasia');
+    expect(readFileSync(join(DEMO, '.orbito/local/settings.json'), 'utf8')).toContain('"name": "Kasia"');
+    await bubble.locator('.pd-comment').getByRole('button', { name: 'Remove this comment' }).click();
+  });
+
+  test('with both switches off a feature shows no status and no stage; each switch brings its pill back', async ({
+    page,
+    request,
+  }) => {
+    await openBoard(page);
+    await expect(page.getByLabel('Status', { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Stage', { exact: true })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('switch', { name: 'Work status' }).click();
+    await expect(page.getByRole('switch', { name: 'Work status' })).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => readFileSync(join(DEMO, '.orbito/settings.json'), 'utf8')).toContain('"workStatus": true');
+    await page.keyboard.press('Escape');
+    await expect(cardOf(page, 'plant-list')).toBeVisible();
+    // no default "In progress": a feature nobody set shows a quiet "No status"
+    const status = page.getByLabel('Status', { exact: true }).first();
+
+    await expect(status).toHaveValue('');
+    await expect(page.getByLabel('Stage', { exact: true })).toHaveCount(0);
+    await setSettings(request, 'team', { handoverStages: true });
+    const stage = page.getByLabel('Stage', { exact: true }).first();
+
+    await expect(stage).toBeVisible();
+    await stage.selectOption('ux');
+    await expect
+      .poll(() => Object.values(JSON.parse(readFileSync(STATUS_FILE, 'utf8')) as Record<string, { stage?: string }>))
+      .toContainEqual(expect.objectContaining({ stage: 'ux' }));
+    // the stage is a Product mode thing; the Feature section of the right panel carries it too
+    await cardOf(page, 'plant-list').click();
+    await expect(page.locator('.pd-inspector')).toContainText('UX');
+    await chooseMode(page, 'Dev');
+    await expect(page.getByLabel('Stage', { exact: true })).toHaveCount(0);
+  });
+});
+
 test.describe('screen details', () => {
-  test('a comment is an open change in a file of its own, moved along and removed', async ({ page }) => {
+  test('a comment is an open change in a file of its own, moved along and removed', async ({ page, request }) => {
     const folder = join(DEMO, 'comments/watered');
     const bubble = page.getByRole('dialog', { name: /^Comments on/ });
     const comment = bubble.locator('.pd-comment', { hasText: 'Say how much water' });
     const only = () => join(folder, readdirSync(folder)[0]!);
 
     expect(existsSync(folder)).toBe(false);
+    // the name and role come from the person's own settings, not from the comment box
+    await setSettings(request, 'local', { name: 'Test', role: 'ui' });
     await page.goto('/#/s/watered');
     await page.locator('.pd-commentstoggle').click();
-    await bubble.getByPlaceholder('Your name').fill('Test');
+    await expect(bubble).toContainText('Signed as Test · UI');
     await bubble.getByPlaceholder('What should change on this screen?').fill('Say how much water');
     await bubble.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(comment).toBeVisible();
+    await expect(comment).toContainText('Test · UI');
     expect(readdirSync(folder)).toHaveLength(1);
     expect(readFileSync(only(), 'utf8')).toMatch(
-      /^---\nstatus: open\nauthor: Test\ncreated: \d{4}-\d{2}-\d{2}T[\d:]+Z\n---\nSay how much water\n$/,
+      /^---\nstatus: open\nauthor: Test\nrole: ui\ncreated: \d{4}-\d{2}-\d{2}T[\d:]+Z\n---\nSay how much water\n$/,
     );
     // the screen in the prototype shows it waits
     await expect(page.locator('.pd-commentstoggle .pd-count')).toHaveText('1');
@@ -335,7 +433,7 @@ test.describe('screen details', () => {
     await expect(panel.locator('.pd-insp__head')).toContainText('Detail');
     await expect(panel.getByRole('heading', { name: /Leads to|Comes from|Requirements|Built with/ })).toHaveCount(0);
     await expect(page.locator('.pd-req, .pd-pathmark')).toHaveCount(0);
-    await page.getByRole('radio', { name: 'Dev' }).click();
+    await chooseMode(page, 'Dev');
     await expect(page.getByRole('heading', { name: 'Built with' })).toBeVisible();
     await expect(page.locator('.pd-insp__chips a.pd-mini-chip').first()).toHaveAttribute('href', /#\/ds\//);
   });
@@ -352,27 +450,33 @@ test.describe('prototype sizes and dev mode', () => {
     await expect.poll(async () => await frame.evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(430);
   });
 
-  test('the seat switch on the island works from the keyboard and is remembered', async ({ page }) => {
+  test('the Mode menu on the island works from the keyboard and is remembered', async ({ page }) => {
     await page.goto('/#/s/plant-list');
-    const product = page.getByRole('radio', { name: 'Product' });
-    const dev = page.getByRole('radio', { name: 'Dev' });
+    const button = page.getByRole('button', { name: /^Mode/ });
 
-    await expect(product).toHaveAttribute('aria-checked', 'true');
+    await expect(button).toContainText('Product');
     await expect(page.locator('.pd-devpath')).toHaveCount(0);
-    await product.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(dev).toBeFocused();
-    await expect(dev).toHaveAttribute('aria-checked', 'true');
+    await button.click();
+    const menu = page.getByRole('menu', { name: 'Mode' });
+
+    await expect(menu).toContainText('Mode · how you work in the project');
+    await expect(menu).toContainText('Design: screens, flows and comments.');
+    await expect(menu).toContainText('Your choice stays on this computer.');
+    await expect(page.getByRole('menuitemradio', { name: /^Product/ })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitemradio', { name: /^Dev/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(button).toContainText('Dev');
     await expect(page.locator('.pd-devpath')).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('radio', { name: 'Dev' })).toHaveAttribute('aria-checked', 'true');
-    await page.getByRole('radio', { name: 'Product' }).click();
+    await expect(page.getByRole('button', { name: /^Mode/ })).toContainText('Dev');
+    await chooseMode(page, 'Product');
     await expect(page.locator('.pd-devpath')).toHaveCount(0);
   });
 
   test('dev mode shows the path, the code and measures without leaving the screen', async ({ page }) => {
     await page.goto('/#/s/plant-list');
-    await page.getByRole('radio', { name: 'Dev' }).click();
+    await chooseMode(page, 'Dev');
     await expect(page.locator('.pd-devpath code')).toHaveText('screens/plants/plant-list.screen.tsx');
     await expect(page.locator('.pd-code__text')).toContainText('defineScreen');
     const item = page.locator('.pd-stage__frame [data-pd-to]').first();

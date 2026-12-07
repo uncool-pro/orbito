@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { byCreated, formatComment, isCommentStatus, parseComment } from '@uncool-pro/orbito-core';
+import { byCreated, formatComment, isCommentStatus, isRole, parseComment, ROLES } from '@uncool-pro/orbito-core';
 import type { ScreenComment } from '@uncool-pro/orbito-core';
 
 import { RequestError } from './errors.ts';
@@ -20,6 +20,7 @@ export type CommentChange = {
   screen?: unknown;
   text?: unknown;
   author?: unknown;
+  role?: unknown;
   id?: unknown;
   status?: unknown;
   note?: unknown;
@@ -63,12 +64,12 @@ const oneLine = (v: unknown, max: number, what: string): string | undefined => {
 };
 
 /**
- * Changes the comments of one screen: `add` (screen, text, author?), `status` (screen, id, status, note?) or `remove`
+ * Changes the comments of one screen: `add` (screen, text, author?, role?), `status` (screen, id, status, note?) or `remove`
  * (screen, id). Returns the screen's comments after the change, oldest first.
  */
 export const changeComments = (
   dir: string,
-  { action, screen, text, author, id, status, note }: CommentChange,
+  { action, screen, text, author, role, id, status, note }: CommentChange,
   now = new Date(),
 ): ScreenComment[] => {
   if (!isId(screen)) throw new RequestError('invalid screen id');
@@ -80,6 +81,9 @@ export const changeComments = (
     if (typeof text !== 'string' || !text.trim()) throw new RequestError('a comment needs text');
     if (text.length > MAX) throw new RequestError(`a comment is at most ${MAX} characters`);
     const who = oneLine(author, 80, 'author');
+
+    if (role !== undefined && role !== null && role !== '' && !isRole(role))
+      throw new RequestError(`role must be one of: ${ROLES.join(', ')}`);
     mkdirSync(folder, { recursive: true });
     // the time, then a few random letters: two people commenting in the same millisecond still get two files. The time
     // is always later than the newest comment's here, so comments written in the same instant keep the order they were
@@ -99,6 +103,7 @@ export const changeComments = (
         status: 'open',
         text: text.trim(),
         ...(who ? { author: who } : {}),
+        ...(who && isRole(role) ? { role } : {}),
         createdAt: now.toISOString().replace(/\.\d+Z$/, 'Z'),
       }),
     );

@@ -4,7 +4,8 @@
 //      orbito.config.ts                      project settings
 //      screens/**/<id>.screen.tsx        default export = screen component, `meta` = defineScreen({...})
 //      flows/**/*.flow.ts                default export = definePage({...})
-//      .orbito/status.json                   screen statuses (inlined into the build, read-only there)
+//      .orbito/status.json                   feature statuses and stages (inlined into the build, read-only there)
+//      .orbito/settings.json                 the team's settings (inlined into the build); the person's own, `.orbito/local/settings.json`, is never in the build
 //      .orbito/process.md                    the design process state, with its progress section (as text)
 //      design-system/tokens.json         tokens -> CSS variables (injected by the viewer)
 //      design-system/fonts.css           optional: @font-face / @import of the typefaces the tokens name (injected too)
@@ -23,7 +24,14 @@ import type { HotPayload, Plugin, ViteDevServer } from 'vite';
 
 import { analyzeProject } from '@uncool-pro/orbito-cli/analyze';
 import { toolVersion } from '@uncool-pro/orbito-cli/install';
-import { checkProjectVersion, PROJECT_FILE, parseRequirements, tokensToCss } from '@uncool-pro/orbito-core';
+import {
+  checkProjectVersion,
+  PERSON_SETTINGS_PATH,
+  PROJECT_FILE,
+  parseRequirements,
+  TEAM_SETTINGS_PATH,
+  tokensToCss,
+} from '@uncool-pro/orbito-core';
 import type { DsReport, Requirement, TokenFile } from '@uncool-pro/orbito-core';
 
 import { readComments } from './comments.ts';
@@ -31,6 +39,7 @@ import { devEndpoints } from './endpoints.ts';
 import { inside, insideForReal, readJson } from './files.ts';
 import { failedReport } from './report.ts';
 import { readSatelliteViews } from './satellites.ts';
+import { readSettings } from './settings.ts';
 import { readTeam, teamDirs } from './team.ts';
 
 const VIRTUAL = 'virtual:orbito/project';
@@ -41,7 +50,7 @@ const PROCESS_FILE = '.orbito/process.md';
 const COMMENTS_DIR = 'comments';
 const FONTS_FILE = 'design-system/fonts.css';
 /** Settings that pick the model mode, shown in the top bar and on the skills map. */
-const SETTINGS_FILES = ['.orbito/settings.json', '.orbito/settings.local.json', '.orbito/models.json'];
+const SETTINGS_FILES = ['.orbito/settings.local.json', '.orbito/models.json'];
 /** The team's and the person's choice of satellites, and what was installed: a change reloads the board. */
 const SATELLITE_FILES = [
   '.orbito/satellites.json',
@@ -90,6 +99,8 @@ export type OrbitoOptions = {
 export default function orbito(options: OrbitoOptions = {}): Plugin {
   let root = process.cwd();
   let dev = false;
+  /** The team's model mode as last read: a change of it reloads the board (it is read once), a change of the switches does not. */
+  let models: string | undefined;
 
   /**
    * The project module carries everything read from files (statuses, comments, tokens, the report, the team): after a
@@ -103,6 +114,18 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
     if (message) server.ws.send(message);
   };
   const reload = (server: ViteDevServer) => refresh(server, { type: 'full-reload' });
+  /** The settings files changed (from the board or by hand): the open board gets both, without a reload unless the model mode moved. */
+  const settingsChanged = (server: ViteDevServer, rel: string): boolean => {
+    if (rel !== TEAM_SETTINGS_PATH && rel !== PERSON_SETTINGS_PATH) return false;
+    const now = readSettings(root);
+    const moved = rel === TEAM_SETTINGS_PATH && now.team.models !== models;
+
+    models = now.team.models;
+    if (moved) reload(server);
+    else refresh(server, { type: 'custom', event: 'orbito:settings', data: now });
+
+    return true;
+  };
   const pushComments = (server: ViteDevServer) =>
     refresh(server, { type: 'custom', event: 'orbito:comments', data: readComments(resolve(root, COMMENTS_DIR)) });
 
@@ -147,6 +170,9 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       const { satellites, problems: satelliteProblems } = readSatelliteViews(root, resolve(PACKAGES_ROOT, '..'));
       const processPath = resolve(root, PROCESS_FILE);
       const processState = existsSync(processPath) ? readFileSync(processPath, 'utf8') : null;
+      const settings = readSettings(root);
+
+      models = settings.team.models;
 
       return [
         `import config from ${json(configPath)};`,
@@ -162,7 +188,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(existsSync(fontsPath) ? readFileSync(fontsPath, 'utf8') : '')}, docs };`,
         `const team = ${json(readTeam(root))};`,
         `const requirements = ${json(readRequirements(root))};`,
-        `export default { project, problems, statuses: ${json(readJson(statusPath, {}))}, comments: ${json(readComments(resolve(root, COMMENTS_DIR)))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)}, processState: ${json(processState)} };`,
+        `export default { project, problems, statuses: ${json(readJson(statusPath, {}))}, comments: ${json(readComments(resolve(root, COMMENTS_DIR)))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)}, processState: ${json(processState)}, settings: { team: ${json(settings.team)} } };`,
       ].join('\n');
     },
     configureServer(server) {
@@ -180,18 +206,21 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       // a fonts.css or a settings file created while the server runs
       const createdLater = [
         FONTS_FILE,
-        '.orbito/settings.json',
         '.orbito/settings.local.json',
         PROJECT_FILE,
         PROCESS_FILE,
         ...SATELLITE_FILES,
       ].map((f) => resolve(root, f));
 
+      const settingFile = (file: string) => relative(root, resolve(file)).split(sep).join('/');
+
       server.watcher.on('add', (file) => {
+        if (settingsChanged(server, settingFile(file))) return;
         if (createdLater.includes(resolve(file))) reload(server);
       });
       // the personal file is removed when nothing is left in it: the board must see that too
       server.watcher.on('unlink', (file) => {
+        if (settingsChanged(server, settingFile(file))) return;
         if (createdLater.includes(resolve(file))) reload(server);
       });
       // a comments file added or removed (the first comment on a screen, the last one gone, or Claude): push them all
@@ -215,6 +244,8 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
 
         return [];
       }
+      // the settings, the same way: the switches of the team and the name and role of this person
+      if (settingsChanged(server, rel)) return [];
       // comments, the same way: added on the board or written by Claude
       if (rel.startsWith(`${COMMENTS_DIR}/`)) {
         pushComments(server);

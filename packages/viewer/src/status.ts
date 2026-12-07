@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-import type { Status, StatusFile } from '@uncool-pro/orbito-core';
+import type { Stage, Status, StatusFile } from '@uncool-pro/orbito-core';
 
 /**
- * Feature statuses (one per flow, `flow:<page>/<flow>`). The build ships the file's content read-only; the dev server reads and writes `.orbito/status.json`
+ * What a feature carries (one entry per flow, `flow:<page>/<flow>`): a work status and a handover stage, set apart. The build ships the file's content read-only; the dev server reads and writes `.orbito/status.json`
  * through the Vite plugin (`/__orbito/status`), so a change on the board is a change in the repo (and in git history).
  */
 let state: StatusFile = {};
@@ -46,16 +46,25 @@ export const useStatuses = () =>
 
 export const canEditStatuses = () => editable;
 
-export const setStatus = async (id: string, status: Status, note?: string) => {
-  const prev = state;
+/** What one change sets: a status, a stage (`null` takes it away), or both. The note stays as it is. */
+export type FeatureChange = { status?: Status; stage?: Stage | null };
 
-  state = { ...state, [id]: { status, note, updatedAt: new Date().toISOString().slice(0, 10) } };
+export const setFeature = async (id: string, change: FeatureChange) => {
+  const prev = state;
+  const old = (state[id] ?? {}) as Record<string, unknown>;
+  const next: Record<string, unknown> = { ...old, updatedAt: new Date().toISOString().slice(0, 10) };
+
+  if (change.status) next.status = change.status;
+  if (change.stage === null) delete next.stage;
+  else if (change.stage) next.stage = change.stage;
+  state = { ...state, [id]: next };
   emit();
   try {
     const r = await fetch('/__orbito/status', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, status, note }),
+      // the note travels with the change: the server keeps only the note it is sent
+      body: JSON.stringify({ id, ...change, note: old.note }),
     });
 
     if (!r.ok) throw new Error(((await r.json()) as { error?: string }).error ?? `HTTP ${r.status}`);
@@ -63,7 +72,7 @@ export const setStatus = async (id: string, status: Status, note?: string) => {
     console.error('[orbito] could not save the status', err);
     state = prev;
     emit();
-    // the status on the board jumps back, so say why
+    // the value on the board jumps back, so say why
     window.alert(err instanceof Error ? err.message : String(err));
   }
 };

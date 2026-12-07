@@ -8,6 +8,7 @@ import { canvasHash } from '../app/routes';
 import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
 import { useT } from '../i18n';
 import { recall, remember } from '../remembered';
+import { useSettings } from '../settings';
 import { useStatuses } from '../status';
 import { FlowsView } from './FlowsView';
 
@@ -67,6 +68,7 @@ export const FeatureMap = ({ page }: { page: Page }) => {
   const { links, shared, nameOf } = useViewer();
   const { canvas } = useShell();
   const statuses = useStatuses();
+  const { team } = useSettings();
   const t = useT();
   const [hover, setHover] = useState<string | null>(null);
   const [k, setK] = useState(1);
@@ -188,7 +190,7 @@ export const FeatureMap = ({ page }: { page: Page }) => {
                 <span>
                   {f.key} · {t.cards(f.screens.length)}
                 </span>
-                <i className={`pd-dot pd-status--${st}`} title={t.statusLabels[st]} />
+                {team.workStatus && st && <i className={`pd-dot pd-status--${st}`} title={t.statusLabels[st]} />}
               </a>
             );
           })}

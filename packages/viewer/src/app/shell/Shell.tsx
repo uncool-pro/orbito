@@ -41,11 +41,11 @@ export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) 
       <CommentBubble />
       {drawerOpen && <Drawer mode={mode} page={page} flowKey={flowKey} dsSection={dsSection} />}
       <main className="pd-main">
-        {isPage(mode) && <BackBar />}
+        {isPage(mode) && mode !== 'settings' && <BackBar />}
         {children}
         {!isPage(mode) && <Island mode={mode} page={page} flowKey={flowKey} />}
       </main>
-      {inspectorOpen && !isPage(mode) && <Inspector mode={mode} />}
+      {inspectorOpen && !isPage(mode) && <Inspector mode={mode} page={page} flowKey={flowKey} />}
     </div>
   );
 };

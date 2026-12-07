@@ -7,11 +7,15 @@
  *   ---
  *   status: done
  *   author: Ola
+ *   role: ui
  *   created: 2026-11-03T14:05:12Z
  *   note: moved the filters into a sheet
  *   ---
  *   Too many filters on the list.
  */
+import { isRole } from './settings.ts';
+import type { Role } from './settings.ts';
+
 export const COMMENT_STATUSES = ['open', 'doing', 'done'] as const;
 export type CommentStatus = (typeof COMMENT_STATUSES)[number];
 
@@ -21,6 +25,8 @@ export type ScreenComment = {
   status: CommentStatus;
   text: string;
   author?: string;
+  /** The role the author worked in when writing it (`dev`, `ux`, `ui`, `pm`), signed as "Ola · UI". Older comments have none. */
+  role?: Role;
   /** When it was written, ISO 8601 (`2026-11-03T14:05:12Z`); comments are shown in this order. */
   createdAt: string;
   /** What was done about it (or why it was reopened), one line. */
@@ -50,6 +56,7 @@ export const parseComment = (id: string, markdown: string): ScreenComment | null
     status: fields.status,
     text: m[2]!.trim(),
     ...(fields.author ? { author: fields.author } : {}),
+    ...(isRole(fields.role) ? { role: fields.role } : {}),
     createdAt: fields.created ?? '',
     ...(fields.note ? { note: fields.note } : {}),
   };
@@ -61,6 +68,7 @@ export const formatComment = (c: ScreenComment): string =>
     '---',
     `status: ${c.status}`,
     ...(c.author ? [`author: ${c.author}`] : []),
+    ...(c.role ? [`role: ${c.role}`] : []),
     `created: ${c.createdAt}`,
     ...(c.note ? [`note: ${c.note}`] : []),
     '---',

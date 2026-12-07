@@ -33,6 +33,34 @@ describe('comment files', () => {
     expect(parseComment('c9', '---\nstatus: closed\n---\nx')).toBeNull();
   });
 
+  it('signs with the role of the author, and still reads a comment written before roles', () => {
+    const signed: ScreenComment = {
+      id: 'c1',
+      status: 'open',
+      text: 'Too many filters',
+      author: 'Ola',
+      role: 'ui',
+      createdAt: '2026-12-01T10:00:00Z',
+    };
+    const md = formatComment(signed);
+
+    expect(md).toBe('---\nstatus: open\nauthor: Ola\nrole: ui\ncreated: 2026-12-01T10:00:00Z\n---\nToo many filters\n');
+    expect(parseComment('c1', md)).toEqual(signed);
+    // an older file has no role; a role this Orbito does not know is left out, the comment still shows
+    expect(parseComment('c2', '---\nstatus: open\nauthor: Ola\ncreated: 2026-11-05T09:00:00Z\n---\nOld one\n')).toEqual(
+      {
+        id: 'c2',
+        status: 'open',
+        text: 'Old one',
+        author: 'Ola',
+        createdAt: '2026-11-05T09:00:00Z',
+      },
+    );
+    expect(
+      parseComment('c3', '---\nstatus: open\nauthor: Ola\nrole: wizard\ncreated: 2026-11-05T09:00:00Z\n---\nx\n'),
+    ).not.toHaveProperty('role');
+  });
+
   it('orders by the time they were written', () => {
     const at = (createdAt: string, id: string): ScreenComment => ({ id, status: 'open', text: '', createdAt });
 

@@ -1,0 +1,120 @@
+import { isModelMode } from './models.ts';
+import type { ModelMode } from './models.ts';
+
+/**
+ * Orbito's settings: two small files in `.orbito/`, each read through one function here, so that where a setting
+ * lives and who may change it is decided in one place.
+ *
+ *   `.orbito/local/settings.json`  "Only me": one person's name and role. Stays on this computer, never in git.
+ *   `.orbito/settings.json`        "This project": what the whole team shares, saved in the repository. It also holds
+ *                                  the model mode (`models`, `orbito models --team`).
+ *
+ * Both files grow only: a field this Orbito does not know (written by a newer one) is skipped when reading and kept as it
+ * is when writing. The parsers are pure and tolerant: a missing file, a broken value or a stranger's field never throws,
+ * the default takes its place.
+ */
+
+export const TEAM_SETTINGS_PATH = '.orbito/settings.json';
+export const PERSON_SETTINGS_PATH = '.orbito/local/settings.json';
+
+/** The role a person works in. It shows next to the name on comments and says which stage of a feature is theirs. */
+export const ROLES = ['dev', 'ux', 'ui', 'pm'] as const;
+export type Role = (typeof ROLES)[number];
+
+export const isRole = (v: unknown): v is Role => typeof v === 'string' && (ROLES as readonly string[]).includes(v);
+
+/** What the team shares. Both switches are off until the team turns them on. */
+export type TeamSettings = {
+  /** Features carry a stage (Requirements → UX → UI → Ready), shown in Product mode. */
+  handoverStages: boolean;
+  /** Features carry a work status (To do … Dropped), as the board always had them. */
+  workStatus: boolean;
+  /** The team's default model mode, when the file says one. */
+  models?: ModelMode;
+};
+
+export const DEFAULT_TEAM_SETTINGS: TeamSettings = { handoverStages: false, workStatus: false };
+
+/** What one person keeps on their own computer. */
+export type PersonSettings = { name?: string; role?: Role };
+
+/** The longest name Orbito signs a comment with. */
+export const MAX_NAME = 80;
+
+const asObject = (raw: unknown): Record<string, unknown> =>
+  raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+
+/** The team's settings from the parsed content of `.orbito/settings.json` (anything that is not an object reads as empty). */
+export const parseTeamSettings = (raw: unknown): TeamSettings => {
+  const o = asObject(raw);
+
+  return {
+    handoverStages: o.handoverStages === true,
+    workStatus: o.workStatus === true,
+    ...(isModelMode(o.models) ? { models: o.models } : {}),
+  };
+};
+
+/** One person's settings from the parsed content of `.orbito/local/settings.json`. */
+export const parsePersonSettings = (raw: unknown): PersonSettings => {
+  const o = asObject(raw);
+  const name = typeof o.name === 'string' ? o.name.trim() : '';
+
+  return {
+    ...(name && name.length <= MAX_NAME && !/[\r\n]/.test(name) ? { name } : {}),
+    ...(isRole(o.role) ? { role: o.role } : {}),
+  };
+};
+
+/** What the board may change in a file: only these fields; `null` takes a field away. */
+export type TeamChange = { handoverStages?: unknown; workStatus?: unknown };
+export type PersonChange = { name?: unknown; role?: unknown };
+/** The file's content after a change, or the reason the change is refused. */
+export type SettingsResult = { raw: Record<string, unknown> } | { error: string };
+
+const isBlank = (v: unknown) => v === undefined;
+
+/**
+ * The content of `.orbito/settings.json` after a change: the two switches, nothing else. Everything else in the file
+ * (the model mode, a field of a newer Orbito) is kept as it was.
+ */
+export const changeTeamSettings = (raw: unknown, change: TeamChange): SettingsResult => {
+  const next = { ...asObject(raw) };
+  const known = ['handoverStages', 'workStatus'] as const;
+
+  if (known.every((k) => isBlank(change[k]))) return { error: 'nothing to change: send handoverStages or workStatus' };
+  for (const key of known) {
+    const value = change[key];
+
+    if (isBlank(value)) continue;
+    if (typeof value !== 'boolean') return { error: `${key} must be true or false` };
+    next[key] = value;
+  }
+
+  return { raw: next };
+};
+
+/** The content of `.orbito/local/settings.json` after a change: the name and the role, nothing else; the rest is kept. */
+export const changePersonSettings = (raw: unknown, change: PersonChange): SettingsResult => {
+  const next = { ...asObject(raw) };
+
+  if (isBlank(change.name) && isBlank(change.role)) return { error: 'nothing to change: send name or role' };
+  if (!isBlank(change.name)) {
+    if (change.name === null || change.name === '') delete next.name;
+    else {
+      if (typeof change.name !== 'string' || change.name.length > MAX_NAME || /[\r\n]/.test(change.name))
+        return { error: `the name must be one short line, at most ${MAX_NAME} characters` };
+      const name = change.name.trim();
+
+      if (name) next.name = name;
+      else delete next.name;
+    }
+  }
+  if (!isBlank(change.role)) {
+    if (change.role === null) delete next.role;
+    else if (!isRole(change.role)) return { error: `role must be one of: ${ROLES.join(', ')}` };
+    else next.role = change.role;
+  }
+
+  return { raw: next };
+};

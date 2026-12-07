@@ -26,6 +26,7 @@ import { pageScreens } from './board/probeOrder';
 import { MESSAGES, MessagesContext } from './i18n';
 import { initComments } from './comments';
 import type { CommentsFile } from './comments';
+import { initSettings } from './settings';
 import { initStatuses } from './status';
 import './viewer.css';
 
@@ -42,6 +43,8 @@ export type LoadedProject = {
   satellites?: SatelliteView[];
   /** `.orbito/process.md` as text: the design process state and its progress; absent before 0.9.72, `null` without the file. */
   processState?: string | null;
+  /** The team's settings (`.orbito/settings.json`), read-only in a build; the person's own come from the dev server. Absent before 0.9.72. */
+  settings?: { team?: unknown };
 };
 
 const Root = ({ loaded }: { loaded: LoadedProject }) => {
@@ -146,6 +149,7 @@ export const mount = (loaded: LoadedProject, container: HTMLElement | null = doc
   fonts.textContent = loaded.ds.fonts ?? '';
   initStatuses(loaded.statuses, loaded.dev);
   initComments(loaded.comments, loaded.dev);
+  initSettings(loaded.settings, loaded.dev);
   setFavicon();
   loaded.problems.forEach((p) =>
     console[p.level === 'error' ? 'error' : 'warn'](`[orbito] ${p.file ? `${p.file}: ` : ''}${p.message}`),

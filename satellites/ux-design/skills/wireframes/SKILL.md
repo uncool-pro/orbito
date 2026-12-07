@@ -10,6 +10,10 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 
 **Role:** UX designer, who designs and builds the screens in code. **Comes after:** user flows. **Comes before:** UX audit (`ux-audit`, by the design auditor), then look & feel or UI design.
 
+## Before you change a screen
+
+**Handover stages (soft guard).** When `handoverStages` is on in `.orbito/settings.json` and the feature has a `stage` in `.orbito/status.json` that is not the role of the person asking (`.orbito/local/settings.json`: requirements = pm, ux = ux, ui = ui, ready = dev), do not change its screens silently: leave a proposal (a comment on the screen, or ask) and write one line in the feature's `note` saying so. Their own stage, no stage, or stages off: carry on.
+
 ## Spec first
 For every screen in the flows, before building it, write a short spec (in the screen file's comment):
 - **Purpose**: the one thing the person comes here to do.

@@ -28,12 +28,14 @@ import { dirname, join, resolve } from 'node:path';
 import { copyTree } from './files.ts';
 import { isNewerVersion } from './releases.ts';
 import {
+  PERSON_SETTINGS_PATH,
   PERSONAL_SATELLITES,
   PROJECT_FILE,
   PROJECT_FORMAT,
   projectVersionOf,
   readProjectVersion,
   resolveSatellites,
+  TEAM_SETTINGS_PATH,
 } from '@uncool-pro/orbito-core';
 
 import {
@@ -55,7 +57,20 @@ export const SATELLITES_DIR = 'satellites';
 export const INCOMING_DIR = '.orbito/incoming';
 
 /** Files that are personal to each person and never shared through git. */
-const PERSONAL_FILES = [LOCAL_SETTINGS, 'feedback.md'];
+const PERSONAL_FILES = [LOCAL_SETTINGS, '.orbito/local/', 'feedback.md'];
+
+/**
+ * The files the board writes in a container, each mounted on its own (compose.yaml): they must exist, or Docker makes a folder
+ * in their place. The status file, this person's choice of satellites, and the two settings files (the team's, and the
+ * person's own in `.orbito/local/`, which is never committed). A file that is there is not touched.
+ */
+export const ensureMountedFiles = (root: string): void => {
+  for (const file of ['.orbito/status.json', PERSONAL_SATELLITES, TEAM_SETTINGS_PATH, PERSON_SETTINGS_PATH]) {
+    if (existsSync(join(root, file))) continue;
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), '{}\n');
+  }
+};
 
 /** Skills renamed or removed in Orbito: deleted from projects so two versions do not compete. */
 const RETIRED_SKILLS = [
@@ -474,10 +489,8 @@ export const installTeam = ({
       writeFileSync(join(root, folder, '.gitkeep'), '');
     }
     mkdirSync(join(root, 'site'), { recursive: true });
-    // the status file is mounted on its own: it must exist, or Docker makes a folder in its place
-    if (!existsSync(join(root, '.orbito/status.json'))) writeFileSync(join(root, '.orbito/status.json'), '{}\n');
-    // so is this person's own choice of satellites, which the board writes (never committed: *.local.*)
-    if (!existsSync(join(root, PERSONAL_SATELLITES))) writeFileSync(join(root, PERSONAL_SATELLITES), '{}\n');
+    // what the board writes is mounted file by file: each must exist, or Docker makes a folder in its place
+    ensureMountedFiles(root);
   }
   for (const name of RETIRED_SKILLS) retire(join(claude, 'skills', name), `skill ${name}`);
   for (const name of RETIRED_AGENTS) retire(join(claude, 'agents', `${name}.md`), `agent ${name}`);

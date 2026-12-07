@@ -6,7 +6,15 @@ import type { SatelliteView } from '@uncool-pro/orbito-core';
 import { useViewer } from '../app/context';
 import { Icon } from '../app/icons';
 import { isTextField } from '../dom';
-import { go, lastCanvasHash, parseRoute, satelliteHash, SATELLITES_HASH } from '../app/routes';
+import {
+  cameFromSettings,
+  go,
+  lastCanvasHash,
+  parseRoute,
+  SATELLITES_HASH,
+  SETTINGS_HASH,
+  satelliteHash,
+} from '../app/routes';
 import { useCopy } from '../app/useCopy';
 import { useT } from '../i18n';
 import { SkillsMap } from '../skills/SkillsMap';
@@ -150,7 +158,13 @@ const useEscapeBack = () => {
       if (e.key !== 'Escape' || isTextField(e.target)) return;
       const route = parseRoute(window.location.hash);
 
-      go(route.view === 'satellites' && route.id ? SATELLITES_HASH : lastCanvasHash());
+      go(
+        route.view === 'satellites' && route.id
+          ? SATELLITES_HASH
+          : cameFromSettings()
+            ? SETTINGS_HASH
+            : lastCanvasHash(),
+      );
     };
 
     window.addEventListener('keydown', onKey);
@@ -159,16 +173,20 @@ const useEscapeBack = () => {
   }, []);
 };
 
-/** The way back to the board, top left of the screen: the satellites screen is a place of its own, not a panel of the board. */
+/**
+ * The way back, top left of the screen: to Settings when the person came from there (Settings leads to this screen), else
+ * to the board. The satellites screen is a place of its own, not a panel of the board.
+ */
 const BackToBoard = ({ title }: { title: string }) => {
   const t = useT();
-  const back = lastCanvasHash();
+  const fromSettings = cameFromSettings();
+  const back = fromSettings ? SETTINGS_HASH : lastCanvasHash();
 
   return (
-    <nav className="pd-sats__top" aria-label={t.backToBoard}>
+    <nav className="pd-sats__top" aria-label={fromSettings ? t.backToSettings : t.backToBoard}>
       <a className="pd-sats__home" href={back}>
-        <Icon name="chevron-left" size={16} />
-        {parseRoute(back).view === 'flows' ? t.backToFlows : t.backToBoard}
+        <Icon name={fromSettings ? 'arrow-left' : 'chevron-left'} size={16} />
+        {fromSettings ? t.settings : parseRoute(back).view === 'flows' ? t.backToFlows : t.backToBoard}
       </a>
       <span className="pd-sats__project">{title}</span>
     </nav>

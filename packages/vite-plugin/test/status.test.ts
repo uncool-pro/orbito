@@ -45,6 +45,40 @@ describe('saveStatus', () => {
     expect(read()['flow:a/x']).toEqual(saved);
   });
 
+  it('sets a stage without touching the status, and the status without touching the stage', () => {
+    saveStatus(file, { id: 'flow:a/x', status: 'approved', note: 'ok' }, '2026-11-01');
+    const staged = saveStatus(file, { id: 'flow:a/x', stage: 'ux', note: 'ok' }, '2026-11-02');
+
+    expect(staged).toEqual({ status: 'approved', stage: 'ux', note: 'ok', updatedAt: '2026-11-02' });
+    expect(saveStatus(file, { id: 'flow:a/x', status: 'review', note: 'ok' }, '2026-11-03')).toEqual({
+      stage: 'ux',
+      status: 'review',
+      note: 'ok',
+      updatedAt: '2026-11-03',
+    });
+  });
+
+  it('keeps an old status in the file when only a stage is set, and takes a stage away with null', () => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, '{ "flow:a/x": { "status": "wip", "updatedAt": "2026-10-01" } }');
+
+    expect(saveStatus(file, { id: 'flow:a/x', stage: 'ready' }, '2026-12-01')).toEqual({
+      status: 'wip',
+      stage: 'ready',
+      updatedAt: '2026-12-01',
+    });
+    expect(saveStatus(file, { id: 'flow:a/x', stage: null }, '2026-12-02')).toEqual({
+      status: 'wip',
+      updatedAt: '2026-12-02',
+    });
+  });
+
+  it('rejects an unknown stage and a change that sets neither', () => {
+    expect(() => saveStatus(file, { id: 'flow:a/x', stage: 'qa' })).toThrow(/stage must be one of/);
+    expect(() => saveStatus(file, { id: 'flow:a/x' })).toThrow(/send a status or a stage/);
+    expect(existsSync(file)).toBe(false);
+  });
+
   it('rejects an unknown status and a strange id without touching the file', () => {
     expect(() => saveStatus(file, { id: 'flow:a/x', status: 'done' }, '2026-11-01')).toThrow(/status must be one of/);
     expect(() => saveStatus(file, { id: '../x y', status: 'wip' }, '2026-11-01')).toThrow(/invalid status id/);

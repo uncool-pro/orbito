@@ -5,6 +5,7 @@ import { findScreen } from '@uncool-pro/orbito-core';
 import { Board } from '../board/Board';
 import { Catalog } from '../ds/Catalog';
 import { FlowsPage } from '../flows/FeatureMap';
+import { Settings } from './Settings';
 import { SatellitesPage } from '../satellites/SatellitesPage';
 import { useT } from '../i18n';
 import { useViewer } from './context';
@@ -72,6 +73,17 @@ export const App = () => {
     return (
       <Shell mode="ds" dsSection={route.section}>
         <Catalog key={route.section ?? ''} section={route.section} />
+      </Shell>
+    );
+  }
+  if (route.view === 'settings') {
+    // in the shell, on the page the person came from, so the left panel stays where they were
+    const last = parseRoute(lastCanvasHash());
+    const page = 'page' in last ? project.pages.find((p) => p.key === last.page) : undefined;
+
+    return (
+      <Shell mode="settings" page={page ?? project.pages[0]}>
+        <Settings />
       </Shell>
     );
   }

@@ -15,4 +15,5 @@ raw/*
 
 # personal: each person's own Orbito settings and feedback notes
 .orbito/settings.local.json
+.orbito/local/
 feedback.md

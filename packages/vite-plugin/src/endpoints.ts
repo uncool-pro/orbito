@@ -8,6 +8,9 @@
 //   GET  /__orbito/comments               every screen's comments (comments/<screen-id>/<comment-id>.md)
 //   POST /__orbito/comments {action,screen,...}  adds a comment to one screen, changes its status or removes it
 //   GET  /__orbito/source?path=<rel>      the code of a screen or a design-system component (dev mode)
+//   GET  /__orbito/settings               both settings files, parsed: the team's (.orbito/settings.json) and this person's
+//                                         (.orbito/local/settings.json), and the name git knows
+//   POST /__orbito/settings {scope,set}   writes one of those two files (scope local or team), the fields the board may set, nothing else
 //   POST /__orbito/satellites {id,on}     switches one satellite on or off for this person (.orbito/satellites.local.json only)
 // Every one of them, and Vite's own /__open-in-editor, answers the board only: see `fromOtherSite`.
 import { execFileSync, spawn } from 'node:child_process';
@@ -20,6 +23,8 @@ import { RequestError } from './errors.ts';
 import { insideForReal, readJson } from './files.ts';
 import { launchSatellite } from './launch.ts';
 import type { LaunchChange } from './launch.ts';
+import { readSettings, saveSettings } from './settings.ts';
+import type { SettingsChange } from './settings.ts';
 import { saveStatus } from './status.ts';
 import type { StatusChange } from './status.ts';
 
@@ -219,6 +224,17 @@ export const devEndpoints =
         if (!tool) return reply(501, { error: 'not available here' });
 
         return withBody(req, reply, (change: LaunchChange) => ({ ok: true, ...launchSatellite(root, tool, change) }));
+      }
+      // the person's own file and the team's, the only two this endpoint writes; `gitName` prefills the name the first time
+      case '/__orbito/settings': {
+        if (!only('GET', 'POST')) return;
+        if (req.method === 'POST')
+          return withBody(req, reply, (change: SettingsChange) => ({
+            ...saveSettings(root, change),
+            gitName: gitName(root),
+          }));
+
+        return reply(200, { ...readSettings(root), gitName: gitName(root) });
       }
       case '/__orbito/status': {
         if (!only('GET', 'POST')) return;
