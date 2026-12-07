@@ -72,19 +72,58 @@ test.describe('board', () => {
     await expect.poll(async () => Math.round((await centre(page, 'plant-list')).y)).toBeLessThan(Math.round(y));
   });
 
-  test('the ways out under a card name the menu once instead of every tab', async ({ page }) => {
+  test('no ways-out stubs under the cards, and the arrows from a version to its original still draw', async ({
+    page,
+  }) => {
     await openBoard(page);
-    // a screen with ways out to other features: the arrow under it names them on hover
-    const key = await page.locator('[data-stub]').first().getAttribute('data-stub');
-    const box = (await page.locator(`[data-card="${key}"]`).boundingBox())!;
+    await expect(page.locator('.pd-stub, [data-stub]')).toHaveCount(0);
+    await expect(page.locator('.pd-edge--outer').first()).toBeAttached();
+    await expect(page.locator('.pd-edge').first()).toBeAttached();
+  });
 
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    // the highlight is drawn by the next frame, not within the same call
-    await expect(page.locator('.pd-stub.is-on text').first()).toBeVisible();
-    const labels = await page.locator('.pd-stub.is-on text').allTextContents();
+  test('an arrow ends in an open chevron that keeps its size when the line is highlighted', async ({ page }) => {
+    await openBoard(page);
+    const edge = page.locator('.pd-edge').first();
+    const line = edge.locator('.pd-edge__line');
+    const head = (id: string) => page.locator(`marker#${id}`);
+    const look = async (id: string) =>
+      head(id)
+        .locator('path')
+        .evaluate((el) => {
+          const c = getComputedStyle(el);
 
-    expect(labels.length).toBeGreaterThan(0);
-    expect(new Set(labels).size).toBe(labels.length);
+          return { fill: c.fill, stroke: c.stroke, width: c.strokeWidth };
+        });
+    const before = await line.evaluate((el) => {
+      const c = getComputedStyle(el);
+
+      return { stroke: c.stroke, width: c.strokeWidth, marker: c.markerEnd };
+    });
+
+    // the head is drawn in user units, so a thicker line never swells it, and it is never filled
+    await expect(head('pd-arrow')).toHaveAttribute('markerUnits', 'userSpaceOnUse');
+    expect(await look('pd-arrow')).toMatchObject({ fill: 'none', stroke: before.stroke, width: before.width });
+    expect(before.marker).toContain('#pd-arrow');
+    // hover the arrow itself: a point on the line, in screen pixels
+    const at = await edge.locator('.pd-edge__hit').evaluate((el) => {
+      const p = el as unknown as SVGGeometryElement;
+      const pt = p.getPointAtLength(p.getTotalLength() / 2);
+      const m = p.getScreenCTM()!;
+
+      return { x: m.a * pt.x + m.c * pt.y + m.e, y: m.b * pt.x + m.d * pt.y + m.f };
+    });
+
+    await page.mouse.move(at.x, at.y);
+    await expect(edge).toHaveClass(/is-on/);
+    const on = await line.evaluate((el) => {
+      const c = getComputedStyle(el);
+
+      return { stroke: c.stroke, width: c.strokeWidth, marker: c.markerEnd };
+    });
+
+    expect(on.width).toBe('2px');
+    expect(on.marker).toContain('#pd-arrow-hl');
+    expect(await look('pd-arrow-hl')).toMatchObject({ fill: 'none', stroke: on.stroke, width: on.width });
   });
 
   test('the comment button above a card opens the comments in a bubble next to it; Esc closes only the bubble', async ({
@@ -287,22 +326,18 @@ test.describe('screen details', () => {
     expect(existsSync(folder)).toBe(false);
   });
 
-  test('a requirement shows its text from requirements/', async ({ page }) => {
+  test('the product panel lists no connections, requirements or path marks; the dev panel names what the screen is built with', async ({
+    page,
+  }) => {
     await page.goto('/#/s/plant-detail');
-    const req = page.locator('.pd-req', { hasText: 'REQ-03' });
+    const panel = page.locator('.pd-inspector');
 
-    await req.locator('summary').click();
-    await expect(req).toContainText('Acceptance criteria');
-  });
-
-  test('ways out to other features fold into one line', async ({ page }) => {
-    await page.goto('/#/s/plant-list');
-    const more = page.locator('.pd-insp__more').first();
-
-    await expect(more).toBeVisible();
-    await expect(page.locator('.pd-insp__group')).toHaveCount(0);
-    await more.click();
-    await expect(page.locator('.pd-insp__group').first()).toBeVisible();
+    await expect(panel.locator('.pd-insp__head')).toContainText('Detail');
+    await expect(panel.getByRole('heading', { name: /Leads to|Comes from|Requirements|Built with/ })).toHaveCount(0);
+    await expect(page.locator('.pd-req, .pd-pathmark')).toHaveCount(0);
+    await page.getByRole('radio', { name: 'Dev' }).click();
+    await expect(page.getByRole('heading', { name: 'Built with' })).toBeVisible();
+    await expect(page.locator('.pd-insp__chips a.pd-mini-chip').first()).toHaveAttribute('href', /#\/ds\//);
   });
 });
 

@@ -45,7 +45,7 @@ export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) 
         {children}
         {!isPage(mode) && <Island mode={mode} page={page} flowKey={flowKey} />}
       </main>
-      {inspectorOpen && !isPage(mode) && <Inspector mode={mode} page={page} flowKey={flowKey} />}
+      {inspectorOpen && !isPage(mode) && <Inspector mode={mode} />}
     </div>
   );
 };

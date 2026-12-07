@@ -141,31 +141,36 @@
 }
 .pd-edge.is-on .pd-edge__line {
   stroke: var(--pd-accent);
-  stroke-width: 2.6;
+  stroke-width: 2;
 }
 .pd-edge.is-faded {
   opacity: 0.12;
 }
+/* the arrowhead: an open chevron, never filled; its stroke is the line's (a marker in user units does not grow with it) */
+.pd-arrow,
+.pd-arrow-hl,
+.pd-arrow-tie {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .pd-arrow {
-  fill: var(--pd-edge);
+  stroke: var(--pd-edge);
+  stroke-width: 1.6;
+}
+.pd-arrow-hl {
+  stroke: var(--pd-accent);
+  stroke-width: 2;
 }
 .pd-arrow-tie {
-  fill: var(--pd-tie);
+  stroke: var(--pd-tie);
+  stroke-width: 1.4;
 }
 .pd-tie {
   fill: none;
   stroke: var(--pd-tie);
   stroke-width: 1.4;
   stroke-dasharray: 3 4;
-}
-.pd-stub path {
-  fill: none;
-  stroke: var(--pd-tie);
-  stroke-width: 1.4;
-  stroke-dasharray: 4 3;
-}
-.pd-stub.is-on text {
-  fill: var(--pd-accent);
 }
 .pd-edge-label text {
   font: 600 13px var(--pd-font);
@@ -214,16 +219,6 @@
   align-self: flex-start;
   font-size: 13px;
   padding: 5px 10px;
-}
-/* ways out under a screen: quiet count, names on hover */
-.pd-stub__count {
-  font: 600 11px var(--pd-font);
-  fill: var(--pd-muted);
-}
-.pd-stub text {
-  font: 600 12px var(--pd-font);
-  fill: var(--pd-muted);
-  font-size: 13px;
 }
 /* caption above a screen: room for names of up to ~6 words. The code sits small above, the name below it, right over the
    screen, up to two lines (the full title on hover) */

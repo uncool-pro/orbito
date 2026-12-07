@@ -8,7 +8,6 @@ import type {
   LinkMap,
   Project,
   ProjectProblem,
-  Requirement,
   SatelliteView,
   Screen,
   Team,
@@ -45,8 +44,6 @@ export type ViewerState = {
   screens: Map<string, Screen<ComponentType>>;
   /** The name people call a screen by, or the id itself when there is no such screen. */
   nameOf: (id: string) => string;
-  /** The stories in requirements/*.md, by id. */
-  requirements: Map<string, Requirement>;
 };
 
 export const ViewerContext = createContext<ViewerState | null>(null);
