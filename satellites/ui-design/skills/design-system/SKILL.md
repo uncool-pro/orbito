@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Building and keeping the project design system in Orbito — tokens with usage notes, components by atomic level with docs and variants, importing an existing system from code or a design tool, replacing the lo-fi kit with the project's components, and passing npm run check:ds. Use when a look & feel is approved, when a team brings existing components or brand files, when a screen needs a component that does not exist, or when check:ds reports problems.
+description: Building and keeping the project design system in Orbito — tokens with usage notes, components by atomic level with docs and variants, building a system from scratch out of an approved look & feel, importing an existing system from code or a design tool, replacing the lo-fi kit with the project's components, and passing npm run check:ds. Use when a look & feel is approved and there is no system yet, when a team brings existing components or brand files, when a screen needs a component that does not exist, or when check:ds reports problems.
 orbito-kind: competence
 ---
 
@@ -23,13 +23,33 @@ The design system is where every visual decision lives. Screens only combine its
 4. **Docs** next to every component (`<Name>.docs.tsx`): what it is for, do / don't, and every variant and state it has.
 5. **Export** from `design-system/index.ts`. Run `npm run check:ds` until it reports 0 errors and 0 warnings; check the catalog at `#/ds`.
 
+## Building one from scratch
+For a project with no system to import: the direction is approved (`look-and-feel` closed, the choice and its idea sentence in `.orbito/process.md`), and what exists is the neutral base kit every project starts with. If there is no approved direction, stop and say so: build the look first, or ask whether the neutral kit with the team's colours is enough. Do not invent a style while building the system.
+
+Work in this order, and run `npm run check:ds` after every step, not at the end. The details of each step, with what to decide and the checks, are in `references/from-scratch.md`.
+1. **Derive the foundations from the direction.** Write down, in a few lines at the top of `design-system/README.md`, how the idea sentence and the chosen variant turn into colour, type, shape, space, elevation and motion. This is the why; the tokens are the what. Without it the next person guesses.
+2. **Tokens (foundations), group by group:** colour with roles and contrast, then type scale, spacing, radius, elevation, motion. Start from the base kit's token names and change their values, then add what the direction needs: the components of the kit already read those names, so the whole kit takes on the new look at once. Every token has a `usage`; text colours list their backgrounds (`on`). Run the check: contrast comes first, before any component.
+3. **Atoms** from tokens only (text, icon, button, field parts, badge, avatar, divider, switch). Restyle those the kit has; add only what the first screens need.
+4. **Molecules** from atoms (list item, card, chip, field with label, banner, empty state), then **organisms** from molecules (app bar, tab bar, sheet, navigation, table), then **templates** when screens start to repeat one layout.
+5. **Docs with each component, not after the whole system:** `<Name>.docs.tsx` with the description, do / don't and every variant and state (default, pressed, selected, disabled, loading, error, empty, the longest real label). Look at it in the catalog (`#/ds`).
+6. **Prove it on the real flow.** Put the flow from the look & feel (and then the others) on the system: `ui-design` migrates the screens. Every hole you find is a component or variant to add now, never a style in a screen.
+7. **Hand over:** list what exists (tokens, components by level), what is deliberately not built yet, and ask for the person's approval of the system (it is a gate in the processes).
+
+Build only what screens need or will certainly need; an unused component is still a component to keep true. Do not build the whole catalogue of a big system up front.
+
+### Growing it later
+- A new need → check the catalog first (`Adding a component later`): a variant of what exists is usually enough.
+- A change to what exists, or a bug found on a screen → `make-changes` decides whether it is the system's or the screen's; a system change updates the tokens or component, its docs, and every place that uses it.
+- Add tokens, never raw values; retire a token only after searching the design system and the screens for `var(--name)` and finding no use (`npm run check:ds` reports a token that is used but does not exist, and a component nothing uses).
+- Re-run the quality bar below when the direction changes; a changed direction is a new `look-and-feel`, not a patch.
+
 ## Importing from another technology
 Rebuild components in the project's mockup stack (React + TypeScript + tokens), keeping names, variants, states and values. Write a mapping table (source component → Orbito component → differences) in `design-system/import-log.md`. Do not wrap the original code.
 
 ## Replacing the lo-fi kit
 After the look & feel is approved, replace kit components one by one under the same names; `npm run check:ds` and the catalog show where each is used, so you can check the affected screens on the board. Note progress in `.orbito/process.md`.
 
-Changes requested while designing screens come here first: a screen never carries its own version of a component (see `ui-design`, "Every visual change lands in the design system"); a deliberate one-off is marked `// ds-exception: <why>` and stays visible in Health.
+Changes requested while designing screens come here first: a screen never carries its own version of a component (see `ui-design`, "Every visual change lands in the design system"); a deliberate one-off is marked `// ds-exception: <why>` and stays visible in Health. A change someone asks for on a screen or in a comment, where it is not yet clear whether the fix belongs to the screen or to the system, goes through `make-changes`.
 
 ## Adding a component later
 Check the catalog first — most needs are a variant of something that exists. If it is new: right level, tokens only, docs with variants, then use it in the screen.

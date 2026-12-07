@@ -6,6 +6,7 @@
     "ux-designer": { "model": "opus", "effort": "high" },
     "ui-designer": { "model": "opus", "effort": "medium" },
     "ui-designer/look-and-feel": { "model": "opus", "effort": "high" },
+    "ui-designer/make-changes": { "model": "sonnet", "effort": "high" },
     "design-auditor": { "model": "opus", "effort": "medium" },
     "synthetic-user": { "model": "sonnet", "effort": "high" }
   },
@@ -16,6 +17,7 @@
     "ux-designer": { "model": "opus", "effort": "xhigh" },
     "ui-designer": { "model": "opus", "effort": "high" },
     "ui-designer/look-and-feel": { "model": "opus", "effort": "xhigh" },
+    "ui-designer/make-changes": { "model": "opus", "effort": "high" },
     "design-auditor": { "model": "opus", "effort": "high" },
     "synthetic-user": { "model": "opus", "effort": "medium" }
   }

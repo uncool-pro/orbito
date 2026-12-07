@@ -3,7 +3,7 @@
  *
  * - Two profiles ship with Orbito in `agents/models.json` (copied to a project's `.orbito/models.json`):
  *   `optimal` — Opus medium for the work, Opus high for strategic decisions, Sonnet high (the floor) only for synthetic
- *   personas, run many at once (the agent files carry these values);
+ *   personas, run many at once, and for routine requested changes (the agent files carry the role's values);
  *   `high` — Opus everywhere, one effort step up, very high (`xhigh`) for strategic decisions.
  * - The mode in use is resolved per person, highest first: the `ORBITO_MODELS` environment variable →
  *   `.orbito/settings.local.json` (personal, git-ignored) → `.orbito/settings.json` (the team's default, committed) → `optimal`.
