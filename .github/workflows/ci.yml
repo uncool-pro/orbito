@@ -72,8 +72,10 @@ jobs:
       # all packages, dev ones too: the image runs Vite and its plugins, which are dev dependencies here
       - run: npm audit --audit-level=high
 
-  # the sealed image builds, the whole road works inside it and the seal holds
+  # the sealed image builds, the whole road works inside it and the seal holds (only in the public repository: a
+  # private copy runs the checks on the code and builds no image)
   image:
+    if: github.repository == 'uncool-pro/orbito'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
