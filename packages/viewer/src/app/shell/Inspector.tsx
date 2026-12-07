@@ -4,16 +4,14 @@ import { screenName } from '@uncool-pro/orbito-core';
 import type { Screen } from '@uncool-pro/orbito-core';
 
 import { LiveScreen } from '../../board/BoardCard';
-import { CodePanel } from '../CodePanel';
 import { CommentsLine } from '../Comments';
-import { openInEditor, pathOnComputer, revealFile, useDevEnv, vscodeLink } from '../../dev';
 import { useT } from '../../i18n';
 import { useViewer } from '../context';
-import { canvasHash, canvasOf, dsHash, screenHash } from '../routes';
+import { canvasHash, canvasOf, screenHash } from '../routes';
 import type { Mode } from '../routes';
 import { useCopy } from '../useCopy';
+import { DevPanel } from './DevPanel';
 import { useInspectorExtra, useSeat, useShell } from './state';
-import { Icon } from '../icons';
 
 /** The right panel answers by seat: the product seat shows what the screen is and what was agreed on it; the dev seat, its code. */
 export const Inspector = ({ mode }: { mode: Mode }) => {
@@ -27,7 +25,7 @@ export const Inspector = ({ mode }: { mode: Mode }) => {
   if (s && seat.inspector === 'code')
     return (
       <aside className="pd-inspector pd-inspector--code" data-pd-ui aria-label={t.code}>
-        <DevInspector screen={s} />
+        <DevPanel screen={s} />
       </aside>
     );
 
@@ -118,91 +116,5 @@ const ClaudeRef = ({ screen: s }: { screen: Screen<ComponentType> }) => {
     >
       {copied === 'claude' ? `✓ ${t.copied}` : t.copyForClaude}
     </button>
-  );
-};
-
-/** The dev seat with a screen selected: where it lives, then its code and the code of its components, filling the panel. */
-const DevInspector = ({ screen: s }: { screen: Screen<ComponentType> }) => {
-  return (
-    <>
-      <div className="pd-insp pd-insp--devhead">
-        <div className="pd-insp__head">
-          <b>
-            {screenName(s)} <small className="pd-insp__key">{s.code}</small>
-          </b>
-        </div>
-        <DevSection screen={s} />
-      </div>
-      <CodePanel screen={s} />
-    </>
-  );
-};
-
-/**
- * Where the screen lives in code, for whoever builds it (the dev seat): the path on this computer to copy, the file in the
- * editor, the file manager outside a container, and a reference for Claude.
- */
-const DevSection = ({ screen: s }: { screen: Screen<ComponentType> }) => {
-  const dev = useDevEnv();
-  const t = useT();
-  const { copied, copy } = useCopy();
-  const { ds } = useViewer();
-  const full = pathOnComputer(dev, s.file);
-  const name = screenName(s);
-  const parts = ds.report.screens[s.id] ?? [];
-
-  return (
-    <section className="pd-insp__dev">
-      <h4>{t.devTitle}</h4>
-      <div className="pd-insp__path">
-        <code title={full ?? s.file}>{s.file}</code>
-        <button
-          type="button"
-          className="pd-iconbtn pd-iconbtn--sm"
-          onClick={() => copy('path', full ?? s.file)}
-          aria-label={t.copyPath}
-          title={t.copyPath}
-        >
-          <Icon name={copied === 'path' ? 'check' : 'copy'} size={14} />
-        </button>
-      </div>
-      <div className="pd-insp__devbtns">
-        {full && (
-          <a className="pd-btn pd-btn--sm" href={vscodeLink(full)}>
-            {t.openVsCode}
-          </a>
-        )}
-        {dev && !dev.container && (
-          <>
-            <button type="button" className="pd-btn pd-btn--sm" onClick={() => void revealFile(s.file)}>
-              {t.reveal(dev.platform)}
-            </button>
-            <button type="button" className="pd-btn pd-btn--sm" onClick={() => void openInEditor(dev, s.file)}>
-              {t.openEditor}
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          className="pd-btn pd-btn--sm"
-          title={t.copyForClaudeTip}
-          onClick={() => copy('claude', t.claudeRef(name, s.code ?? '', s.file))}
-        >
-          {copied === 'claude' ? `✓ ${t.copied}` : t.copyForClaude}
-        </button>
-      </div>
-      {parts.length > 0 && (
-        <>
-          <h4>{t.builtWith}</h4>
-          <div className="pd-insp__chips">
-            {parts.map((c) => (
-              <a key={c} className="pd-mini-chip" href={dsHash(c)}>
-                {c}
-              </a>
-            ))}
-          </div>
-        </>
-      )}
-    </section>
   );
 };

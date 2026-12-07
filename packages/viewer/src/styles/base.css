@@ -6,6 +6,9 @@
   /* surfaces */
   --pd-bg: #f0eef9;
   --pd-dot: #d2cfe0;
+  /* the field behind the screens of one feature on the board: a plain translucent cool grey-violet (colour with alpha,
+     never a blur), so the dots of the board show faintly through it and it reads as one group */
+  --pd-field: rgba(232, 233, 240, 0.85);
   --pd-surface: #ffffff;
   --pd-surface-2: #f6f6fa;
   --pd-panel: #ffffff;

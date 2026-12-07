@@ -20,6 +20,12 @@
 import type { ReactNode } from 'react';
 
 const SHAPES = {
+  'arrow-up-right': (
+    <>
+      <path d="M7 7h10v10" />
+      <path d="M7 17 17 7" />
+    </>
+  ),
   check: <path d="M20 6 9 17l-5-5" />,
   'chevron-left': <path d="m15 18-6-6 6-6" />,
   'chevron-right': <path d="m9 18 6-6-6-6" />,
@@ -99,6 +105,13 @@ const SHAPES = {
     <>
       <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
       <line x1="12" x2="12.01" y1="18" y2="18" />
+    </>
+  ),
+  'triangle-alert': (
+    <>
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
     </>
   ),
   users: (

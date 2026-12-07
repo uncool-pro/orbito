@@ -11,10 +11,30 @@ export default defineDocs({
     dont: ["Don't use the placeholder as the label."],
   },
   variants: [
-    { name: 'Empty', width: 358, render: () => <Field label="Name" placeholder="e.g. Monstera" /> },
-    { name: 'Filled', width: 358, render: () => <Field label="Room" value="Living room" /> },
+    {
+      name: 'Plain',
+      state: 'Empty',
+      width: 358,
+      render: () => <Field label="Name" placeholder="e.g. Monstera" />,
+    },
+    {
+      name: 'Plain',
+      state: 'Filled',
+      width: 358,
+      render: () => <Field label="Room" value="Living room" />,
+    },
     {
       name: 'With hint',
+      note: 'Says where a suggested value comes from.',
+      state: 'Empty',
+      width: 358,
+      render: () => (
+        <Field label="Water every" placeholder="e.g. 7 days" hint="We suggest 7 days for this kind of plant." />
+      ),
+    },
+    {
+      name: 'With hint',
+      state: 'Filled',
       width: 358,
       render: () => <Field label="Water every" value="7 days" hint="We suggest 7 days for this kind of plant." />,
     },

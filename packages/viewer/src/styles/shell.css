@@ -733,8 +733,9 @@
 /* screen details: for developers */
 .pd-insp section.pd-insp__dev {
   gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--pd-panel-line);
+}
+.pd-insp__devbtns a.pd-btn {
+  text-decoration: none;
 }
 .pd-insp__devbtns {
   display: flex;
@@ -940,8 +941,143 @@
   flex-direction: column;
   overflow: hidden;
 }
+/* the top of the Dev panel leaves the code over a third of the height: a long list scrolls inside it */
 .pd-insp--devhead {
+  flex: 0 1 auto;
+  max-height: 62%;
+  overflow-y: auto;
+}
+.pd-insp--devhead .pd-insp__head small {
+  font: 12px var(--pd-mono);
+}
+.pd-dev__levels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pd-dev__level {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+.pd-dev__levelname {
+  padding-top: 5px;
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+/* a component chip: its name and a small arrow to its page in the catalog; beside an editor, a button for its file */
+.pd-chipgroup {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+}
+.pd-chipgroup .pd-mini-chip {
+  font-family: var(--pd-mono);
+  gap: 5px;
+}
+.pd-chipgroup .pd-mini-chip svg {
   flex: none;
+  color: var(--pd-faint);
+}
+.pd-chipgroup .pd-mini-chip:hover svg {
+  color: var(--pd-accent);
+}
+.pd-chipgroup__file {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  margin-left: -1px;
+  border: 1px solid var(--pd-panel-line);
+  border-radius: 0 var(--pd-r-xs) var(--pd-r-xs) 0;
+  background: var(--pd-surface);
+  color: var(--pd-faint);
+  cursor: pointer;
+}
+.pd-chipgroup__file:hover {
+  color: var(--pd-accent);
+  border-color: var(--pd-accent);
+}
+.pd-chipgroup:has(.pd-chipgroup__file) .pd-mini-chip {
+  border-radius: var(--pd-r-xs) 0 0 var(--pd-r-xs);
+}
+/* what check:ds says about this screen */
+.pd-checkchip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--pd-ok-soft);
+  color: var(--pd-ok);
+  font-size: 12px;
+  text-decoration: none;
+}
+.pd-checkchip b {
+  font-family: var(--pd-mono);
+  font-weight: 600;
+}
+.pd-checkchip.is-warning {
+  background: var(--pd-warn-soft);
+  color: var(--pd-warn);
+}
+.pd-checkchip.is-error {
+  background: var(--pd-danger-soft);
+  color: var(--pd-danger);
+}
+.pd-checkchip:hover {
+  box-shadow: 0 0 0 1px currentColor;
+}
+/* the states of a screen: this one marked, the others one click away */
+.pd-insp h4 .pd-dev__count {
+  margin-left: auto;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.pd-dev__states {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pd-dev__state {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--pd-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.pd-dev__state i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pd-line);
+}
+.pd-dev__state.is-on i {
+  border-color: var(--pd-accent);
+  background: var(--pd-accent);
+}
+.pd-dev__state span {
+  flex: 1;
+  min-width: 0;
+}
+.pd-dev__state:hover span {
+  color: var(--pd-accent);
+}
+.pd-dev__state small {
+  font: 11px var(--pd-mono);
+  color: var(--pd-muted);
 }
 .pd-code {
   position: relative;
