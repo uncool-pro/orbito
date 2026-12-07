@@ -41,7 +41,7 @@ export type ScreenMeta = {
   viewports?: string[];
   /** Logical parent screen id; `goBack()` opens it. */
   back?: string;
-  /** Requirement ids this screen implements (traceability; see the requirements view). */
+  /** Requirement ids this screen implements (traceability for Claude; the board does not show them). */
   requirements?: string[];
   /** Free-form note for the team, shown in the screen view. */
   note?: string;
