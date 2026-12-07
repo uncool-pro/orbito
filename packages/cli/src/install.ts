@@ -5,8 +5,11 @@
  * person's own:
  * - an item of the person's with a name Orbito uses is never overwritten (reported as a conflict);
  * - an Orbito item edited in the project is saved to `.orbito/backup/<date>/` before it is replaced;
- * - retired Orbito items are removed only if Orbito installed them;
- * - in a project without that list (made before it existed), a retired item is saved the same way before it goes.
+ * - retired Orbito items are removed only if Orbito installed them, and never one this update has just installed (a
+ *   team's own satellite may use a name Orbito gave up);
+ * - in a project without that list (made before it existed), a retired item is saved the same way before it goes;
+ * - a skill's LOCAL.md (the team's own rules) is never deleted: a skill that goes with one is saved first.
+ * What is on only for this person is listed in `.orbito/managed.local.json`, never in the shared list.
  * Uses Node's own modules only: a new project is made before Orbito's packages are installed.
  */
 import {
@@ -25,7 +28,16 @@ import { dirname, join, resolve } from 'node:path';
 import { copyTree } from './files.ts';
 import { PERSONAL_SATELLITES, PROJECT_FILE, projectVersionOf, readProjectVersion, resolveSatellites } from '@uncool-pro/orbito-core';
 
-import { fingerprint, LOCAL_RULES, LOCAL_SETTINGS, MANIFEST, PROFILES } from './manifest.ts';
+import {
+  comparable,
+  fingerprint,
+  LOCAL_MANIFEST,
+  LOCAL_RULES,
+  LOCAL_SETTINGS,
+  MANIFEST,
+  mergeManifests,
+  PROFILES,
+} from './manifest.ts';
 import type { InstalledSatellite, Manifest } from './manifest.ts';
 import { gitCovered, readChoice, readPersonal, readSatellites, writeLocalExclude } from './shelf.ts';
 
@@ -107,8 +119,8 @@ export const fillCompose = (template: string, image: string, hidden: { folders: 
       hidden.files.map((p) => `${indent}- /dev/null:${p}:ro\n`).join(''),
     );
 
-/** The list of what Orbito installed, or `null` in a project made before the list existed. */
-const readManifest = (file: string): Manifest | null => {
+/** One file of the list of what Orbito installed, or `null` when it does not exist. */
+const readManifest = (file: string, name: string): Manifest | null => {
   if (!existsSync(file)) return null;
   try {
     const manifest = JSON.parse(readFileSync(file, 'utf8')) as Partial<Manifest> | null;
@@ -124,7 +136,7 @@ const readManifest = (file: string): Manifest | null => {
     /* reported below */
   }
   throw new Error(
-    `${MANIFEST} cannot be read (is there a merge conflict?): fix the file or restore it from git, then run the update again`,
+    `${name} cannot be read (is there a merge conflict?): fix the file or restore it from git, then run the update again`,
   );
 };
 
@@ -142,7 +154,7 @@ const same = (a: string, b: string, top = true): boolean => {
     );
   }
 
-  return readFileSync(a).equals(readFileSync(b));
+  return comparable(readFileSync(a)).equals(comparable(readFileSync(b)));
 };
 
 export type InstallResult = {
@@ -191,7 +203,12 @@ export const installTeam = ({
     warnings: [],
   };
   const manifestFile = join(root, MANIFEST);
-  const before = readManifest(manifestFile);
+  const localManifestFile = join(root, LOCAL_MANIFEST);
+  // both lists together: an item this person launched is Orbito's here even when the shared list (a colleague's) lacks it
+  const before = mergeManifests(
+    readManifest(manifestFile, MANIFEST),
+    readManifest(localManifestFile, LOCAL_MANIFEST),
+  );
   const after: Manifest = { version: toolVersion(tool), items: {}, satellites: {} };
 
   // which satellites are on, and what each brings; anything wrong stops the update before a file is touched
@@ -307,21 +324,26 @@ export const installTeam = ({
     after.items[key] = upstream;
     if (same(from, to)) return;
     (existsSync(to) ? result.updated : result.added).push(label);
-    const rules = join(to, LOCAL_RULES);
-    const kept = existsSync(rules) && statSync(to).isDirectory() ? readFileSync(rules) : undefined;
+    // a skill folder is emptied around its LOCAL.md, which never leaves the disk, not even for a moment
+    const keepsRules = existsSync(join(to, LOCAL_RULES)) && statSync(to).isDirectory() && statSync(from).isDirectory();
 
-    rmSync(to, { recursive: true, force: true });
+    if (keepsRules) {
+      for (const n of readdirSync(to)) if (n !== LOCAL_RULES) rmSync(join(to, n), { recursive: true, force: true });
+    } else rmSync(to, { recursive: true, force: true });
     mkdirSync(dirname(to), { recursive: true });
-    copyTree(from, to);
-    if (kept) writeFileSync(rules, kept);
+    copyTree(from, to, keepsRules ? (src) => src !== join(from, LOCAL_RULES) : undefined);
   };
-  /** Removes a retired Orbito item, only if Orbito installed it; a project without the list cannot tell, so a copy is saved first. */
+  /**
+   * Removes a retired Orbito item, only if Orbito installed it and this update did not just install it again (a team's
+   * satellite with a name Orbito gave up). A copy is saved first when the project cannot tell (no list), when the item
+   * was changed, and when a skill has the team's own rules (LOCAL.md), which an update never deletes.
+   */
   const retire = (path: string, label: string) => {
-    if (!existsSync(path)) return;
+    if (!existsSync(path) || rel(path) in after.items) return;
     const known = before?.items[rel(path)];
 
     if (before && !known) return;
-    if (!before || fingerprint(path) !== known) backup(path);
+    if (!before || fingerprint(path) !== known || existsSync(join(path, LOCAL_RULES))) backup(path);
     rmSync(path, { recursive: true, force: true });
     result.removed.push(label);
   };
@@ -415,8 +437,31 @@ export const installTeam = ({
 
     if (m && !(key in after.items)) retire(join(root, key), `${m[1] === 'skills' ? 'skill' : 'agent'} ${m[2]}`);
   }
+  // the shared list holds only what the team's choice installed; what is on only here goes to the personal list
+  const localKeys = new Set(
+    items
+      .filter((i) => localSatellites.has(i.satellite))
+      .map((i) => (i.kind === 'skill' ? `.claude/skills/${i.name}` : `.claude/agents/${i.name}.md`)),
+  );
+  const split = (local: boolean): Manifest => {
+    const pick = <T>(record: Record<string, T> | undefined, isMine: (key: string, value: T) => boolean) =>
+      Object.fromEntries(Object.entries(record ?? {}).filter(([k, v]) => isMine(k, v) === local));
+    const replacedHere = pick(after.replaced, (_, r) => localSatellites.has(r.by));
+
+    return {
+      version: after.version,
+      items: pick(after.items, (k) => localKeys.has(k)),
+      satellites: pick(after.satellites, (_, s) => s.scope === 'local'),
+      ...(Object.keys(replacedHere).length ? { replaced: replacedHere } : {}),
+    };
+  };
+  const mine = split(true);
+
   mkdirSync(dirname(manifestFile), { recursive: true });
-  writeFileSync(manifestFile, `${JSON.stringify(after, null, 2)}\n`);
+  writeFileSync(manifestFile, `${JSON.stringify(split(false), null, 2)}\n`);
+  if (Object.keys(mine.items).length || Object.keys(mine.satellites ?? {}).length || mine.replaced)
+    writeFileSync(localManifestFile, `${JSON.stringify(mine, null, 2)}\n`);
+  else rmSync(localManifestFile, { force: true });
   // which Orbito left the project like this, for the board to compare with the engine it runs on; a format written by a
   // newer Orbito stays as it is (an older one must not claim to have lowered it)
   const projectFile = join(root, PROJECT_FILE);

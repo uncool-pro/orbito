@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { adminHidden, fillCompose, pinnedImage } from '../src/install';
+import { LOCAL_MANIFEST } from '../src/manifest';
 import { pickRelease } from '../src/releases';
 import { fingerprint, MANIFEST, updateProject } from '../src/update';
 
@@ -200,6 +201,52 @@ describe('orbito update', () => {
     expect(read(join(root, '.claude/skills/wireframes/LOCAL.md'))).toBe('our copy is in Polish');
   });
 
+  it("takes a checkout with Windows line endings for Orbito's own items, and keeps updating them", () => {
+    // Git for Windows (core.autocrlf) writes text files with CRLF; Orbito's folder has LF
+    put(join(tool, UX, 'skills/wireframes/SKILL.md'), 'wireframes v1\nline two\n');
+    run();
+    put(join(root, '.claude/skills/wireframes/SKILL.md'), 'wireframes v1\r\nline two\r\n');
+    put(join(tool, UX, 'skills/wireframes/SKILL.md'), 'wireframes v2\nline two\n');
+    const r = run();
+
+    expect(r.incoming).toEqual([]);
+    expect(r.updated).toContain('skill wireframes');
+    expect(read(join(root, '.claude/skills/wireframes/SKILL.md'))).toBe('wireframes v2\nline two\n');
+    expect(existsSync(join(root, '.orbito/incoming'))).toBe(false);
+  });
+
+  it('counts a file with a zero byte as binary: its line endings are its content', () => {
+    put(join(base, 'a.bin'), '\0x\r\n');
+    put(join(base, 'b.bin'), '\0x\n');
+    expect(fingerprint(join(base, 'a.bin'))).not.toBe(fingerprint(join(base, 'b.bin')));
+  });
+
+  it("saves a skill's LOCAL.md before the skill goes with its satellite", () => {
+    run();
+    put(join(root, '.claude/skills/wireframes/LOCAL.md'), 'our copy is in Polish');
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": [] }');
+    const r = run();
+
+    expect(r.removed).toContain('skill wireframes');
+    expect(r.backedUp).toEqual(['.orbito/backup/2026-10-26/.claude/skills/wireframes']);
+    expect(read(join(root, '.orbito/backup/2026-10-26/.claude/skills/wireframes/LOCAL.md'))).toBe(
+      'our copy is in Polish',
+    );
+  });
+
+  it("installs a team's item that has a name Orbito retired, and keeps it on the next update", () => {
+    satellite(root, 'team-content');
+    put(join(root, 'satellites/team-content/agents/copywriter.md'), 'ours');
+    put(join(root, 'satellites/team-content/skills/landing-page/SKILL.md'), 'ours');
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": ["team-content"] }');
+    run();
+    const r = run();
+
+    expect(r.removed).toEqual([]);
+    expect(read(join(root, '.claude/agents/copywriter.md'))).toBe('ours');
+    expect(read(join(root, '.claude/skills/landing-page/SKILL.md'))).toBe('ours');
+  });
+
   it('installs only the satellites the project chose, and removes those switched off', () => {
     run();
     put(join(root, '.orbito/satellites.json'), '{ "satellites": [] }');
@@ -269,6 +316,8 @@ describe('orbito update', () => {
     const MINE = '# mine\n*.swp\n';
     const block = (...paths: string[]) => `${MINE}# orbito: local satellites\n${paths.join('\n')}\n# /orbito\n`;
     const manifest = () => JSON.parse(read(join(root, MANIFEST))).satellites;
+    /** What is on only for this person: never in the shared list. */
+    const mine = () => JSON.parse(read(join(root, LOCAL_MANIFEST))).satellites;
 
     beforeEach(() => {
       satellite(tool, 'dev', { features: ['dev-mode'] });
@@ -294,7 +343,8 @@ describe('orbito update', () => {
 
       expect(r.personal).toEqual(['dev']);
       expect(read(join(root, '.claude/skills/dev-handoff/SKILL.md'))).toBe('handoff');
-      expect(manifest().dev).toMatchObject({ scope: 'local' });
+      expect(mine().dev).toMatchObject({ scope: 'local' });
+      expect(manifest().dev).toBeUndefined();
       expect(manifest()['ux-design']).toMatchObject({ scope: 'team' });
       expect(read(exclude())).toBe(block('/.claude/skills/dev-handoff/'));
       expect(existsSync(join(root, '.gitignore'))).toBe(false);
@@ -350,12 +400,42 @@ describe('orbito update', () => {
       const r = run();
 
       expect(r.satellites).toContain('my-notes');
-      expect(manifest()['my-notes']).toMatchObject({ scope: 'local', source: 'local' });
+      expect(mine()['my-notes']).toMatchObject({ scope: 'local', source: 'local' });
       expect(read(exclude())).toBe(block('/satellites/my-notes/', '/.claude/skills/notes/'));
       satellite(root, 'my-notes', { schema: 2 });
       put(join(root, '.orbito/satellites.json'), '{ "satellites": ["ux-design", "my-notes"] }');
       run();
       expect(read(exclude())).toBe(MINE);
+    });
+
+    it('leaves the shared list as the team has it, whatever this person launched', () => {
+      run();
+      const team = read(join(root, MANIFEST));
+
+      launch({ satellites: ['dev'] });
+      run();
+      expect(read(join(root, MANIFEST))).toBe(team);
+      expect(Object.keys(JSON.parse(read(join(root, LOCAL_MANIFEST))).items)).toEqual(['.claude/skills/dev-handoff']);
+      launch({ satellites: [] });
+      run();
+      expect(read(join(root, MANIFEST))).toBe(team);
+      expect(existsSync(join(root, LOCAL_MANIFEST))).toBe(false);
+    });
+
+    it("keeps updating a launched satellite after a colleague's shared list comes in", () => {
+      run();
+      const team = read(join(root, MANIFEST));
+
+      launch({ satellites: ['dev'] });
+      run();
+      put(join(root, MANIFEST), team);
+      put(join(tool, 'satellites/dev/skills/dev-handoff/SKILL.md'), 'handoff v2');
+      const r = run();
+
+      expect(r.conflicts).toEqual([]);
+      expect(r.updated).toContain('skill dev-handoff');
+      expect(read(join(root, '.claude/skills/dev-handoff/SKILL.md'))).toBe('handoff v2');
+      expect(read(exclude())).toBe(block('/.claude/skills/dev-handoff/'));
     });
 
     it("installs an extension next to its parent's skills, on while the parent is, and refuses a name the parent has", () => {

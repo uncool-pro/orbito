@@ -5,10 +5,8 @@ import { resolve } from 'node:path';
 
 import { PERSONAL_SATELLITES, PROJECT_SATELLITES, resolveSatellites, satelliteViews } from '@uncool-pro/orbito-core';
 import type { ProjectProblem, SatelliteItem, SatelliteView } from '@uncool-pro/orbito-core';
-import { fingerprint } from '@uncool-pro/orbito-cli/manifest';
+import { fingerprint, readManaged } from '@uncool-pro/orbito-cli/manifest';
 import { itemsIn, readChoice, readPersonal, readSatellites } from '@uncool-pro/orbito-cli/shelf';
-
-import { readJson } from './files.ts';
 
 /**
  * The satellites of the project and what is wrong with them. Never throws: a file that cannot be read is a problem on
@@ -44,11 +42,8 @@ export const readSatelliteViews = (root: string, tool: string): { satellites: Sa
     for (const a of contents[id]?.agents ?? []) where.set(`.claude/agents/${a}.md`, resolve(dir, 'agents', `${a}.md`));
   }
 
-  // the list of what Orbito installed: which satellites are in the project, and the fingerprint of each item
-  const managed = readJson<{ items?: Record<string, string>; satellites?: Record<string, unknown> }>(
-    resolve(root, '.orbito/managed.json'),
-    {},
-  );
+  // the list of what Orbito installed (shared and personal): which satellites are in the project, each item's fingerprint
+  const managed = readManaged(root);
   const installed = managed.satellites ? new Set(Object.keys(managed.satellites)) : null;
   const inProject = existsSync(resolve(root, '.claude'));
   const stateOf = (kind: 'skill' | 'agent', name: string): { state?: SatelliteItem['state']; rules?: boolean } => {

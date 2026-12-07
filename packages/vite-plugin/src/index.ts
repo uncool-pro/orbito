@@ -43,7 +43,7 @@ const FONTS_FILE = 'design-system/fonts.css';
 /** Settings that pick the model mode, shown in the top bar and on the skills map. */
 const SETTINGS_FILES = ['.orbito/settings.json', '.orbito/settings.local.json', '.orbito/models.json'];
 /** The team's and the person's choice of satellites, and what was installed: a change reloads the board. */
-const SATELLITE_FILES = ['.orbito/satellites.json', '.orbito/satellites.local.json', '.orbito/managed.json'];
+const SATELLITE_FILES = ['.orbito/satellites.json', '.orbito/satellites.local.json', '.orbito/managed.json', '.orbito/managed.local.json'];
 // the tool's packages: linked from outside the project (file: dependencies), the dev server must be allowed to serve them
 const PACKAGES_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // the version of the Orbito running this server, for comparing with the one that last updated the project

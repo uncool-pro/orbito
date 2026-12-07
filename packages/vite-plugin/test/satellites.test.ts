@@ -80,6 +80,13 @@ describe('the satellites of the virtual project', () => {
     expect(views()['ux-design']?.skills[0]).toMatchObject({ state: 'update-available' });
   });
 
+  it("does not take a checkout with Windows line endings for the team's change", () => {
+    put(join(tool, 'satellites/ux-design/skills/wireframes/SKILL.md'), 'wireframes v1\nline two\n');
+    installTeam({ root, tool });
+    put(join(root, '.claude/skills/wireframes/SKILL.md'), 'wireframes v1\r\nline two\r\n');
+    expect(views()['ux-design']?.skills[0]).toMatchObject({ name: 'wireframes', state: 'official' });
+  });
+
   it('shows an extension inside its parent as the team\'s, and reports problems instead of throwing', () => {
     satellite(root, 'ux-team', { extends: 'ux-design' });
     put(join(root, 'satellites/ux-team/skills/our-ia/SKILL.md'), 'ours');

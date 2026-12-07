@@ -12,6 +12,7 @@ import type {
   SkillSource,
   Team,
 } from '@uncool-pro/orbito-core';
+import { readManaged } from '@uncool-pro/orbito-cli/manifest';
 
 import { readJson } from './files.ts';
 
@@ -90,10 +91,7 @@ const shipped = (() => {
 /** The satellites behind the team: from the project's list of what Orbito installed, or from the satellite folders. */
 const readSatellites = (root: string, dirs: TeamDirs): SatelliteInfo[] | undefined => {
   if (dirs.inProject) {
-    const installed = readJson<{ satellites?: Record<string, Omit<SatelliteInfo, 'id'>> }>(
-      resolve(root, '.orbito/managed.json'),
-      {},
-    ).satellites;
+    const installed = readManaged(root).satellites as Record<string, Omit<SatelliteInfo, 'id'>> | undefined;
 
     return installed ? Object.entries(installed).map(([id, s]) => ({ id, ...s })) : undefined;
   }
@@ -128,8 +126,8 @@ export const readTeam = (root: string): Team | null => {
   const dirs = teamDirs(root);
 
   if (!dirs) return null;
-  // the project's own items: neither installed by Orbito (`.orbito/managed.json`) nor shipped with it
-  const managed = readJson<{ items?: Record<string, string> }>(resolve(root, '.orbito/managed.json'), {}).items ?? {};
+  // the project's own items: neither installed by Orbito (`.orbito/managed.json` and the personal list) nor shipped with it
+  const managed = readManaged(root).items ?? {};
   const ownSkill = (name: string) =>
     dirs.inProject && !managed[`.claude/skills/${name}`] && !shipped().skills.has(name);
   const ownAgent = (name: string) =>

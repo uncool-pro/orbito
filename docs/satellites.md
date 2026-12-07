@@ -68,7 +68,7 @@ From the lightest:
 
 | You want to | Do this | What an update does with it |
 |---|---|---|
-| do something Orbito already does, your way (your language, your kit, your tracker) | **Team rules:** a `LOCAL.md` next to the Orbito skill, `.claude/skills/<skill>/LOCAL.md`. Every Orbito skill reads it first | never creates, changes or removes it |
+| do something Orbito already does, your way (your language, your kit, your tracker) | **Team rules:** a `LOCAL.md` next to the Orbito skill, `.claude/skills/<skill>/LOCAL.md`. Every Orbito skill reads it first | never creates or changes it; if the skill goes, a copy is saved first |
 | add work that belongs to one of Orbito's roles (a UX skill, an analyst's export) | **An extension:** a satellite of yours with `"extends": "ux-design"` | installs it next to the satellite it extends; never changes your folder |
 | add a new kind of work or people Orbito has no role for | **A new satellite** in `satellites/<id>/` | installs it like Orbito's; never changes your folder |
 | do one of Orbito's roles differently through and through, or it does not suit you | **Your own version:** a copy of that Orbito satellite, changed, with `"replaces": ["ux-design"]` | leaves Orbito's out and installs yours in its place; never changes your folder, and tells you when Orbito's original has a new version |
@@ -176,7 +176,7 @@ Your own launch. Never an always-on satellite in `off`, never an extension on it
 
 ### Written by the update
 
-`.claude/skills/` and `.claude/agents/` (the installed copies: edit the satellite, not these), `.orbito/managed.json` (what Orbito installed, with each satellite's scope, and the satellites your team replaced, with a fingerprint of Orbito's version to tell you when it changes), `.orbito/incoming/` (Orbito's newer versions of items your team changed), and the block in `.git/info/exclude`.
+`.claude/skills/` and `.claude/agents/` (the installed copies: edit the satellite, not these), `.orbito/managed.json` (what the team's choice installed, with each satellite's scope, and the satellites your team replaced, with a fingerprint of Orbito's version to tell you when it changes), `.orbito/managed.local.json` (the same for what is on only on your computer, never committed), `.orbito/incoming/` (Orbito's newer versions of items your team changed), and the block in `.git/info/exclude`.
 
 After any change to a satellite, run the update: `npx --no orbito update` installs what is on without moving Orbito to another version (`npm run update`, or `/orbito-update`, also fetches the newest Orbito first). If something is wrong, the update stops before it touches a file and lists what to fix; the board shows the same as problems.
 
