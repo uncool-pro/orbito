@@ -1,6 +1,6 @@
 ---
 name: user-flows
-description: UX designer's user flows in Orbito — the path a person takes to get something done, drawn by UX (not taken from the story): happy path first, then alternative paths, then negative paths with errors and no dead ends; one goal per flow, built from the analyst's stories and linked to them both ways. Use after the information architecture, whenever a story or task has to become a path, and when the flows diagram shows dead ends or unreachable screens.
+description: UX designer's user flows in Orbito — the path a person takes to get something done, drawn by UX (not taken from the story): happy path first, then alternative paths, then negative paths with errors and no dead ends; one goal per flow, built from the stories and linked to them both ways. Use after the information architecture, whenever a story or task has to become a path, and when the flows diagram shows dead ends or unreachable screens.
 orbito-kind: competence
 ---
 
@@ -19,9 +19,9 @@ A flow is the path a person takes to get something done. It does not come from t
 
 ## Building them
 - Start with a list of screen ids per flow; the screens come as wireframes.
-- **Link the stories as you draw.** The analyst's documentation (`requirements/`) is your input: draw each flow from the stories it delivers and attach them to the flow, `requirements: ['REQ-03', 'REQ-04']`. Then write the flow back into each story (`Flows:` line in `requirements/<area>.md`).
-- **Flag both directions**, for the person and the analyst: a story no flow delivers (not designed yet, or forgotten), and a flow or path no story asks for (often a good idea — then it becomes a new story, after the people decide). Negative paths need stories too: errors are behaviour; ask the analyst for the missing criteria.
-- Keep a coverage table in `requirements/coverage.md`: `| Story | Flows | Screens | Status |` (screens are added in `wireframes`).
+- **Link the stories as you draw.** The stories (from `user-stories`: what the product manager brought, and `requirements/` when the project keeps it) are your input: draw each flow from the stories it delivers and attach them to the flow, `requirements: ['REQ-03', 'REQ-04']`. When the project keeps `requirements/`, write the flow back into each story (`Flows:` line in `requirements/<area>.md`).
+- **Flag both directions**, for the person and the product manager: a story no flow delivers (not designed yet, or forgotten), and a flow or path no story asks for (often a good idea — then it becomes a new story, after the people decide). Negative paths need stories too: errors are behaviour; ask the person (and through them the product manager) for the missing criteria.
+- When the project keeps `requirements/`, keep a coverage table in `requirements/coverage.md`: `| Story | Flows | Screens | Status |` (screens are added in `wireframes`).
 - Links: `to` / `back` on design-system components; errors and automatic moves with `<Transition to on label />`, so negative paths are drawn too.
 - Keep one goal per flow. If a flow needs "and also", it is two flows.
 

@@ -22,7 +22,7 @@ Orbito ships these:
 | Satellite | What | On |
 |---|---|---|
 | Orbit (`orbit`) | Orbito itself: the lead, the processes, decisions and feedback, the audits and synthetic users | always |
-| Product Design (`product-design`) | a group with three moons: Requirements (business analyst), UX Design (UX designer), UI Design (UI designer) | always |
+| Product Design (`product-design`) | a group with two moons: UX Design (UX designer) and UI Design (UI designer) | always |
 | Dev mode (`dev`) | for developers and testers: the dev seat of the board and the `dev-handoff` skill | when chosen |
 
 Your team's satellites live in the project, in `satellites/<id>/`, the same shape.
@@ -60,7 +60,7 @@ It rewrites that block on every update and never touches the rest of the file or
 
 ## Groups
 
-A group shows several satellites as one, with moons. Product Design is a group of Requirements, UX Design and UI Design. A group has no skills of its own: it is on exactly when all its members are, and naming it in a choice names its members. A member belongs to one group at most, and a group cannot be a member. Your team can make a group of its own satellites (`"members": ["acme-one", "acme-two"]`); it cannot add members to Orbito's groups.
+A group shows several satellites as one, with moons. Product Design is a group of UX Design and UI Design. A group has no skills of its own: it is on exactly when all its members are, and naming it in a choice names its members. A member belongs to one group at most, and a group cannot be a member. Your team can make a group of its own satellites (`"members": ["acme-one", "acme-two"]`); it cannot add members to Orbito's groups.
 
 ## Four ways to make Orbito yours
 
@@ -69,7 +69,7 @@ From the lightest:
 | You want to | Do this | What an update does with it |
 |---|---|---|
 | do something Orbito already does, your way (your language, your kit, your tracker) | **Team rules:** a `LOCAL.md` next to the Orbito skill, `.claude/skills/<skill>/LOCAL.md`. Every Orbito skill reads it first | never creates or changes it; if the skill goes, a copy is saved first |
-| add work that belongs to one of Orbito's roles (a UX skill, an analyst's export) | **An extension:** a satellite of yours with `"extends": "ux-design"` | installs it next to the satellite it extends; never changes your folder |
+| add work that belongs to one of Orbito's roles (a UX skill, an export for the tracker) | **An extension:** a satellite of yours with `"extends": "ux-design"` | installs it next to the satellite it extends; never changes your folder |
 | add a new kind of work or people Orbito has no role for | **A new satellite** in `satellites/<id>/` | installs it like Orbito's; never changes your folder |
 | do one of Orbito's roles differently through and through, or it does not suit you | **Your own version:** a copy of that Orbito satellite, changed, with `"replaces": ["ux-design"]` | leaves Orbito's out and installs yours in its place; never changes your folder, and tells you when Orbito's original has a new version |
 
@@ -107,6 +107,15 @@ Your own satellites have no state: they are yours, and an update only copies the
 
 An update never overwrites your work. If a future Orbito ships a skill or agent with a name one of yours already uses, the update stops before it touches a file and says which name to change. Start your satellite id and every skill and agent name with `team-` and that never happens: Orbito never ships a name with that prefix (see [COMPATIBILITY.md](../COMPATIBILITY.md)). A prefix of your own, like `acme-`, works too.
 
+## A satellite Orbito retired
+Orbito used to ship a `requirements` satellite (a business analyst, with the skills `user-stories`, `prototype-scope`, `value-proposition` and `requirements-sync`). It is gone: requirements stay in your team's tracker, and the first three skills now belong to UX Design, where the designer, with Claude, turns what the product manager brought into stories. `requirements-sync` became `tracker-notes`, which writes a plain description of a feature for a ticket on request. `orbito update` installs the skills from their new place and removes the old ones (a copy of any you changed, or that has a `LOCAL.md`, is saved first).
+
+A project can still name `requirements`, and nothing stops: the id stays reserved, so a team satellite cannot take it.
+- In `.orbito/satellites.json` or `.orbito/satellites.local.json`: ignored with a warning (UX Design is always on). Take it out of the file.
+- `"extends": "requirements"`: your satellite extends UX Design instead, with a warning. Change the field.
+- `"replaces": ["requirements"]`: nothing is replaced and your satellite stays an ordinary one, with a warning. If it has a skill named `user-stories`, `prototype-scope` or `value-proposition`, the update stops before it touches anything and tells you to give it another name (or put your rules in a `LOCAL.md` next to Orbito's skill).
+- `"requires": ["requirements"]` and `"members": [...]`: `requires` is met by UX Design; a group leaves the id out. Both with a warning.
+
 ## Features: official only
 
 Some of Orbito's satellites switch on a part of the interface: Dev switches on the dev seat of the board (the code behind each screen, measuring). This is a `features` field, honoured only for Orbito's own satellites. A team's satellite that declares one gets a warning and nothing is switched on: your satellites are data, never interface code.
@@ -132,7 +141,7 @@ More in [DOCKER.md](../DOCKER.md), "Satellites and your own additions".
 | `id` | yes | lowercase letters, digits and hyphens, starting with a letter, at most 48 characters; the same as the folder name; not one of Orbito's ids |
 | `title` | yes | the name people see |
 | `description` | no | one or two sentences: who it is for and what it brings |
-| `always` | no | `true`: always on (Orbito's orbit and trio) |
+| `always` | no | `true`: always on (Orbito's orbit and Product Design) |
 | `requires` | no | ids of satellites it cannot work without; the board and the update say what to switch on |
 | `members` | no | makes it a group of these satellites |
 | `extends` | no | the id of one of Orbito's satellites this one adds to (team satellites only) |

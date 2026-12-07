@@ -14,7 +14,7 @@
  * too. A team's satellite may `extend` one of Orbito's: its skills and agents are installed next to the parent's and
  * shown inside it, and it is on whenever the parent is.
  *
- * A group satellite (`members`) shows several satellites as one with moons ("Product Design": requirements, UX, UI).
+ * A group satellite (`members`) shows several satellites as one with moons ("Product Design": UX, UI).
  * It has no skills of its own: it is on when its members are. A satellite's `features` switch on parts of the interface
  * and are honoured only for Orbito's own satellites: a team's satellite is data, never code, and turns on nothing.
  * Pure: the callers read the files.
@@ -187,6 +187,59 @@ export const readSatellite = (
   };
 };
 
+/**
+ * Satellites Orbito no longer ships, each with the satellite its skills went to. A project can still name one: in
+ * `.orbito/satellites.json`, in the personal file, or in a team satellite's `extends`, `replaces`, `requires` or
+ * `members`. None of that stops the board or the update; each is read as the note says and reported as a warning. The id
+ * stays reserved: a team's satellite cannot take it.
+ */
+const RETIRED_SATELLITES: Readonly<Record<string, string>> = { requirements: 'ux-design' };
+const successorOf = (id: string): string | undefined =>
+  Object.hasOwn(RETIRED_SATELLITES, id) ? RETIRED_SATELLITES[id] : undefined;
+const retiredWhy = (id: string) =>
+  `${id} is not one of Orbito's satellites any more (its skills are part of ${successorOf(id)} now, and requirements stay in your tracker)`;
+
+/** A team's satellite that names a retired one: read as the nearest thing that still exists, with a warning for each. */
+const withoutRetired = (s: Satellite, warnings: string[]): Satellite => {
+  const out = { ...s };
+  const gone = (ids: string[] | undefined) => (ids ?? []).filter((id) => successorOf(id));
+  const warn = (ids: string[], what: string, then: string) =>
+    warnings.push(`satellite ${s.id} ${what} ${ids.join(', ')}, but ${retiredWhy(ids[0] as string)}: ${then}`);
+
+  if (s.extends && successorOf(s.extends)) {
+    out.extends = successorOf(s.extends);
+    warn([s.extends], 'extends', `it extends ${out.extends} now (change "extends" in its satellite.json)`);
+  }
+  if (gone(s.replaces).length) {
+    const rest = (s.replaces ?? []).filter((r) => !successorOf(r));
+
+    warn(
+      gone(s.replaces),
+      'replaces',
+      `nothing is replaced and it stays an ordinary satellite. A skill of it named like one that moved (user-stories, prototype-scope, value-proposition) needs another name, or its rules a LOCAL.md next to Orbito's skill`,
+    );
+    if (rest.length) out.replaces = rest;
+    else delete out.replaces;
+  }
+  if (gone(s.requires).length) {
+    warn(
+      gone(s.requires),
+      'needs',
+      `it needs the satellite its skills went to (change "requires" in its satellite.json)`,
+    );
+    out.requires = [...new Set((s.requires ?? []).map((r) => successorOf(r) ?? r))];
+  }
+  if (gone(s.members).length) {
+    const rest = (s.members ?? []).filter((m) => !successorOf(m));
+
+    warn(gone(s.members), 'lists', 'left out of the group');
+    if (rest.length) out.members = rest;
+    else delete out.members;
+  }
+
+  return out;
+};
+
 export type SatelliteGroup = { id: string; members: string[]; on: boolean };
 export type SatelliteResolved = {
   /** Every satellite that exists, in a stable order (the orbit first, then Orbito's, then the project's). */
@@ -230,7 +283,9 @@ export const resolveSatellites = ({
   for (const s of local) {
     if (known.has(s.id))
       errors.push(`the project's satellite ${s.id} has the id of one of Orbito's: rename its folder and id`);
-    else known.set(s.id, s);
+    else if (successorOf(s.id))
+      errors.push(`the project's satellite ${s.id} has the id of a satellite Orbito retired: rename its folder and id`);
+    else known.set(s.id, withoutRetired(s, warnings));
   }
 
   // groups: members exist, are not groups themselves, and belong to one group at most
@@ -306,6 +361,10 @@ export const resolveSatellites = ({
   if (!chosen) for (const s of known.values()) team.add(s.id);
   for (const id of chosen ?? []) {
     if (known.has(id)) team.add(id);
+    else if (successorOf(id))
+      warnings.push(
+        `${PROJECT_SATELLITES} names ${id}, but ${retiredWhy(id)}: ignored, take it out of the list (${successorOf(id)} is always on)`,
+      );
     else errors.push(`${PROJECT_SATELLITES} names ${id}, but there is no satellite with that id`);
   }
   // a satellite of the team's own folder marked local is not the team's: it is on for this person only
@@ -319,10 +378,14 @@ export const resolveSatellites = ({
   for (const s of localOnes) wanted.add(s.id);
   for (const id of personal?.satellites ?? []) {
     if (known.has(id)) for (const m of expand([id])) wanted.add(m);
+    else if (successorOf(id))
+      warnings.push(`${PERSONAL_SATELLITES} names ${id}, but ${retiredWhy(id)}: ignored, take it out of the file`);
     else warnings.push(`${PERSONAL_SATELLITES} names ${id}, but there is no satellite with that id: ignored`);
   }
   for (const id of personal?.off ?? []) {
-    if (!known.has(id))
+    if (!known.has(id) && successorOf(id))
+      warnings.push(`${PERSONAL_SATELLITES} turns off ${id}, but ${retiredWhy(id)}: ignored, take it out of the file`);
+    else if (!known.has(id))
       warnings.push(`${PERSONAL_SATELLITES} turns off ${id}, but there is no satellite with that id: ignored`);
     else if (alwaysOn.has(id)) warnings.push(`${PERSONAL_SATELLITES} turns off ${id}, which is always on: ignored`);
     else if (known.get(id)?.replaces?.length && teamOn.has(id))

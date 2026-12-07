@@ -22,7 +22,7 @@ export type GraphStep = {
   /** The number as written in the table. */
   n: string;
   title: string;
-  /** The agent's name, normalised: lower case, words joined with "-" ("business-analyst"); empty for a dash. */
+  /** The agent's name, normalised: lower case, words joined with "-" ("ux-designer"); empty for a dash. */
   role: string;
   /** Skill names (backticks, bold and links removed); empty for a dash. */
   skills: string[];

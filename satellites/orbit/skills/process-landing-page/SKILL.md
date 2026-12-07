@@ -16,7 +16,7 @@ A landing page is product design with a different centre of gravity: little inte
 | # | Step | Role | Skill | Output | Gate |
 |---|---|---|---|---|---|
 | 1 | Brief | orbito | project-kickoff | goal, audience, offer, brand sources in `.orbito/process.md` | person confirms the brief and the depth |
-| 2 | Value proposition | business-analyst | value-proposition | `content/research.md`, `content/value-proposition.md`, `.orbito/personas.md` | **person approves the value proposition** |
+| 2 | Value proposition | ux-designer | value-proposition | `content/research.md`, `content/value-proposition.md`, `.orbito/personas.md` | **person approves the value proposition** |
 | 3 | Funnel of sections | ux-designer | user-flows | `content/funnel.md` | **person approves the funnel** |
 | 4 | Page copy | ux-designer | page-copy | `content/copy.md`, section by section | **person approves the copy** |
 | 5 | Lo-fi page | ux-designer | wireframes | the page on the base kit with the real copy, one responsive screen (desktop, tablet, phone — switched in the prototype) | UX audit |

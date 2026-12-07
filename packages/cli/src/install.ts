@@ -66,9 +66,12 @@ const RETIRED_SKILLS = [
   'landing-page',
   'sales-copy',
   'ux-review',
+  'requirements-sync',
 ];
+/** Skills that moved from the retired `requirements` satellite into `ux-design`: a team's own copy needs another name. */
+const MOVED_TO_UX = ['user-stories', 'prototype-scope', 'value-proposition'];
 /** Agents whose work moved to other roles. */
-const RETIRED_AGENTS = ['prototyper', 'copywriter'];
+const RETIRED_AGENTS = ['prototyper', 'copywriter', 'business-analyst'];
 
 export const toolVersion = (root: string) => {
   try {
@@ -293,7 +296,10 @@ export const installTeam = ({
       const key = `${kind} ${name}`;
       const other = owner.get(key);
 
-      if (other) errors.push(`the ${kind} ${name} is in two satellites, ${other} and ${s.id}: one name, one place`);
+      if (other)
+        errors.push(
+          `the ${kind} ${name} is in two satellites, ${other} and ${s.id}: one name, one place${kind === 'skill' && MOVED_TO_UX.includes(name) ? ` (${name} moved into ux-design when the requirements satellite was retired: give yours another name, or put your rules in a LOCAL.md next to Orbito's skill)` : ''}`,
+        );
       owner.set(key, s.id);
       items.push({ kind, name, from, satellite: s.id });
       (kind === 'skill' ? entry.skills : entry.agents).push(name);

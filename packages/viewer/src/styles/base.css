@@ -87,8 +87,8 @@
   --pd-orb-glint: rgba(255, 255, 255, 0.08);
   /* satellite hues: identity, never state (satellites/model.ts, hueOf). Colourful on purpose, warm ones included; the
      planet alone keeps Orbito's violet and indigo, and no satellite is the Uncool logo's mint or plum. Orbito's own are
-     fixed, a team's satellite gets one of the six team hues from its id. Each: body, light, deep, glow; the product
-     trio's three moons too */
+     fixed, a team's satellite gets one of the six team hues from its id. Each: body, light, deep, glow;
+     Product Design's two moons too */
   --pd-hue-cyan: #86cfec;
   --pd-hue-cyan-light: #d2f1fb;
   --pd-hue-cyan-deep: #5c9fe0;

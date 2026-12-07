@@ -496,6 +496,104 @@ describe('orbito update', () => {
     expect(existsSync(join(root, '.claude'))).toBe(false);
   });
 
+  describe('the requirements satellite, which Orbito retired (its skills moved into UX Design)', () => {
+    const REQ = 'satellites/requirements';
+    const manifest = () => JSON.parse(read(join(root, MANIFEST))).satellites;
+    /** The folder as an Orbito from before the move shipped it. */
+    const before = () => {
+      satellite(tool, 'product-design', { always: true, members: ['requirements', 'ux-design'] });
+      satellite(tool, 'requirements', { always: true });
+      put(join(tool, REQ, 'skills/user-stories/SKILL.md'), 'stories v1');
+      put(join(tool, REQ, 'skills/requirements-sync/SKILL.md'), 'sync v1');
+      put(join(tool, REQ, 'agents/business-analyst.md'), 'analyst v1');
+    };
+    /** And as the new one ships it: the stories skill in UX Design, the sync skill gone, a tracker one in its place. */
+    const moved = (stories = 'stories v1') => {
+      rmSync(join(tool, REQ), { recursive: true, force: true });
+      satellite(tool, 'product-design', { always: true, members: ['ux-design'] });
+      put(join(tool, UX, 'skills/user-stories/SKILL.md'), stories);
+      put(join(tool, UX, 'skills/tracker-notes/SKILL.md'), 'notes v1');
+    };
+
+    it('moves the skills to their new place and retires the old satellite, with no copy and no duplicate', () => {
+      before();
+      run();
+      expect(Object.keys(manifest())).toContain('requirements');
+      moved();
+      const r = run();
+
+      expect(r.removed).toEqual(expect.arrayContaining(['skill requirements-sync', 'agent business-analyst']));
+      expect(r.added).toEqual(['skill tracker-notes']);
+      expect([r.updated, r.conflicts, r.backedUp, r.incoming]).toEqual([[], [], [], []]);
+      expect(r.satellites).toEqual(['orbit', 'product-design', 'ux-design']);
+      expect(Object.keys(manifest())).toEqual(['orbit', 'product-design', 'ux-design']);
+      expect(manifest()['ux-design'].skills).toEqual(expect.arrayContaining(['user-stories', 'tracker-notes']));
+      expect(read(join(root, '.claude/skills/user-stories/SKILL.md'))).toBe('stories v1');
+      expect(existsSync(join(root, '.claude/skills/requirements-sync'))).toBe(false);
+      expect(existsSync(join(root, '.claude/agents/business-analyst.md'))).toBe(false);
+      expect(existsSync(join(root, '.orbito/backup'))).toBe(false);
+      // and the next update has nothing left to do
+      const again = run();
+
+      expect([again.added, again.updated, again.removed, again.backedUp, again.incoming]).toEqual([[], [], [], [], []]);
+    });
+
+    it("keeps a skill the person changed, and the team's rules for a skill that goes", () => {
+      before();
+      run();
+      put(join(root, '.claude/skills/user-stories/SKILL.md'), 'stories, our way');
+      put(join(root, '.claude/skills/requirements-sync/LOCAL.md'), 'our tracker rules');
+      moved('stories v2');
+      const r = run();
+
+      // theirs stays where it is, Orbito's new version waits next to it
+      expect(read(join(root, '.claude/skills/user-stories/SKILL.md'))).toBe('stories, our way');
+      expect(read(join(root, '.orbito/incoming/.claude/skills/user-stories/SKILL.md'))).toBe('stories v2');
+      expect(r.incoming).toEqual(['skill user-stories']);
+      // the retired skill goes, its LOCAL.md is saved first
+      expect(r.removed).toEqual(expect.arrayContaining(['skill requirements-sync']));
+      expect(read(join(root, '.orbito/backup/2026-10-26/.claude/skills/requirements-sync/LOCAL.md'))).toBe(
+        'our tracker rules',
+      );
+      expect(existsSync(join(root, '.claude/skills/requirements-sync'))).toBe(false);
+    });
+
+    it('is not stopped by a team list that still names it', () => {
+      moved();
+      put(join(root, '.orbito/satellites.json'), '{ "satellites": ["requirements", "ux-design"] }');
+      const r = run();
+
+      expect(r.satellites).toEqual(['orbit', 'product-design', 'ux-design']);
+      expect(r.warnings.join()).toMatch(/satellites.json names requirements, but requirements is not one of Orbito/);
+    });
+
+    it('installs a team satellite that extended it as an extension of UX Design, with a warning', () => {
+      moved();
+      satellite(root, 'team-ba', { extends: 'requirements' });
+      put(join(root, 'satellites/team-ba/skills/our-export/SKILL.md'), 'ours');
+      const r = run();
+
+      expect(r.satellites).toEqual(['orbit', 'product-design', 'ux-design', 'team-ba']);
+      expect(read(join(root, '.claude/skills/our-export/SKILL.md'))).toBe('ours');
+      expect(manifest()['team-ba']).toMatchObject({ extends: 'ux-design', skills: ['our-export'] });
+      expect(r.warnings.join()).toMatch(/team-ba extends requirements.*it extends ux-design now/);
+    });
+
+    it("installs a team satellite that replaced it as an ordinary one, and names the clash when it kept a skill's name", () => {
+      moved();
+      satellite(root, 'team-ba', { schema: 2, replaces: ['requirements'] });
+      put(join(root, 'satellites/team-ba/skills/our-export/SKILL.md'), 'ours');
+      const r = run();
+
+      expect(r.satellites).toContain('team-ba');
+      expect(r.replaced).toEqual([]);
+      expect(r.warnings.join()).toMatch(/nothing is replaced and it stays an ordinary satellite/);
+      // a skill of theirs with the name of one that moved stops the update before anything is touched, and says what to do
+      put(join(root, 'satellites/team-ba/skills/user-stories/SKILL.md'), 'ours, same name');
+      expect(() => run()).toThrow(/user-stories is in two satellites, ux-design and team-ba.*another name/);
+    });
+  });
+
   it("never overwrites the person's own skill that has a name Orbito starts using", () => {
     run();
     put(join(root, '.claude/skills/brand-rules/SKILL.md'), 'mine');

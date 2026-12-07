@@ -9,7 +9,7 @@ Skills and agents ship in satellites: a folder `satellites/<id>/` with a `satell
 | Satellite | What |
 |---|---|
 | `orbit` | Orbito itself: the lead, the processes, the audits and synthetic users. Always on |
-| `product-design` | a group: the product trio as one satellite with three moons, `requirements`, `ux-design` and `ui-design`. Always on (every interface needs all three roles, even when one person plays them all); the group has no skills of its own |
+| `product-design` | a group: UX Design and UI Design as one satellite with two moons, `ux-design` and `ui-design`. Always on (every interface needs both roles, even when one person plays both); the group has no skills of its own. Requirements are not a satellite: they stay in the team's tracker. The old `requirements` satellite is retired (its skills went to `ux-design`) |
 | `dev` | for testers and developers: switches on the dev seat of the board (feature `dev-mode`) and brings `dev-handoff` |
 
 `satellite.json`: `id` (the folder name), `title`, `description`, and optional `always`, `requires`, `members`, `features`, `extends`, `scope`.
@@ -36,17 +36,16 @@ Every skill says which layer it is in its front matter, with a flat key: `orbito
 
 | Process | For |
 |---|---|
-| `process-new-product` | a new product (greenfield): stories → IA → flows → lo-fi → review and sync → look & feel → design system → hi-fi → audits → synthetic users |
-| `process-redesign` | something that exists: sort and audit it → keep / fix / redo → changes as versions → sync |
-| `process-rapid-prototype` | a vertical slice for a client: the analyst picks 1–2 happy paths, UX builds them lo-fi with copy, a critical UX audit loops until clean; UI on top only with a look & feel |
-| `process-landing-page` | a landing page that is both the mockup and the site: funnel → value proposition (BA) → page copy (UX) → lo-fi → look & feel → hi-fi → checks → static export |
+| `process-new-product` | a new product (greenfield): stories → IA → flows → lo-fi → review and notes for the tracker → look & feel → design system → hi-fi → audits → synthetic users |
+| `process-redesign` | something that exists: sort and audit it → keep / fix / redo → changes as versions → notes for the tracker |
+| `process-rapid-prototype` | a vertical slice for a client: the UX designer picks 1–2 happy paths, UX builds them lo-fi with copy, a critical UX audit loops until clean; UI on top only with a look & feel |
+| `process-landing-page` | a landing page that is both the mockup and the site: funnel → value proposition → page copy → lo-fi → look & feel → hi-fi → checks → static export |
 
 ## Roles and competences
 
 | Agent | Model (optimal) | Competences (skills) |
 |---|---|---|
-| `business-analyst` | Opus medium (`value-proposition`: Opus high) | `user-stories` (check, complete or write epics and stories with acceptance criteria) · `value-proposition` (audience, values, proof, personas) · `prototype-scope` · `requirements-sync` (stories follow approved mockups and the tracker) |
-| `ux-designer` | Opus high | `information-architecture` · `user-flows` (built from the stories and linked to them) · `wireframes` (designed and built in code) · `ux-writing` · `page-copy` |
+| `ux-designer` | Opus high (`value-proposition`: Opus high) | `user-stories` (turn what the product manager brought into stories with acceptance criteria) · `prototype-scope` · `value-proposition` (audience, values, proof, personas) · `information-architecture` · `user-flows` (built from the stories and linked to them) · `wireframes` (designed and built in code) · `ux-writing` · `page-copy` · `tracker-notes` (a plain description of a feature for a ticket, and what changed against it; on request, nothing syncs by itself) |
 | `ui-designer` | Opus medium (`look-and-feel`: Opus high; `make-changes`: Sonnet high) | `look-and-feel` (asks for inspirations first) · `design-system` (also from scratch) · `ui-design` (hi-fi screens) · `make-changes` (a requested change: this screen, or the design system first) |
 | `design-auditor` | Opus medium | `ux-audit` · `ui-audit` · `accessibility-audit` — every audit, never by the role that built the work |
 | `synthetic-user` | Sonnet high | one persona inside `synthetic-usability` (run by Orbito and the UX designer) |
@@ -56,7 +55,7 @@ Model tiers are set in each agent's `model` and `effort` fields — the values i
 ## How the layers meet
 - A request for one competence ("do the information architecture") goes straight to its role; no process needed.
 - A project gets a process in Orbito's strategy (`.orbito/process.md`), adapted to what already exists (`orbito` → "Start from what exists").
-- The analyst's stories are the UX designer's input: UX builds the flows and screens from them and links the stories to both (`requirements/`, `meta.requirements`, the flow's `requirements`). After the client approves, the analyst updates the stories to match the mockups.
+- The stories are the design's input: the UX designer turns what the product manager brought from the tracker into stories (`user-stories`), builds the flows and screens from them and links the stories to both (`meta.requirements`, the flow's `requirements`, and `requirements/` when the project keeps a copy). After the client approves, `tracker-notes` writes what was approved and what changed against the tickets, for the person to paste into the tracker.
 
 Throughout: anonymous notes about Orbito itself go to `feedback.md` (`product-feedback`), for the person to review and send to orbito@uncool.pro.
 

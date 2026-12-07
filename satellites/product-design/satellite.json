@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "product-design",
   "title": "Product Design",
-  "description": "The product trio as one satellite with three moons: requirements, UX design and UI design. Always on: every interface needs all three roles, even when one person plays them all.",
+  "description": "UX Design and UI Design as one satellite with two moons. Always on: every interface needs both, even when one person plays both roles. Requirements stay in your team's tracker.",
   "always": true,
-  "members": ["requirements", "ux-design", "ui-design"]
+  "members": ["ux-design", "ui-design"]
 }

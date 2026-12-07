@@ -14,7 +14,7 @@ Run by **Orbito** (the lead), following `orbito` → "Start from what exists". N
 | # | Step | Role | Skill | Output | Gate |
 |---|---|---|---|---|---|
 | 1 | Sort what the person brought | orbito | project-kickoff | `.orbito/sources.md` from `raw/` | person confirms the distribution |
-| 2 | Requirements from what exists | business-analyst | user-stories | stories describing current behaviour | person confirms gaps |
+| 2 | Requirements from what exists | ux-designer | user-stories | stories describing current behaviour | person confirms gaps |
 | 3 | Design system from what exists | ui-designer | design-system | tokens and components rebuilt "as they are" | `check:ds` clean |
 | 4 | Current screens rebuilt | ux-designer | wireframes | the current flows, as they are | — |
 | 5 | Audit of the current state | design-auditor | ux-audit | findings on the current state (paths and words; then `ui-audit` for the look) | — |
@@ -22,8 +22,8 @@ Run by **Orbito** (the lead), following `orbito` → "Start from what exists". N
 | 7 | Keep / fix / redo | orbito | design-decisions | a list per part, with reasons | **person approves the list** |
 | 8 | Changes to paths | ux-designer | user-flows | changed flows as versions | UX audit |
 | 9 | Changed screens | ux-designer | wireframes | changed screens in versions | UX audit |
-| 10 | Review with the client | orbito | design-decisions | approved versions | **client and BA approve** |
-| 11 | Stories follow the mockups | business-analyst | requirements-sync | stories and tests updated | done before development |
+| 10 | Review with the client | orbito | design-decisions | approved versions | **client and product manager approve** |
+| 11 | Notes for the tracker | ux-designer | tracker-notes | what was approved and what changed against the tickets, as plain text to paste | the person takes it to the tracker, or skips |
 
 ## Notes
 - The current state stays on the board as the original; every change is a version next to it, so people compare before and after.

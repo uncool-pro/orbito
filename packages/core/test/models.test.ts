@@ -58,7 +58,7 @@ describe('the profiles Orbito ships (satellites/orbit/models.json)', () => {
   });
 
   it('run the strategic work on Opus with high effort, very high in the high mode', () => {
-    ['orbito', 'ux-designer', 'ui-designer/look-and-feel', 'business-analyst/value-proposition'].forEach((role) => {
+    ['orbito', 'ux-designer', 'ui-designer/look-and-feel', 'ux-designer/value-proposition'].forEach((role) => {
       expect(shipped.optimal[role]).toMatchObject({ model: 'opus', effort: 'high' });
       expect(shipped.high[role]).toMatchObject({ model: 'opus', effort: 'xhigh' });
     });

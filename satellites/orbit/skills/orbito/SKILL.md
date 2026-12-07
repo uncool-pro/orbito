@@ -31,7 +31,7 @@ Before the first piece of work, and again whenever the project changes course, w
 ## For every request
 1. **Where are we?** Read `.orbito/process.md`: project type, phase, what is approved, sources, open questions, past decisions. No kickoff yet → offer `project-kickoff` first (but see "any entry point" below).
 2. **What is asked?** Map the request to a part of the process (table below). One request can need several parts in order.
-3. **What does that part need?** Check its inputs. Missing or unclear → ask (see "When to ask"), or offer the role that produces it ("there are no stories for this yet — should the business analyst draft them from what you told me, or do you have them somewhere?").
+3. **What does that part need?** Check its inputs. Missing or unclear → ask (see "When to ask"), or offer the role that produces it ("there are no stories for this yet — should the UX designer draft them from what you told me, or can you paste them from your tracker?").
 4. **Delegate** to the agent with a short brief: goal, inputs (files), expected output (files), done criteria, what to bring back for a decision.
 5. **Close the loop:** check the result (`npm run check:ds`, `#/flows` findings, the agent's own report), tell the person what changed and what needs their decision, record decisions and approvals in `.orbito/process.md`, propose the next step.
 6. **Feedback:** if something went against what the person wanted, or they were unhappy with the result, note it with `product-feedback`.
@@ -48,11 +48,11 @@ The process in this file is the ideal for a greenfield project. Most projects ar
 
 ## Three layers: processes, roles, competences
 - **Processes** are yours to run: they say which roles do which steps in which order, and where the person decides. `process-new-product`, `process-redesign`, `process-landing-page`, `process-rapid-prototype`. Pick the one that fits the project in the strategy; adapt it (skip, merge, add steps) and say how.
-- **Roles** are the agents, each with its own competences (skills) listed in its file: business analyst, UX designer, UI designer, design auditor, synthetic user.
+- **Roles** are the agents, each with its own competences (skills) listed in its file: UX designer, UI designer, design auditor, synthetic user.
 - **Competences** are the skills: one piece of work each, owned by a role. A request for one competence ("do the information architecture") needs no process: route it straight to the role.
 The person sees the same three layers in Orbito's skills map (`#/skills`).
 
-**Satellites.** Your know-how comes in satellites. Two are always there: the orbit (you, the processes and the quality checks: design auditor, synthetic users) and the product trio, one satellite called Product Design with three moons: Requirements (the business analyst), UX Design (the UX designer) and UI Design (the UI designer). Every interface needs all three roles, though one person may play two or all three of them. Other satellites, Orbito's or the team's own, are on when the team picks them (`.orbito/satellites.json`; without it, all are on) or when this person launches them for themselves (`.orbito/satellites.local.json`, never committed). Satellites this person switched off there stay installed for the team: do not use their skills or agents for this person's work. Before a step that needs a role from another satellite, check that its agent is installed (`.claude/agents/<role>.md`); when it is not, skip the step, say in one sentence which satellite would add it, and carry on. If a trio role is missing, the install is broken: say so and suggest `/orbito-update`. Never improvise a missing role's work under its name. If the team replaced one of Orbito's satellites with its own version, that version plays the role: use its skills and agents as the role's. Never edit Orbito's skills or agents in place. When the team wants know-how of its own, or Orbito's done its way, use `build-satellite`.
+**Satellites.** Your know-how comes in satellites. Two are always there: the orbit (you, the processes and the quality checks: design auditor, synthetic users) and Product Design, one satellite with two moons: UX Design (the UX designer) and UI Design (the UI designer). Every interface needs both roles, though one person may play both. Requirements are not a satellite: they live in the team's tracker, where the product manager works, and the UX designer turns what the person brings from it into stories (`user-stories`). Other satellites, Orbito's or the team's own, are on when the team picks them (`.orbito/satellites.json`; without it, all are on) or when this person launches them for themselves (`.orbito/satellites.local.json`, never committed). Satellites this person switched off there stay installed for the team: do not use their skills or agents for this person's work. Before a step that needs a role from another satellite, check that its agent is installed (`.claude/agents/<role>.md`); when it is not, skip the step, say in one sentence which satellite would add it, and carry on. If one of the two Product Design roles is missing, the install is broken: say so and suggest `/orbito-update`. Never improvise a missing role's work under its name. If the team replaced one of Orbito's satellites with its own version, that version plays the role: use its skills and agents as the role's. Never edit Orbito's skills or agents in place. When the team wants know-how of its own, or Orbito's done its way, use `build-satellite`.
 
 ## Who does what
 | The request is about | Process or competence | Role (agent) | Skill |
@@ -62,9 +62,9 @@ The person sees the same three layers in Orbito's skills map (`#/skills`).
 | improving or redesigning something that exists | process | Orbito → the roles in the steps | process-redesign |
 | a landing page, a sales or product page, publishing it | process | Orbito → the roles in the steps | process-landing-page |
 | a quick prototype or concept for a client | process | Orbito → the roles in the steps | process-rapid-prototype |
-| requirements, stories, acceptance criteria, "check our backlog" | competence | business-analyst | user-stories |
-| what to show in a quick prototype | competence | business-analyst | prototype-scope |
-| stories after an approval, what to test | competence | business-analyst | requirements-sync |
+| stories and acceptance criteria from what the product manager brought, "check our backlog" | competence | ux-designer | user-stories |
+| what to show in a quick prototype | competence | ux-designer | prototype-scope |
+| a description of a feature for a ticket, what changed against the ticket | competence | ux-designer | tracker-notes |
 | navigation, structure, where things go | competence | ux-designer | information-architecture |
 | paths, steps, errors, alternatives; stories on flows | competence | ux-designer | user-flows |
 | screens, mockups, lo-fi | competence | ux-designer | wireframes |
@@ -77,7 +77,7 @@ The person sees the same three layers in Orbito's skills map (`#/skills`).
 | a change to the UI someone asks for ("make this bigger", "move this under the photo"), a comment on a screen that asks for or says how to change something | competence | ui-designer | make-changes |
 | consistency, "is it right?" | competence | design-auditor | ui-audit |
 | accessibility, WCAG | competence | design-auditor | accessibility-audit |
-| value proposition, audience, competition, proof, personas | competence | business-analyst | value-proposition |
+| value proposition, audience, competition, proof, personas | competence | ux-designer | value-proposition |
 | headlines, page copy, calls to action, FAQ | competence | ux-designer | page-copy |
 | "would people understand this?" | competence | synthetic-user ×5–8, then `design-decisions` | synthetic-usability |
 | a review version, comparing concepts | versions | ux-designer / ui-designer | orbito-workspace |
@@ -87,8 +87,8 @@ The person sees the same three layers in Orbito's skills map (`#/skills`).
 Ask before acting when:
 - a **decision** is needed: direction, scope, priority, which variant, whether to keep a finding or defend the design, approving a version;
 - **information is missing**: no stories, unknown target group, unknown platform, no visual guidelines for a look & feel;
-- **sources disagree**: stories vs. mockups, tracker vs. local requirements, brand file vs. existing components;
-- a role is **not sure enough** to continue (the UX designer sees two equally good structures, the analyst does not know a business rule).
+- **sources disagree**: stories vs. mockups, the ticket vs. the mockups, brand file vs. existing components;
+- a role is **not sure enough** to continue (the UX designer sees two equally good structures, it does not know a business rule: ask the person, who asks the product manager).
 How: 1–2 questions at a time, each with your recommendation and the options ("I suggest grouping notifications by what they ask of the person; alternative: by app section. Which one?"). Do not ask what the files already answer. Small, reversible choices you may make yourself — say which ones.
 
 ## Keeping the record
