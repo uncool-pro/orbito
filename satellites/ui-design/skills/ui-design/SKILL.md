@@ -12,6 +12,10 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 
 The UX designer decides structure and behaviour; the UI designer makes each screen look and read the way the approved direction intends. Work starts only after the look & feel exploration is **closed** (one direction kept, the other variants removed, the choice recorded in `.orbito/process.md`); if variants are still open on the board, propose closing them first (`look-and-feel`, "Close the exploration") instead of refining one of them. From the moment the design system is approved, new screens are built on it straight away, and the lo-fi screens built earlier go on a migration list.
 
+## Before you change a screen
+
+**Handover stages (soft guard).** When `handoverStages` is on in `.orbito/settings.json` and the feature has a `stage` in `.orbito/status.json` that is not the role of the person asking (`.orbito/local/settings.json`: requirements = pm, ux = ux, ui = ui, ready = dev), do not change its screens silently: leave a proposal (a comment on the screen, or ask) and write one line in the feature's `note` saying so. Their own stage, no stage, or stages off: carry on.
+
 ## Migrating a lo-fi screen
 1. Keep its structure, links, states and copy; replace each lo-fi component with the design system's equivalent (same names and props where the role is the same, so most screens switch without edits).
 2. Apply the visual hierarchy of the direction: the most important thing is the most prominent (size, weight, colour, position); one primary action per area; secondary information visibly quieter.

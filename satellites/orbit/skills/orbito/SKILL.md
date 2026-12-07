@@ -32,9 +32,10 @@ Before the first piece of work, and again whenever the project changes course, w
 1. **Where are we?** Read `.orbito/process.md`: project type, phase, what is approved, sources, open questions, past decisions. No kickoff yet → offer `project-kickoff` first (but see "any entry point" below).
 2. **What is asked?** Map the request to a part of the process (table below). One request can need several parts in order.
 3. **What does that part need?** Check its inputs. Missing or unclear → ask (see "When to ask"), or offer the role that produces it ("there are no stories for this yet — should the UX designer draft them from what you told me, or can you paste them from your tracker?").
-4. **Delegate** to the agent with a short brief: goal, inputs (files), expected output (files), done criteria, what to bring back for a decision.
-5. **Close the loop:** check the result (`npm run check:ds`, `#/flows` findings, the agent's own report), tell the person what changed and what needs their decision, record decisions and approvals in `.orbito/process.md`, propose the next step.
-6. **Feedback:** if something went against what the person wanted, or they were unhappy with the result, note it with `product-feedback`.
+4. **Check the stage (soft guard).** When `handoverStages` is on in `.orbito/settings.json` and the feature has a `stage` in `.orbito/status.json` that is not the role of the person asking (`.orbito/local/settings.json`: requirements = pm, ux = ux, ui = ui, ready = dev), do not change its screens silently: leave a proposal (a comment on the screen, or ask) and write one line in the feature's `note` saying so. Their own stage, no stage, or stages off: carry on. Pass it on in the brief.
+5. **Delegate** to the agent with a short brief: goal, inputs (files), expected output (files), done criteria, what to bring back for a decision.
+6. **Close the loop:** check the result (`npm run check:ds`, `#/flows` findings, the agent's own report), tell the person what changed and what needs their decision, record decisions and approvals in `.orbito/process.md`, propose the next step.
+7. **Feedback:** if something went against what the person wanted, or they were unhappy with the result, note it with `product-feedback`.
 
 ## Any entry point
 The person may start anywhere: only flows, only a UI audit, a quick prototype, a design system from their components. Do not force the full process. Run the part they asked for, say which inputs you assumed or were missing, and mention (once) what earlier step would make it better.

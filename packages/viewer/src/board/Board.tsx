@@ -15,7 +15,8 @@ import { CanvasController } from '../canvas/controller';
 import { placeWorld } from '../canvas/place';
 import type { Scroller } from '../canvas/controller';
 import { Measure, useMeasureOn } from '../app/Measure';
-import { StatusChip } from '../app/StatusChip';
+import { FeaturePills } from '../app/StatusChip';
+import { useSettings } from '../settings';
 import { canvasHash, openScreen } from '../app/routes';
 import { BoardCard } from './BoardCard';
 import { isFar } from './detail';
@@ -45,6 +46,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const { project, links, sources, screens: byId, nameOf } = useViewer();
   const t = useT();
   const statuses = useStatuses();
+  const { team } = useSettings();
   const flows = useMemo(() => (flowKey ? page.flows.filter((f) => f.key === flowKey) : page.flows), [page, flowKey]);
   const { options, selected, select, focusTick, canvas, inspectorOpen, togglePanel, commentsOn, openComments } =
     useShell();
@@ -300,7 +302,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     [statuses, page.key],
   );
   const cardState = (c: Card): 'idle' | 'hl' | 'dim' => {
-    if (statusFilter && flowStatus(flowOfLane.get(c.laneKey) ?? c.laneKey).status !== statusFilter) return 'dim';
+    if (team.workStatus && statusFilter && flowStatus(flowOfLane.get(c.laneKey) ?? c.laneKey).status !== statusFilter)
+      return 'dim';
     if (related) return related.has(c.screenId) ? 'hl' : 'dim';
     if (selected) return selected === c.screenId ? 'hl' : 'idle';
 
@@ -314,7 +317,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     page.flows.forEach((f) => {
       const st = statusOf(statuses, flowStatusId(page.key, f.key)).status;
 
-      n.set(st, (n.get(st) ?? 0) + 1);
+      if (st) n.set(st, (n.get(st) ?? 0) + 1);
     });
 
     return n;
@@ -334,22 +337,26 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
               <a href={canvasHash('board', page.key, f.key)}>
                 {f.name} <small className="pd-insp__key">{f.key}</small>
               </a>
-              <StatusChip id={flowStatusId(page.key, f.key)} entry={flowStatus(f.key)} />
+              <span className="pd-insp__pills">
+                <FeaturePills id={flowStatusId(page.key, f.key)} entry={flowStatus(f.key)} />
+              </span>
             </li>
           ))}
         </ul>
-        <ul className="pd-insp__counts">
-          {STATUSES.filter((st) => counts.get(st)).map((st: Status) => (
-            <li key={st}>
-              <i className={`pd-dot pd-status--${st}`} /> {t.statusLabels[st]} <b>{counts.get(st)}</b>
-            </li>
-          ))}
-        </ul>
+        {team.workStatus && (
+          <ul className="pd-insp__counts">
+            {STATUSES.filter((st) => counts.get(st)).map((st: Status) => (
+              <li key={st}>
+                <i className={`pd-dot pd-status--${st}`} /> {t.statusLabels[st]} <b>{counts.get(st)}</b>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>,
     );
 
     return () => setInspectorExtra(null);
-  }, [counts, screensCount, links, t, page, flowStatus]);
+  }, [counts, screensCount, links, t, page, flowStatus, team.workStatus]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the board is a canvas the pointer works on; its keys are listened to on the window
@@ -391,7 +398,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
                   <b>{l.key}</b>
                   <span>{l.name}</span>
                   <small>{t.cards(l.cards.length)}</small>
-                  <StatusChip id={flowStatusId(page.key, l.flowKey)} entry={flowStatus(l.flowKey)} />
+                  <FeaturePills id={flowStatusId(page.key, l.flowKey)} entry={flowStatus(l.flowKey)} />
                 </>
               )}
             </div>

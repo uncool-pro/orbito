@@ -5,9 +5,10 @@ import type { Page } from '@uncool-pro/orbito-core';
 
 import { useT } from '../../i18n';
 import { recall, remember } from '../../remembered';
+import { useSettings } from '../../settings';
 import { useStatuses } from '../../status';
 import { useViewer } from '../context';
-import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, pickScreen } from '../routes';
+import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, pickScreen, SETTINGS_HASH } from '../routes';
 import type { Mode } from '../routes';
 import { useShell } from './state';
 import { Icon } from '../icons';
@@ -56,6 +57,13 @@ export const Drawer = ({
       </div>
       <div className={tab === 'project' ? 'pd-drawer__body pd-drawer__body--project' : 'pd-drawer__body'}>
         {tab === 'project' ? <ProjectTree mode={mode} page={page} flowKey={flowKey} /> : <DsTree section={dsSection} />}
+      </div>
+      {/* the last entry of the panel, always: what is not about a screen or a feature lives here */}
+      <div className="pd-drawer__foot">
+        <a className={`pd-drawer__settings${mode === 'settings' ? ' is-on' : ''}`} href={SETTINGS_HASH}>
+          <Icon name="sliders-horizontal" size={16} />
+          {t.settings}
+        </a>
       </div>
     </aside>
   );
@@ -112,6 +120,7 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
   const { project, screens: byId } = useViewer();
   const { selected, select } = useShell();
   const statuses = useStatuses();
+  const { team } = useSettings();
   const t = useT();
   const base = canvasOf(mode);
   const [pagesHeight, setPagesHeight] = usePagesHeight(project.pages.length);
@@ -238,7 +247,7 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
                     >
                       <span className="pd-tree__name">{f.name}</span>
                       <small className="pd-tree__code">{f.key}</small>
-                      <i className={`pd-dot pd-status--${st}`} title={t.statusLabels[st]} />
+                      {team.workStatus && st && <i className={`pd-dot pd-status--${st}`} title={t.statusLabels[st]} />}
                     </a>
                   </div>
                   {isOpen && (

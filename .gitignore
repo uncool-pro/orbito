@@ -7,3 +7,4 @@ dist
 exports/
 .tmp-*/
 **/.orbito/settings.local.json
+**/.orbito/local/

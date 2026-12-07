@@ -188,12 +188,39 @@ test.describe
       writeFileSync(file, before);
     });
 
-    test('saves a status from the board into the project', async ({ page }) => {
+    test('saves a status from the board into the project', async ({ page, request }) => {
+      const on = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: 'team', set: { workStatus: true } },
+      });
+
+      expect(on.ok()).toBe(true);
       await openBoard(page);
-      await page.locator('.pd-insp__features select').first().selectOption('review');
+      await page.getByLabel('Status', { exact: true }).first().selectOption('review');
       await expect(async () => {
         expect(readFileSync(join(project, '.orbito/status.json'), 'utf8')).toContain('"review"');
       }).toPass({ timeout: 10_000 });
+    });
+
+    test('saves your settings into the two mounted files and nothing else', async ({ request }) => {
+      const me = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: 'local', set: { name: 'Z kontenera', role: 'dev' } },
+      });
+
+      expect(me.ok()).toBe(true);
+      expect(readFileSync(join(project, '.orbito/local/settings.json'), 'utf8')).toContain('Z kontenera');
+      expect(readFileSync(join(project, '.orbito/settings.json'), 'utf8')).toContain('workStatus');
+      // anything but the two files is refused, and a request from another site is too
+      const other = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: '../screens', set: { name: 'x' } },
+      });
+
+      expect(other.status()).toBe(400);
+      const cross = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: 'local', set: { name: 'x' } },
+        headers: { 'sec-fetch-site': 'cross-site' },
+      });
+
+      expect(cross.status()).toBe(403);
     });
 
     test('saves a comment into the project and knows the folder on this computer', async ({ request }) => {

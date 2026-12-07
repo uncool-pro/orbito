@@ -1,14 +1,16 @@
-// Writes one entry of the status file (`.orbito/status.json`) and nothing else. Fields of the entry this Orbito does not
-// know (written by a newer one, e.g. a stage of the trio) stay as they are: the file grows only.
+// Writes one entry of the status file (`.orbito/status.json`) and nothing else: the work status and/or the handover stage
+// of one feature, and its note. Fields of the entry this Orbito does not know (written by a newer one) stay as they are:
+// the file grows only, so an old `status` is never dropped when a stage is set, and the other way round.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-import { isStatus, STATUSES } from '@uncool-pro/orbito-core';
+import { isStage, isStatus, STAGES, STATUSES } from '@uncool-pro/orbito-core';
 import type { StatusEntry } from '@uncool-pro/orbito-core';
 
 import { RequestError } from './errors.ts';
 
-export type StatusChange = { id?: unknown; status?: unknown; note?: unknown };
+/** `status` and `stage` are set independently; `stage: null` takes the stage away. At least one of them, or a note, is needed. */
+export type StatusChange = { id?: unknown; status?: unknown; stage?: unknown; note?: unknown };
 export type SavedStatus = StatusEntry & { updatedAt: string; [field: string]: unknown };
 
 /** The entries in the file. A file that cannot be read (e.g. a merge conflict) stops the save: writing would lose the other entries. */
@@ -36,21 +38,31 @@ const readEntries = (file: string): [string, unknown][] => {
 /** Saves the status of one feature (`today` is `YYYY-MM-DD`) and returns the saved entry. */
 export const saveStatus = (
   file: string,
-  { id, status, note }: StatusChange,
+  { id, status, stage, note }: StatusChange,
   today = new Date().toISOString().slice(0, 10),
 ): SavedStatus => {
   if (typeof id !== 'string' || !/^[\w.:/-]+$/.test(id)) throw new RequestError('invalid status id');
-  if (!isStatus(status)) throw new RequestError(`status must be one of: ${STATUSES.join(', ')}`);
+  if (status !== undefined && !isStatus(status))
+    throw new RequestError(`status must be one of: ${STATUSES.join(', ')}`);
+  if (stage !== undefined && stage !== null && !isStage(stage))
+    throw new RequestError(`stage must be one of: ${STAGES.join(', ')}`);
+  if (status === undefined && stage === undefined) throw new RequestError('send a status or a stage');
   if (note !== undefined && note !== null && typeof note !== 'string') throw new RequestError('note must be text');
   const all = readEntries(file);
   const old = all.find(([key]) => key === id)?.[1];
-  // what this Orbito does not know about the entry is kept; status, note and date are this change's
-  const kept = Object.entries(old && typeof old === 'object' && !Array.isArray(old) ? old : {}).filter(
-    ([field]) => !['status', 'note', 'updatedAt'].includes(field),
+  const before = Object.entries(old && typeof old === 'object' && !Array.isArray(old) ? old : {});
+  // what this change does not set stays as it was (what this Orbito does not know about the entry included); the note
+  // is the one the change brings, and the date is today's
+  const kept = before.filter(
+    ([field]) =>
+      !['note', 'updatedAt'].includes(field) &&
+      !(field === 'status' && status !== undefined) &&
+      !(field === 'stage' && stage !== undefined),
   );
   const entry = Object.fromEntries([
     ...kept,
-    ['status', status],
+    ...(status !== undefined ? [['status', status]] : []),
+    ...(isStage(stage) ? [['stage', stage]] : []),
     ...(note?.trim() ? [['note', note.trim()]] : []),
     ['updatedAt', today],
   ]) as SavedStatus;

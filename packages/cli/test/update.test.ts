@@ -664,6 +664,17 @@ describe('orbito update', () => {
     expect(fillCompose(template, '0.9.70', { folders: [], files: [] })).not.toContain('{{');
   });
 
+  it('keeps the personal folder .orbito/local/ out of git in a project that has a .gitignore, once', () => {
+    put(join(root, '.gitignore'), 'node_modules\n');
+    run();
+    run();
+    const lines = read(join(root, '.gitignore')).split(/\r?\n/);
+
+    expect(lines.filter((l) => l === '.orbito/local/')).toHaveLength(1);
+    expect(lines).toContain('.orbito/settings.local.json');
+    expect(lines).toContain('node_modules');
+  });
+
   it('adds compose.yaml only to a project that runs in a container', () => {
     put(join(tool, 'templates/base/compose.yaml'), 'image: orbito:{{version}}');
     run();
@@ -698,6 +709,16 @@ describe('orbito update', () => {
       put(join(root, '.orbito/satellites.local.json'), '{ "satellites": ["dev"] }');
       run();
       expect(read(join(root, '.orbito/satellites.local.json'))).toBe('{ "satellites": ["dev"] }');
+    });
+
+    it("mounts the two settings files, each created first (the team's and the person's own, in .orbito/local/)", () => {
+      expect(renderer).toContain('- ./.orbito/settings.json:/project/.orbito/settings.json\n');
+      expect(renderer).toContain('- ./.orbito/local/settings.json:/project/.orbito/local/settings.json\n');
+      put(join(root, '.orbito/settings.json'), '{ "models": "high" }');
+      run();
+      expect(read(join(root, '.orbito/local/settings.json'))).toBe('{}\n');
+      // the team's file that exists is left as it is
+      expect(read(join(root, '.orbito/settings.json'))).toBe('{ "models": "high" }');
     });
 
     it('says what stays visible in git status when the admin container cannot see the history', () => {

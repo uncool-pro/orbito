@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { Status } from '@uncool-pro/orbito-core';
+import type { Role, Stage, Status } from '@uncool-pro/orbito-core';
 
 const en = {
   board: 'Board',
@@ -191,11 +191,62 @@ const en = {
   noComments: 'No comments.',
   commentsWhere: (id: string) =>
     `Each comment is a file in comments/${id}/: shared through git, and Claude marks them done as it makes them.`,
-  seats: 'Point of view',
+  // a seat is called a "mode" wherever people read it; Board, Flows and Prototype are its "views"
+  seats: 'Mode',
+  modeMenuTitle: 'Mode · how you work in the project',
+  modeMenuFoot: 'Modes come from the satellites on your orbit. Your choice stays on this computer.',
   seatProduct: 'Product',
-  seatProductHint: 'Product seat: what a screen is and what was agreed on it',
+  seatProductHint: 'Design: screens, flows and comments.',
   seatDev: 'Dev',
-  seatDevHint: 'Dev seat: the screen’s code, its path and distances between elements',
+  seatDevHint: 'Code instead of the screen, the files and components, measuring.',
+  views: 'Views',
+  noStatus: 'No status',
+  noStage: 'No stage',
+  stageLabels: {
+    requirements: 'Requirements',
+    ux: 'UX',
+    ui: 'UI',
+    ready: 'Ready',
+  } satisfies Record<Stage, string>,
+  stage: 'Stage',
+  yours: 'yours',
+  featureHeading: 'Feature',
+  featureNote: 'Note',
+  stageHint: 'A handover, not progress.',
+  openSettings: 'Project settings',
+  roleLabels: { dev: 'Dev', ux: 'UX', ui: 'UI', pm: 'PM' } satisfies Record<Role, string>,
+  screenSize: (w: number, h: number, kind: string) => `${w} × ${h} · ${kind}`,
+  signedWithRole: (name: string, role?: string) => (role ? `${name} · ${role}` : name),
+  setNameHere: 'Add your name to sign comments',
+  roleInSettings: 'Set your role in Settings',
+  // settings (#/settings)
+  settings: 'Settings',
+  settingsOnlyMe: 'Only me',
+  settingsOnlyMeNote: 'Stays on this computer, not in git',
+  settingsName: 'Name',
+  settingsNameNote: 'Taken from your git settings. Change it here if you like.',
+  settingsNameSaved: 'Signs your comments.',
+  settingsRole: 'Role',
+  settingsRoleNote:
+    'One role. It shows next to your name in comments, and tells Claude which stage of a feature is yours.',
+  settingsProject: 'This project',
+  settingsProjectNote: 'Shared with the team, saved in the repository',
+  settingsWorkStatus: 'Work status',
+  settingsWorkStatusNote:
+    'Features carry a status: To do, In progress, In review, Changes requested, Approved, On hold, Dropped. Shown on the board and in the details.',
+  settingsStages: 'Handover stages',
+  settingsStagesNote: 'Features carry a stage: Requirements → UX → UI → Ready. Shown in Product mode.',
+  settingsMore: 'More project settings will appear here.',
+  settingsReadOnly: 'Settings can be changed while Orbito runs on your computer, not in a static build.',
+  settingsSatellites: 'Satellites',
+  settingsSatellitesNote: 'The skills and modes on your orbit',
+  settingsOrbitLine: (n: number, names: string) => `${n} on your orbit: ${names}.`,
+  openSatellites: 'Open satellites',
+  settingsSaveFailed: 'Could not save',
+  settingsPreview: 'Where your name and role show',
+  backToSettings: 'Back to settings',
+  settingsFile: 'Saved in',
+  settingsSampleComment: 'Plants that need water should be at the top of the list.',
   code: 'Code',
   copyCode: 'Copy code',
   mockupCode: 'Mockup code, built from this project’s design system. Not production code.',

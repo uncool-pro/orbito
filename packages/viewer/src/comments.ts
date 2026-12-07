@@ -1,8 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import type { CommentStatus, ScreenComment } from '@uncool-pro/orbito-core';
-
-import { recall, remember } from './remembered';
+import type { CommentStatus, Role, ScreenComment } from '@uncool-pro/orbito-core';
 
 export type CommentsFile = Record<string, ScreenComment[]>;
 
@@ -15,7 +13,6 @@ let state: CommentsFile = {};
 let editable = false;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
-const AUTHOR_KEY = 'pd.author';
 const NONE: ScreenComment[] = [];
 
 export const initComments = (initial: CommentsFile | undefined, canEdit: boolean) => {
@@ -44,10 +41,7 @@ export const useOpenCount = (screen: string) => useComments(screen).filter((c) =
 
 export const canComment = () => editable;
 
-/** The name shown with your comments, remembered on this computer only. */
-export const readAuthor = () => recall(AUTHOR_KEY) ?? '';
-
-const send = async (body: Record<string, string>) => {
+const send = async (body: Record<string, string | undefined>) => {
   const r = await fetch('/__orbito/comments', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -60,14 +54,9 @@ const send = async (body: Record<string, string>) => {
   emit();
 };
 
-/** Remembers the name comments are signed with, on this computer. */
-export const saveAuthor = (author: string) => remember(AUTHOR_KEY, author);
-
-export const addComment = (screen: string, text: string, author: string) => {
-  saveAuthor(author);
-
-  return send({ action: 'add', screen, text, author });
-};
+/** Adds a comment signed with the name and role from this person's own settings (`settings.ts`), never from the browser's storage. */
+export const addComment = (screen: string, text: string, author: string, role?: Role) =>
+  send({ action: 'add', screen, text, author, role });
 
 export const setCommentStatus = (screen: string, id: string, status: CommentStatus) =>
   send({ action: 'status', screen, id, status });

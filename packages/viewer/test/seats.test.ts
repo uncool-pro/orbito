@@ -41,6 +41,11 @@ describe('the registry', () => {
     expect(seatById('product')).toMatchObject({ inspector: 'screen', overlays: { measure: false, paths: false } });
     expect(seatById('dev')).toMatchObject({ inspector: 'code', overlays: { measure: true, paths: true } });
   });
+
+  it('shows handover stages in the product seat only', () => {
+    expect(seatById('product').stages).toBe(true);
+    expect(seatById('dev').stages).toBe(false);
+  });
 });
 
 describe('which seats a project offers', () => {

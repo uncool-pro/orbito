@@ -6,7 +6,7 @@ import type { Page, Screen } from '@uncool-pro/orbito-core';
 import { OrbitoWordmark } from '../Logo';
 import { useT } from '../../i18n';
 import { useViewer } from '../context';
-import { canvasHash, canvasOf, dsHash, go, openScreen, parseRoute, SATELLITES_HASH } from '../routes';
+import { canvasHash, canvasOf, dsHash, go, openScreen, parseRoute, SATELLITES_HASH, SETTINGS_HASH } from '../routes';
 import type { Mode } from '../routes';
 import { useShell } from './state';
 import { isPage, pageOfScreen } from './common';
@@ -43,6 +43,11 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
           <>
             <span>/</span>
             <a href={dsHash()}>{t.designSystem}</a>
+          </>
+        ) : mode === 'settings' ? (
+          <>
+            <span>/</span>
+            <a href={SETTINGS_HASH}>{t.settings}</a>
           </>
         ) : (
           page && (

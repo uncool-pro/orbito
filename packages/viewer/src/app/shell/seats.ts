@@ -4,7 +4,7 @@ import type { SatelliteFeature, SatelliteView } from '@uncool-pro/orbito-core';
 import type { IconName } from '../icons';
 
 /**
- * Seats: the point of view a person takes in Orbito. The frame stays the same (the board, the top bar, the island at
+ * Seats: the point of view a person takes in Orbito (people read it as the "mode": the Mode picker on the island). The frame stays the same (the board, the top bar, the island at
  * the bottom); a seat says what fills the slots of that frame: the left drawer, the right panel, the overlays on the
  * canvas. Changing seat changes what you see of the same project, never the project.
  *
@@ -26,6 +26,8 @@ export type Seat = {
   drawer: 'trees';
   /** The right panel: what the screen is and was agreed on it, or its code. */
   inspector: 'screen' | 'code';
+  /** Whether features show their handover stage (when the team turned stages on): a Product thing. */
+  stages: boolean;
   /** What the seat draws over the canvas and the screens. */
   overlays: { measure: boolean; paths: boolean };
 };
@@ -38,6 +40,7 @@ export const SEATS: readonly Seat[] = [
     icon: 'monitor',
     drawer: 'trees',
     inspector: 'screen',
+    stages: true,
     overlays: { measure: false, paths: false },
   },
   {
@@ -48,6 +51,7 @@ export const SEATS: readonly Seat[] = [
     feature: 'dev-mode',
     drawer: 'trees',
     inspector: 'code',
+    stages: false,
     overlays: { measure: true, paths: true },
   },
 ];
