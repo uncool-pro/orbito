@@ -31,11 +31,21 @@ describe('which seats a project offers', () => {
   });
 
   it('offers dev when a satellite that is on for this person brings dev-mode', () => {
-    expect(ids([{ on: true, features: [] }, { on: true, features: ['dev-mode'] }])).toEqual(['product', 'dev']);
+    expect(
+      ids([
+        { on: true, features: [] },
+        { on: true, features: ['dev-mode'] },
+      ]),
+    ).toEqual(['product', 'dev']);
   });
 
   it('offers only product when Dev is off for this person, or not in the project', () => {
-    expect(ids([{ on: true, features: [] }, { on: false, features: ['dev-mode'] }])).toEqual(['product']);
+    expect(
+      ids([
+        { on: true, features: [] },
+        { on: false, features: ['dev-mode'] },
+      ]),
+    ).toEqual(['product']);
     expect(ids([{ on: true, features: [] }])).toEqual(['product']);
     expect(ids([])).toEqual(['product']);
   });

@@ -128,7 +128,8 @@ export const readSatellite = (
       return { error: `${where}: "replaces" must be a list of the ids of Orbito's satellites it takes the place of` };
     if (source === 'official') return { error: `${where}: only a team's satellite can replace one of Orbito's` };
     if (v.replaces.includes(v.id)) return { error: `${where}: a satellite cannot replace itself` };
-    if (v.extends !== undefined) return { error: `${where}: a satellite either extends one of Orbito's or replaces it, not both` };
+    if (v.extends !== undefined)
+      return { error: `${where}: a satellite either extends one of Orbito's or replaces it, not both` };
     if (Array.isArray(v.members) && v.members.length)
       return { error: `${where}: a group cannot replace a satellite: make one replacement per satellite` };
     if (v.scope === 'local')
@@ -147,7 +148,8 @@ export const readSatellite = (
     return {
       error: `${where}: "scope": "local" needs "schema": 2 next to it, so an older Orbito does not install it where git would commit it`,
     };
-  if (source === 'official' && v.scope === 'local') warnings.push(`${where}: "scope" is ignored: Orbito's satellites are shared`);
+  if (source === 'official' && v.scope === 'local')
+    warnings.push(`${where}: "scope" is ignored: Orbito's satellites are shared`);
   let features: SatelliteFeature[] = [];
 
   if (Array.isArray(v.features) && v.features.length) {
@@ -161,7 +163,8 @@ export const readSatellite = (
       );
       const unknown = (v.features as string[]).filter((f) => !known.includes(f as SatelliteFeature));
 
-      if (unknown.length) warnings.push(`${where}: the feature ${unknown.join(', ')} is not known to this Orbito: ignored`);
+      if (unknown.length)
+        warnings.push(`${where}: the feature ${unknown.join(', ')} is not known to this Orbito: ignored`);
       features = [...new Set(known)];
     }
   }
@@ -238,7 +241,8 @@ export const resolveSatellites = ({
       const member = known.get(m);
 
       if (!member) errors.push(`satellite ${g.id} names ${m} as a member, but there is no satellite with that id`);
-      else if (member.members?.length) errors.push(`satellite ${g.id} names ${m} as a member, but ${m} is a group itself`);
+      else if (member.members?.length)
+        errors.push(`satellite ${g.id} names ${m} as a member, but ${m} is a group itself`);
       else if (groupOf.has(m)) errors.push(`satellite ${m} is a member of two groups, ${groupOf.get(m)} and ${g.id}`);
       else groupOf.set(m, g.id);
     }
@@ -252,8 +256,11 @@ export const resolveSatellites = ({
 
     if (!parent) errors.push(`satellite ${e.id} extends ${e.extends}, but there is no satellite with that id`);
     else if (parent.source !== 'official')
-      errors.push(`satellite ${e.id} extends ${parent.id}, which is not one of Orbito's: only Orbito's satellites can be extended`);
-    else if (parent.members?.length) errors.push(`satellite ${e.id} extends ${parent.id}, which is a group: extend one of its members`);
+      errors.push(
+        `satellite ${e.id} extends ${parent.id}, which is not one of Orbito's: only Orbito's satellites can be extended`,
+      );
+    else if (parent.members?.length)
+      errors.push(`satellite ${e.id} extends ${parent.id}, which is a group: extend one of its members`);
     else parentOf.set(e.id, parent.id);
   }
   const isGroup = (id: string) => !!known.get(id)?.members?.length;
@@ -315,7 +322,8 @@ export const resolveSatellites = ({
     else warnings.push(`${PERSONAL_SATELLITES} names ${id}, but there is no satellite with that id: ignored`);
   }
   for (const id of personal?.off ?? []) {
-    if (!known.has(id)) warnings.push(`${PERSONAL_SATELLITES} turns off ${id}, but there is no satellite with that id: ignored`);
+    if (!known.has(id))
+      warnings.push(`${PERSONAL_SATELLITES} turns off ${id}, but there is no satellite with that id: ignored`);
     else if (alwaysOn.has(id)) warnings.push(`${PERSONAL_SATELLITES} turns off ${id}, which is always on: ignored`);
     else if (known.get(id)?.replaces?.length && teamOn.has(id))
       warnings.push(
@@ -337,10 +345,14 @@ export const resolveSatellites = ({
       if (!target) errors.push(`satellite ${s.id} replaces ${t}, but there is no satellite with that id`);
       else if (target.source !== 'official')
         errors.push(`satellite ${s.id} replaces ${t}, which is not one of Orbito's: change that satellite itself`);
-      else if (isGroup(t)) errors.push(`satellite ${s.id} replaces ${t}, which is a group: replace its members one by one`);
+      else if (isGroup(t))
+        errors.push(`satellite ${s.id} replaces ${t}, which is a group: replace its members one by one`);
       else if (target.always && !groupOf.has(t))
-        errors.push(`satellite ${s.id} replaces ${t}, which is Orbito itself: add your team's rules in a LOCAL.md instead`);
-      else if (claimed.has(t)) errors.push(`${t} is replaced by two satellites, ${claimed.get(t)} and ${s.id}: keep one`);
+        errors.push(
+          `satellite ${s.id} replaces ${t}, which is Orbito itself: add your team's rules in a LOCAL.md instead`,
+        );
+      else if (claimed.has(t))
+        errors.push(`${t} is replaced by two satellites, ${claimed.get(t)} and ${s.id}: keep one`);
       else {
         claimed.set(t, s.id);
         if (!wanted.has(s.id)) continue;
@@ -357,14 +369,17 @@ export const resolveSatellites = ({
   for (const [e, parent] of parentOf) {
     if (!replaced[parent] || !wanted.has(e)) continue;
     wanted.delete(e);
-    warnings.push(`satellite ${e} extends ${parent}, which your team replaced with ${replaced[parent]}: put what it adds into ${replaced[parent]}`);
+    warnings.push(
+      `satellite ${e} extends ${parent}, which your team replaced with ${replaced[parent]}: put what it adds into ${replaced[parent]}`,
+    );
   }
   // a group stays on when a member is there in the team's version
   for (const g of known.values()) {
     if (!isGroup(g.id)) continue;
     const members = membersOf(g.id);
 
-    if (members.length && members.every((m) => wanted.has(m) || (replaced[m] && wanted.has(replaced[m])))) wanted.add(g.id);
+    if (members.length && members.every((m) => wanted.has(m) || (replaced[m] && wanted.has(replaced[m]))))
+      wanted.add(g.id);
   }
 
   const rank = (s: Satellite) => (s.always ? 0 : s.source === 'official' ? 1 : 2);
@@ -386,9 +401,10 @@ export const resolveSatellites = ({
   // the parts of the interface stay with the role: a replaced satellite's features come with its replacement
   const features = [
     ...new Set(
-      [...on.filter((s) => s.source === 'official'), ...Object.keys(replaced).map((t) => known.get(t) as Satellite)].flatMap(
-        (s) => s.features ?? [],
-      ),
+      [
+        ...on.filter((s) => s.source === 'official'),
+        ...Object.keys(replaced).map((t) => known.get(t) as Satellite),
+      ].flatMap((s) => s.features ?? []),
     ),
   ];
 
@@ -497,22 +513,25 @@ export const satelliteViews = ({
   const originOf = (s: Satellite): SatelliteOrigin => (s.source === 'official' ? 'official' : 'team');
   const itemsOf = (s: Satellite, from?: string) => {
     const mine = contents[s.id] ?? { skills: [], agents: [] };
-    const item = (kind: 'skill' | 'agent') => (name: string): SatelliteItem => {
-      const known = s.source === 'official' ? stateOf?.(kind, name) : undefined;
+    const item =
+      (kind: 'skill' | 'agent') =>
+      (name: string): SatelliteItem => {
+        const known = s.source === 'official' ? stateOf?.(kind, name) : undefined;
 
-      return {
-        name,
-        origin: originOf(s),
-        scope: scopeOf(s),
-        ...(s.source === 'official' ? { state: known?.state ?? 'official' } : {}),
-        ...(known?.rules ? { rules: true as const } : {}),
-        ...(from ? { from } : {}),
+        return {
+          name,
+          origin: originOf(s),
+          scope: scopeOf(s),
+          ...(s.source === 'official' ? { state: known?.state ?? 'official' } : {}),
+          ...(known?.rules ? { rules: true as const } : {}),
+          ...(from ? { from } : {}),
+        };
       };
-    };
 
     return { skills: mine.skills.map(item('skill')), agents: mine.agents.map(item('agent')) };
   };
-  const extensionsOf = (id: string) => resolved.all.filter((e) => e.extends === id && byId.get(id)?.source === 'official');
+  const extensionsOf = (id: string) =>
+    resolved.all.filter((e) => e.extends === id && byId.get(id)?.source === 'official');
 
   return resolved.all.map((s) => {
     const members = resolved.groups.find((g) => g.id === s.id)?.members;
@@ -520,10 +539,7 @@ export const satelliteViews = ({
     const parts = (members ?? []).flatMap((m) => {
       const member = byId.get(m) as Satellite;
 
-      return [
-        itemsOf(member),
-        ...extensionsOf(m).map((e) => itemsOf(e, e.id)),
-      ];
+      return [itemsOf(member), ...extensionsOf(m).map((e) => itemsOf(e, e.id))];
     });
     const own = itemsOf(s);
     const inside = extensionsOf(s.id).map((e) => itemsOf(e, e.id));
@@ -531,7 +547,11 @@ export const satelliteViews = ({
     const skills = all.flatMap((p) => p.skills);
     const agents = all.flatMap((p) => p.agents);
     const extensions = extensionsOf(s.id).map((e) => e.id);
-    const personal = resolved.personal.on.includes(s.id) ? 'on' : resolved.personal.off.includes(s.id) ? 'off' : undefined;
+    const personal = resolved.personal.on.includes(s.id)
+      ? 'on'
+      : resolved.personal.off.includes(s.id)
+        ? 'off'
+        : undefined;
     const ids = [s.id, ...(members ?? []), ...extensions];
 
     return {

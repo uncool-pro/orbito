@@ -3,7 +3,15 @@ import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { linkSources, screenName, sharedTargets } from '@uncool-pro/orbito-core';
-import type { LinkMap, Project, ProjectProblem, Requirement, SatelliteView, StatusFile, Team } from '@uncool-pro/orbito-core';
+import type {
+  LinkMap,
+  Project,
+  ProjectProblem,
+  Requirement,
+  SatelliteView,
+  StatusFile,
+  Team,
+} from '@uncool-pro/orbito-core';
 import { registerParents } from '@uncool-pro/orbito-runtime';
 
 import { App } from './app/App';

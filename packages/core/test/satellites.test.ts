@@ -129,10 +129,20 @@ describe("Orbito's own satellites", () => {
 
 describe('group satellites', () => {
   const pd = sat('product-design', { always: true, members: ['requirements', 'ux-design', 'ui-design'] });
-  const withGroup = [sat('orbit', { always: true }), pd, sat('requirements'), sat('ux-design'), sat('ui-design'), sat('dev')];
+  const withGroup = [
+    sat('orbit', { always: true }),
+    pd,
+    sat('requirements'),
+    sat('ux-design'),
+    sat('ui-design'),
+    sat('dev'),
+  ];
 
   it('reads members and refuses bad ones', () => {
-    expect(readSatellite({ id: 'g', title: 'G', members: ['a', 'b'] }, 'g', 'official').satellite?.members).toEqual(['a', 'b']);
+    expect(readSatellite({ id: 'g', title: 'G', members: ['a', 'b'] }, 'g', 'official').satellite?.members).toEqual([
+      'a',
+      'b',
+    ]);
     expect(readSatellite({ id: 'g', title: 'G', members: ['g'] }, 'g', 'official').error).toMatch(/itself/);
     expect(readSatellite({ id: 'g', title: 'G', members: ['a', 'a'] }, 'g', 'official').error).toMatch(/twice/);
     expect(readSatellite({ id: 'g', title: 'G', members: ['A b'] }, 'g', 'official').error).toMatch(/members/);
@@ -151,7 +161,10 @@ describe('group satellites', () => {
     const base = [sat('orbit', { always: true }), g, sat('requirements'), sat('ux-design')];
 
     expect(ids(resolveSatellites({ official: base, choice: { satellites: ['trio'] } }).on)).toEqual([
-      'orbit', 'requirements', 'trio', 'ux-design',
+      'orbit',
+      'requirements',
+      'trio',
+      'ux-design',
     ]);
     const half = resolveSatellites({ official: base, choice: { satellites: ['ux-design'] } });
 
@@ -246,9 +259,9 @@ describe('personal launch', () => {
     const g = sat('trio', { members: ['requirements', 'ux-design'] });
     const base = [sat('orbit', { always: true }), g, sat('requirements'), sat('ux-design')];
 
-    expect(ids(resolveSatellites({ official: base, choice: { satellites: [] }, personal: { satellites: ['trio'] } }).on)).toEqual([
-      'orbit', 'requirements', 'trio', 'ux-design',
-    ]);
+    expect(
+      ids(resolveSatellites({ official: base, choice: { satellites: [] }, personal: { satellites: ['trio'] } }).on),
+    ).toEqual(['orbit', 'requirements', 'trio', 'ux-design']);
     expect(ids(resolveSatellites({ official: base, personal: { off: ['trio'] } }).on)).toEqual(['orbit']);
   });
 });
@@ -278,7 +291,9 @@ describe('scope and extensions', () => {
 
   it('an extension is on exactly when its parent is', () => {
     expect(ids(resolveSatellites({ official: parent, local: [ext] }).on)).toEqual(['orbit', 'ux-design', 'ux-team']);
-    expect(ids(resolveSatellites({ official: parent, local: [ext], choice: { satellites: [] } }).on)).toEqual(['orbit']);
+    expect(ids(resolveSatellites({ official: parent, local: [ext], choice: { satellites: [] } }).on)).toEqual([
+      'orbit',
+    ]);
     expect(ids(resolveSatellites({ official: parent, local: [ext], personal: { off: ['ux-design'] } }).on)).toEqual([
       'orbit',
     ]);
@@ -310,7 +325,12 @@ describe('scope and extensions', () => {
   });
 
   it('an extension of a satellite that is on only for this person is personal too', () => {
-    const r = resolveSatellites({ official: parent, local: [ext], choice: { satellites: [] }, personal: { satellites: ['ux-design'] } });
+    const r = resolveSatellites({
+      official: parent,
+      local: [ext],
+      choice: { satellites: [] },
+      personal: { satellites: ['ux-design'] },
+    });
 
     expect(r.personal.on).toEqual(['ux-design', 'ux-team']);
   });
@@ -320,14 +340,24 @@ describe("the team's own version of one of Orbito's satellites (replaces)", () =
   const base = { id: 'team-ux', title: 'Our UX', schema: 2 };
 
   it('reads replaces only on a team satellite, with schema 2, never with extends, members or a local scope', () => {
-    expect(readSatellite({ ...base, replaces: ['ux-design'] }, 'team-ux', 'local').satellite?.replaces).toEqual(['ux-design']);
-    expect(readSatellite({ ...base, schema: 1, replaces: ['ux-design'] }, 'team-ux', 'local').error).toMatch(/needs "schema": 2/);
+    expect(readSatellite({ ...base, replaces: ['ux-design'] }, 'team-ux', 'local').satellite?.replaces).toEqual([
+      'ux-design',
+    ]);
+    expect(readSatellite({ ...base, schema: 1, replaces: ['ux-design'] }, 'team-ux', 'local').error).toMatch(
+      /needs "schema": 2/,
+    );
     expect(readSatellite({ ...base, replaces: ['ux-design'] }, 'team-ux', 'official').error).toMatch(/only a team's/);
     expect(readSatellite({ ...base, replaces: [] }, 'team-ux', 'local').error).toMatch(/"replaces" must be/);
     expect(readSatellite({ ...base, replaces: ['team-ux'] }, 'team-ux', 'local').error).toMatch(/itself/);
-    expect(readSatellite({ ...base, replaces: ['ux-design'], extends: 'ux-design' }, 'team-ux', 'local').error).toMatch(/not both/);
-    expect(readSatellite({ ...base, replaces: ['ux-design'], members: ['a'] }, 'team-ux', 'local').error).toMatch(/group/);
-    expect(readSatellite({ ...base, replaces: ['ux-design'], scope: 'local' }, 'team-ux', 'local').error).toMatch(/cannot be local/);
+    expect(readSatellite({ ...base, replaces: ['ux-design'], extends: 'ux-design' }, 'team-ux', 'local').error).toMatch(
+      /not both/,
+    );
+    expect(readSatellite({ ...base, replaces: ['ux-design'], members: ['a'] }, 'team-ux', 'local').error).toMatch(
+      /group/,
+    );
+    expect(readSatellite({ ...base, replaces: ['ux-design'], scope: 'local' }, 'team-ux', 'local').error).toMatch(
+      /cannot be local/,
+    );
   });
 
   const trio = [
@@ -361,7 +391,12 @@ describe("the team's own version of one of Orbito's satellites (replaces)", () =
   });
 
   it("is the team's choice: on only for one person it is ignored, and one person cannot turn it off", () => {
-    const only = resolveSatellites({ official: trio, local: [mine], choice: { satellites: [] }, personal: { satellites: ['team-ux'] } });
+    const only = resolveSatellites({
+      official: trio,
+      local: [mine],
+      choice: { satellites: [] },
+      personal: { satellites: ['team-ux'] },
+    });
 
     expect(only.replaced).toEqual({});
     expect(ids(only.on)).toContain('ux-design');
@@ -391,12 +426,16 @@ describe("the team's own version of one of Orbito's satellites (replaces)", () =
 
     expect(errors([sat('x', { source: 'local', replaces: ['orbit'] })])).toMatch(/Orbito itself/);
     expect(errors([sat('x', { source: 'local', replaces: ['product-design'] })])).toMatch(/is a group/);
-    expect(errors([sat('a', { source: 'local' }), sat('x', { source: 'local', replaces: ['a'] })])).toMatch(/not one of Orbito's/);
+    expect(errors([sat('a', { source: 'local' }), sat('x', { source: 'local', replaces: ['a'] })])).toMatch(
+      /not one of Orbito's/,
+    );
     expect(errors([sat('x', { source: 'local', replaces: ['ghost'] })])).toMatch(/no satellite with that id/);
-    expect(errors([mine, sat('x', { source: 'local', replaces: ['ux-design'] })])).toMatch(/replaced by two satellites/);
+    expect(errors([mine, sat('x', { source: 'local', replaces: ['ux-design'] })])).toMatch(
+      /replaced by two satellites/,
+    );
   });
 
-  it("turns off an extension of the replaced satellite and says where its part belongs", () => {
+  it('turns off an extension of the replaced satellite and says where its part belongs', () => {
     const ext = sat('ux-extra', { source: 'local', extends: 'ux-design' });
     const r = resolveSatellites({ official: trio, local: [mine, ext] });
 
@@ -425,7 +464,11 @@ describe('satelliteViews', () => {
   };
 
   it('describes each satellite, sums a group, and marks what is on its way', () => {
-    const resolved = resolveSatellites({ official: all, choice: { satellites: [] }, personal: { satellites: ['dev'] } });
+    const resolved = resolveSatellites({
+      official: all,
+      choice: { satellites: [] },
+      personal: { satellites: ['dev'] },
+    });
     const installed = new Set(['orbit', 'product-design', 'requirements', 'ux-design']);
     const views = satelliteViews({ resolved, installed, contents });
     const by = Object.fromEntries(views.map((v) => [v.id, v]));
@@ -441,7 +484,13 @@ describe('satelliteViews', () => {
     });
     expect(by.orbit?.counts).toEqual({ roles: 1, skills: 1, processes: 2 });
     expect(by.requirements).toMatchObject({ group: 'product-design' });
-    expect(by.dev).toMatchObject({ on: true, personal: 'on', scope: 'local', state: 'on-its-way', features: ['dev-mode'] });
+    expect(by.dev).toMatchObject({
+      on: true,
+      personal: 'on',
+      scope: 'local',
+      state: 'on-its-way',
+      features: ['dev-mode'],
+    });
     expect(activeFeatures(views)).toEqual(['dev-mode']);
   });
 
@@ -453,7 +502,7 @@ describe('satelliteViews', () => {
     expect(activeFeatures(views)).toEqual([]);
   });
 
-  it('shows an extension inside its parent, tagged as the team\'s, and tells customised items', () => {
+  it("shows an extension inside its parent, tagged as the team's, and tells customised items", () => {
     const resolved = resolveSatellites({ official: all, local: [ext] });
     const views = satelliteViews({
       resolved,

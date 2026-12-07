@@ -59,7 +59,8 @@ export const launchSatellite = (
   }
   const official = readSatellites(resolve(tool, 'satellites'), 'official').satellites;
   const local = readSatellites(resolve(root, 'satellites'), 'local').satellites;
-  const resolveFor = (p: SatellitePersonal): SatelliteResolved => resolveSatellites({ official, local, choice, personal: p });
+  const resolveFor = (p: SatellitePersonal): SatelliteResolved =>
+    resolveSatellites({ official, local, choice, personal: p });
   const before = resolveFor(personal ?? {});
   const target = before.all.find((s) => s.id === id);
 
@@ -74,7 +75,10 @@ export const launchSatellite = (
       403,
     );
   if (target.extends)
-    throw new RequestError(`"${target.title}" extends ${target.extends}: it is on whenever ${target.extends} is, so switch that one`, 409);
+    throw new RequestError(
+      `"${target.title}" extends ${target.extends}: it is on whenever ${target.extends} is, so switch that one`,
+      409,
+    );
 
   const ids = [id, ...(target.members ?? [])];
   const satellites = new Set(personal?.satellites ?? []);
@@ -105,8 +109,12 @@ export const launchSatellite = (
   const missing = on ? (target.requires ?? []).filter((r) => !isOn(r)) : [];
 
   if (missing.length)
-    throw new RequestError(`"${target.title}" needs ${missing.join(', ')}: turn ${missing.length > 1 ? 'those' : 'it'} on first`, 409);
-  if (broken.length) throw new RequestError(`"${target.title}" cannot be turned ${on ? 'on' : 'off'}: ${broken.join('; ')}`, 409);
+    throw new RequestError(
+      `"${target.title}" needs ${missing.join(', ')}: turn ${missing.length > 1 ? 'those' : 'it'} on first`,
+      409,
+    );
+  if (broken.length)
+    throw new RequestError(`"${target.title}" cannot be turned ${on ? 'on' : 'off'}: ${broken.join('; ')}`, 409);
 
   const result = next();
   const empty = !result.satellites?.length && !result.off?.length;

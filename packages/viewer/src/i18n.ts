@@ -276,7 +276,8 @@ const en = {
   tagFrom: (ext: string) => `Your team · from ${ext}`,
   tagLocal: 'Only on your computer',
   createTitle: 'Create your own satellite',
-  createLead: "Your team's roles, skills and processes, next to Orbito's. You describe it, your AI builds it in this project.",
+  createLead:
+    "Your team's roles, skills and processes, next to Orbito's. You describe it, your AI builds it in this project.",
   createStep1: 'Tell your AI what it is for',
   createStep1Text: 'Who it is for and what they do. Paste this and change it to fit your team:',
   createPromptLabel: 'Prompt for your AI, in this project',

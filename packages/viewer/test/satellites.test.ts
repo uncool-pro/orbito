@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import type { SatelliteItem, SatelliteView, Team } from '@uncool-pro/orbito-core';
 
-import { countsLine, graphicSatellites, hueOf, itemTags, listRows, orbitStats, processesOf, profileOf, progressOf } from '../src/satellites/model';
+import {
+  countsLine,
+  graphicSatellites,
+  hueOf,
+  itemTags,
+  listRows,
+  orbitStats,
+  processesOf,
+  profileOf,
+  progressOf,
+} from '../src/satellites/model';
 
 const item = (name: string, extra: Partial<SatelliteItem> = {}): SatelliteItem => ({
   name,
@@ -63,7 +73,12 @@ const all: SatelliteView[] = [
     skills: [item('test-cases', { origin: 'team' })],
   }),
   view('dev', { skills: [item('dev-handoff')] }),
-  view('ux-extra', { origin: 'team', source: 'local', extends: 'ux-design', skills: [item('ux-extra', { origin: 'team', from: 'ux-extra' })] }),
+  view('ux-extra', {
+    origin: 'team',
+    source: 'local',
+    extends: 'ux-design',
+    skills: [item('ux-extra', { origin: 'team', from: 'ux-extra' })],
+  }),
 ];
 
 describe('orbitStats', () => {
@@ -151,12 +166,18 @@ describe('itemTags', () => {
 
   it('says when a newer version waits', () => {
     expect(itemTags(item('a', { state: 'update-available' })).map((t) => t.tag)).toEqual(['update']);
-    expect(itemTags(item('a', { state: 'update-available', rules: true })).map((t) => t.tag)).toEqual(['rules', 'update']);
+    expect(itemTags(item('a', { state: 'update-available', rules: true })).map((t) => t.tag)).toEqual([
+      'rules',
+      'update',
+    ]);
   });
 
   it("marks the team's own items, with the extension they come from, and the local ones", () => {
     expect(itemTags(item('a', { origin: 'team', state: undefined, from: 'x' }))).toEqual([{ tag: 'team', from: 'x' }]);
-    expect(itemTags(item('a', { origin: 'team', state: undefined, scope: 'local' })).map((t) => t.tag)).toEqual(['team', 'local']);
+    expect(itemTags(item('a', { origin: 'team', state: undefined, scope: 'local' })).map((t) => t.tag)).toEqual([
+      'team',
+      'local',
+    ]);
   });
 });
 
@@ -179,7 +200,13 @@ const team = {
     },
   ],
   agents: [
-    { name: 'business-analyst', description: 'Checks stories. Use when asked.', model: 'opus', effort: 'medium', skills: ['user-stories'] },
+    {
+      name: 'business-analyst',
+      description: 'Checks stories. Use when asked.',
+      model: 'opus',
+      effort: 'medium',
+      skills: ['user-stories'],
+    },
     { name: 'ux-designer', description: 'Designs flows.', skills: ['user-flows'] },
   ],
   skills: [
@@ -241,7 +268,14 @@ describe('processesOf', () => {
 });
 
 describe('progressOf', () => {
-  const step = (n: string) => ({ n, step: `Step ${n}`, role: 'ux-designer', skill: 'wireframes', output: '', gate: '' });
+  const step = (n: string) => ({
+    n,
+    step: `Step ${n}`,
+    role: 'ux-designer',
+    skill: 'wireframes',
+    output: '',
+    gate: '',
+  });
   const p = { name: 'process-rapid-prototype', description: '', steps: ['1', '2', '3'].map(step) };
   const state = (name: string) =>
     `# Process\n\n## Process progress\nProcess: ${name}\n- 1: done — approved by Anna, 2026-12-01\n- 2: current\n`;

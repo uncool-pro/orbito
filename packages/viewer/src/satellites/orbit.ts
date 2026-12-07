@@ -19,7 +19,11 @@ export const GROUP_D = 40;
 const tc = Math.cos((ORBIT.tilt * Math.PI) / 180);
 const ts = Math.sin((ORBIT.tilt * Math.PI) / 180);
 
-export type Point = { x: number; y: number; /** In front of the planet (the near half of the orbit). */ front: boolean };
+export type Point = {
+  x: number;
+  y: number /** In front of the planet (the near half of the orbit). */;
+  front: boolean;
+};
 
 /** A point on the orbit at angle `a`; `k` > 1 is further out, for a satellite still on its way. */
 export const at = (a: number, k = 1): Point => {
@@ -79,7 +83,7 @@ let dust: Grain[] | null = null;
  * Computed once; it never moves in the app.
  */
 export const orbitDust = (count = 15000, sigma = 2.1): Grain[] => {
-  if (dust && dust.length) return dust;
+  if (dust?.length) return dust;
   const M = 2000;
   const lengths = [0];
   let prev = at(0);

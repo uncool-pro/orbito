@@ -12,7 +12,10 @@ import { itemsIn, readChoice, readPersonal, readSatellites } from '@uncool-pro/o
  * The satellites of the project and what is wrong with them. Never throws: a file that cannot be read is a problem on
  * the board, not an empty page. `tool` is the Orbito folder whose satellites ship with it.
  */
-export const readSatelliteViews = (root: string, tool: string): { satellites: SatelliteView[]; problems: ProjectProblem[] } => {
+export const readSatelliteViews = (
+  root: string,
+  tool: string,
+): { satellites: SatelliteView[]; problems: ProjectProblem[] } => {
   const problems: ProjectProblem[] = [];
   const official = readSatellites(resolve(tool, 'satellites'), 'official');
   const local = readSatellites(resolve(root, 'satellites'), 'local');
@@ -25,7 +28,8 @@ export const readSatelliteViews = (root: string, tool: string): { satellites: Sa
   }
   const { personal, warnings } = readPersonal(root);
   const resolved = resolveSatellites({ official: official.satellites, local: local.satellites, choice, personal });
-  const at = (file: string) => (message: string, level: ProjectProblem['level']) => problems.push({ level, file, message });
+  const at = (file: string) => (message: string, level: ProjectProblem['level']) =>
+    problems.push({ level, file, message });
 
   for (const m of [...official.errors, ...local.errors, ...resolved.errors]) at(PROJECT_SATELLITES)(m, 'error');
   for (const m of [...official.warnings, ...local.warnings]) at(PROJECT_SATELLITES)(m, 'warning');
@@ -56,7 +60,8 @@ export const readSatelliteViews = (root: string, tool: string): { satellites: Sa
     const rules = kind === 'skill' && existsSync(resolve(mine, 'LOCAL.md'));
     const now = fingerprint(mine);
     const upstream = fingerprint(shipped);
-    const state = now !== known && now !== upstream ? 'customised' : upstream !== known ? 'update-available' : 'official';
+    const state =
+      now !== known && now !== upstream ? 'customised' : upstream !== known ? 'update-available' : 'official';
 
     return { state, ...(rules ? { rules } : {}) };
   };

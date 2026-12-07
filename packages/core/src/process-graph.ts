@@ -173,8 +173,7 @@ export const parseProcessSteps = (markdown: string): { steps: GraphStep[]; error
     if (marks > 1) errors.push(`Step ${n}: more than one ${LOOP_MARK} marker in the gate.`);
     else if (marks === 1 && !loop) {
       errors.push(`Step ${n}: the ${LOOP_MARK} marker must end the gate, like "${LOOP_MARK} 5".`);
-    }
-    else if (loop) {
+    } else if (loop) {
       loopTo = loop[1]!.toLowerCase();
       gateCell = gateCell.slice(0, loop.index);
     }
@@ -267,7 +266,10 @@ export const processGraph = (steps: GraphStep[]): ProcessGraph => {
   for (const node of nodes) {
     let lane = lanes.find((l) => l.id === node.lane);
 
-    if (!lane) lanes.push((lane = { id: node.lane, label: label(node.step.role), steps: [] }));
+    if (!lane) {
+      lane = { id: node.lane, label: label(node.step.role), steps: [] };
+      lanes.push(lane);
+    }
     lane.steps.push(node.id);
   }
 

@@ -32,7 +32,8 @@ export type OrbitGraphicProps = {
 /** A satellite that has just come onto the orbit: when it set off (ms, page clock) and from where on its road. */
 type Flight = { start: number; from: number };
 
-const total = (f: Flight) => LAUNCH.flight * (1 - f.from) + Math.max(LAUNCH.haloRise + LAUNCH.haloFade, LAUNCH.trailFade);
+const total = (f: Flight) =>
+  LAUNCH.flight * (1 - f.from) + Math.max(LAUNCH.haloRise + LAUNCH.haloFade, LAUNCH.trailFade);
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -139,7 +140,8 @@ export const OrbitGraphic = ({ satellites, highlight }: OrbitGraphicProps) => {
     if (!before || reducedMotion()) return;
     const start = performance.now();
     const fresh: Record<string, Flight> = {};
-    for (const [id, way] of now) if (!way && before.get(id) !== false) fresh[id] = { start, from: before.has(id) ? WAITING_U : 0 };
+    for (const [id, way] of now)
+      if (!way && before.get(id) !== false) fresh[id] = { start, from: before.has(id) ? WAITING_U : 0 };
     if (Object.keys(fresh).length) setFlights((f) => ({ ...f, ...fresh }));
   }, [satellites]);
 
@@ -193,7 +195,10 @@ export const OrbitGraphic = ({ satellites, highlight }: OrbitGraphicProps) => {
           <span className="pd-orbit__halo" style={s.id === highlight ? undefined : { opacity: halo }} />
         )}
         {pulse >= 0 && (
-          <span className="pd-orbit__pulse" style={{ transform: `scale(${1 + 1.2 * pulse})`, opacity: 0.8 * (1 - pulse) }} />
+          <span
+            className="pd-orbit__pulse"
+            style={{ transform: `scale(${1 + 1.2 * pulse})`, opacity: 0.8 * (1 - pulse) }}
+          />
         )}
         {s.off ? (
           <span className="pd-orbit__ghost" />
@@ -226,7 +231,15 @@ export const OrbitGraphic = ({ satellites, highlight }: OrbitGraphicProps) => {
         d += `${j ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
       }
 
-      return <path key={`${s.id}-${i}`} className="pd-orbit__trail" d={d} style={{ strokeOpacity: (0.08 + 0.07 * i) * fade }} />;
+      return (
+        <path
+          // biome-ignore lint/suspicious/noArrayIndexKey: the eight pieces of a trail are fixed places along it, never reordered
+          key={`${s.id}-${i}`}
+          className="pd-orbit__trail"
+          d={d}
+          style={{ strokeOpacity: (0.08 + 0.07 * i) * fade }}
+        />
+      );
     });
   };
 
@@ -237,17 +250,28 @@ export const OrbitGraphic = ({ satellites, highlight }: OrbitGraphicProps) => {
       <svg className="pd-orbit__defs" aria-hidden="true">
         <filter id={marble} x="-30%" y="-30%" width="160%" height="160%" colorInterpolationFilters="sRGB">
           <feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves={2} seed={8} />
-          <feDisplacementMap in="SourceGraphic" scale={Math.round(ORBIT.R * 2 * 0.55)} xChannelSelector="R" yChannelSelector="B" />
+          <feDisplacementMap
+            in="SourceGraphic"
+            scale={Math.round(ORBIT.R * 2 * 0.55)}
+            xChannelSelector="R"
+            yChannelSelector="B"
+          />
           <feGaussianBlur stdDeviation={2.6} />
         </filter>
       </svg>
-      <div className="pd-orbit__stage" style={{ transform: `translate(${fit.left}px, ${fit.top}px) scale(${fit.scale})` }}>
+      <div
+        className="pd-orbit__stage"
+        style={{ transform: `translate(${fit.left}px, ${fit.top}px) scale(${fit.scale})` }}
+      >
         <canvas className="pd-orbit__layer" ref={back} />
         <svg className="pd-orbit__layer" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
           {placed.map((p) => trail(p, false))}
         </svg>
         {placed.filter((p) => !p.p.front).map(sat)}
-        <div className="pd-orbit__planet" style={{ left: ORBIT.cx, top: ORBIT.cy, width: ORBIT.R * 2, height: ORBIT.R * 2 }}>
+        <div
+          className="pd-orbit__planet"
+          style={{ left: ORBIT.cx, top: ORBIT.cy, width: ORBIT.R * 2, height: ORBIT.R * 2 }}
+        >
           <span className="pd-orb is-planet">
             <i className="pd-orb__body" style={{ filter: `url(#${marble})` }} />
             <i className="pd-orb__base" />

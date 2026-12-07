@@ -111,6 +111,7 @@ const SeatSwitch = () => {
   return (
     <div className="pd-island__seats" role="radiogroup" aria-label={t.seats}>
       {seats.map((s, i) => (
+        // biome-ignore lint/a11y/useSemanticElements: a segmented switch; the buttons follow the ARIA radio group pattern (arrow keys, one tab stop)
         <button
           key={s.id}
           ref={(el) => {

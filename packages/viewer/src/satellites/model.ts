@@ -142,7 +142,12 @@ export type ProfileRole = {
 /** One role's worth of a satellite: the agents of a satellite (or of one moon) and the skills nobody owns. */
 export type ProfileSection = { id: string; title: string; roles: ProfileRole[]; skills: ProfileSkill[] };
 export type ProfileProcess = { name: string; description: string; steps: ProcessStep[] };
-export type Profile = { satellite: SatelliteView; group: boolean; sections: ProfileSection[]; processes: ProfileProcess[] };
+export type Profile = {
+  satellite: SatelliteView;
+  group: boolean;
+  sections: ProfileSection[];
+  processes: ProfileProcess[];
+};
 
 const isProcessSkill = (name: string) => name.startsWith('process-');
 

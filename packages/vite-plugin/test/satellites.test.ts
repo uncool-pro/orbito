@@ -56,7 +56,12 @@ describe('the satellites of the virtual project', () => {
     });
     expect(v['ux-design']).toMatchObject({ group: 'product-design' });
     expect(v.orbit?.counts).toEqual({ roles: 0, skills: 0, processes: 1 });
-    expect(v.dev).toMatchObject({ on: false, state: 'off', features: ['dev-mode'], counts: { roles: 0, skills: 1, processes: 0 } });
+    expect(v.dev).toMatchObject({
+      on: false,
+      state: 'off',
+      features: ['dev-mode'],
+      counts: { roles: 0, skills: 1, processes: 0 },
+    });
   });
 
   it('marks a satellite chosen but not installed yet as on its way, and a personal one as local', () => {
@@ -87,7 +92,7 @@ describe('the satellites of the virtual project', () => {
     expect(views()['ux-design']?.skills[0]).toMatchObject({ name: 'wireframes', state: 'official' });
   });
 
-  it('shows an extension inside its parent as the team\'s, and reports problems instead of throwing', () => {
+  it("shows an extension inside its parent as the team's, and reports problems instead of throwing", () => {
     satellite(root, 'ux-team', { extends: 'ux-design' });
     put(join(root, 'satellites/ux-team/skills/our-ia/SKILL.md'), 'ours');
     installTeam({ root, tool });
@@ -98,6 +103,9 @@ describe('the satellites of the virtual project', () => {
       ['our-ia', 'team', 'ux-team'],
     ]);
     put(join(root, '.orbito/satellites.json'), '{ nope');
-    expect(readSatelliteViews(root, tool).problems[0]).toMatchObject({ level: 'error', file: '.orbito/satellites.json' });
+    expect(readSatelliteViews(root, tool).problems[0]).toMatchObject({
+      level: 'error',
+      file: '.orbito/satellites.json',
+    });
   });
 });

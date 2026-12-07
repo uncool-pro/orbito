@@ -187,9 +187,12 @@ describe('the endpoint', () => {
         end: (text: string) => done({ code: res.statusCode, text }),
       };
 
-      devEndpoints(root, join(root, '.orbito/status.json'), undefined, withTool ? tool : undefined)(req, res, () =>
-        done({ code: 0, text: 'passed' }),
-      );
+      devEndpoints(
+        root,
+        join(root, '.orbito/status.json'),
+        undefined,
+        withTool ? tool : undefined,
+      )(req, res, () => done({ code: 0, text: 'passed' }));
       req.emit('data', body ?? '');
       req.emit('end');
     });

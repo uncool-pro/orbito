@@ -101,11 +101,15 @@ const updateCmd = () => {
       ),
     );
     if (r.satellites?.length) console.log(paint(2, `satellites on: ${r.satellites.join(', ')}`));
-    if (r.personal?.length) console.log(paint(2, `on only for you (.orbito/satellites.local.json): ${r.personal.join(', ')}`));
+    if (r.personal?.length)
+      console.log(paint(2, `on only for you (.orbito/satellites.local.json): ${r.personal.join(', ')}`));
     for (const x of r.replaced ?? [])
       console.log(
         x.changed
-          ? paint(33, `! Orbito's ${x.id} has a new version; your team's ${x.by} works in its place. Ask your AI to compare them: ${x.path}`)
+          ? paint(
+              33,
+              `! Orbito's ${x.id} has a new version; your team's ${x.by} works in its place. Ask your AI to compare them: ${x.path}`,
+            )
           : paint(2, `your team's ${x.by} works in place of Orbito's ${x.id}`),
       );
     r.warnings?.forEach((w) => console.log(paint(33, `! ${w}`)));

@@ -64,7 +64,9 @@ export type SeatSource = ReadonlyArray<{ on?: boolean; features?: readonly strin
 export const availableSeats = (satellites: SeatSource): Seat[] =>
   SEATS.filter(
     (seat) =>
-      !seat.feature || !satellites || satellites.some((s) => s.on !== false && !!s.features?.includes(seat.feature as string)),
+      !seat.feature ||
+      !satellites ||
+      satellites.some((s) => s.on !== false && !!s.features?.includes(seat.feature as string)),
   );
 
 export const SEAT_KEY = 'pd.seat';

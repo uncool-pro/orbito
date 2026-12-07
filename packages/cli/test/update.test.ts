@@ -394,7 +394,7 @@ describe('orbito update', () => {
       expect(run().warnings.join()).toMatch(/team-dev.*"features" is ignored/);
     });
 
-    it("keeps a team satellite marked local out of git, its folder and its installed skills, and moves it back when the field goes", () => {
+    it('keeps a team satellite marked local out of git, its folder and its installed skills, and moves it back when the field goes', () => {
       satellite(root, 'my-notes', { schema: 2, scope: 'local' });
       put(join(root, 'satellites/my-notes/skills/notes/SKILL.md'), 'mine');
       const r = run();
@@ -544,7 +544,10 @@ describe('orbito update', () => {
   });
 
   describe("Orbito's own compose.yaml", () => {
-    const template = read(fileURLToPath(new URL('../../../templates/base/compose.yaml', import.meta.url))).replaceAll('\r\n', '\n');
+    const template = read(fileURLToPath(new URL('../../../templates/base/compose.yaml', import.meta.url))).replaceAll(
+      '\r\n',
+      '\n',
+    );
     const renderer = template.slice(template.indexOf('  renderer:'), template.indexOf('  gate:'));
 
     beforeEach(() => {

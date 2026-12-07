@@ -220,7 +220,10 @@ export const SatellitesPage = ({ id }: { id?: string }) => {
           ))}
         </dl>
         <div className="pd-sats__graphic">
-          <OrbitGraphic satellites={graphicSatellites(satellites, profile?.satellite.id)} highlight={profile?.satellite.id} />
+          <OrbitGraphic
+            satellites={graphicSatellites(satellites, profile?.satellite.id)}
+            highlight={profile?.satellite.id}
+          />
         </div>
         <p className="pd-sats__note">{t.orbitNote}</p>
       </section>

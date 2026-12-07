@@ -26,7 +26,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { copyTree } from './files.ts';
-import { PERSONAL_SATELLITES, PROJECT_FILE, projectVersionOf, readProjectVersion, resolveSatellites } from '@uncool-pro/orbito-core';
+import {
+  PERSONAL_SATELLITES,
+  PROJECT_FILE,
+  projectVersionOf,
+  readProjectVersion,
+  resolveSatellites,
+} from '@uncool-pro/orbito-core';
 
 import {
   comparable,
@@ -205,17 +211,21 @@ export const installTeam = ({
   const manifestFile = join(root, MANIFEST);
   const localManifestFile = join(root, LOCAL_MANIFEST);
   // both lists together: an item this person launched is Orbito's here even when the shared list (a colleague's) lacks it
-  const before = mergeManifests(
-    readManifest(manifestFile, MANIFEST),
-    readManifest(localManifestFile, LOCAL_MANIFEST),
-  );
+  const before = mergeManifests(readManifest(manifestFile, MANIFEST), readManifest(localManifestFile, LOCAL_MANIFEST));
   const after: Manifest = { version: toolVersion(tool), items: {}, satellites: {} };
 
   // which satellites are on, and what each brings; anything wrong stops the update before a file is touched
   const official = readSatellites(join(tool, SATELLITES_DIR), 'official');
   const local = readSatellites(join(root, SATELLITES_DIR), 'local');
   const { personal, warnings: personalWarnings } = readPersonal(root);
-  const { all, on, errors, warnings, personal: launched, replaced } = resolveSatellites({
+  const {
+    all,
+    on,
+    errors,
+    warnings,
+    personal: launched,
+    replaced,
+  } = resolveSatellites({
     official: official.satellites,
     local: local.satellites,
     choice: readChoice(root),

@@ -46,17 +46,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const t = useT();
   const statuses = useStatuses();
   const flows = useMemo(() => (flowKey ? page.flows.filter((f) => f.key === flowKey) : page.flows), [page, flowKey]);
-  const {
-    options,
-    selected,
-    select,
-    focusTick,
-    canvas,
-    inspectorOpen,
-    togglePanel,
-    commentsOn,
-    openComments,
-  } = useShell();
+  const { options, selected, select, focusTick, canvas, inspectorOpen, togglePanel, commentsOn, openComments } =
+    useShell();
   const { overlays } = useSeat();
   const showClosed = options.showClosed;
   const layout = useMemo(
