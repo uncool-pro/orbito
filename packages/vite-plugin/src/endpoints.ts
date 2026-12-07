@@ -223,7 +223,7 @@ export const devEndpoints =
       case '/__orbito/status': {
         if (!only('GET', 'POST')) return;
         if (req.method === 'POST')
-          return withBody(req, reply, (change: StatusChange) => ({ id: change.id, ...saveStatus(statusFile, change) }));
+          return withBody(req, reply, (change: StatusChange) => ({ ...saveStatus(statusFile, change), id: change.id }));
 
         return reply(200, readJson(statusFile, {}));
       }

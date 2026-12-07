@@ -5,7 +5,7 @@ Your project, and every satellite your team builds, leans on parts of Orbito: wh
 ## Four kinds of promise
 - **Fixed.** It stays as it is. If Orbito ever needs another form, the new one is added alongside and the old one keeps working.
 - **Kept, with notice.** It can change, but never overnight. The old form is marked as deprecated and still works through the next minor version, at the very least; [UPGRADE_NOTES.md](UPGRADE_NOTES.md) says what changed, and `orbito update` moves your project over when a machine can do it.
-- **Grows only.** New optional fields, keys or values can arrive in any version. Nothing is renamed or taken away, and whatever reads the file skips what it does not recognise.
+- **Grows only.** New optional fields, keys or values can arrive in any version. Nothing is renamed or taken away, whatever reads the file skips what it does not recognise, and whatever writes it keeps what it does not recognise as it was.
 - **Internal.** No promise.
 
 Many parts are kept, with notice, as a whole, and grow only in their fields. Each line below says which. The paths in brackets show where the part is defined in this repository.
@@ -13,7 +13,7 @@ Many parts are kept, with notice, as a whole, and grow only in their fields. Eac
 ## Files in your project
 - **Fixed:** where things live. Screens in `screens/**/<id>.screen.tsx`, flows in `flows/**/*.flow.ts`, the design system in `design-system/` (its levels, `index.ts`, `tokens.json` and `*.docs.tsx`), requirements in `requirements/*.md`, comments in `comments/<screen>/<id>.md`, statuses in `.orbito/status.json`. (`core/src/load.ts`, `vite-plugin/src/index.ts`)
 - **Fixed:** names that point at things. A screen's id is its file name; the screen's `code`, the ids of flows and their versions, and status keys of the form `flow:<page>/<flow>`. (`core/src/load.ts`, `core/src/status.ts`)
-- **Kept, with notice; fields grow only:** the project's version, `.orbito/project.json`, with `schema`, `orbito` and `format`. `format` goes up only when a change needs a migration. When a project's `format` is newer than the engine understands, the board shows an error instead of guessing. (`core/src/project-version.ts`)
+- **Kept, with notice; fields grow only:** the project's version, `.orbito/project.json`, with `schema`, `orbito` and `format`. `format` goes up only when a change needs a migration. When a project's `format` is newer than the engine understands, the board shows an error instead of guessing, and `orbito update` stops before it changes anything; a project last updated by a newer Orbito gets a warning, since going back to an older version is allowed. (`core/src/project-version.ts`, `cli/src/install.ts`)
 - **Kept, with notice; values grow only:** what the data files say: status values, the front matter of comments, the headings of requirements, the review table. (`core/src/status.ts`, `core/src/comments.ts`, `core/src/requirements.ts`, `viewer/src/board/findings.ts`)
 - **Kept, with notice:** the shape of `tokens.json`, and how each token becomes a `--<name>` CSS variable. (`core/src/ds.ts`)
 

@@ -1,4 +1,5 @@
-// Writes one entry of the status file (`.orbito/status.json`) and nothing else.
+// Writes one entry of the status file (`.orbito/status.json`) and nothing else. Fields of the entry this Orbito does not
+// know (written by a newer one, e.g. a stage of the trio) stay as they are: the file grows only.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -8,7 +9,7 @@ import type { StatusEntry } from '@uncool-pro/orbito-core';
 import { RequestError } from './errors.ts';
 
 export type StatusChange = { id?: unknown; status?: unknown; note?: unknown };
-export type SavedStatus = StatusEntry & { updatedAt: string };
+export type SavedStatus = StatusEntry & { updatedAt: string; [field: string]: unknown };
 
 /** The entries in the file. A file that cannot be read (e.g. a merge conflict) stops the save: writing would lose the other entries. */
 const readEntries = (file: string): [string, unknown][] => {
@@ -41,9 +42,20 @@ export const saveStatus = (
   if (typeof id !== 'string' || !/^[\w.:/-]+$/.test(id)) throw new RequestError('invalid status id');
   if (!isStatus(status)) throw new RequestError(`status must be one of: ${STATUSES.join(', ')}`);
   if (note !== undefined && note !== null && typeof note !== 'string') throw new RequestError('note must be text');
-  const entry: SavedStatus = { status, ...(note?.trim() ? { note: note.trim() } : {}), updatedAt: today };
+  const all = readEntries(file);
+  const old = all.find(([key]) => key === id)?.[1];
+  // what this Orbito does not know about the entry is kept; status, note and date are this change's
+  const kept = Object.entries(old && typeof old === 'object' && !Array.isArray(old) ? old : {}).filter(
+    ([field]) => !['status', 'note', 'updatedAt'].includes(field),
+  );
+  const entry = Object.fromEntries([
+    ...kept,
+    ['status', status],
+    ...(note?.trim() ? [['note', note.trim()]] : []),
+    ['updatedAt', today],
+  ]) as SavedStatus;
   // a list of pairs, never keys set on an object: an id such as `__proto__` stays an ordinary entry
-  const entries: [string, unknown][] = [...readEntries(file).filter(([key]) => key !== id), [id, entry]];
+  const entries: [string, unknown][] = [...all.filter(([key]) => key !== id), [id, entry]];
 
   entries.sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }));
   mkdirSync(dirname(file), { recursive: true });

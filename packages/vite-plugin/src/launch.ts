@@ -1,5 +1,6 @@
 // The personal launch from the board: switches ONE satellite on or off for this person. It writes
 // `.orbito/satellites.local.json` and nothing else: never the team's file, never the satellite folders, never a skill.
+// Fields of that file this Orbito does not know (written by a newer one) stay as they are: the file grows only.
 // The skills and agents arrive (or go) with the next update, `/orbito-update`; until then the satellite is "on its way".
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -117,8 +118,13 @@ export const launchSatellite = (
     throw new RequestError(`"${target.title}" cannot be turned ${on ? 'on' : 'off'}: ${broken.join('; ')}`, 409);
 
   const result = next();
-  const empty = !result.satellites?.length && !result.off?.length;
-  const text = `${JSON.stringify(result, null, 2)}\n`;
+  // the rest of the file as it is: fields a newer Orbito wrote stay (readPersonal above refused a file it cannot read)
+  const raw: unknown = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+  const kept = Object.entries(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}).filter(
+    ([field]) => field !== 'satellites' && field !== 'off',
+  );
+  const empty = !result.satellites?.length && !result.off?.length && !kept.length;
+  const text = `${JSON.stringify(Object.fromEntries([...kept, ...Object.entries(result)]), null, 2)}\n`;
 
   if (empty) {
     if (existsSync(file)) {

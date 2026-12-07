@@ -25,6 +25,14 @@ const newer = (a: number[], b: number[]) => {
   return 0;
 };
 
+/** Is version `a` (`0.9.71`, `0.9.71-beta.2`) newer than `b`? False when either is not a version Orbito releases. */
+export const isNewerVersion = (a: string, b: string): boolean => {
+  const x = key(`v${a.replace(/^v/, '')}`);
+  const y = key(`v${b.replace(/^v/, '')}`);
+
+  return !!x && !!y && newer(x, y) > 0;
+};
+
 /** The release tag to move to, or an error that says what exists. */
 export function pickRelease(tags: string[], { beta, version }: Channel): string {
   const released = tags.filter((t) => key(t));

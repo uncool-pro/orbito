@@ -69,6 +69,14 @@ describe('the personal launch from the board', () => {
     expect(existsSync(join(root, '.claude/skills/dev-handoff/SKILL.md'))).toBe(true);
   });
 
+  it('keeps the fields of the file it does not know, and the file with them', () => {
+    put(personalFile(), JSON.stringify({ name: 'Ala', satellites: [], off: [] }));
+    launch('dev', true);
+    expect(personal()).toEqual({ name: 'Ala', satellites: ['dev'], off: [] });
+    launch('dev', false);
+    expect(personal()).toEqual({ name: 'Ala', satellites: [], off: [] });
+  });
+
   it('removes the file when the last choice is undone', () => {
     launch('dev', true);
     launch('dev', false);

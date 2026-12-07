@@ -1,6 +1,6 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -34,6 +34,15 @@ describe('saveStatus', () => {
 
     expect(() => saveStatus(file, { id: 'flow:b/x', status: 'approved' }, '2026-11-01')).toThrow(/cannot be read/);
     expect(readFileSync(file, 'utf8')).toBe(broken);
+  });
+
+  it('keeps the fields of an entry it does not know (a newer Orbito wrote them), and drops a note cleared', () => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, '{ "flow:a/x": { "status": "wip", "note": "old", "stage": "ui", "lock": true } }');
+    const saved = saveStatus(file, { id: 'flow:a/x', status: 'review' }, '2026-11-02');
+
+    expect(saved).toEqual({ stage: 'ui', lock: true, status: 'review', updatedAt: '2026-11-02' });
+    expect(read()['flow:a/x']).toEqual(saved);
   });
 
   it('rejects an unknown status and a strange id without touching the file', () => {

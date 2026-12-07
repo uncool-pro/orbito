@@ -26,9 +26,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { copyTree } from './files.ts';
+import { isNewerVersion } from './releases.ts';
 import {
   PERSONAL_SATELLITES,
   PROJECT_FILE,
+  PROJECT_FORMAT,
   projectVersionOf,
   readProjectVersion,
   resolveSatellites,
@@ -125,18 +127,47 @@ export const fillCompose = (template: string, image: string, hidden: { folders: 
       hidden.files.map((p) => `${indent}- /dev/null:${p}:ro\n`).join(''),
     );
 
+/** The fields of the list this Orbito writes itself; any other is kept as it was. */
+const MANIFEST_FIELDS = ['version', 'items', 'satellites', 'replaced'];
+
+/**
+ * Stops an update that would take a project back to what an older Orbito understands: a project format newer than this
+ * one reads is refused before anything is touched. A project last updated by a newer Orbito is only a warning: going
+ * back to an older version is an update with the older number, on purpose.
+ */
+const checkProject = (root: string, version: string): string[] => {
+  const file = join(root, PROJECT_FILE);
+  const known = readProjectVersion(existsSync(file) ? readFileSync(file, 'utf8') : null);
+
+  if (!known) return [];
+  if (known.format > PROJECT_FORMAT)
+    throw new Error(
+      `this project was left by a newer Orbito (${known.orbito}, project format ${known.format}; this Orbito, ${version}, reads up to ${PROJECT_FORMAT}): run the update with --pull to move Orbito to the newest release first`,
+    );
+  if (version !== '?' && isNewerVersion(known.orbito, version))
+    return [
+      `this project was last updated with Orbito ${known.orbito}, newer than this one (${version}): Orbito's skills and agents go back to ${version}'s versions`,
+    ];
+
+  return [];
+};
+
 /** One file of the list of what Orbito installed, or `null` when it does not exist. */
-const readManifest = (file: string, name: string): Manifest | null => {
+const readManifest = (file: string, name: string): { manifest: Manifest; extra: [string, unknown][] } | null => {
   if (!existsSync(file)) return null;
   try {
     const manifest = JSON.parse(readFileSync(file, 'utf8')) as Partial<Manifest> | null;
 
     if (manifest && typeof manifest.items === 'object' && manifest.items)
       return {
-        version: manifest.version ?? '?',
-        items: manifest.items,
-        satellites: manifest.satellites,
-        replaced: manifest.replaced,
+        manifest: {
+          version: manifest.version ?? '?',
+          items: manifest.items,
+          satellites: manifest.satellites,
+          replaced: manifest.replaced,
+        },
+        // fields a newer Orbito wrote: written back as they are, the file grows only
+        extra: Object.entries(manifest).filter(([field]) => !MANIFEST_FIELDS.includes(field)),
       };
   } catch {
     /* reported below */
@@ -211,7 +242,10 @@ export const installTeam = ({
   const manifestFile = join(root, MANIFEST);
   const localManifestFile = join(root, LOCAL_MANIFEST);
   // both lists together: an item this person launched is Orbito's here even when the shared list (a colleague's) lacks it
-  const before = mergeManifests(readManifest(manifestFile, MANIFEST), readManifest(localManifestFile, LOCAL_MANIFEST));
+  result.warnings.push(...checkProject(root, toolVersion(tool)));
+  const teamList = readManifest(manifestFile, MANIFEST);
+  const localList = readManifest(localManifestFile, LOCAL_MANIFEST);
+  const before = mergeManifests(teamList?.manifest ?? null, localList?.manifest ?? null);
   const after: Manifest = { version: toolVersion(tool), items: {}, satellites: {} };
 
   // which satellites are on, and what each brings; anything wrong stops the update before a file is touched
@@ -468,16 +502,29 @@ export const installTeam = ({
   const mine = split(true);
 
   mkdirSync(dirname(manifestFile), { recursive: true });
-  writeFileSync(manifestFile, `${JSON.stringify(split(false), null, 2)}\n`);
-  if (Object.keys(mine.items).length || Object.keys(mine.satellites ?? {}).length || mine.replaced)
-    writeFileSync(localManifestFile, `${JSON.stringify(mine, null, 2)}\n`);
+  const withExtra = (list: Manifest, extra: [string, unknown][] = []) =>
+    `${JSON.stringify(Object.fromEntries([...Object.entries(list), ...extra]), null, 2)}\n`;
+
+  writeFileSync(manifestFile, withExtra(split(false), teamList?.extra));
+  if (
+    Object.keys(mine.items).length ||
+    Object.keys(mine.satellites ?? {}).length ||
+    mine.replaced ||
+    localList?.extra.length
+  )
+    writeFileSync(localManifestFile, withExtra(mine, localList?.extra));
   else rmSync(localManifestFile, { force: true });
   // which Orbito left the project like this, for the board to compare with the engine it runs on; a format written by a
   // newer Orbito stays as it is (an older one must not claim to have lowered it)
   const projectFile = join(root, PROJECT_FILE);
-  const known = readProjectVersion(existsSync(projectFile) ? readFileSync(projectFile, 'utf8') : null);
+  const projectText = existsSync(projectFile) ? readFileSync(projectFile, 'utf8') : null;
+  const known = readProjectVersion(projectText);
+  // its other fields, written by a newer Orbito, stay as they are
+  const projectRaw = (known && projectText ? JSON.parse(projectText) : {}) as Record<string, unknown>;
+  const projectExtra = Object.entries(projectRaw).filter(([field]) => !['schema', 'orbito', 'format'].includes(field));
+  const project = [...Object.entries(projectVersionOf(after.version, known?.format)), ...projectExtra];
 
-  writeFileSync(projectFile, `${JSON.stringify(projectVersionOf(after.version, known?.format), null, 2)}\n`);
+  writeFileSync(projectFile, `${JSON.stringify(Object.fromEntries(project), null, 2)}\n`);
 
   return result;
 };

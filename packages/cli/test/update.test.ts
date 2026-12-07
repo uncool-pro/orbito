@@ -146,10 +146,43 @@ describe('orbito update', () => {
     expect(JSON.parse(read(join(root, '.orbito/project.json'))).orbito).toBe('0.9.5');
   });
 
-  it('keeps a project format written by a newer Orbito instead of lowering it', () => {
-    put(join(root, '.orbito/project.json'), '{ "schema": 1, "orbito": "9.0.0", "format": 7 }');
+  it('refuses a project format newer than it reads, before touching anything', () => {
+    const project = '{ "schema": 1, "orbito": "9.0.0", "format": 7 }';
+
+    put(join(root, '.orbito/project.json'), project);
+    expect(() => run()).toThrow(/left by a newer Orbito \(9\.0\.0, project format 7.*--pull/);
+    expect(read(join(root, '.orbito/project.json'))).toBe(project);
+    expect(existsSync(join(root, '.claude'))).toBe(false);
+    expect(existsSync(join(root, MANIFEST))).toBe(false);
+  });
+
+  it('warns when a newer Orbito last updated the project, and keeps the fields it does not know', () => {
+    put(join(root, '.orbito/project.json'), '{ "schema": 1, "orbito": "0.9.5-beta.1", "format": 1, "stages": true }');
+
+    expect(run().warnings.join()).toMatch(/last updated with Orbito 0\.9\.5-beta\.1, newer than this one \(0\.9\.4\)/);
+    expect(JSON.parse(read(join(root, '.orbito/project.json')))).toEqual({
+      schema: 1,
+      orbito: '0.9.4',
+      format: 1,
+      stages: true,
+    });
+    expect(run().warnings.join()).not.toMatch(/newer than this one/);
+  });
+
+  it('keeps the fields of its lists it does not know, shared and personal', () => {
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": ["ux-design"] }');
+    put(join(root, '.orbito/satellites.local.json'), '{ "satellites": ["dev"] }');
+    satellite(tool, 'dev');
+    put(join(tool, 'satellites/dev/skills/dev-handoff/SKILL.md'), 'handoff');
     run();
-    expect(JSON.parse(read(join(root, '.orbito/project.json')))).toEqual({ schema: 1, orbito: '0.9.4', format: 7 });
+    for (const file of [MANIFEST, LOCAL_MANIFEST]) {
+      const list = JSON.parse(read(join(root, file)));
+
+      put(join(root, file), JSON.stringify({ ...list, owners: { a: 1 } }));
+    }
+    run();
+    expect(JSON.parse(read(join(root, MANIFEST))).owners).toEqual({ a: 1 });
+    expect(JSON.parse(read(join(root, LOCAL_MANIFEST))).owners).toEqual({ a: 1 });
   });
 
   it('updates an untouched Orbito skill without a backup', () => {
