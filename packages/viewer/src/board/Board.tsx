@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { computeLayout, flowStatusId, groupTargets, statusOf, STATUSES, targetsOf } from '@uncool-pro/orbito-core';
+import { computeLayout, flowStatusId, statusOf, STATUSES, targetsOf } from '@uncool-pro/orbito-core';
 import type { Card, Page, Status } from '@uncool-pro/orbito-core';
 
 import { setInspectorExtra, setZoom, useSeat, useShell } from '../app/shell/state';
@@ -18,6 +18,7 @@ import { Measure } from '../app/Measure';
 import { StatusChip } from '../app/StatusChip';
 import { canvasHash, openScreen } from '../app/routes';
 import { BoardCard } from './BoardCard';
+import { drawnEdges } from './edges';
 import { isFar } from './detail';
 import { useFindingTitles } from './findings';
 import { liveCards, sameKeys } from './live';
@@ -42,7 +43,7 @@ const sizeOf = (el: HTMLElement | null) => ({
 });
 
 export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
-  const { project, links, sources, shared, screens: byId, nameOf } = useViewer();
+  const { project, links, sources, screens: byId, nameOf } = useViewer();
   const t = useT();
   const statuses = useStatuses();
   const flows = useMemo(() => (flowKey ? page.flows.filter((f) => f.key === flowKey) : page.flows), [page, flowKey]);
@@ -61,6 +62,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       }),
     [flows, byId, project.viewports, links, showClosed],
   );
+  const edges = useMemo(() => drawnEdges(layout.edges), [layout.edges]);
   const findingTitles = useFindingTitles(flows);
 
   const root = useRef<HTMLDivElement>(null);
@@ -284,7 +286,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const [hover, setHover] = useState<{ card?: string; edge?: string }>({});
   const statusFilter = options.statusFilter;
   const related = useMemo(() => {
-    const edge = hover.edge ? layout.edges.find((e) => e.id === hover.edge) : undefined;
+    const edge = hover.edge ? edges.find((e) => e.id === hover.edge) : undefined;
 
     if (edge) return new Set([edge.from, edge.to]);
     const card = hover.card ? layout.cards.find((c) => c.key === hover.card) : undefined;
@@ -292,38 +294,13 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     if (!card || !links) return null;
 
     return new Set([card.screenId, ...targetsOf(links, card.screenId), ...(sources.get(card.screenId) ?? [])]);
-  }, [hover, layout, links, sources]);
+  }, [hover, edges, layout, links, sources]);
   // statuses belong to features (flows); a card takes the status of the flow its lane shows
   const flowOfLane = useMemo(() => new Map(layout.lanes.map((l) => [l.key, l.flowKey])), [layout.lanes]);
   const flowStatus = useCallback(
     (flowKey: string) => statusOf(statuses, flowStatusId(page.key, flowKey)),
     [statuses, page.key],
   );
-  // people read names, not codes: the functional name of a screen, and the feature a way out leads to.
-  // The ways out under a card, sorted as in the screen details: a screen of the same feature by its name, another feature
-  // by the feature it opens ("arrow to a section"), and the navigation most screens repeat (a tab bar, a menu) as one line
-  const exits = useMemo(() => {
-    const onOtherPage = (id: string) => {
-      const hit = project.pages.flatMap((p) => p.flows.map((f) => ({ p, f }))).find(({ f }) => f.screens.includes(id));
-
-      return hit ? `${hit.p.name} · ${hit.f.name}` : nameOf(id);
-    };
-
-    return new Map(
-      layout.stubs.map((s) => {
-        const card = layout.cards.find((c) => c.key === s.cardKey);
-        const feature = page.flows.find((f) => f.key === (card && flowOfLane.get(card.laneKey)));
-        const g = groupTargets(s.targets, { page, feature, shared });
-        const labels = [
-          ...g.here.map(nameOf),
-          ...g.elsewhere.flatMap((e) => (e.feature ? [e.feature.name] : e.ids.map(onOtherPage))),
-          ...(g.shared.length ? [t.sharedNav] : []),
-        ];
-
-        return [s.cardKey, [...new Set(labels)]];
-      }),
-    );
-  }, [layout, page, project, shared, flowOfLane, t, nameOf]);
   const cardState = (c: Card): 'idle' | 'hl' | 'dim' => {
     if (statusFilter && flowStatus(flowOfLane.get(c.laneKey) ?? c.laneKey).status !== statusFilter) return 'dim';
     if (related) return related.has(c.screenId) ? 'hl' : 'dim';
@@ -331,7 +308,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
 
     return 'idle';
   };
-  const hoveredEdge = hover.edge ? layout.edges.find((e) => e.id === hover.edge) : undefined;
+  const hoveredEdge = hover.edge ? edges.find((e) => e.id === hover.edge) : undefined;
 
   const counts = useMemo(() => {
     const n = new Map<Status, number>();
@@ -440,25 +417,27 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
         })}
         <svg aria-hidden="true" className="pd-svg" width={layout.w} height={layout.h}>
           <defs>
+            {/* an open chevron of two strokes, 7 long and 9 wide, the same width and colour as its line; in user units, so a thicker line never swells it */}
             {['', '-hl', '-tie'].map((v) => (
               <marker
                 key={v}
                 id={`pd-arrow${v}`}
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
+                viewBox="-1.5 -1.5 11 12"
+                refX="7"
+                refY="4.5"
+                markerWidth="11"
+                markerHeight="12"
+                markerUnits="userSpaceOnUse"
                 orient="auto-start-reverse"
               >
-                <path d="M0 0 L10 5 L0 10 z" className={`pd-arrow${v}`} />
+                <path d="M0 0 L7 4.5 L0 9" className={`pd-arrow${v}`} />
               </marker>
             ))}
           </defs>
           {layout.ties.map((tie) => (
             <path key={tie.id} d={tie.d} className="pd-tie" markerEnd="url(#pd-arrow-tie)" />
           ))}
-          {layout.edges.map((e) => {
+          {edges.map((e) => {
             const on = hover.edge === e.id || (!!hover.card && (e.fromCard === hover.card || e.toCard === hover.card));
             const faded = !!related && !on;
 
@@ -470,33 +449,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
                   onPointerEnter={() => setHover({ edge: e.id })}
                   onPointerLeave={() => setHover({})}
                 />
-                <path
-                  d={e.d}
-                  className="pd-edge__line"
-                  markerEnd={`url(#pd-arrow${on ? '-hl' : e.kind === 'outer' ? '-tie' : ''})`}
-                />
-              </g>
-            );
-          })}
-          {layout.stubs.map((s) => {
-            const on = hover.card === s.cardKey;
-
-            // quiet by default (an arrow and how many ways out); the names show on hover — a way into another
-            // feature is named by that feature, not by a screen code
-            return (
-              <g key={s.cardKey} className={`pd-stub${on ? ' is-on' : ''}`} data-stub={s.cardKey}>
-                <path d={`M${s.x} ${s.y + 2} L${s.x} ${s.y + 22}`} markerEnd="url(#pd-arrow-tie)" />
-                {on ? (
-                  exits.get(s.cardKey)?.map((label, i) => (
-                    <text key={label} x={s.x} y={s.y + 40 + i * 18} textAnchor="middle">
-                      → {label}
-                    </text>
-                  ))
-                ) : (
-                  <text x={s.x} y={s.y + 38} textAnchor="middle" className="pd-stub__count">
-                    {exits.get(s.cardKey)?.length ?? s.targets.length}
-                  </text>
-                )}
+                <path d={e.d} className="pd-edge__line" markerEnd={`url(#pd-arrow${on ? '-hl' : ''})`} />
               </g>
             );
           })}
