@@ -47,6 +47,48 @@ describe('team', () => {
     ]);
   });
 
+  it('keeps the steps that run side by side (3a, 3b) and the loop of a gate', () => {
+    const table = [
+      '## Steps',
+      '| # | Step | Role | Skill | Output | Gate |',
+      '|---|---|---|---|---|---|',
+      '| 1 | Paths | ux-designer | user-flows | flows | — |',
+      '| 2a | Look | ui-designer | look-and-feel | variants | **person picks** |',
+      '| 2b | Copy | ux-writer | microcopy | texts | — |',
+      '| 3 | Check | ux-designer | review | notes | audit clean ↺ 1 |',
+    ].join('\n');
+    const steps = parseSteps(table);
+
+    expect(steps.map((s) => s.n)).toEqual(['1', '2a', '2b', '3']);
+    expect(steps[1]).toEqual({
+      n: '2a',
+      step: 'Look',
+      role: 'ui-designer',
+      skill: 'look-and-feel',
+      output: 'variants',
+      gate: 'person picks',
+      parallelGroup: '2',
+    });
+    expect(steps[3]).toMatchObject({ n: '3', gate: 'audit clean', loopTo: '1' });
+    expect(steps[0]).not.toHaveProperty('parallelGroup');
+  });
+
+  it('shows the sub-steps of a process in the team the skills map is built from', () => {
+    const team = buildTeam(
+      [
+        {
+          name: 'process-x',
+          description: 'x.',
+          kind: 'process',
+          body: '## Steps\n| # | Step | Role | Skill | Output | Gate |\n|---|---|---|---|---|---|\n| 1 | A | r | s | o | — |\n| 2a | B | r | s | o | — |\n| 2b | C | r | s | o | — |\n',
+        },
+      ],
+      [],
+    );
+
+    expect(team.processes[0]?.steps.map((s) => s.n)).toEqual(['1', '2a', '2b']);
+  });
+
   it('gives agents their own skills list, falls back to the names in their text, and keeps processes apart', () => {
     const skills = [
       'orbito',
@@ -60,7 +102,10 @@ describe('team', () => {
     ].map((name) => ({
       name,
       description: `${name}.`,
-      body: name === 'process-new-product' ? '## Steps\n| 1 | Paths | ux-designer | user-flows | flows | — |\n' : '',
+      body:
+        name === 'process-new-product'
+          ? '## Steps\n| # | Step | Role | Skill | Output | Gate |\n|---|---|---|---|---|---|\n| 1 | Paths | ux-designer | user-flows | flows | — |\n'
+          : '',
     }));
     const team = buildTeam(skills, [
       {
@@ -130,7 +175,7 @@ describe('team', () => {
           description: 'Our review before a release.',
           kind: 'process',
           own: true,
-          body: '## Steps\n| 1 | Check | team-reviewer | team-brand-rules | notes | **we decide** |\n',
+          body: '## Steps\n| # | Step | Role | Skill | Output | Gate |\n|---|---|---|---|---|---|\n| 1 | Check | team-reviewer | team-brand-rules | notes | **we decide** |\n',
         },
         { name: 'team-brand-rules', description: 'our brand.', own: true },
       ],

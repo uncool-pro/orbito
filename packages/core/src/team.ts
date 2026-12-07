@@ -6,6 +6,8 @@
  * - competences: the skills each agent owns (its `skills:` list, or the skills its instructions name).
  */
 
+import { parseProcessSteps } from './process-graph.ts';
+
 export type SkillInfo = { name: string; description: string };
 export type AgentInfo = {
   name: string;
@@ -15,7 +17,19 @@ export type AgentInfo = {
   skills: string[];
   skillModels?: Record<string, { model: string; effort?: string }>;
 };
-export type ProcessStep = { n: string; step: string; role: string; skill: string; output: string; gate: string };
+export type ProcessStep = {
+  /** The number as written in the table: `3`, or `3a` for a step that runs side by side with `3b`. */
+  n: string;
+  step: string;
+  role: string;
+  skill: string;
+  output: string;
+  gate: string;
+  /** Steps numbered 3a, 3b share the group "3". */
+  parallelGroup?: string;
+  /** The gate sends the work back to this step when it is not passed (`↺ 2`). */
+  loopTo?: string;
+};
 /** `own` is set on a process the project wrote itself (a skill with `orbito-kind: process` that Orbito did not install). */
 export type ProcessInfo = { name: string; description: string; steps: ProcessStep[]; own?: true };
 /** The project's own skills and agents (not installed by Orbito): shown apart, never mixed into Orbito's team. */
@@ -118,23 +132,28 @@ export const listOf = (value?: string): string[] | undefined =>
 /** The part of a skill description that says what it is for, without the trigger list ("Use when …"). */
 export const purposeOf = (description: string): string => `${description.split(/\.\s+Use\b/)[0]!.replace(/\.$/, '')}.`;
 
-const clean = (cell: string) => cell.replace(/\*\*|`/g, '').trim();
-
 /** `text` as it stands inside a regular expression: a name such as `c++` or `a(b` matches itself and nothing else. */
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** The "## Steps" table of a process skill: `| # | Step | Role | Skill | Output | Gate |`. */
+/**
+ * The "## Steps" table of a process skill: `| # | Step | Role | Skill | Output | Gate |`, one row per step, as the skills
+ * map shows it. The table is read by `parseProcessSteps` (`process-graph.ts`), the only reader of this table: steps
+ * numbered `3a` and `3b` (side by side) are kept here as there, with the group in `parallelGroup`, and the loop marker
+ * of a gate (`↺ 2`) in `loopTo`. A row that does not parse is left out.
+ */
 export const parseSteps = (body: string): ProcessStep[] => {
   const section = /##\s+Steps\s*\r?\n([\s\S]*?)(?:\r?\n##\s|$)/.exec(body)?.[1] ?? '';
 
-  return section
-    .split(/\r?\n/)
-    .filter((l) => /^\|\s*\d+\s*\|/.test(l))
-    .map((l) => {
-      const [n = '', step = '', role = '', skill = '', output = '', gate = ''] = l.split('|').slice(1, -1).map(clean);
-
-      return { n, step, role, skill, output, gate: gate === '—' ? '' : gate };
-    });
+  return parseProcessSteps(section).steps.map((s) => ({
+    n: s.n,
+    step: s.title,
+    role: s.role,
+    skill: s.skills.join(', '),
+    output: s.output,
+    gate: s.gate?.text ?? '',
+    ...(s.parallelGroup ? { parallelGroup: s.parallelGroup } : {}),
+    ...(s.loopTo ? { loopTo: s.loopTo } : {}),
+  }));
 };
 
 export const buildTeam = (skills: SkillSource[], agents: AgentSource[]): Team => {

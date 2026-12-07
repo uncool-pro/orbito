@@ -1,3 +1,6 @@
+import { activeFeatures } from '@uncool-pro/orbito-core';
+import type { SatelliteFeature, SatelliteView } from '@uncool-pro/orbito-core';
+
 import type { IconName } from '../icons';
 
 /**
@@ -18,7 +21,7 @@ export type Seat = {
   hint: 'seatProductHint' | 'seatDevHint';
   icon: IconName;
   /** A satellite feature that has to be on for this seat to exist; none means always there. */
-  feature?: string;
+  feature?: SatelliteFeature;
   /** What the left drawer shows. */
   drawer: 'trees';
   /** The right panel: what the screen is and was agreed on it, or its code. */
@@ -53,21 +56,22 @@ export const DEFAULT_SEAT: SeatId = 'product';
 
 export const seatById = (id: SeatId): Seat => SEATS.find((s) => s.id === id) ?? (SEATS[0] as Seat);
 
-/** The satellites of the project, as the board gets them: which are on for this person and what each one adds. */
-export type SeatSource = ReadonlyArray<{ on?: boolean; features?: readonly string[] }> | null | undefined;
+/** The satellites of the project, as the board gets them (`satellites` of the virtual module); `null` before satellites. */
+export type SeatSource = readonly SatelliteView[] | null | undefined;
 
 /**
- * The seats this project offers. `product` always. A seat that needs a feature is offered when a satellite that is on
- * for this person brings it (Dev brings `dev-mode`). A project an older Orbito set up has no satellites list: there
- * every seat is offered, as it was when dev mode was a switch for everyone.
+ * The seats this project offers. `product` always. A seat that needs a feature is offered exactly when that feature is
+ * active, as `activeFeatures` (core) says: a satellite that is on for this person brings it (Dev brings `dev-mode`),
+ * the team's own version of that satellite keeps it, and a personal launch counts like a team choice. No other place
+ * decides this. A project an older Orbito set up has no satellites list: there every seat is offered, as it was when
+ * dev mode was a switch for everyone.
  */
-export const availableSeats = (satellites: SeatSource): Seat[] =>
-  SEATS.filter(
-    (seat) =>
-      !seat.feature ||
-      !satellites ||
-      satellites.some((s) => s.on !== false && !!s.features?.includes(seat.feature as string)),
-  );
+export const availableSeats = (satellites: SeatSource): Seat[] => {
+  if (!satellites) return [...SEATS];
+  const active = new Set<string>(activeFeatures(satellites));
+
+  return SEATS.filter((seat) => !seat.feature || active.has(seat.feature));
+};
 
 export const SEAT_KEY = 'pd.seat';
 const OLD_DEV_KEY = 'pd.devMode';

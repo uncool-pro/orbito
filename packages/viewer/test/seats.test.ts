@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { activeFeatures, resolveSatellites, satelliteViews } from '@uncool-pro/orbito-core';
+import type { Satellite, SatelliteChoice, SatellitePersonal } from '@uncool-pro/orbito-core';
+
 import { availableSeats, recallSeat, SEATS, seatById, seatFor } from '../src/app/shell/seats';
 
 const store = (initial: Record<string, string> = {}) => {
@@ -16,6 +19,22 @@ const store = (initial: Record<string, string> = {}) => {
 
 const ids = (source: Parameters<typeof availableSeats>[0]) => availableSeats(source).map((s) => s.id);
 
+const sat = (id: string, more: Partial<Satellite> = {}): Satellite => ({
+  id,
+  title: id,
+  description: '',
+  source: 'official',
+  ...more,
+});
+const official = [
+  sat('orbit', { always: true }),
+  sat('requirements', { always: true }),
+  sat('dev', { features: ['dev-mode'] }),
+];
+/** The satellites as the board gets them: resolved from the team's choice and one person's launch, as the plugin does. */
+const project = (input: { local?: Satellite[]; choice?: SatelliteChoice; personal?: SatellitePersonal }) =>
+  satelliteViews({ resolved: resolveSatellites({ official, ...input }), contents: {} });
+
 describe('the registry', () => {
   it('has the product seat first, and each seat says what it puts in the slots', () => {
     expect(SEATS[0]?.id).toBe('product');
@@ -30,24 +49,30 @@ describe('which seats a project offers', () => {
     expect(ids(undefined)).toEqual(['product', 'dev']);
   });
 
-  it('offers dev when a satellite that is on for this person brings dev-mode', () => {
-    expect(
-      ids([
-        { on: true, features: [] },
-        { on: true, features: ['dev-mode'] },
-      ]),
-    ).toEqual(['product', 'dev']);
+  it('offers dev when the Dev satellite is on', () => {
+    expect(ids(project({}))).toEqual(['product', 'dev']);
+    expect(ids(project({ choice: { satellites: ['dev'] } }))).toEqual(['product', 'dev']);
   });
 
-  it('offers only product when Dev is off for this person, or not in the project', () => {
-    expect(
-      ids([
-        { on: true, features: [] },
-        { on: false, features: ['dev-mode'] },
-      ]),
-    ).toEqual(['product']);
-    expect(ids([{ on: true, features: [] }])).toEqual(['product']);
-    expect(ids([])).toEqual(['product']);
+  it('offers only product when the team left Dev out, or this person turned it off', () => {
+    expect(ids(project({ choice: { satellites: [] } }))).toEqual(['product']);
+    expect(ids(project({ personal: { off: ['dev'] } }))).toEqual(['product']);
+  });
+
+  it('offers dev to a person who launched it for themselves (satellites.local.json)', () => {
+    expect(ids(project({ choice: { satellites: [] }, personal: { satellites: ['dev'] } }))).toEqual(['product', 'dev']);
+  });
+
+  it('keeps the dev seat when the team replaced Dev with its own satellite', () => {
+    const team = sat('team-dev', { source: 'local', replaces: ['dev'] });
+
+    expect(ids(project({ local: [team], choice: { satellites: ['team-dev'] } }))).toEqual(['product', 'dev']);
+  });
+
+  it('follows what core says is on: the seats are the active features, nothing else decides', () => {
+    const views = project({ choice: { satellites: [] }, personal: { satellites: ['dev'] } });
+
+    expect(availableSeats(views).flatMap((s) => (s.feature ? [s.feature] : []))).toEqual(activeFeatures(views));
   });
 });
 
@@ -86,7 +111,7 @@ describe('the remembered seat', () => {
   });
 
   it('falls back to the product seat when the project does not offer the remembered one', () => {
-    expect(seatFor('dev', availableSeats([{ on: true, features: [] }])).id).toBe('product');
+    expect(seatFor('dev', availableSeats(project({ choice: { satellites: [] } }))).id).toBe('product');
     expect(seatFor('dev', availableSeats(null)).id).toBe('dev');
   });
 });

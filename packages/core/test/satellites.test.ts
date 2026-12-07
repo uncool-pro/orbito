@@ -421,6 +421,22 @@ describe("the team's own version of one of Orbito's satellites (replaces)", () =
     expect(activeFeatures(views)).toEqual(['dev-mode']);
   });
 
+  it('has one answer about the interface features, from the resolution and from the views', () => {
+    const devs = sat('team-dev', { source: 'local', replaces: ['dev'] });
+    const cases = [
+      { local: [devs] },
+      { choice: { satellites: [] } },
+      { choice: { satellites: [] }, personal: { satellites: ['dev'] } },
+      { personal: { off: ['dev'] } },
+    ];
+
+    for (const input of cases) {
+      const r = resolveSatellites({ official: trio, ...input });
+
+      expect(activeFeatures(satelliteViews({ resolved: r, contents: {} }))).toEqual(r.features);
+    }
+  });
+
   it("refuses to replace the orbit, a group, a team's satellite, something missing, or one satellite twice", () => {
     const errors = (local: Satellite[]) => resolveSatellites({ official: trio, local }).errors.join(' | ');
 

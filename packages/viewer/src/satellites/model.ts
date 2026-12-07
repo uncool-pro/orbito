@@ -222,6 +222,8 @@ export const progressOf = (p: ProfileProcess, processState: string | null): Reco
     role: s.role,
     skills: s.skill ? [s.skill] : [],
     output: s.output,
+    ...(s.parallelGroup ? { parallelGroup: s.parallelGroup } : {}),
+    ...(s.loopTo ? { loopTo: s.loopTo } : {}),
   }));
   const progress = processProgress(processGraph(steps), processState);
 

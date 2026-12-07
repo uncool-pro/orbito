@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { buildTeam } from '@uncool-pro/orbito-core';
 import type { SatelliteItem, SatelliteView, Team } from '@uncool-pro/orbito-core';
 
 import {
@@ -288,5 +289,21 @@ describe('progressOf', () => {
     expect(progressOf(p, state('process-new-product'))).toBeNull();
     expect(progressOf(p, '# Process\n\nNothing chosen yet.\n')).toBeNull();
     expect(progressOf(p, null)).toBeNull();
+  });
+
+  it('shows the progress of steps that run side by side, read from the Steps table (3a, 3b)', () => {
+    const body = [
+      '## Steps',
+      '| # | Step | Role | Skill | Output | Gate |',
+      '|---|---|---|---|---|---|',
+      '| 1 | Draft | writer | drafting | draft | — |',
+      '| 2a | Facts | editor | fact-check | notes | — |',
+      '| 2b | Tone | editor | tone-check | notes | — |',
+      '| 3 | Publish | writer | publishing | page | — |',
+    ].join('\n');
+    const [process] = buildTeam([{ name: 'process-x', description: 'x.', kind: 'process', body }], []).processes;
+    const state = '## Process progress\nProcess: process-x\n- 1: done\n- 2a: done\n- 2b: current\n';
+
+    expect(progressOf(process!, state)).toEqual({ 1: 'done', '2a': 'done', '2b': 'current', 3: 'todo' });
   });
 });

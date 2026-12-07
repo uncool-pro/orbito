@@ -1,7 +1,8 @@
 /**
  * A process as a graph, drawn from data that already exists: the Steps table of a process skill
  * (`| # | Step | Role | Skill | Output | Gate |`) and, for progress, a small marker in `.orbito/process.md`.
- * Pure: markdown in, plain data out. (`parseSteps` in `team.ts` keeps the table as written, for the skills map.)
+ * Pure: markdown in, plain data out. `parseProcessSteps` is the one reader of the table: `parseSteps` in `team.ts`
+ * (the skills map) is made from it.
  */
 
 /**
