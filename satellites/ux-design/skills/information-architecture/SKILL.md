@@ -8,7 +8,7 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 
 # Information architecture
 
-**Role:** UX designer. **Comes after:** user stories (business analyst). **Comes before:** user flows.
+**Role:** UX designer. **Comes after:** user stories (`user-stories`). **Comes before:** user flows.
 
 **Goal:** the right navigation and the right place for every function — the result a card-sorting study aims for — before any flow is drawn. Teams often skip this and work it out while drawing screens; do it explicitly, it is cheap at this stage and expensive later.
 

@@ -1,9 +1,8 @@
 {
   "optimal": {
     "orbito": { "model": "opus", "effort": "high" },
-    "business-analyst": { "model": "opus", "effort": "medium" },
-    "business-analyst/value-proposition": { "model": "opus", "effort": "high" },
     "ux-designer": { "model": "opus", "effort": "high" },
+    "ux-designer/value-proposition": { "model": "opus", "effort": "high" },
     "ui-designer": { "model": "opus", "effort": "medium" },
     "ui-designer/look-and-feel": { "model": "opus", "effort": "high" },
     "design-auditor": { "model": "opus", "effort": "medium" },
@@ -11,9 +10,8 @@
   },
   "high": {
     "orbito": { "model": "opus", "effort": "xhigh" },
-    "business-analyst": { "model": "opus", "effort": "high" },
-    "business-analyst/value-proposition": { "model": "opus", "effort": "xhigh" },
     "ux-designer": { "model": "opus", "effort": "xhigh" },
+    "ux-designer/value-proposition": { "model": "opus", "effort": "xhigh" },
     "ui-designer": { "model": "opus", "effort": "high" },
     "ui-designer/look-and-feel": { "model": "opus", "effort": "xhigh" },
     "design-auditor": { "model": "opus", "effort": "high" },

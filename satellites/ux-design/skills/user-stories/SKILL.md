@@ -1,6 +1,6 @@
 ---
 name: user-stories
-description: Business analyst's functional requirements in Orbito — checking, verifying, completing (or taking as is) the requirements the person brings, asking about gaps, and writing epics (high-level stories) split into user stories with acceptance criteria testers can check and developers can build from, written by good-practice rules (INVEST, given/when/then, splitting, definition of ready) into requirements/*.md, the local mirror of the team's tracker. Use when stories are missing, too vague, too big or untestable, after a client workshop, or when someone asks what exactly we are building.
+description: The product design team's stories in Orbito — how the designer, with Claude, turns what a product manager brought (pasted from the team's tracker, or a specification, workshop notes, a brief) into clear stories: checking, verifying and completing it, asking about gaps, and writing epics (high-level stories) split into user stories with acceptance criteria that testers can check and developers can build from, by good-practice rules (INVEST, given/when/then, splitting, definition of ready), into requirements/*.md when the project keeps them. Use when stories are missing, too vague, too big or untestable, after a client workshop, or when someone asks what exactly we are building.
 orbito-kind: competence
 ---
 
@@ -8,23 +8,23 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 
 # User stories
 
-**Role:** business analyst. **Comes after:** the kickoff (and a workshop with the client when the idea is unclear). **Comes before:** information architecture and user flows (UX).
+**Role:** UX designer. **Comes after:** the kickoff (and a workshop with the client when the idea is unclear). **Comes before:** information architecture and user flows.
 
-The analyst gathers functional requirements from the client (workshop, interviews with stakeholders) and writes them down. The analyst understands the technology, so requirements are realistic — but does not validate them with users and does not design screens. Challenging requirements from the user's point of view is the UX designer's job.
+The requirements themselves live in the team's tracker (Jira or similar), where the product manager keeps working; Orbito is not a requirements tool. This skill is how the designer, with Claude, turns what the product manager brought into stories clear enough to design from. Claude understands the technology, so stories are realistic — but does not validate them with users and does not design screens in this step. Challenging the stories from the user's point of view comes next, when the flows are drawn.
 
 ## Start from what the person brings
-Often requirements already exist in some form: a backlog export, a specification, notes from a workshop, a brief (sorted from `raw/` at the kickoff). Do not rewrite them for the sake of it. For each source:
+Often requirements already exist in some form: stories the person pasted from the tracker, a backlog export, a specification, notes from a workshop, a brief (sorted from `raw/` at the kickoff). Do not rewrite them for the sake of it. For each source:
 - **Check** it against the rules below (form, testable criteria, edge cases, rules, open questions).
 - **Verify** it is consistent: contradictions between documents, duplicates, stories that no longer match what the client said.
 - **Ask** the person (1–2 questions at a time) when something is missing or contradictory; never invent business rules.
 - **Complete** what is missing — criteria, errors, rules — and mark what you added so the client can confirm it.
 - **Take it as is** when it is good enough, or when the person says so; say what you would improve, once.
-With no requirements at all, gather them with the person (or propose a workshop with the client) before UX starts.
+With no requirements at all, ask the person to get them from the product manager (or propose a workshop with the client) before the design starts.
 
-The result is the documentation the UX designer works from: flows and screens are built from it, and the UX designer links the stories to them.
+The result is what the flows and screens are built from, and the stories are linked to them.
 
 Stories are read by three groups, so they must work for all three:
-- **the UX designer** — what to design and why (input, not a specification of the screens);
+- **the designers** — what to design and why (input, not a specification of the screens);
 - **developers** — what to build and the rules it must follow;
 - **testers** — exactly what to check.
 
@@ -57,8 +57,8 @@ Split by: steps of the workflow · business rules (one rule per story) · happy 
 ## Definition of ready
 A story goes to UX only when: it has the INVEST form, acceptance criteria with edge cases and errors, business rules, its open questions listed (and answered or explicitly accepted), and a priority from the client (must / should / could).
 
-## Files (the local mirror of the tracker)
-`requirements/<area>.md`, one file per epic, so Orbito and the people can read and link it:
+## Files (a copy to link to, when the project keeps one)
+When the project keeps stories in `requirements/` (the folder exists, or the person asks for it), write them to `requirements/<area>.md`, one file per epic, so Orbito and the people can read and link them. A story that comes from the tracker keeps the tracker's own id (`PLANT-12`) so people can find it there; stories written here get `REQ-01` style ids. Without the folder, keep the stories in the conversation and hand them over through `tracker-notes`.
 
 ```markdown
 # EP-01 · Plants get watered on time
@@ -68,8 +68,8 @@ Non-functional: works offline for viewing; reminders in the user's time zone.
 ## REQ-01 · Add a plant with its watering interval
 - Status: draft            (draft · ready · approved · changed after mockups · dropped)
 - Priority: must
-- Flows: P2                (filled by the UX designer in `user-flows`)
-- Screens: PL-04           (filled by the UX designer in `wireframes`)
+- Flows: P2                (filled in `user-flows`)
+- Screens: PL-04           (filled in `wireframes`)
 
 As a plant owner, I want to add a plant with how often it needs water, so that I get reminded on time.
 
@@ -84,10 +84,10 @@ Open questions
 - Can two plants have the same name? (asked the client 2026-10-23)
 
 History
-- 2026-10-23 created (BA)
+- 2026-10-23 created
 ```
 
-If the team keeps stories in a tracker (Jira and similar), it is the master for developers; `requirements/` mirrors it through a connector. When they differ, never choose silently: show the difference and ask the person which wins.
+The tracker is the master: developers read the stories there. `requirements/` is only a copy that screens and flows link to, and it never replaces the tracker. When what the person pasted and the file differ, never choose silently: show the difference and ask the person which wins. To give the tracker something back, see `tracker-notes`.
 
 ## Quality bar
 - Every story has an id, the INVEST form, testable criteria with at least one edge case or error, and a status.

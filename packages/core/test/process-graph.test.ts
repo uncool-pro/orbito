@@ -52,7 +52,7 @@ describe('parseProcessSteps on the real process skills', () => {
       role: 'orbito',
       skills: ['design-decisions'],
       output: 'an approved version of the flows',
-      gate: { text: 'client and BA approve', kind: 'person' },
+      gate: { text: 'client and product manager approve', kind: 'person' },
     });
   });
 
@@ -82,13 +82,11 @@ describe('parseProcessSteps on the real process skills', () => {
 
     expect(graph.lanes.map((l) => l.id)).toEqual([
       'orbito',
-      'business-analyst',
       'ux-designer',
       'ui-designer',
       'design-auditor',
       'synthetic-user',
     ]);
-    expect(graph.lanes[1]!.label).toBe('Business analyst');
   });
 });
 
@@ -99,7 +97,7 @@ describe('gateOf', () => {
     expect(gateOf('person confirms the plan')?.kind).toBe('person');
     expect(gateOf('**person picks a direction**, agrees to remove the others')?.kind).toBe('person');
     expect(gateOf('findings decided (`design-decisions`)')?.kind).toBe('person');
-    expect(gateOf('UX audit; gaps listed for the person and the analyst')?.kind).toBe('check');
+    expect(gateOf('UX audit; gaps listed for the person and the product manager')?.kind).toBe('check');
     expect(gateOf('`check:ds` clean')).toEqual({ text: 'check:ds clean', kind: 'check' });
     expect(gateOf('stories ready (definition of ready)')?.kind).toBe('check');
   });

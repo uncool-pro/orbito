@@ -83,9 +83,11 @@ test.describe('satellites page', () => {
     await page.locator('[data-satellite="product-design"] .pd-sat__main').click();
     await expect(page).toHaveURL(/#\/satellites\/product-design$/);
     await expect(page.locator('.pd-prof h1')).toHaveText('Product Design');
-    // one section per moon, with its role and skills
+    // one section per moon, with its role and skills: two moons, and the stories are a skill of UX Design
+    await expect(page.locator('.pd-prof__section[data-section="ui-design"]')).toContainText('ui-designer');
     await expect(page.locator('.pd-prof__section[data-section="ux-design"]')).toContainText('ux-designer');
-    await expect(page.locator('.pd-prof__section[data-section="requirements"]')).toContainText('user-stories');
+    await expect(page.locator('.pd-prof__section[data-section="ux-design"]')).toContainText('user-stories');
+    await expect(page.locator('.pd-prof__section[data-section="requirements"]')).toHaveCount(0);
     // the orbit on the left stays and marks this satellite
     await expect(page.locator('.pd-orbit__sat.is-picked')).toHaveAttribute('data-satellite', 'product-design');
     await page.locator('.pd-sats__back').click();

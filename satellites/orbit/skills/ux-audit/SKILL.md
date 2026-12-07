@@ -15,7 +15,7 @@ The audit is critical on purpose. It finds; it does not redesign and does not de
 ## What to look for, in order
 1. **Does the path make sense** for the persona? Walk it in the browser (`#/s/<code>`, or ▶ above a screen on the board) and stop where you would hesitate: a step that does not follow, a choice without enough information, a button that does not say what happens.
 2. **Gaps:** missing states (empty, loading, error, long values), missing negative paths, dead ends, screens nobody reaches (`#/flows` lists them).
-3. **Stories vs. screens:** every story covered (`requirements/coverage.md`); anything designed that no story asks for is a question, not a silent addition.
+3. **Stories vs. screens:** every story covered (`requirements/coverage.md` when the project keeps it); anything designed that no story asks for is a question, not a silent addition.
 4. **Structure:** is each function where people will look for it first (`requirements/information-architecture.md`)?
 5. **Words:** labels, errors and empty states follow `ux-writing`; no lorem ipsum, no system words.
 

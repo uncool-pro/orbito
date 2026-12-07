@@ -1,6 +1,6 @@
 ---
 name: page-copy
-description: UX designer's copy for landing and product pages in Orbito — written section by section from the analyst's value proposition and research, so it reads easily and convinces honestly: headlines, arguments as problem → solution → effect with the mechanism, proof, objections, the first step, price and buttons, checked against lists before and after the page is built. Use in the landing-page process after the value proposition is approved, or whenever a marketing or product page needs its words.
+description: UX designer's copy for landing and product pages in Orbito — written section by section from the value proposition and research, so it reads easily and convinces honestly: headlines, arguments as problem → solution → effect with the mechanism, proof, objections, the first step, price and buttons, checked against lists before and after the page is built. Use in the landing-page process after the value proposition is approved, or whenever a marketing or product page needs its words.
 orbito-kind: competence
 ---
 
@@ -8,9 +8,9 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 
 # Page copy
 
-**Role:** UX designer (interface words are `ux-writing`; this is the words of a page that has to convince). **Comes after:** `value-proposition` (business analyst). **Output:** `content/copy.md`.
+**Role:** UX designer (interface words are `ux-writing`; this is the words of a page that has to convince). **Comes after:** `value-proposition`. **Output:** `content/copy.md`.
 
-On a landing page the words are the design: layout can make good copy easier to read, but it cannot rescue copy that does not say why this offer is the right one for this visitor. Write the copy before the visual design, from the analyst's artifacts (`content/research.md`, `content/value-proposition.md`), in the product's language and the brand's tone of voice. Something missing in them (proof, the difference, the audience's words) is a question for the analyst, not something to invent.
+On a landing page the words are the design: layout can make good copy easier to read, but it cannot rescue copy that does not say why this offer is the right one for this visitor. Write the copy before the visual design, from the artifacts of `value-proposition` (`content/research.md`, `content/value-proposition.md`), in the product's language and the brand's tone of voice. Something missing in them (proof, the difference, the audience's words) is a question for the person (and, behind them, the client), not something to invent.
 
 ## Section by section
 Write `content/copy.md` in the order of `content/funnel.md`, one block per section: its id, headline, text, button label and target. For each:

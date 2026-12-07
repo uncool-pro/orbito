@@ -1,6 +1,6 @@
 ---
 name: process-rapid-prototype
-description: Orbito's process for a rapid prototype — a vertical slice: one happy path or the two main functions, cut through end to end and clickable, showing the client what we are building in a very reduced form. The business analyst analyses all the context and picks the features and the flow; the UX designer turns it into a user flow and lo-fi screens with real copy; a critical UX audit and fixes repeat until clean. Use when someone needs a prototype or concept "for a meeting", "to show the client", "quickly", or when a project starts as a rapid prototype.
+description: Orbito's process for a rapid prototype — a vertical slice: one happy path or the two main functions, cut through end to end and clickable, showing the client what we are building in a very reduced form. The UX designer analyses all the context and picks the features and the flow, then turns them into a user flow and lo-fi screens with real copy; a critical UX audit and fixes repeat until clean. Use when someone needs a prototype or concept "for a meeting", "to show the client", "quickly", or when a project starts as a rapid prototype.
 orbito-kind: process
 ---
 
@@ -13,7 +13,7 @@ Run by **Orbito** (the lead). A rapid prototype is a **vertical slice**: a narro
 ## Steps
 | # | Step | Role | Skill | Output | Gate |
 |---|---|---|---|---|---|
-| 1 | Analyse the context, pick the slice | business-analyst | prototype-scope | the features and the flow of the slice, its stories, the assumptions | **person says yes to the slice** |
+| 1 | Analyse the context, pick the slice | ux-designer | prototype-scope | the features and the flow of the slice, its stories, the assumptions | **person says yes to the slice** |
 | 2 | Functional or with UI? | orbito | process-rapid-prototype | the decision written in `.orbito/process.md` | **person decides** |
 | 3 | User flow | ux-designer | user-flows | the happy flow of the slice, linked to its stories | — |
 | 4 | Lo-fi screens with copy | ux-designer | wireframes | the screens of the slice with real interface words (`ux-writing`), clickable end to end | — |
@@ -22,8 +22,8 @@ Run by **Orbito** (the lead). A rapid prototype is a **vertical slice**: a narro
 | 7 | UI on top (only if decided in step 2) | ui-designer | ui-design | the slice on the project's design system or the brand tokens | — |
 | 8 | Ready to show | orbito | process-rapid-prototype | the walk-through, what was built and what was left out | **person accepts the prototype** |
 
-## Step 1 — what the analyst works from
-Everything there is in the context: transcripts of calls, offers for the client, functional requirements, notes, the brief. The analyst reads all of it, then decides which features and which flow make the slice (see `prototype-scope`), and says why.
+## Step 1 — what the slice is picked from
+Everything there is in the context: transcripts of calls, offers for the client, functional requirements, notes, the brief. Read all of it, then decide which features and which flow make the slice (see `prototype-scope`), and say why.
 
 ## Step 2 — functional or with UI
 Ask the person: stay functional (lo-fi, the fastest and the most honest about what is decided), or put a visual layer on top? A visual layer needs a look & feel: an approved one, the client's existing design system, or at least their brand. Without one, recommend functional.

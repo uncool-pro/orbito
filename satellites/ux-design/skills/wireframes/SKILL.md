@@ -16,7 +16,7 @@ For every screen in the flows, before building it, write a short spec (in the sc
 - **Content**, in order of importance: what they need to see first, second, later.
 - **Actions**: primary (one), secondary, destructive (with confirmation); where each one leads (screen id).
 - **States**: empty, loading, error, partial data, long values. Each state that looks different is its own screen in a flow (usually alternative or negative).
-- **Stories** it covers (`requirements: ['REQ-..']`); add the screen code to each story's `Screens:` line and to `requirements/coverage.md`.
+- **Stories** it covers (`requirements: ['REQ-..']`); when the project keeps `requirements/`, add the screen code to each story's `Screens:` line and to `requirements/coverage.md`.
 
 ## Building
 - One file per screen: `screens/<area>/<id>.screen.tsx`, `meta` with a permanent `code` (see "Screen codes"), a `title` like `Area / Screen`, `back`, `requirements`, `viewport` when it is not the default.

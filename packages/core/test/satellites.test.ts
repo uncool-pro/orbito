@@ -13,7 +13,7 @@ const sat = (id: string, more: Partial<Satellite> = {}): Satellite => ({
   source: 'official',
   ...more,
 });
-const official = [sat('orbit', { always: true }), sat('requirements'), sat('ux-design'), sat('ui-design')];
+const official = [sat('orbit', { always: true }), sat('research'), sat('ux-design'), sat('ui-design')];
 const ids = (on: Satellite[]) => on.map((s) => s.id);
 
 describe('readSatellite', () => {
@@ -46,7 +46,7 @@ describe('resolveSatellites', () => {
   it('without a choice, every satellite is on: a project from before satellites works as it did', () => {
     const r = resolveSatellites({ official, local: [sat('team-banking', { source: 'local' })] });
 
-    expect(ids(r.on)).toEqual(['orbit', 'requirements', 'ui-design', 'ux-design', 'team-banking']);
+    expect(ids(r.on)).toEqual(['orbit', 'research', 'ui-design', 'ux-design', 'team-banking']);
     expect(r.errors).toEqual([]);
   });
 
@@ -92,19 +92,19 @@ describe("Orbito's own satellites", () => {
     )
     .map((r) => r.satellite as Satellite);
 
-  it('add up: the trio is one group, always on, and only the dev satellite switches on a feature', () => {
+  it('add up: Product Design is one group of two, always on, and only the dev satellite switches on a feature', () => {
     const r = resolveSatellites({ official: shipped, choice: { satellites: [] } });
 
     expect(r.errors).toEqual([]);
-    expect(r.groups).toEqual([{ id: 'product-design', members: ['requirements', 'ux-design', 'ui-design'], on: true }]);
+    expect(r.groups).toEqual([{ id: 'product-design', members: ['ux-design', 'ui-design'], on: true }]);
     expect(r.features).toEqual([]);
     expect(resolveSatellites({ official: shipped }).features).toEqual(['dev-mode']);
     expect(shipped.find((s) => s.id === 'dev')?.always).toBeUndefined();
   });
 
-  it('keep the orbit and the product trio on, whatever the project picks: every interface needs all three roles', () => {
+  it('keep the orbit and Product Design on, whatever the project picks: every interface needs both roles', () => {
     expect(ids(resolveSatellites({ official: shipped, choice: { satellites: [] } }).on)).toEqual(
-      expect.arrayContaining(['orbit', 'requirements', 'ux-design', 'ui-design']),
+      expect.arrayContaining(['orbit', 'product-design', 'ux-design', 'ui-design']),
     );
   });
 
@@ -128,11 +128,11 @@ describe("Orbito's own satellites", () => {
 });
 
 describe('group satellites', () => {
-  const pd = sat('product-design', { always: true, members: ['requirements', 'ux-design', 'ui-design'] });
+  const pd = sat('product-design', { always: true, members: ['research', 'ux-design', 'ui-design'] });
   const withGroup = [
     sat('orbit', { always: true }),
     pd,
-    sat('requirements'),
+    sat('research'),
     sat('ux-design'),
     sat('ui-design'),
     sat('dev'),
@@ -152,17 +152,17 @@ describe('group satellites', () => {
   it('an always-on group keeps its members on, and reports itself on', () => {
     const r = resolveSatellites({ official: withGroup, choice: { satellites: [] } });
 
-    expect(ids(r.on)).toEqual(['orbit', 'product-design', 'requirements', 'ui-design', 'ux-design']);
-    expect(r.groups).toEqual([{ id: 'product-design', members: ['requirements', 'ux-design', 'ui-design'], on: true }]);
+    expect(ids(r.on)).toEqual(['orbit', 'product-design', 'research', 'ui-design', 'ux-design']);
+    expect(r.groups).toEqual([{ id: 'product-design', members: ['research', 'ux-design', 'ui-design'], on: true }]);
   });
 
   it('a group that is not always follows its members, and choosing it chooses them', () => {
-    const g = sat('trio', { members: ['requirements', 'ux-design'] });
-    const base = [sat('orbit', { always: true }), g, sat('requirements'), sat('ux-design')];
+    const g = sat('trio', { members: ['research', 'ux-design'] });
+    const base = [sat('orbit', { always: true }), g, sat('research'), sat('ux-design')];
 
     expect(ids(resolveSatellites({ official: base, choice: { satellites: ['trio'] } }).on)).toEqual([
       'orbit',
-      'requirements',
+      'research',
       'trio',
       'ux-design',
     ]);
@@ -256,12 +256,12 @@ describe('personal launch', () => {
   });
 
   it('turns a group on or off with its members, keeping always-on members', () => {
-    const g = sat('trio', { members: ['requirements', 'ux-design'] });
-    const base = [sat('orbit', { always: true }), g, sat('requirements'), sat('ux-design')];
+    const g = sat('trio', { members: ['research', 'ux-design'] });
+    const base = [sat('orbit', { always: true }), g, sat('research'), sat('ux-design')];
 
     expect(
       ids(resolveSatellites({ official: base, choice: { satellites: [] }, personal: { satellites: ['trio'] } }).on),
-    ).toEqual(['orbit', 'requirements', 'trio', 'ux-design']);
+    ).toEqual(['orbit', 'research', 'trio', 'ux-design']);
     expect(ids(resolveSatellites({ official: base, personal: { off: ['trio'] } }).on)).toEqual(['orbit']);
   });
 });
@@ -362,8 +362,8 @@ describe("the team's own version of one of Orbito's satellites (replaces)", () =
 
   const trio = [
     sat('orbit', { always: true }),
-    sat('product-design', { always: true, members: ['requirements', 'ux-design', 'ui-design'] }),
-    sat('requirements', { always: true }),
+    sat('product-design', { always: true, members: ['research', 'ux-design', 'ui-design'] }),
+    sat('research', { always: true }),
     sat('ux-design', { always: true }),
     sat('ui-design', { always: true }),
     sat('dev', { features: ['dev-mode'] }),
@@ -445,19 +445,19 @@ describe("the team's own version of one of Orbito's satellites (replaces)", () =
 });
 
 describe('satelliteViews', () => {
-  const pd = sat('product-design', { always: true, members: ['requirements', 'ux-design'] });
+  const pd = sat('product-design', { always: true, members: ['research', 'ux-design'] });
   const dev = sat('dev', { features: ['dev-mode'] });
   const ext = sat('ux-team', { source: 'local', extends: 'ux-design' });
   const all = [
     sat('orbit', { always: true }),
     pd,
-    sat('requirements', { always: true }),
+    sat('research', { always: true }),
     sat('ux-design', { always: true }),
     dev,
   ];
   const contents = {
     orbit: { skills: ['orbito', 'process-redesign', 'process-new-product'], agents: ['design-auditor'] },
-    requirements: { skills: ['user-stories'], agents: ['business-analyst'] },
+    research: { skills: ['user-stories'], agents: ['researcher'] },
     'ux-design': { skills: ['wireframes', 'user-flows'], agents: ['ux-designer'] },
     'ux-team': { skills: ['our-ia'], agents: [] },
     dev: { skills: ['dev-handoff'], agents: [] },
@@ -469,7 +469,7 @@ describe('satelliteViews', () => {
       choice: { satellites: [] },
       personal: { satellites: ['dev'] },
     });
-    const installed = new Set(['orbit', 'product-design', 'requirements', 'ux-design']);
+    const installed = new Set(['orbit', 'product-design', 'research', 'ux-design']);
     const views = satelliteViews({ resolved, installed, contents });
     const by = Object.fromEntries(views.map((v) => [v.id, v]));
 
@@ -479,11 +479,11 @@ describe('satelliteViews', () => {
       state: 'on',
       origin: 'official',
       scope: 'team',
-      members: ['requirements', 'ux-design'],
+      members: ['research', 'ux-design'],
       counts: { roles: 2, skills: 3, processes: 0 },
     });
     expect(by.orbit?.counts).toEqual({ roles: 1, skills: 1, processes: 2 });
-    expect(by.requirements).toMatchObject({ group: 'product-design' });
+    expect(by.research).toMatchObject({ group: 'product-design' });
     expect(by.dev).toMatchObject({
       on: true,
       personal: 'on',
@@ -518,5 +518,68 @@ describe('satelliteViews', () => {
     expect(ux?.skills[1]).toMatchObject({ state: 'official' });
     expect(ux?.skills[2]).toEqual({ name: 'our-ia', origin: 'team', scope: 'team', from: 'ux-team' });
     expect(extView).toMatchObject({ extends: 'ux-design', origin: 'team', source: 'local', features: [] });
+  });
+});
+
+describe('the requirements satellite, which Orbito retired', () => {
+  const base = [
+    sat('orbit', { always: true }),
+    sat('product-design', { always: true, members: ['ux-design', 'ui-design'] }),
+    sat('ux-design', { always: true }),
+    sat('ui-design', { always: true }),
+  ];
+  const team = (more: Partial<Satellite>) => sat('team-ba', { source: 'local', ...more });
+  const run = (local: Satellite[], extra: Partial<Parameters<typeof resolveSatellites>[0]> = {}) =>
+    resolveSatellites({ official: base, local, ...extra });
+
+  it('is only a warning when the team or the person still names it', () => {
+    const r = run([], {
+      choice: { satellites: ['requirements', 'team-x'] },
+      personal: { satellites: ['requirements'], off: ['requirements'] },
+    });
+
+    expect(r.errors).toEqual(['.orbito/satellites.json names team-x, but there is no satellite with that id']);
+    expect(r.warnings.filter((w) => /requirements is not one of Orbito's satellites any more/.test(w))).toHaveLength(3);
+    expect(ids(r.on)).toEqual(['orbit', 'product-design', 'ui-design', 'ux-design']);
+  });
+
+  it('keeps the id to itself: a team satellite cannot take it', () => {
+    expect(run([team({ id: 'requirements' })]).errors.join()).toMatch(/id of a satellite Orbito retired/);
+  });
+
+  it('lets a team satellite that extends it extend UX Design instead, and says so', () => {
+    const r = run([team({ extends: 'requirements' })]);
+
+    expect(r.errors).toEqual([]);
+    expect(r.warnings.join()).toMatch(/satellite team-ba extends requirements.*it extends ux-design now/);
+    expect(r.all.find((s) => s.id === 'team-ba')?.extends).toBe('ux-design');
+    expect(ids(r.on)).toContain('team-ba');
+    // off with its parent, like any extension
+    expect(ids(run([team({ extends: 'requirements' })], { personal: { off: ['ux-design'] } }).on)).toContain('team-ba');
+  });
+
+  it('lets a team satellite that replaced it stay as an ordinary satellite, replacing nothing', () => {
+    const r = run([
+      team({ replaces: ['requirements'] }),
+      team({ id: 'team-two', replaces: ['requirements', 'ui-design'] }),
+    ]);
+
+    expect(r.errors).toEqual([]);
+    expect(r.replaced).toEqual({ 'ui-design': 'team-two' });
+    expect(r.all.find((s) => s.id === 'team-ba')?.replaces).toBeUndefined();
+    expect(r.all.find((s) => s.id === 'team-two')?.replaces).toEqual(['ui-design']);
+    expect(r.warnings.join()).toMatch(/nothing is replaced and it stays an ordinary satellite/);
+    expect(ids(r.on)).toContain('team-ba');
+  });
+
+  it('counts a need for it as met by UX Design, and drops it from a team group', () => {
+    const r = run([
+      team({ requires: ['requirements'] }),
+      team({ id: 'team-grp', members: ['requirements', 'team-ba'] }),
+    ]);
+
+    expect(r.errors).toEqual([]);
+    expect(r.all.find((s) => s.id === 'team-ba')?.requires).toEqual(['ux-design']);
+    expect(r.groups.find((g) => g.id === 'team-grp')?.members).toEqual(['team-ba']);
   });
 });

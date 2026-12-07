@@ -48,7 +48,7 @@ const view = (id: string, extra: Partial<SatelliteView> = {}): SatelliteView => 
   };
 };
 
-const ba = item('business-analyst');
+const ba = item('researcher');
 const ux = item('ux-designer');
 const stories = item('user-stories');
 const flows = item('user-flows');
@@ -56,11 +56,11 @@ const run = item('process-new-product');
 
 const all: SatelliteView[] = [
   view('orbit', { always: true, skills: [run, item('orbito')], agents: [item('design-auditor')] }),
-  view('requirements', { always: true, group: 'product-design', agents: [ba], skills: [stories] }),
+  view('research', { always: true, group: 'product-design', agents: [ba], skills: [stories] }),
   view('ux-design', { always: true, group: 'product-design', agents: [ux], skills: [flows, item('wireframes')] }),
   view('product-design', {
     always: true,
-    members: ['requirements', 'ux-design'],
+    members: ['research', 'ux-design'],
     agents: [ba, ux],
     skills: [stories, flows, item('wireframes')],
   }),
@@ -188,7 +188,7 @@ const team = {
       name: 'process-new-product',
       description: 'Builds a new product.',
       steps: [
-        { n: '1', step: 'Stories', role: 'business-analyst', skill: 'user-stories', output: '', gate: '' },
+        { n: '1', step: 'Stories', role: 'researcher', skill: 'user-stories', output: '', gate: '' },
         { n: '2', step: 'Audit', role: 'design-auditor', skill: 'ux-audit', output: '', gate: '' },
         { n: '3', step: 'Flows', role: 'orbito', skill: 'user-flows', output: '', gate: '' },
       ],
@@ -201,7 +201,7 @@ const team = {
   ],
   agents: [
     {
-      name: 'business-analyst',
+      name: 'researcher',
       description: 'Checks stories. Use when asked.',
       model: 'opus',
       effort: 'medium',
@@ -224,7 +224,7 @@ describe('profileOf', () => {
     const profile = profileOf('product-design', all, team);
 
     expect(profile?.group).toBe(true);
-    expect(profile?.sections.map((s) => s.id)).toEqual(['requirements', 'ux-design']);
+    expect(profile?.sections.map((s) => s.id)).toEqual(['research', 'ux-design']);
     const [req, uxs] = profile?.sections ?? [];
 
     expect(req?.roles[0]).toMatchObject({ description: 'Checks stories.', model: 'opus', effort: 'medium' });

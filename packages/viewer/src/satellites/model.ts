@@ -38,7 +38,7 @@ export const orbitStats = (all: readonly SatelliteView[]): OrbitStats => {
   };
 };
 
-/** The rows of the list: groups first (the product trio), then the others in the order the data has them. */
+/** The rows of the list: groups first (Product Design), then the others in the order the data has them. */
 export const listRows = (all: readonly SatelliteView[]): SatelliteView[] => {
   const rows = all.filter((s) => isTopLevel(s) && s.id !== ORBIT_ID);
 
@@ -74,7 +74,7 @@ export type OrbitSatellite = {
   id: string;
   title: string;
   hue: Hue;
-  /** Tiny moons around it (a group: the product trio has three). */
+  /** Tiny moons around it (a group: Product Design has two). */
   moons: number;
   /** Not on: drawn as a dashed ring at its place, only so a profile can show where the satellite would sit. */
   off?: true;

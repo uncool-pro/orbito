@@ -1,8 +1,8 @@
 /**
  * Functional requirements as the project keeps them: `requirements/<area>.md`, one file per epic (`# EP-01 · Name`), one
- * section per story (`## REQ-01 · Name`) with its status, priority, the story and its acceptance criteria. The local
- * mirror of the team's tracker, written by the business analyst; the board shows a story's text next to the screens
- * that implement it.
+ * section per story (`## REQ-01 · Name`, or the tracker's own id) with its status, priority, the story and its acceptance
+ * criteria. An optional copy of stories from the team's tracker, written with Claude when the project keeps one (the
+ * tracker stays the master); screens and flows link to its ids.
  */
 export type Requirement = {
   /** `REQ-01` */

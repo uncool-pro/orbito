@@ -7,7 +7,7 @@
 
 # Orbito
 
-Orbito turns Claude Code into a product designer's agent. Its skills are a product design process written down step by step — requirements, information architecture, flows, mockups, look & feel, design system, audits — and the mockups are code from the start. You describe the idea and make the decisions; the agent builds clickable mockups and keeps requirements, flows and screens consistent. You see it all on one board.
+Orbito turns Claude Code into a product designer's agent. Its skills are a product design process written down step by step — stories from your requirements, information architecture, flows, mockups, look & feel, design system, audits — and the mockups are code from the start. You describe the idea and make the decisions; the agent builds clickable mockups and keeps flows, screens and stories consistent (your requirements stay in your tracker). You see it all on one board.
 
 > **Beta 0.9** — free and open source (MIT). It works, it still has rough edges, and it grows week by week: see [CHANGELOG.md](CHANGELOG.md).
 
@@ -60,14 +60,14 @@ Not sure about the technical words? You do not need them. Tell Claude you are no
 In the `orbito` folder: `npm run dev`, then http://localhost:5190 — "Leafy", a fictional plant-care app (mobile and web screens, its own design system, a review version). `demo/` is also the structure of a finished project.
 
 ## How it works
-Orbito (the lead) talks to you, picks a process that fits the project (a new product, a redesign, a landing page, a quick prototype) and calls a role for each step: business analyst, UX designer, UI designer, design auditor and synthetic users, each with its own competences (skills). People decide; agents build, check and keep everything consistent. Details: [satellites/README.md](satellites/README.md); to add your team's own skills, agents and processes, or tune Orbito's without forking: [docs/satellites.md](docs/satellites.md); the conventions for people and agents: [CLAUDE.md](CLAUDE.md). For developers: [how the code is put together](docs/architecture.md), [how to contribute](CONTRIBUTING.md) and [security](SECURITY.md).
+Orbito (the lead) talks to you, picks a process that fits the project (a new product, a redesign, a landing page, a quick prototype) and calls a role for each step: UX designer, UI designer, design auditor and synthetic users, each with its own competences (skills). People decide; agents build, check and keep everything consistent. Details: [satellites/README.md](satellites/README.md); to add your team's own skills, agents and processes, or tune Orbito's without forking: [docs/satellites.md](docs/satellites.md); the conventions for people and agents: [CLAUDE.md](CLAUDE.md). For developers: [how the code is put together](docs/architecture.md), [how to contribute](CONTRIBUTING.md) and [security](SECURITY.md).
 
 ## Roadmap
 Orbito grows with its skills: each skill is one part of the product design process, and the tool shows its results on the board. No dates; the order may change as the beta shows what people need most.
 
 | Step | Skills | In Orbito |
 |---|---|---|
-| **Now · beta 0.9** (public) | requirements and user stories · value proposition · UX: information architecture, flows, mockups, interface and page copy · UI: look & feel, design system, hi-fi screens · audits (UX, UI, accessibility WCAG 2.2 AA) · tests with synthetic users · rapid prototypes · landing pages exported as a static site | board with versions and statuses, flows diagram, clickable prototype, design-system catalog, automatic rule checks, skills map |
+| **Now · beta 0.9** (public) | user stories from the requirements you bring · value proposition · plain notes for your tracker · UX: information architecture, flows, mockups, interface and page copy · UI: look & feel, design system, hi-fi screens · audits (UX, UI, accessibility WCAG 2.2 AA) · tests with synthetic users · rapid prototypes · landing pages exported as a static site | board with versions and statuses, flows diagram, clickable prototype, design-system catalog, automatic rule checks, skills map |
 | **Next · tests in real projects** | the beta skills, improved after every piece of feedback | fixes from your reports |
 | **1.0 · public release** | stable beta skills, step-by-step guide | one-command project start, demo application |
 | **New skills · research and discovery** | discovery (problem, users, hypotheses) · interviews and synthesis · product demos with a narrated walk-through | research findings pinned to screens and flows |

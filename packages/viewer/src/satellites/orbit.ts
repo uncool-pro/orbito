@@ -122,7 +122,7 @@ export const orbitDust = (count = 15000, sigma = 2.1): Grain[] => {
   return out;
 };
 
-/** Moons of a group: three small spheres on a tight tilted ring around it, the near half in front of the orb. */
+/** Moons of a group: small spheres (two or three) on a tight tilted ring around it, the near half in front of the orb. */
 export const moonPlaces = (d: number, count: number) => {
   const rx = d;
   const ry = d * 0.3;
@@ -131,7 +131,7 @@ export const moonPlaces = (d: number, count: number) => {
   const sizes = [3.4, 2.8, 2.4];
 
   return Array.from({ length: count }, (_, i) => {
-    const a = 0.55 + (i * 2 * Math.PI) / Math.max(count, 3);
+    const a = 0.55 + (i * 2 * Math.PI) / (count === 2 ? 2 : Math.max(count, 3));
     const x = Math.cos(a) * rx;
     const y = Math.sin(a) * ry;
 
