@@ -12,7 +12,7 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 
 ## Every finding gets a decision
 Go through the findings table (`reviews/…`) with the owner of the work and mark each one:
-- **Fix** — a real problem; the owner changes the screens (as a version if the screens were already reviewed).
+- **Fix** — a real problem; the owner changes the screens (as a version if the screens were already reviewed). A UI finding goes through `make-changes`, which decides whether the fix belongs to the screen or to the design system.
 - **Defend** — the design is right for a reason the auditor did not know (a technical limit, a product decision, consistency elsewhere); write the reason next to the finding.
 - **Ask** — it needs a human decision; put it to the person in plain words, with a recommendation.
 
