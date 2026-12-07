@@ -4,7 +4,7 @@ import { contrastRatio, DS_LEVELS, TOKEN_GROUPS } from '@uncool-pro/orbito-core'
 import type { ComponentDocs, DsComponent, DsIssue, Token } from '@uncool-pro/orbito-core';
 import { FrameContext } from '@uncool-pro/orbito-runtime';
 
-import { dsHash, screenHash } from '../app/routes';
+import { dsHash } from '../app/routes';
 import { ErrorBoundary } from '../app/ErrorBoundary';
 import { useViewer } from '../app/context';
 import { useSeat } from '../app/shell/state';
@@ -109,7 +109,6 @@ const Overview = () => {
                       )}
                     </span>
                     <b>{c.name}</b>
-                    <small>{t.usedOn(c.screens.length)}</small>
                   </a>
                 );
               })}
@@ -220,7 +219,6 @@ const IssueRow = ({ issue: i }: { issue: DsIssue }) => (
 // ---- components
 
 const ComponentPage = ({ c, docs, issues }: { c: DsComponent; docs?: ComponentDocs<ReactNode>; issues: DsIssue[] }) => {
-  const { screens: byId, nameOf } = useViewer();
   const { overlays } = useSeat();
   const t = useT();
   const [hero, ...rest] = docs?.variants ?? [];
@@ -317,18 +315,6 @@ const ComponentPage = ({ c, docs, issues }: { c: DsComponent; docs?: ComponentDo
         <dt>{t.usedByComponents}</dt>
         <dd>
           {c.usedBy.length ? c.usedBy.map((n) => <Chip key={n} name={n} />) : <span className="pd-muted">—</span>}
-        </dd>
-        <dt>{t.usedOnScreens}</dt>
-        <dd>
-          {c.screens.length ? (
-            c.screens.map((id) => (
-              <a key={id} className="pd-chip" href={screenHash(id)} title={byId.get(id)?.title}>
-                <b>{byId.get(id)?.code ?? id}</b> {byId.has(id) ? nameOf(id) : null}
-              </a>
-            ))
-          ) : (
-            <span className="pd-muted">—</span>
-          )}
         </dd>
       </dl>
       {issues.length > 0 && (

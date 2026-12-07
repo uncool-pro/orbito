@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import type { ComponentType } from 'react';
 
-import { featureOf, groupTargets, screenName, targetsOf } from '@uncool-pro/orbito-core';
-import type { Flow, Page, Screen } from '@uncool-pro/orbito-core';
+import { screenName } from '@uncool-pro/orbito-core';
+import type { Screen } from '@uncool-pro/orbito-core';
 
 import { LiveScreen } from '../../board/BoardCard';
 import { CodePanel } from '../CodePanel';
@@ -10,14 +9,14 @@ import { CommentsLine } from '../Comments';
 import { openInEditor, pathOnComputer, revealFile, useDevEnv, vscodeLink } from '../../dev';
 import { useT } from '../../i18n';
 import { useViewer } from '../context';
-import { canvasHash, canvasOf, dsHash, pickScreen, screenHash } from '../routes';
+import { canvasHash, canvasOf, dsHash, screenHash } from '../routes';
 import type { Mode } from '../routes';
 import { useCopy } from '../useCopy';
 import { useInspectorExtra, useSeat, useShell } from './state';
 import { Icon } from '../icons';
 
 /** The right panel answers by seat: the product seat shows what the screen is and what was agreed on it; the dev seat, its code. */
-export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
+export const Inspector = ({ mode }: { mode: Mode }) => {
   const { selected } = useShell();
   const seat = useSeat();
   const t = useT();
@@ -35,7 +34,7 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
   return (
     <aside className="pd-inspector" data-pd-ui aria-label={t.details}>
       {s ? (
-        <ScreenInspector key={s.id} screen={s} mode={mode} page={page} flowKey={flowKey} />
+        <ScreenInspector key={s.id} screen={s} mode={mode} />
       ) : (
         <>
           {mode !== 'prototype' && extra}
@@ -47,34 +46,17 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
 };
 
 /**
- * What a person looking at a screen asks first: what it is, which features it belongs to, what the team said about it and
- * where it leads within the feature. Ways out to other features fold into one line, the menu shows once, and everything
- * for developers waits in the dev seat.
+ * What a person looking at a screen asks first: what it is, which features it belongs to and what the team said about it.
+ * Where it leads, the requirements and the components it is built with are in the files Claude reads; everything for
+ * developers waits in the dev seat.
  */
-const ScreenInspector = ({
-  screen: s,
-  mode,
-  page,
-  flowKey,
-}: {
-  screen: Screen<ComponentType>;
-  mode: Mode;
-  page?: Page;
-  flowKey?: string;
-}) => {
-  const { project, links, sources, ds } = useViewer();
-  const { select } = useShell();
+const ScreenInspector = ({ screen: s, mode }: { screen: Screen<ComponentType>; mode: Mode }) => {
+  const { project } = useViewer();
   const t = useT();
   const vp = project.viewports[s.viewport ?? project.config.defaultViewport]!;
   const scale = Math.min(236 / vp.width, 300 / vp.height);
   const frame = { x: 0, y: 0, w: Math.round(vp.width * scale), h: Math.round(vp.height * scale), scale };
-  const out = links ? targetsOf(links, s.id) : [];
-  const into = sources.get(s.id) ?? [];
   const inFlows = project.pages.flatMap((p) => p.flows.filter((f) => f.screens.includes(s.id)).map((f) => ({ p, f })));
-  const parts = ds.report.screens[s.id] ?? [];
-  // the feature the screen is seen in: the one open on the canvas, or the first on its page that lists it
-  const open = page?.flows.find((f) => f.key === flowKey);
-  const feature = open?.screens.includes(s.id) ? open : page ? featureOf(page, s.id) : undefined;
 
   return (
     <div className="pd-insp">
@@ -101,45 +83,12 @@ const ScreenInspector = ({
           <h4>{t.inFlows}</h4>
           {inFlows.map(({ p, f }) => (
             <a key={`${p.key}${f.key}`} className="pd-insp__flow" href={canvasHash(canvasOf(mode), p.key, f.key)}>
-              <i className={`pd-pathmark pd-path--${f.path ?? 'happy'}`} /> {f.name}{' '}
-              <small className="pd-tree__code">{f.key}</small>
+              {f.name} <small className="pd-tree__code">{f.key}</small>
             </a>
           ))}
         </section>
       )}
       <CommentsLine screen={s} />
-      <Connections
-        title={t.leadsTo}
-        ids={out}
-        mode={mode}
-        page={page}
-        feature={feature}
-        onPick={(id) => pickScreen(mode, id, select)}
-      />
-      <Connections
-        title={t.comesFrom}
-        ids={into}
-        mode={mode}
-        page={page}
-        feature={feature}
-        onPick={(id) => pickScreen(mode, id, select)}
-      />
-      <Requirements
-        ids={s.requirements?.length ? s.requirements : (feature?.requirements ?? [])}
-        ofFeature={!s.requirements?.length}
-      />
-      {parts.length > 0 && (
-        <section>
-          <h4>{t.builtWith}</h4>
-          <div className="pd-insp__chips">
-            {parts.map((c) => (
-              <a key={c} className="pd-mini-chip" href={dsHash(c)}>
-                {c}
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
       <p className="pd-insp__meta">
         {s.viewports && s.viewports.length > 1
           ? `${t.responsive}: ${s.viewports.map((k) => project.viewports[k]?.label ?? k).join(' · ')}`
@@ -152,108 +101,6 @@ const ScreenInspector = ({
         </a>
       )}
     </div>
-  );
-};
-
-/** Ways in or out of a screen, in the three kinds a person reads differently: this feature, other features (folded), the menu (once). */
-const Connections = ({
-  title,
-  ids,
-  mode,
-  page,
-  feature,
-  onPick,
-}: {
-  title: string;
-  ids: string[];
-  mode: Mode;
-  page?: Page;
-  feature?: Flow;
-  onPick: (id: string) => void;
-}) => {
-  const { shared, screens: byId, nameOf: name } = useViewer();
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const g = groupTargets(ids, { page, feature, shared });
-  const others = g.elsewhere.reduce((n, e) => n + e.ids.length, 0);
-  const chip = (id: string) => (
-    <button key={id} type="button" className="pd-mini-chip" onClick={() => onPick(id)}>
-      {name(id)} <small>{byId.get(id)?.code}</small>
-    </button>
-  );
-
-  return (
-    <section>
-      <h4>{title}</h4>
-      <div className="pd-insp__chips">
-        {g.here.length ? g.here.map(chip) : <span className="pd-muted">{ids.length ? t.noneInFeature : '—'}</span>}
-      </div>
-      {others > 0 && (
-        <button type="button" className="pd-insp__more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          {t.elsewhereCount(others, g.elsewhere.length)}
-        </button>
-      )}
-      {open &&
-        g.elsewhere.map((e) => (
-          <div key={e.feature?.key ?? '-'} className="pd-insp__group">
-            {e.feature && page ? (
-              <a className="pd-insp__flow" href={canvasHash(canvasOf(mode), page.key, e.feature.key)}>
-                <i className={`pd-pathmark pd-path--${e.feature.path ?? 'happy'}`} /> {e.feature.name}{' '}
-                <small className="pd-tree__code">{e.feature.key}</small>
-              </a>
-            ) : (
-              <small className="pd-muted">{t.otherPages}</small>
-            )}
-            <div className="pd-insp__chips">{e.ids.map(chip)}</div>
-          </div>
-        ))}
-      {g.shared.length > 0 && (
-        <p className="pd-insp__shared">
-          {t.sharedNav}: {g.shared.map(name).join(' · ')}
-        </p>
-      )}
-    </section>
-  );
-};
-
-/**
- * The functional requirements the screen implements (or, when it names none, those of its feature), with their text as
- * the tracker has it: the story and its acceptance criteria open under the title. An id with no story in
- * `requirements/` shows as the bare id.
- */
-const Requirements = ({ ids, ofFeature }: { ids: string[]; ofFeature: boolean }) => {
-  const { requirements } = useViewer();
-  const t = useT();
-
-  if (!ids.length) return null;
-
-  return (
-    <section className="pd-insp__reqs">
-      <h4>{ofFeature ? t.featureRequirements : t.requirementsLabel}</h4>
-      {ids.map((id) => {
-        const r = requirements.get(id);
-
-        return r ? (
-          <details key={id} className="pd-req">
-            <summary>
-              <b>{r.id}</b> {r.title}
-              {r.status && <small className="pd-req__status">{r.status}</small>}
-            </summary>
-            {r.priority && (
-              <p className="pd-req__meta">
-                {t.priority}: {r.priority}
-              </p>
-            )}
-            <p className="pd-req__text">{r.text}</p>
-            <p className="pd-req__meta">{r.file}</p>
-          </details>
-        ) : (
-          <p key={id} className="pd-req pd-req--missing" title={t.requirementMissing}>
-            <b>{id}</b> <span className="pd-muted">{t.requirementMissing}</span>
-          </p>
-        );
-      })}
-    </section>
   );
 };
 
@@ -299,8 +146,10 @@ const DevSection = ({ screen: s }: { screen: Screen<ComponentType> }) => {
   const dev = useDevEnv();
   const t = useT();
   const { copied, copy } = useCopy();
+  const { ds } = useViewer();
   const full = pathOnComputer(dev, s.file);
   const name = screenName(s);
+  const parts = ds.report.screens[s.id] ?? [];
 
   return (
     <section className="pd-insp__dev">
@@ -342,6 +191,18 @@ const DevSection = ({ screen: s }: { screen: Screen<ComponentType> }) => {
           {copied === 'claude' ? `✓ ${t.copied}` : t.copyForClaude}
         </button>
       </div>
+      {parts.length > 0 && (
+        <>
+          <h4>{t.builtWith}</h4>
+          <div className="pd-insp__chips">
+            {parts.map((c) => (
+              <a key={c} className="pd-mini-chip" href={dsHash(c)}>
+                {c}
+              </a>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 };

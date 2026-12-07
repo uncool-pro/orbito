@@ -859,11 +859,6 @@
 .pd-tree__version > .pd-tree__level--nested {
   margin-left: 31px;
 }
-.pd-insp__flow .pd-pathmark {
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 2px;
-}
 .pd-insp__path code {
   flex: 1;
   min-width: 0;
@@ -913,27 +908,6 @@
 .pd-backbar__link:hover {
   background: var(--pd-surface-2);
 }
-/* screen details: connections in three kinds */
-.pd-insp__more {
-  align-self: flex-start;
-  font: 12px var(--pd-font);
-  padding: 3px 0;
-  border: 0;
-  background: transparent;
-  color: var(--pd-accent);
-  cursor: pointer;
-  text-align: left;
-}
-.pd-insp__more:hover {
-  text-decoration: underline;
-}
-.pd-insp__group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-left: 8px;
-  border-left: 2px solid var(--pd-panel-line);
-}
 .pd-insp p.pd-insp__shared {
   font-size: 12px;
   color: var(--pd-muted);
@@ -958,49 +932,6 @@
 .pd-insp p.pd-insp__fine {
   font-size: 11px;
   color: var(--pd-muted);
-}
-/* screen details: functional requirements with their text */
-.pd-req {
-  border: 1px solid var(--pd-panel-line);
-  border-radius: var(--pd-r-sm);
-  background: var(--pd-surface);
-}
-.pd-req summary {
-  cursor: pointer;
-  padding: 7px 10px;
-  line-height: 1.4;
-  list-style-position: inside;
-}
-.pd-req summary b {
-  font-size: 12px;
-  margin-right: 2px;
-}
-.pd-req[open] summary {
-  border-bottom: 1px solid var(--pd-panel-line);
-}
-.pd-req__status {
-  margin-left: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--pd-surface-2);
-  color: var(--pd-muted);
-  white-space: nowrap;
-}
-.pd-insp p.pd-req__text {
-  padding: 8px 10px 4px;
-  white-space: pre-wrap;
-  font-size: 13px;
-}
-.pd-insp p.pd-req__meta {
-  padding: 0 10px 8px;
-  font-size: 11px;
-  color: var(--pd-muted);
-}
-.pd-insp p.pd-req--missing {
-  padding: 6px 10px;
-  font-size: 12px;
 }
 /* dev mode: the right panel shows the code of the selected screen */
 .pd-inspector.pd-inspector--code {

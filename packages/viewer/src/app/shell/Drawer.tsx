@@ -234,9 +234,8 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
                     <a
                       className={`pd-tree__row pd-tree__flow${on && !selectedShown ? ' is-on' : ''}`}
                       href={on ? canvasHash(base, page.key) : canvasHash(base, page.key, f.key)}
-                      title={`${f.name} · ${t.pathKinds[f.path ?? 'happy']}${on ? ` · ${t.backToPage}` : ''}`}
+                      title={on ? `${f.name} · ${t.backToPage}` : f.name}
                     >
-                      <i className={`pd-pathmark pd-path--${f.path ?? 'happy'}`} />
                       <span className="pd-tree__name">{f.name}</span>
                       <small className="pd-tree__code">{f.key}</small>
                       <i className={`pd-dot pd-status--${st}`} title={t.statusLabels[st]} />

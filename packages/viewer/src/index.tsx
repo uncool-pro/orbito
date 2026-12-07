@@ -46,7 +46,6 @@ export type LoadedProject = {
 
 const Root = ({ loaded }: { loaded: LoadedProject }) => {
   const [links, setLinks] = useState<LinkMap | null>(null);
-  const requirements = useMemo(() => new Map((loaded.requirements ?? []).map((r) => [r.id, r])), [loaded]);
 
   useEffect(() => {
     let live = true;
@@ -106,7 +105,6 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
       links,
       sources: links ? linkSources(links) : new Map(),
       shared: links ? sharedTargets(links) : new Set(),
-      requirements,
       screens,
       nameOf: (id) => {
         const s = screens.get(id);
@@ -114,7 +112,7 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
         return s ? screenName(s) : id;
       },
     };
-  }, [loaded, links, requirements]);
+  }, [loaded, links]);
 
   return (
     <ViewerContext.Provider value={value}>
