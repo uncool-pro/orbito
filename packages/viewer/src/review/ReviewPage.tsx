@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 
-import { approvalTag, findChange, screenName, screenHistory } from '@uncool-pro/orbito-core';
+import { screenName } from '@uncool-pro/orbito-core';
 import type { ChangeScreen, Screen, Viewport } from '@uncool-pro/orbito-core';
 
-import { decisionOf } from '../board/ChangesBar';
 import { LiveScreen } from '../board/BoardCard';
 import { useFindingTitles } from '../board/findings';
 import { isTextField } from '../dom';
@@ -12,7 +11,7 @@ import { useT } from '../i18n';
 import { canEditStatuses, setFeature, useStatuses } from '../status';
 import { useViewer } from '../app/context';
 import { Icon } from '../app/icons';
-import { go, lastCanvasHash } from '../app/routes';
+import { go, goInPlace, lastCanvasHash, reviewHash } from '../app/routes';
 
 type Mode = 'side' | 'swap';
 type Zoom = 'fit' | number;
@@ -41,6 +40,7 @@ const Side = ({
   height,
   scroller,
   onScroll,
+  missing,
 }: {
   screen?: Screen<ComponentType>;
   viewport: Viewport;
@@ -51,6 +51,8 @@ const Side = ({
   height: number;
   scroller: (el: HTMLDivElement | null) => void;
   onScroll: (el: HTMLDivElement) => void;
+  /** The id of a screen the change names whose file is not in the project: said in its place, nothing is drawn. */
+  missing?: string;
 }) => {
   const frame = { x: 0, y: 0, w: Math.round(viewport.width * k), h: Math.round(viewport.height * k), scale: k };
   const t = useT();
@@ -62,7 +64,16 @@ const Side = ({
       style={{ width, height }}
       onScroll={(e) => onScroll(e.currentTarget)}
     >
-      {screen ? (
+      {missing ? (
+        <div
+          className="pd-review__frame pd-review__frame--new"
+          data-missing={missing}
+          style={{ width: frame.w, height: frame.h }}
+        >
+          <b>{t.reviewMissing}</b>
+          <small>{t.reviewMissingSub(missing)}</small>
+        </div>
+      ) : screen ? (
         <div className="pd-review__frame" style={{ width: frame.w, height: frame.h }}>
           <LiveScreen screen={screen} viewport={viewport} card={{ frame }} />
         </div>
@@ -85,11 +96,10 @@ const Side = ({
  * untouched and only scaled from outside; the decision goes to `.orbito/status.json` like every status of the board.
  */
 export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?: string }) => {
-  const { project, screens } = useViewer();
+  const { project, screens, changes } = useViewer();
   const t = useT();
   const statuses = useStatuses();
-  const change = useMemo(() => findChange(project.pages, changeId), [project.pages, changeId]);
-  const [tab, setTab] = useState(() => Math.max(0, change?.screens.findIndex((s) => s.id === screenId) ?? 0));
+  const change = changes.find(changeId);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState('');
   const [chosenMode, setMode] = useState<Mode | null>(null);
@@ -102,12 +112,18 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
   const scrollers = useRef<(HTMLDivElement | null)[]>([null, null]);
   const syncing = useRef(false);
 
-  const index = change ? Math.min(tab, change.screens.length - 1) : 0;
+  // the tab is in the address (`#/review/<change>/<screen>`): the first screen when it names none of the change
+  const index = Math.max(0, change?.screens.findIndex((s) => s.id === screenId) ?? 0);
   const current: ChangeScreen | undefined = change?.screens[index];
   const vp = (s: Screen<ComponentType>) => project.viewports[s.viewport ?? project.config.defaultViewport]!;
   const latest = current ? screens.get(current.id) : undefined;
   const approved = current?.replaces ? screens.get(current.replaces) : undefined;
-  const viewport = latest ? vp(latest) : approved ? vp(approved) : undefined;
+  // a screen whose file is missing has no viewport of its own: the project's default (always one it has) holds its place
+  const viewport = latest
+    ? vp(latest)
+    : approved
+      ? vp(approved)
+      : project.viewports[project.config.defaultViewport ?? 'mobile']!;
   const mode: Mode = chosenMode ?? ((viewport?.width ?? 0) < NARROW ? 'side' : 'swap');
 
   // the room the screens have: measured before the first paint, then whenever the window or the layout changes it
@@ -164,9 +180,11 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
       </div>
     );
 
-  const decision = decisionOf(statuses, change);
+  const decision = changes.decisionOf(statuses, change);
   const editable = canEditStatuses();
-  const plan = screenHistory.onApproval(change);
+  const plan = changes.onApproval(change);
+  const missingBefore = current.replaces !== undefined && !approved ? current.replaces : undefined;
+  const missingAfter = latest ? undefined : current.id;
   const lines = [
     ...(current.note ? [current.note] : []),
     ...current.findings.map((n) => titles[n]).filter((x): x is string => !!x),
@@ -184,8 +202,8 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
   const k = zoom === 'fit' ? fit : zoom;
   const zoomBy = (f: number) => setZoom(Math.min(MAX_K, Math.max(MIN_K, k * f)));
   const sides = [
-    ['before', approved, vpBefore, t.reviewApprovedSide, t.reviewApprovedSub],
-    ['after', latest, vpAfter, t.reviewLatestSide, t.reviewLatestSub],
+    ['before', approved, vpBefore, t.reviewApprovedSide, t.reviewApprovedSub, missingBefore],
+    ['after', latest, vpAfter, t.reviewLatestSide, t.reviewLatestSub, missingAfter],
   ] as const;
   // the two sides scroll together, so the same part of both is in view (in Swap too: the one not shown keeps its place)
   const onScroll = (from: number) => (el: HTMLDivElement) => {
@@ -214,7 +232,13 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
         </header>
         <nav className="pd-review__tabs" aria-label={t.changeScreens(change.screens.length)}>
           {change.screens.map((s, i) => (
-            <button key={`${s.id}`} type="button" className={i === index ? 'is-on' : ''} onClick={() => setTab(i)}>
+            <button
+              key={s.id}
+              type="button"
+              className={i === index ? 'is-on' : ''}
+              aria-current={i === index ? 'page' : undefined}
+              onClick={() => goInPlace(reviewHash(change.id, s.id))}
+            >
               <b>{tabName(s, screens)}</b>
               <small>{codeOf(s, screens)}</small>
             </button>
@@ -290,7 +314,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
         </div>
         <div className="pd-review__stage" ref={stage} data-mode={mode} style={{ padding: PAD, gap: GAP }}>
           {room.w > 0 &&
-            sides.map(([which, screen, v, name, sub], i) => (
+            sides.map(([which, screen, v, name, sub, missing], i) => (
               <figure
                 key={which}
                 className={`pd-review__side${which === 'after' ? ' is-latest' : ''}${mode === 'swap' && which !== swapSide ? ' is-off' : ''}`}
@@ -302,7 +326,8 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
                 </figcaption>
                 <Side
                   screen={screen}
-                  viewport={v!}
+                  missing={missing}
+                  viewport={v ?? viewport}
                   k={k}
                   fit={zoom === 'fit'}
                   width={paneW}
@@ -336,7 +361,8 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
                 disabled={!editable || decision === 'approved'}
                 onClick={() => {
                   setAsking(false);
-                  void setFeature(change.id, { status: 'approved' });
+                  // an approval answers an earlier request for changes: its note goes
+                  void setFeature(change.id, { status: 'approved', note: '' });
                 }}
               >
                 <Icon name="check" size={14} />
@@ -370,8 +396,9 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
             )}
             <p className="pd-review__saves">
               <Icon name="git-commit" size={14} />
-              {t.reviewSaves(plan.moves.length + plan.added.length, approvalTag(change))}
+              {t.reviewSaves(plan.moves.length + plan.added.length, plan.tag)}
             </p>
+            {plan.missing.length > 0 && <p className="pd-review__saves">{t.reviewMissingStops(plan.missing.length)}</p>}
             {!editable && <p className="pd-review__saves">{t.reviewCannotSave}</p>}
           </div>
         </footer>

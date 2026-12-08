@@ -1,19 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  computeLayout,
-  flowsForView,
-  flowStatusId,
-  linksForView,
-  linkSources,
-  openChanges,
-  placesFor,
-  replacedScreenIds,
-  screenHistory,
-  statusOf,
-  STATUSES,
-  targetsOf,
-} from '@uncool-pro/orbito-core';
+import { computeLayout, flowStatusId, linkSources, statusOf, STATUSES, targetsOf } from '@uncool-pro/orbito-core';
 import type { Card, Change, Page, Status } from '@uncool-pro/orbito-core';
 
 import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
@@ -64,7 +51,7 @@ const sizeOf = (el: HTMLElement | null) => ({
 });
 
 export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
-  const { project, links, sources, screens: byId, nameOf } = useViewer();
+  const { project, links, sources, screens: byId, nameOf, changes } = useViewer();
   const t = useT();
   const statuses = useStatuses();
   const { team } = useSettings();
@@ -80,38 +67,18 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     openComments,
     changeView,
     versionChoices,
+    chooseVersion,
   } = useShell();
   // No lanes of versions in either view. Approved: the approved screens. Latest: a changed screen is drawn in the place
   // of the screen it replaces (the version chosen on its card, else the first change's), a new one where its flow says
-  const places = useMemo(
-    () => placesFor(project.pages, changeView, versionChoices),
-    [project.pages, changeView, versionChoices],
-  );
+  const inView = useMemo(() => changes.view(changeView, versionChoices), [changes, changeView, versionChoices]);
   const flows = useMemo(
-    () =>
-      flowsForView(
-        flowKey ? page.flows.filter((f) => f.key === flowKey) : page.flows,
-        changeView,
-        project.pages,
-        versionChoices,
-      ),
-    [page, flowKey, changeView, project.pages, versionChoices],
+    () => inView.flows(flowKey ? page.flows.filter((f) => f.key === flowKey) : page.flows),
+    [page, flowKey, inView],
   );
   // arrows lead to the card that shows the screen they lead to
-  const viewLinks = useMemo(() => (links ? linksForView(links, places) : links), [links, places]);
+  const viewLinks = useMemo(() => (links ? inView.links(links) : links), [links, inView]);
   const viewSources = useMemo(() => (viewLinks ? linkSources(viewLinks) : sources), [viewLinks, sources]);
-  // the versions of each screen an open change replaces, and the change each of its screens belongs to, once for the whole board
-  const versionsOf = useMemo(
-    () => new Map(replacedScreenIds(project.pages).map((id) => [id, screenHistory.versionsOf(project.pages, id)])),
-    [project.pages],
-  );
-  const changeOfScreen = useMemo(
-    () =>
-      new Map(
-        openChanges(project.pages).flatMap((change) => change.screens.map((screen) => [screen.id, { change, screen }])),
-      ),
-    [project.pages],
-  );
   const measuring = useMeasureOn();
   const layout = useMemo(
     () => computeLayout({ flows, screens: byId, viewports: project.viewports, links: viewLinks ?? {} }),
@@ -127,13 +94,13 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const [mounted, setMounted] = useState<Set<string>>(() => new Set());
   const mountedRef = useRef(mounted);
   const layoutRef = useRef(layout);
-  const placesRef = useRef(places);
+  const inViewRef = useRef(inView);
   const viewKey = `pd.view.${page.key}.${flowKey ?? '*'}`;
 
   prefsRef.current = { wheelZooms: options.wheelZooms };
   activeRef.current = active;
   layoutRef.current = layout;
-  placesRef.current = places;
+  inViewRef.current = inView;
 
   /** First view: the board as wide as the canvas, from the top (fitting a tall board whole makes every screen tiny). */
   const fitWidth = useCallback(() => {
@@ -249,23 +216,15 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     if (ctrl.current) mountVisible(ctrl.current.camera);
   }, [layout, mountVisible]);
 
-  // a change picked in the bar over the board: the camera goes to its first changed screen and the card flashes once
+  // a change picked in the bar over the board: the camera goes to its first changed screen, showing that change's
+  // version there (whatever the card showed before), and the card flashes once
   const [flash, setFlash] = useState<string | null>(null);
   const flashTimer = useRef(0);
-  const jumpToChange = useCallback(
-    (change: Change) => {
-      const cards = layoutRef.current.cards;
-      let card: Card | undefined;
-
-      for (const s of change.screens) {
-        card = cards.find(
-          (c) =>
-            c.screenId === s.id ||
-            (s.replaces !== undefined && placesRef.current.placeOf.get(c.screenId) === s.replaces),
-        );
-        if (card) break;
-      }
-      if (!card || !ctrl.current) return;
+  /** The screen of a change the camera goes to once the layout shows it (after a version was chosen on its card). */
+  const [landing, setLanding] = useState<string | null>(null);
+  const land = useCallback(
+    (card: Card) => {
+      if (!ctrl.current) return;
       ctrl.current.set(centerOn(ctrl.current.camera, card, sizeOf(root.current), 0.7));
       select(card.screenId);
       if (!inspectorOpen) togglePanel('inspector');
@@ -277,6 +236,37 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     },
     [select, inspectorOpen, togglePanel],
   );
+  const jumpToChange = useCallback(
+    (change: Change) => {
+      const cards = layoutRef.current.cards;
+
+      for (const s of change.screens) {
+        if (s.missing) continue;
+        const own = cards.find((c) => c.screenId === s.id);
+
+        if (own) return land(own);
+        // its place shows another version (the approved one, or another change's): show this change's there first
+        const place = s.replaces;
+
+        if (place !== undefined && cards.some((c) => inViewRef.current.placeOf(c.screenId) === place)) {
+          chooseVersion(place, s.id);
+          setLanding(s.id);
+
+          return;
+        }
+      }
+    },
+    [land, chooseVersion],
+  );
+  // the version chosen for the jump is laid out: before the paint, so the camera and the card arrive together
+  useLayoutEffect(() => {
+    if (!landing) return;
+    const card = layout.cards.find((c) => c.screenId === landing);
+
+    if (!card) return;
+    setLanding(null);
+    land(card);
+  }, [landing, layout, land]);
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
   // ---- keyboard
@@ -476,7 +466,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
         ))}
         {layout.cards.map((c) => {
           const s = byId.get(c.screenId)!;
-          const place = places.placeOf.get(c.screenId);
+          const place = inView.placeOf(c.screenId);
 
           return (
             <BoardCard
@@ -488,8 +478,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
               state={cardState(c)}
               active={active === c.key}
               place={place}
-              versions={place ? versionsOf.get(place) : undefined}
-              entry={changeOfScreen.get(c.screenId)}
+              versions={place ? changes.versionsOf(place) : undefined}
+              entry={changes.of(c.screenId)}
               view={changeView}
               flash={flash === c.key}
             />

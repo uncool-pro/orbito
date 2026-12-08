@@ -75,6 +75,11 @@ export const go = (hash: string) => {
   window.location.hash = hash;
 };
 
+/** The same, without a step in the history: Back still leaves the page, not each tab of it. */
+export const goInPlace = (hash: string) => {
+  window.location.replace(hash);
+};
+
 export const openScreen = (id: string) => go(screenHash(id));
 
 /** One click, two meanings: in the prototype it opens the screen, on a canvas it selects the screen and brings it into view. */

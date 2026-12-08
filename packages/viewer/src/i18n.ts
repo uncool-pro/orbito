@@ -412,6 +412,11 @@ const en = {
   reviewLatestSub: 'after the change',
   reviewNewScreen: 'New screen',
   reviewNewScreenSub: 'Not in the approved project yet.',
+  reviewMissing: 'Screen file not found',
+  reviewMissingSub: (id: string) =>
+    `The change names ${id}, but there is no screens/**/${id}.screen.tsx. Ask Claude to add it or take it out of the change.`,
+  reviewMissingStops: (n: number) =>
+    `${n === 1 ? 'One screen' : `${n} screens`} of this change ${n === 1 ? 'has' : 'have'} no file: Claude will not bring the change in until ${n === 1 ? 'it is' : 'they are'} there or out of it.`,
   reviewWhatChanged: 'What changed and why',
   reviewApprove: 'Approve change',
   reviewAsk: 'Ask for changes',

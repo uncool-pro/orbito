@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 
 import type {
+  Changes,
   ComponentDocs,
   DsReport,
   LinkMap,
@@ -40,6 +41,8 @@ export type ViewerState = {
   sources: Map<string, string[]>;
   /** The navigation most screens repeat (a tab bar, a menu); empty while the probe runs. */
   shared: Set<string>;
+  /** The changes waiting for approval, worked out once for the project: every view asks this, never the flows itself. */
+  changes: Changes;
   /** Every screen, by its id. */
   screens: Map<string, Screen<ComponentType>>;
   /** The name people call a screen by, or the id itself when there is no such screen. */
