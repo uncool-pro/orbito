@@ -1,7 +1,6 @@
 import { defineScreen } from '@uncool-pro/orbito-core';
-import { DeviceScreen } from '@uncool-pro/orbito-runtime';
 
-import { Button, PlantThumb, Skeleton, Text } from '../../design-system';
+import { ActionBar, Button, PhoneScreen, Skeleton, StateMark, Text } from '../../design-system';
 
 export const meta = defineScreen({
   code: 'PR-06',
@@ -12,29 +11,28 @@ export const meta = defineScreen({
 
 export default function SitterSent() {
   return (
-    <DeviceScreen background="var(--color-bg-glow), var(--color-bg)">
+    <PhoneScreen
+      bar={
+        <ActionBar ground="none">
+          <Button full to="profile">
+            Back to profile
+          </Button>
+        </ActionBar>
+      }
+    >
       <div
         data-name="invite-sent"
         style={{
-          minHeight: '100%',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 'var(--space-4)',
-          padding: 'var(--space-6)',
-          textAlign: 'center',
+          gap: 'var(--space-6)',
+          padding: 'var(--space-8) var(--space-4) var(--space-6)',
         }}
       >
-        <PlantThumb size={120} tone="hero" />
-        <Text variant="title">Invite sent</Text>
-        <div style={{ alignSelf: 'stretch' }}>
-          <Skeleton lines={2} />
-        </div>
-        <Button full to="profile">
-          Back to profile
-        </Button>
+        <StateMark icon="check" tone="mint" />
+        <Text variant="headline">Invite sent.</Text>
+        <Skeleton lines={3} />
       </div>
-    </DeviceScreen>
+    </PhoneScreen>
   );
 }

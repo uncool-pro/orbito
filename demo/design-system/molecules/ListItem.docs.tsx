@@ -1,42 +1,84 @@
+import type { ReactNode } from 'react';
 import { defineDocs } from '@uncool-pro/orbito-core';
 
-import { Icon } from '../atoms/Icon';
+import { Badge } from '../atoms/Badge';
+import { IconTile } from '../atoms/IconTile';
+import { Switch } from '../atoms/Switch';
 import { ListItem } from './ListItem';
 import { PlantThumb } from './PlantThumb';
+
+const Surface = ({ children }: { children: ReactNode }) => (
+  <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)' }}>{children}</div>
+);
 
 export default defineDocs({
   component: 'ListItem',
   description:
-    'A row in a list: leading visual, a title, an optional subtitle and trailing meta. When it opens another screen it shows a chevron and the whole row is the target.',
+    'A row of a list: leading visual, a name, an optional line under it and something at the end. At least 64px high; when it opens a screen, the whole row is the target and ends with a chevron.',
   guidelines: {
     do: [
-      'Keep the title to one line; put the details in the subtitle.',
-      'Use the same leading visual type within one list.',
+      'Keep the name to one line; details go in the line under it.',
+      'Use the same kind of leading visual within one list.',
+      'Put rows in a ListGroup: it gives them their ground and dividers.',
     ],
     dont: ["Don't put buttons inside a row that is itself a link."],
   },
   variants: [
     {
-      name: 'Opens a screen',
+      name: 'Opens a screen (plant)',
       width: 358,
       render: () => (
-        <ListItem
-          title="Monstera"
-          subtitle="Living room · Water today"
-          leading={<PlantThumb tone="warning" />}
-          to="plant-detail"
-        />
+        <Surface>
+          <ListItem
+            title="Water Monstera"
+            subtitle="Living room · 300 ml"
+            leading={
+              <PlantThumb
+                look={{ colour: 'sage', photo: 'photos/monstera-hands.jpg', focus: '50% 25%' }}
+                name="Monstera"
+              />
+            }
+            to="plant-detail"
+          />
+        </Surface>
       ),
     },
     {
-      name: 'Static with icon',
+      name: 'Opens a screen (setting)',
       width: 358,
-      render: () => <ListItem title="Reminders" subtitle="Every morning at 8:00" leading={<Icon name="sun" />} />,
+      render: () => (
+        <Surface>
+          <ListItem
+            title="Reminders"
+            subtitle="Every morning at 8:00"
+            leading={<IconTile icon="bell" />}
+            to="reminders"
+          />
+        </Surface>
+      ),
     },
     {
-      name: 'Title only',
+      name: 'With a switch',
       width: 358,
-      render: () => <ListItem title="Water Monstera" leading={<Icon name="drop" />} to="plant-detail" />,
+      render: () => (
+        <Surface>
+          <ListItem
+            title="Misting"
+            subtitle="Tuesdays and Fridays"
+            leading={<IconTile icon="droplets" />}
+            trailing={<Switch on label="Misting" />}
+          />
+        </Surface>
+      ),
+    },
+    {
+      name: 'With a badge, title only',
+      width: 358,
+      render: () => (
+        <Surface>
+          <ListItem title="Water Calathea" leading={<IconTile icon="droplet" />} trailing={<Badge>Today</Badge>} />
+        </Surface>
+      ),
     },
   ],
 });

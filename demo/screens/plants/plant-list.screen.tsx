@@ -1,59 +1,57 @@
 import { defineScreen } from '@uncool-pro/orbito-core';
-import { DeviceScreen } from '@uncool-pro/orbito-runtime';
 
-import { AppBar, Button, Icon, ListItem, PlantThumb, TabBar, Text } from '../../design-system';
+import { AppBar, Icon, IconButton, PhoneScreen, PlantTile, TabBar, Text } from '../../design-system';
 import { plants } from '../data';
 
 export const meta = defineScreen({ code: 'PL-01', title: 'Plants / List', requirements: ['REQ-01', 'REQ-02'] });
 
+const due = plants.filter((p) => p.due).length;
+
 export default function PlantList() {
   return (
-    <DeviceScreen
-      background="var(--color-bg-glow), var(--color-bg)"
-      top={<AppBar title="My plants" action={<Button variant="ghost" icon="search" label="Search" />} />}
-      bottom={<TabBar current="plants" />}
-      overlay={
-        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 'var(--space-4)' }}>
-          <Button variant="fab" icon="plus" to="add-plant">
-            Add plant
-          </Button>
-        </div>
+    <PhoneScreen
+      top={
+        <AppBar
+          large
+          title="My plants"
+          actions={
+            <>
+              <IconButton icon="search" label="Search plants" />
+              <IconButton icon="plus" label="Add plant" look="filled" to="add-plant" />
+            </>
+          }
+        />
       }
+      bar={<TabBar current="plants" />}
     >
       <div
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: 'var(--space-2)',
-          padding: 'var(--space-2) var(--space-4) var(--space-4)',
+          gap: 'var(--space-4)',
+          padding: '0 var(--space-4) var(--space-4)',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-2)',
-            padding: 'var(--space-3) var(--space-4)',
-            borderRadius: 'var(--radius-md)',
-            background: 'var(--color-warning-soft)',
-            color: 'var(--color-warning)',
-          }}
-        >
-          <Icon name="drop" size={20} />
-          <Text variant="heading" tone="warning">
-            2 plants need you today
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <Icon name="droplet" size={18} />
+          <Text variant="label">
+            {due} plants need you today · {plants.length} in total
           </Text>
         </div>
-        {plants.map((p) => (
-          <ListItem
-            key={p.id}
-            to="plant-detail"
-            title={p.name}
-            subtitle={`${p.room} · ${p.next}`}
-            leading={<PlantThumb tone={p.due ? 'warning' : 'primary'} />}
-          />
-        ))}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
+          {plants.map((p) => (
+            <PlantTile
+              key={p.id}
+              name={p.name}
+              room={p.room}
+              due={p.due}
+              next={p.next}
+              look={p.look}
+              to="plant-detail"
+            />
+          ))}
+        </div>
       </div>
-    </DeviceScreen>
+    </PhoneScreen>
   );
 }
