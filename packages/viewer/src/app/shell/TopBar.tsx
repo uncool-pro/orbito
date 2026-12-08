@@ -4,6 +4,7 @@ import type { ComponentType } from 'react';
 import type { Page, Screen } from '@uncool-pro/orbito-core';
 
 import { OrbitoWordmark } from '../Logo';
+import { modKeyName } from '../../dom';
 import { useT } from '../../i18n';
 import { useViewer } from '../context';
 import { canvasHash, canvasOf, dsHash, go, openScreen, parseRoute, SATELLITES_HASH, SETTINGS_HASH } from '../routes';
@@ -27,7 +28,7 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
         className="pd-iconbtn"
         onClick={() => togglePanel('drawer')}
         aria-label={t.toggleDrawer}
-        title={t.toggleDrawer}
+        title={t.panelsTip(t.toggleDrawer, modKeyName())}
       >
         <Icon name="panel-left" size={18} />
       </button>
@@ -81,7 +82,7 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
           className="pd-iconbtn"
           onClick={() => togglePanel('inspector')}
           aria-label={t.toggleInspector}
-          title={t.toggleInspector}
+          title={t.panelsTip(t.toggleInspector, modKeyName())}
         >
           <Icon name="panel-right" size={18} />
         </button>

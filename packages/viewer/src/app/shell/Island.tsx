@@ -173,7 +173,8 @@ export const Island = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
   const t = useT();
   const flow = page?.flows.find((f) => f.key === flowKey);
   const firstScreen = selected ?? flow?.screens[0] ?? page?.flows[0]?.screens[0];
-  const canZoom = mode === 'board' || mode === 'flows';
+  // the view options are the board's and the diagram's; the prototype zooms too (its screen, from the same buttons)
+  const canZoom = mode === 'board' || mode === 'flows' || mode === 'prototype';
 
   return (
     <div className="pd-island" data-pd-ui role="toolbar" aria-label={t.views}>
@@ -189,7 +190,7 @@ export const Island = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
           {t.prototype}
         </a>
       </div>
-      {canZoom && <ViewMenu mode={mode} />}
+      {mode !== 'prototype' && <ViewMenu mode={mode} />}
       {canZoom && (
         <div className="pd-island__zoom">
           <button type="button" onClick={() => canvas.current?.zoomBy(0.8)} aria-label={t.zoomOut}>

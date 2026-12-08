@@ -341,3 +341,31 @@ test.describe('far away, the board leaves out only the blur behind glass', () =>
     expect(await drawn(page, host)).toEqual(prototype);
   });
 });
+
+// The prototype zooms the screen from outside. Zoomed in, a screen is drawn the same as at Fit, and no rule of Orbito reaches into it.
+test('a screen in the prototype is drawn the same zoomed in (150% and more) as at Fit', async ({ page }) => {
+  // a screen with frosted glass, gradients and shadows; the prototype follows the Latest view, which has a newer one of it waiting
+  await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
+  await page.goto('/#/s/plant-detail');
+  await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
+  const fit = await drawn(page, '.pd-stage__frame[data-pd-content]');
+  const inherits = await page
+    .locator('.pd-stage__frame[data-pd-content]')
+    .evaluate((el) => getComputedStyle(el).fontSize);
+
+  expect(fit.some((line) => line.includes('blur('))).toBe(true);
+  // from 100%: 125%, 156%, 195%
+  for (const level of [125, 156, 195]) {
+    await page.keyboard.press('Control+=');
+    await expect.poll(() => zoom(page)).toBeGreaterThanOrEqual(level - 1);
+    const host = '.pd-stage__frame[data-pd-content]';
+    const scale = await page
+      .locator(host)
+      .evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth);
+
+    expect(Math.abs(scale - (await zoom(page)) / 100)).toBeLessThan(0.02);
+    expect(await drawn(page, host)).toEqual(fit);
+    expect(await page.locator(host).evaluate((el) => getComputedStyle(el).fontSize)).toBe(inherits);
+    expect((await reached(page)).found).toEqual([]);
+  }
+});
