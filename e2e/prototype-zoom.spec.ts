@@ -43,6 +43,20 @@ test.describe('zoom in the prototype', () => {
     await expect.poll(() => percent(page)).toBe(fit);
   });
 
+  test("a button or a key keeps the screen's top where it was: zooming never hides it under the bar", async ({
+    page,
+  }) => {
+    await open(page, 'plant-list');
+    const top = () => frame(page).evaluate((el) => el.getBoundingClientRect().top);
+    const before = await top();
+
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(() => percent(page)).toBeGreaterThan(150);
+    expect(Math.abs((await top()) - before)).toBeLessThan(2);
+    expect(await area(page).evaluate((el) => el.scrollTop)).toBe(0);
+  });
+
   test('a step across 100% lands on it', async ({ page }) => {
     await open(page, 'admin-dashboard');
     for (let i = 0; i < 6 && (await percent(page)) < 100; i++) {
@@ -139,7 +153,8 @@ test.describe('zoom in the prototype', () => {
       .getByRole('button', { name: /catalog/i })
       .first()
       .click();
-    await expect(page).toHaveURL(/#\/s\/admin-catalog$/);
+    // in Latest (Product mode) the catalogue is its open change, "Denser catalogue"; in Approved the approved screen
+    await expect(page).toHaveURL(/#\/s\/admin-catalog(-v2)?$/);
     await expect(frame(page)).toBeVisible();
     expect(await percent(page)).toBe(zoomed);
     // the zoomed screen opens in the middle of the area, not at its left edge

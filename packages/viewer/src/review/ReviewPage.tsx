@@ -36,6 +36,7 @@ const Side = ({
   screen,
   viewport,
   k,
+  fit,
   width,
   height,
   scroller,
@@ -44,6 +45,8 @@ const Side = ({
   screen?: Screen<ComponentType>;
   viewport: Viewport;
   k: number;
+  /** At Fit the screen is sized to its room: nothing to scroll, not even the pixel a border adds. */
+  fit: boolean;
   width: number;
   height: number;
   scroller: (el: HTMLDivElement | null) => void;
@@ -54,7 +57,7 @@ const Side = ({
 
   return (
     <div
-      className="pd-review__scroll"
+      className={fit ? 'pd-review__scroll is-fit' : 'pd-review__scroll'}
       ref={scroller}
       style={{ width, height }}
       onScroll={(e) => onScroll(e.currentTarget)}
@@ -301,6 +304,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
                   screen={screen}
                   viewport={v!}
                   k={k}
+                  fit={zoom === 'fit'}
                   width={paneW}
                   height={paneH}
                   scroller={(el) => {

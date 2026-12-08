@@ -142,8 +142,10 @@ const usePrototypeZoom = (
       else if (el && frame) {
         const box = el.getBoundingClientRect();
         const r = frame.getBoundingClientRect();
+        // at the cursor (wheel, pinch); from a button or a key: the middle across, and the top of the screen as far
+        // as it is in sight, so the person goes on reading from where they were and the screen's top never slides away
         const x = at?.x ?? box.left + box.width / 2;
-        const y = at?.y ?? box.top + box.height / 2;
+        const y = at?.y ?? Math.max(box.top, r.top);
 
         anchor.current = { x, y, fx: (x - r.left) / Math.max(1, r.width), fy: (y - r.top) / Math.max(1, r.height) };
       }

@@ -435,6 +435,9 @@
   box-sizing: border-box;
   padding: 3px;
 }
+.pd-review__scroll.is-fit {
+  overflow: hidden;
+}
 .pd-review__scroll > * {
   flex: none;
   margin: auto;
