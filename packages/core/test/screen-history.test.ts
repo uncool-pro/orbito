@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BUILT_IN_VIEWPORTS, changes, computeLayout, isChangeStatusId, loadProject } from '../src';
+import { BUILT_IN_VIEWPORTS, changes, isChangeStatusId, layoutBoard, loadProject } from '../src';
 import type { Flow, FlowVersion, Hotspot, LinkMap, Page, Screen, StatusFile } from '../src';
 
 /**
@@ -259,23 +259,57 @@ describe('what a view shows: the flows (a changed screen takes the place of the 
     expect(changes(p).view('latest').flows(p[0]!.flows)[0]!.screens).toEqual(['list', 'detail']);
   });
 
-  it('is the layout of one lane per flow in both views, never a lane of a version', () => {
+  it('is the board of the same features in both views, a changed screen in the place of the one it replaces', () => {
     const screens = new Map(ids.map((id) => [id, screen(id)]));
-    const run = (view: 'approved' | 'latest') =>
-      computeLayout({
-        flows: all.view(view).flows(pages[0]!.flows),
-        screens,
-        viewports: BUILT_IN_VIEWPORTS,
-        links: {},
-      });
+    const run = (view: 'approved' | 'latest') => {
+      const shop = { ...pages[0]!, flows: all.view(view).flows(pages[0]!.flows) };
 
-    expect(run('approved').lanes.map((l) => l.key)).toEqual(['S1', 'S2']);
-    expect(run('latest').lanes.map((l) => l.key)).toEqual(['S1', 'S2']);
+      return layoutBoard({ pages, page: shop, screens, viewports: BUILT_IN_VIEWPORTS, links: {} });
+    };
+
+    // S1 and S2 share the detail: one feature, in both views, never a field of a version
+    expect(run('approved').fields.map((f) => f.flows)).toEqual([['S1', 'S2']]);
+    expect(run('latest').fields.map((f) => f.flows)).toEqual([['S1', 'S2']]);
     // the changed screen has the card of the screen it replaces
     const at = (view: 'approved' | 'latest', id: string) => run(view).cards.find((c) => c.screenId === id)!;
 
     expect(at('latest', 'detail-v3').x).toBe(at('approved', 'detail').x);
     expect(at('latest', 'detail-v3').y).toBe(at('approved', 'detail').y);
+  });
+
+  it('keeps a state under its step, and a hint on its screen, when the step or the state is a changed screen', () => {
+    const f: Flow = {
+      ...flow(
+        'F',
+        ['a', 'b', 'e'],
+        [
+          version('v', 'V', [
+            { id: 'b2', replaces: 'b' },
+            { id: 'e2', replaces: 'e' },
+          ]),
+        ],
+      ),
+      states: [{ screen: 'e', of: 'b', kind: 'empty' }],
+      layout: { place: { e: { row: 2 } } },
+    };
+    const shown = changes([page('p', [f])])
+      .view('latest')
+      .flows([f])[0]!;
+
+    expect(shown.screens).toEqual(['a', 'b2', 'e2']);
+    expect(shown.states).toEqual([{ screen: 'e2', of: 'b2', kind: 'empty' }]);
+    expect(shown.layout?.place).toEqual({ e2: { row: 2 } });
+    // and on the board the changed state still hangs under the changed step
+    const p = page('p', [shown]);
+    const l = layoutBoard({
+      pages: [p],
+      page: p,
+      screens: new Map(['a', 'b2', 'e2'].map((id) => [id, screen(id)])),
+      viewports: BUILT_IN_VIEWPORTS,
+      links: {},
+    });
+
+    expect(l.cards.find((c) => c.screenId === 'e2')?.kind).toBe('state');
   });
 });
 
@@ -319,12 +353,8 @@ describe('what a view shows: the links (they keep working in the place of a chan
   it('draws arrows on the board from and to the changed screen', () => {
     const screens = new Map(ids.map((id) => [id, screen(id)]));
     const view = all.view('latest');
-    const l = computeLayout({
-      flows: view.flows(pages[0]!.flows.slice(0, 1)),
-      screens,
-      viewports: BUILT_IN_VIEWPORTS,
-      links: view.links(links),
-    });
+    const shop = { ...pages[0]!, flows: view.flows(pages[0]!.flows.slice(0, 1)) };
+    const l = layoutBoard({ pages, page: shop, screens, viewports: BUILT_IN_VIEWPORTS, links: view.links(links) });
 
     expect(l.edges.map((e) => [e.from, e.to])).toEqual([
       ['list', 'detail-v3'],

@@ -84,7 +84,7 @@ export type FlowLayout = {
   place?: Record<string, { col?: number; row?: number }>;
 };
 
-/** A flow is one row (lane) on the board: an ordered path through screens. Arrows are not declared, they are detected from the screens. */
+/** A flow is an ordered path through screens; flows of a page that share a screen are one feature (one field on the board and in the flows diagram). Arrows are not declared, they are detected from the screens. */
 export type Flow = {
   key: string;
   name: string;

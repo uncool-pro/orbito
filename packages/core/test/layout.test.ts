@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { BUILT_IN_VIEWPORTS, cardSize, computeLayout, G, loadProject } from '../src';
-import type { Hotspot, LinkMap, Screen } from '../src';
+import { boardFeatures, BUILT_IN_VIEWPORTS, cardSize, checkDiagram, G, layoutBoard, loadProject } from '../src';
+import type { BoardLayout, Diagram, Flow, Hotspot, LinkMap, Screen } from '../src';
+import { featuresPage } from './synthetic.ts';
 
 const spot = (to: string, y = 100): Hotspot => ({
   to,
@@ -21,64 +22,172 @@ const screen = (id: string, viewport = 'mobile'): Screen => ({
   file: `screens/${id}.screen.tsx`,
   component: null,
 });
-const ids = ['a', 'b', 'c', 'd'];
-const screens = new Map(ids.map((id) => [id, screen(id)]));
-const base = { screens, viewports: BUILT_IN_VIEWPORTS };
+const screens = new Map<string, Screen>([
+  ...['a', 'b', 'c', 'd', 'e', 's'].map((id) => [id, screen(id)] as const),
+  ['w', screen('w', 'desktop')],
+]);
+const board = (flows: Flow[], links: LinkMap | null = {}, flowKey?: string, all = screens): BoardLayout => {
+  const page = { key: 'p', name: 'P', flows };
 
-describe('computeLayout', () => {
-  it('places cards left to right after the lane label', () => {
-    const l = computeLayout({ ...base, flows: [{ key: 'F1', name: 'f', screens: ['a', 'b', 'c'] }], links: {} });
-    const w = cardSize(BUILT_IN_VIEWPORTS.mobile).w;
+  return layoutBoard({ pages: [page], page, flowKey, screens: all, viewports: BUILT_IN_VIEWPORTS, links });
+};
+const card = (l: BoardLayout, id: string) => l.cards.find((c) => c.screenId === id)!;
+/** The board as the readability check reads a diagram. */
+const asDiagram = (l: BoardLayout): Diagram => ({
+  ...l,
+  nodes: [
+    ...l.cards.map((c) => ({ ...c, id: c.screenId, screen: c.screenId, label: c.screenId, tone: 'normal' as const })),
+    ...l.exits,
+  ],
+  level: 'page',
+  counts: { states: 0, loops: 0, errors: 0, other: 0 },
+  screens: l.cards.length,
+  warnings: [],
+});
+const overlap = (p: { x: number; y: number; w: number; h: number }, q: typeof p) =>
+  p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
 
-    expect(l.cards.map((c) => c.x)).toEqual([
-      G.laneLabelW,
-      G.laneLabelW + w + G.colGap,
-      G.laneLabelW + 2 * (w + G.colGap),
+describe('layoutBoard: the board is the flows diagram with live screens', () => {
+  it('lays the main path of a feature out in one row, left to right, the title rows on one line', () => {
+    const l = board([{ key: 'F1', name: 'f', screens: ['a', 'b', 'c'] }]);
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => card(l, id));
+
+    expect(l.fields.map((f) => f.key)).toEqual(['F1']);
+    expect(new Set([a!.y, b!.y, c!.y]).size).toBe(1);
+    expect(a!.x + a!.w).toBeLessThan(b!.x);
+    expect(b!.x + b!.w).toBeLessThan(c!.x);
+  });
+
+  it('hangs a state under its step', () => {
+    const l = board([
+      { key: 'F1', name: 'f', screens: ['a', 'b', 's'], states: [{ screen: 's', of: 'b', kind: 'empty' }] },
     ]);
+    const b = card(l, 'b');
+    const s = card(l, 's');
+
+    expect(s.kind).toBe('state');
+    expect(s.tag).toBe('Empty');
+    expect(s.y).toBeGreaterThan(b.y + b.h);
+    expect(s.x).toBeLessThan(b.x + b.w);
+    expect(s.x + s.w).toBeGreaterThan(b.x);
   });
 
-  it('classifies arrows: neighbour, skip forward, back, outside the lane', () => {
-    const links: LinkMap = { a: [spot('b'), spot('c', 300)], c: [spot('a')], b: [spot('x')] };
-    const l = computeLayout({ ...base, flows: [{ key: 'F1', name: 'f', screens: ['a', 'b', 'c'] }], links });
+  it('draws an alternative flow as a branch one row lower, in the field of its feature', () => {
+    const l = board([
+      { key: 'F1', name: 'f', path: 'happy', screens: ['a', 'b', 'c', 'd'] },
+      { key: 'F2', name: 'g', path: 'alternative', screens: ['a', 'e', 'd'] },
+    ]);
 
-    expect(l.edges.map((e) => `${e.kind}:${e.from}>${e.to}`).sort()).toEqual(['back:c>a', 'next:a>b', 'skip:a>c']);
-    expect(l.stubs).toEqual([expect.objectContaining({ targets: ['x'] })]);
+    expect(l.fields).toHaveLength(1);
+    expect(card(l, 'e').y).toBeGreaterThan(card(l, 'a').y + card(l, 'a').h);
+    expect(card(l, 'e').flows).toEqual(['F2']);
+    expect(card(l, 'a').flows).toEqual(['F1', 'F2']);
   });
 
-  it('starts a neighbour arrow at the height of the element that triggers it', () => {
-    const l = computeLayout({
-      ...base,
-      flows: [{ key: 'F1', name: 'f', screens: ['a', 'b'] }],
-      links: { a: [spot('b', 400)] },
-    });
-    const a = l.cards[0]!;
-    const edge = l.edges[0]!;
-    const y = Number(/^M\S+ (\S+)/.exec(edge.d)![1]);
+  it('draws one field per feature, the flows that share a screen together; the left panel gets the same features', () => {
+    const flows: Flow[] = [
+      { key: 'F1', name: 'One', screens: ['a', 'b'] },
+      { key: 'F2', name: 'Two', screens: ['b', 'c'] },
+      { key: 'F3', name: 'Three', screens: ['d', 'e'] },
+    ];
+    const l = board(flows);
+    const page = { key: 'p', name: 'P', flows };
 
-    expect(y).toBeCloseTo(a.frame.y + (400 + 20) * a.frame.scale, 5);
+    expect(l.fields.map((f) => [f.key, f.flows])).toEqual([
+      ['F1', ['F1', 'F2']],
+      ['F3', ['F3']],
+    ]);
+    expect(
+      boardFeatures({ pages: [page], page, screens, viewports: BUILT_IN_VIEWPORTS, links: {} }).map((f) => [
+        f.key,
+        f.flows,
+      ]),
+    ).toEqual(l.fields.map((f) => [f.key, f.flows]));
   });
 
-  it('gives overlapping skip arcs different channel levels', () => {
-    const links: LinkMap = { a: [spot('c')], b: [spot('d')] };
-    const l = computeLayout({ ...base, flows: [{ key: 'F1', name: 'f', screens: ids }], links });
-    const ys = l.edges.map((e) => e.mid.y);
+  it('leads into another feature: an exit card on the board of one feature, a dashed arrow between fields on the page', () => {
+    const flows: Flow[] = [
+      { key: 'F1', name: 'One', screens: ['a', 'b'] },
+      { key: 'F3', name: 'Three', screens: ['d', 'e'] },
+    ];
+    const links: LinkMap = { a: [spot('b')], b: [spot('d')] };
+    const one = board(flows, links, 'F1');
 
-    expect(new Set(ys).size).toBe(2);
+    expect(one.exits.map((x) => x.exit)).toEqual([{ flowKey: 'F3', name: 'Three' }]);
+    expect(one.edges.find((e) => e.to === one.exits[0]!.id)).toMatchObject({ from: 'b', kind: 'exit', dashed: true });
+    expect(one.cards.map((c) => c.screenId)).toEqual(['a', 'b']);
+
+    const page = board(flows, links);
+
+    expect(page.exits).toEqual([]);
+    expect(page.edges.find((e) => e.from === 'b' && e.to === 'd')).toMatchObject({ kind: 'cross', dashed: true });
   });
 
-  it('draws no lane for a version: a flow is one lane, whatever it declares', () => {
+  it('starts an arrow beside the element that triggers it', () => {
+    const l = board([{ key: 'F1', name: 'f', screens: ['a', 'b'] }], { a: [spot('b', 400)] });
+    const a = card(l, 'a');
+    const start = l.edges.find((e) => e.from === 'a' && e.to === 'b')!.pts[0]!;
+
+    expect(start.x).toBeCloseTo(a.x + a.w, 5);
+    expect(start.y).toBeCloseTo(a.frame.y + (400 + 20) * a.frame.scale, 5);
+  });
+
+  it('gives a phone and a web page each its own size, with their title rows on one line and nothing overlapping', () => {
+    const l = board([{ key: 'F1', name: 'f', screens: ['a', 'w', 'b'] }], { a: [spot('w')], w: [spot('b')] });
+    const [a, w, b] = ['a', 'w', 'b'].map((id) => card(l, id));
+
+    expect(a!.w).toBe(cardSize(BUILT_IN_VIEWPORTS.mobile).w);
+    expect(w!.w).toBe(cardSize(BUILT_IN_VIEWPORTS.desktop).w);
+    expect(new Set([a!.y, w!.y, b!.y]).size).toBe(1);
+    expect(checkDiagram(asDiagram(l)).filter((i) => i.kind === 'overlap' || i.kind === 'crossing')).toEqual([]);
+  });
+
+  it('keeps a feature apart from the next by more than the interface of a card above and below it', () => {
+    const l = board([
+      { key: 'F1', name: 'One', screens: ['a', 'b'] },
+      { key: 'F3', name: 'Three', screens: ['d', 'e'] },
+    ]);
+    const [f, g] = l.fields;
+    const gap = Math.max(g!.x - (f!.x + f!.w), g!.y - (f!.y + f!.h));
+
+    expect(gap).toBeGreaterThanOrEqual(120);
+  });
+
+  it('stands the cards in their places before the links are known, joined only by the steps of their path', () => {
+    const l = board([{ key: 'F1', name: 'f', screens: ['a', 'b'] }], null);
+
+    expect(l.cards.map((c) => c.screenId)).toEqual(['a', 'b']);
+    expect(l.edges.map((e) => [e.kind, e.from, e.to])).toEqual([['next', 'a', 'b']]);
+  });
+
+  it('draws no lane for a version: the board lays out the flows it is given', () => {
     const flows = [
       {
         key: 'F1',
         name: 'f',
         screens: ['a', 'b'],
-        versions: [{ key: 'v', name: 'v', state: 'open' as const, screens: [{ id: 'b2', replaces: 'b' }] }],
+        versions: [{ key: 'v', name: 'v', state: 'open' as const, screens: [{ id: 'c', replaces: 'b' }] }],
       },
     ];
-    const l = computeLayout({ ...base, flows, links: {} });
+    const l = board(flows);
 
-    expect(l.lanes.map((lane) => lane.key)).toEqual(['F1']);
+    expect(l.fields.map((f) => f.key)).toEqual(['F1']);
     expect(l.cards.map((c) => c.screenId)).toEqual(['a', 'b']);
+  });
+
+  it('lays out a big page without a card on a card or an arrow through a card', () => {
+    const big = featuresPage(60);
+    const all = new Map(
+      [...new Set(big.input.flows.flatMap((f) => [...f.screens, ...(f.states ?? []).map((s) => s.screen)]))].map(
+        (id) => [id, screen(id)],
+      ),
+    );
+    const l = board(big.input.flows, big.input.links, undefined, all);
+
+    expect(l.cards.length).toBeGreaterThanOrEqual(60);
+    for (let i = 0; i < l.cards.length; i++)
+      for (let j = i + 1; j < l.cards.length; j++) expect(overlap(l.cards[i]!, l.cards[j]!)).toBe(false);
+    expect(checkDiagram(asDiagram(l)).filter((i) => i.kind === 'overlap' || i.kind === 'crossing')).toEqual([]);
   });
 
   it('sizes web cards by width and phone cards by height', () => {

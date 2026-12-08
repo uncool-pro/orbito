@@ -130,7 +130,7 @@ export type ChangesInView = {
    * The flows as the view draws them. Approved: the approved screens only. Latest: each replaced screen becomes the
    * version shown in its place, and a new screen of a change joins the flow that declares it, after the screen it says
    * it comes `after`, else after the last screen of the flow. Closed versions and screens whose file is missing draw
-   * nothing. `computeLayout` lays these out and knows nothing of versions.
+   * nothing. The board (`layoutBoard`) lays these out and knows nothing of versions.
    */
   flows: (flows: readonly Flow[]) => Flow[];
   /** The links of the view: a link to a screen leads to what is drawn in its place, so arrows end on the card that shows it. */
@@ -350,7 +350,14 @@ export const changes = (
               }),
             );
 
-          return { ...flow, screens };
+          // a state and a hint name screens too: they follow the screen drawn in the place of the one they name
+          const states = flow.states?.map((st) => ({ ...st, screen: shownIn(st.screen), of: shownIn(st.of) }));
+          const place = flow.layout?.place;
+          const layout = place
+            ? { ...flow.layout, place: Object.fromEntries(Object.entries(place).map(([id, at]) => [shownIn(id), at])) }
+            : flow.layout;
+
+          return { ...flow, screens, ...(states ? { states } : {}), ...(layout ? { layout } : {}) };
         });
       },
       links: (links) => {

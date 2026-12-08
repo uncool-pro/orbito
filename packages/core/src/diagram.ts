@@ -693,8 +693,7 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
   };
   const stateLists = new Map<string, GNode[]>();
 
-  for (const n of nodes)
-    if (n.kind === 'state' && n.of) stateLists.set(n.of, [...(stateLists.get(n.of) ?? []), n]);
+  for (const n of nodes) if (n.kind === 'state' && n.of) stateLists.set(n.of, [...(stateLists.get(n.of) ?? []), n]);
   const statesOf = (id: string) => stateLists.get(id) ?? [];
   const need = (e: GEdge | undefined) => {
     const w = e ? labelW(c, shownLabel(c, e)) : 0;

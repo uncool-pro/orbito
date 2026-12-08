@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildDiagram } from '../src';
+import { BUILT_IN_VIEWPORTS, buildDiagram, layoutBoard } from '../src';
 import type { DiagramInput, DiagramOptions } from '../src';
 import { portOn, RectIndex, routeOrtho } from '../src/diagram-route.ts';
 import { featuresPage, oneFeature } from './synthetic.ts';
@@ -38,6 +38,30 @@ describe('the layout of a big page', () => {
 
     expect(page.count).toBeGreaterThanOrEqual(110);
     expect(slowest(page.input, { level: 'feature', flowKey: 'M', show: ALL })).toBeLessThan(BOUND_MS);
+  });
+});
+
+describe('the board of a big page', () => {
+  it('lays out 120 live screens in their fields, arrows from their elements included, in well under a second', () => {
+    const big = featuresPage(120);
+    const ids = new Set(big.input.flows.flatMap((f) => [...f.screens, ...(f.states ?? []).map((s) => s.screen)]));
+    const screens = new Map(
+      [...ids].map((id) => [id, { id, title: id, viewport: 'mobile', file: `${id}.tsx`, component: null }]),
+    );
+    const page = { key: 'p', name: 'P', flows: big.input.flows };
+    const run = () =>
+      layoutBoard({ pages: [page], page, screens, viewports: BUILT_IN_VIEWPORTS, links: big.input.links });
+
+    run();
+    let worst = 0;
+
+    for (let i = 0; i < 2; i++) {
+      const t0 = performance.now();
+
+      expect(run().cards.length).toBeGreaterThanOrEqual(120);
+      worst = Math.max(worst, performance.now() - t0);
+    }
+    expect(worst).toBeLessThan(BOUND_MS);
   });
 });
 
