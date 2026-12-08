@@ -42,6 +42,24 @@
   --pd-other: #a4abb8;
   --pd-edge: #6c7486;
   --pd-tie: #a196c2;
+  /* the flows diagram: one colour per feature (line, light fill, light border), and the field the feature sits on */
+  --pd-flow-teal: #0b8f8a;
+  --pd-flow-teal-soft: #e2f4f2;
+  --pd-flow-teal-line: #9fd6d2;
+  --pd-flow-orange: #de6a2d;
+  --pd-flow-orange-soft: #fdebe1;
+  --pd-flow-orange-line: #f1bf9f;
+  --pd-flow-mustard: #bd8a12;
+  --pd-flow-mustard-soft: #fbf0d0;
+  --pd-flow-mustard-line: #e8d08b;
+  --pd-flow-rose: #c2467f;
+  --pd-flow-rose-soft: #fbe6ef;
+  --pd-flow-rose-line: #eab1cc;
+  --pd-flow-blue: #3a6fd8;
+  --pd-flow-blue-soft: #e6edfc;
+  --pd-flow-blue-line: #b1c4ef;
+  --pd-flow-error-line: #eab1ab;
+  --pd-flow-field: rgba(15, 18, 34, 0.05);
   /* dark surfaces: code panel, tooltips */
   --pd-night: #171a28;
   --pd-night-2: #232736;

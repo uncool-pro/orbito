@@ -7,6 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check:ds": "orbito check ds",
+    "check:flows": "orbito check flows",
     "export": "orbito export",
     "update": "orbito update --pull",
     "typecheck": "tsc --noEmit"

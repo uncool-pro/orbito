@@ -491,6 +491,56 @@ test.describe('prototype sizes and dev mode', () => {
   });
 });
 
+test.describe('the flows diagram', () => {
+  test('draws the page as features, with nothing to check in the demo', async ({ page }) => {
+    await page.goto('/#/flows/plants');
+    const view = page.locator('.pd-flows');
+
+    await expect(page.locator('.pd-dg-field').first()).toBeVisible();
+    await expect(page.locator('.pd-dg-head').first()).toContainText('Water a plant');
+    await expect(page.locator('[data-step="plant-list"]').first()).toBeVisible();
+    // the empty list hangs under its step with its tag
+    await expect(page.locator('[data-step="plant-list-empty"] em')).toHaveText('Empty');
+    await expect(view).toHaveAttribute('data-problems', '0');
+  });
+
+  test('hovering a card fades the rest at once, and leaving brings it back', async ({ page }) => {
+    await page.goto('/#/flows/plants/P1');
+    const focus = page.locator('.pd-flows .has-focus');
+    const card = page.locator('[data-step="plant-detail"]').first();
+
+    await expect(card).toBeVisible();
+    await card.hover();
+    await expect(focus).toHaveCount(1);
+    await expect(page.locator('[data-edge].is-on').first()).toBeAttached();
+    await page.mouse.move(2, 2);
+    await expect(focus).toHaveCount(0);
+  });
+
+  test('the Show filter hides and shows a kind and keeps its count', async ({ page }) => {
+    await page.goto('/#/flows/plants');
+    const loops = page.locator('[data-filter="loops"]');
+
+    await expect(loops).toHaveAttribute('aria-pressed', 'false');
+    await expect(loops).toContainText(/\d/);
+    await loops.click();
+    await expect(loops).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.pd-dg-edge.is-loop').first()).toBeVisible();
+    await loops.click();
+    await expect(page.locator('.pd-dg-edge.is-loop')).toHaveCount(0);
+  });
+
+  test('a way out leads to the other feature', async ({ page }) => {
+    await page.goto('/#/flows/account/A2');
+    const exit = page.locator('.pd-dg-exit').first();
+
+    await expect(exit).toContainText('Another feature');
+    await exit.click();
+    await expect(page).toHaveURL(/#\/flows\/account\/A[134]$/);
+    await expect(page).not.toHaveURL(/A2$/);
+  });
+});
+
 test.describe('pages of their own', () => {
   test('the catalog opens from the health pill and leads back to where you were', async ({ page }) => {
     await page.goto('/#/flows/plants');
@@ -545,9 +595,7 @@ test('the whole tour runs without an error in the console', async ({ page }) => 
     if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(`${r.status()} ${r.url()}`);
   });
   await page.goto('/#/flows/plants');
-  // the feature map too: the switch is remembered, so every later visit to the page's flows shows it
-  await page.locator('.pd-mapswitch button', { hasText: 'Features' }).click();
-  await expect(page.locator('.pd-fmap__box').first()).toBeVisible();
+  await expect(page.locator('.pd-dg-field').first()).toBeVisible();
   for (const address of [
     '#/board/plants',
     '#/flows/plants',

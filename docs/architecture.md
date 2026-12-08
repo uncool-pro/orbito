@@ -29,9 +29,9 @@ npm workspaces; every package runs from its TypeScript sources (Node 22.18+ stri
 |---|---|---|
 | `core` | The project model and everything that can be computed without a browser: loading the file convention, the board layout, the flows graph, the design-system model, statuses, comments, requirements, the team. Pure functions, unit-tested. | nothing else of Orbito; never React or the DOM |
 | `runtime` | What mockups import: `Link` / `useLinkProps`, `Transition`, the frames `DeviceScreen` and `PageScreen`, `useFrame`. Small on purpose: every project depends on it. | React |
-| `viewer` | The browser app: the shell (top bar, left panel, right panel, island), the board, the flows diagram and the feature map, the prototype, the design-system catalog, the skills map. | core, runtime |
+| `viewer` | The browser app: the shell (top bar, left panel, right panel, island), the board, the flows diagram (a page drawn as features, or one feature with its states and loops), the prototype, the design-system catalog, the skills map. | core, runtime |
 | `vite-plugin` | Assembles the project for the browser as one virtual module, pushes changes to the open board, and serves the few dev endpoints the board needs. | core, cli |
-| `cli` | `orbito check ds` (the design-system analyzer, on the TypeScript AST), `orbito export` (one screen as a static page), `orbito update` (refreshes what Orbito installs in a project), `orbito models`. Also the file helpers the plugin shares. | core |
+| `cli` | `orbito check ds` (the design-system analyzer, on the TypeScript AST), `orbito check flows` (do the flows still match the screens, and can the diagram be read), `orbito export` (one screen as a static page), `orbito update` (refreshes what Orbito installs in a project), `orbito models`. Also the file helpers the plugin shares. | core |
 | `create` | Makes a new project from `templates/base` and installs Orbito's skills into it. | cli |
 
 `templates/base` is what a new project starts from; `demo/` (Leafy) is a finished example project and the reference for the file convention.
@@ -42,7 +42,8 @@ npm workspaces; every package runs from its TypeScript sources (Node 22.18+ stri
 2. **The plugin** turns them into `virtual:orbito/project`: the modules found by `import.meta.glob`, plus everything read from files on the server side (tokens, the design-system report, statuses, comments, requirements, the team). A file that fails to load becomes a problem shown on the board, not a blank page.
 3. **`loadProject`** (`core/src/load.ts`) builds the model and reports what is wrong: duplicate ids or codes, flows that name missing screens, unknown viewports.
 4. **The probe** (`viewer/src/board/probe.tsx`) renders every screen once, offscreen, at its real size, and records each element marked `data-pd-to` with its position. That is the link map. Links are declared once, where they are drawn; nobody draws arrows by hand.
-5. **The layout** (`core/src/layout.ts`) places cards in lanes, one lane per flow, and routes the arrows from the element that triggers them. The flows diagram (`core/src/flowgraph.ts`) uses the same link map to find dead ends, unreachable screens and missing steps.
+5. **The layout** (`core/src/layout.ts`) places cards in lanes, one lane per flow, and routes the arrows from the element that triggers them. The flows graph (`core/src/flowgraph.ts`) uses the same link map to find dead ends, unreachable screens and missing steps.
+   **The flows diagram** (`#/flows`) is a separate picture drawn by a pure engine, `core/src/diagram.ts`: it takes the structure of a page's flows (screens in order, `path`, optional `states` and `layout` hints) and the link map, merges the flows that share screens into one feature, lays out rows, states, branches and loops from rules (tight in a plain run, roomier next to branches, never less than a label plus margins), routes right-angle arrows around the cards (`diagram-route.ts`) and places labels. `diagram-check.ts` tells whether the result can be read and whether the structure is still fresh; `orbito check flows` runs it from the command line.
 6. **The board** (`viewer/src/board/Board.tsx`) draws it. The camera lives outside React (`canvas/controller.ts` writes one transform per frame), and cards get their live screen only once they come near the view.
 
 ## How a change travels

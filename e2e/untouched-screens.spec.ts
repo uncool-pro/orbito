@@ -255,7 +255,7 @@ test.describe('far away, the board leaves out only the blur behind glass', () =>
 
   test('from half the real size up, a screen on the board is drawn in full', async ({ page }) => {
     await page.goto('/#/board/plants');
-    await expect(page.locator(host)).toBeVisible();
+    await expect(page.locator(host).first()).toBeVisible();
     await near(page);
     // down to the last step above half (a step is a fifth): still in full
     while ((await zoom(page)) * 0.8 >= 52) await step(page, '-');
@@ -272,7 +272,7 @@ test.describe('far away, the board leaves out only the blur behind glass', () =>
     const prototype = await drawn(page, '.pd-stage__frame[data-pd-content]');
 
     await page.goto('/#/board/plants');
-    await expect(page.locator(host)).toBeVisible();
+    await expect(page.locator(host).first()).toBeVisible();
     while ((await zoom(page)) >= 49) await step(page, '-');
     await expect(page.locator('.pd-world')).toHaveClass(/is-far/);
     const far = await drawn(page, host);

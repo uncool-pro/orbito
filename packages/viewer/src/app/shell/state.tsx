@@ -13,7 +13,7 @@ import type { Seat, SeatId } from './seats';
  * State shared by the whole app shell, so it survives switching between board, flows and prototype:
  * the selected screen, view options, the active canvas (zoom controls of the island) and panel visibility.
  */
-export type ViewOptions = { statusFilter: Status | ''; showClosed: boolean; showOther: boolean; wheelZooms: boolean };
+export type ViewOptions = { statusFilter: Status | ''; showClosed: boolean; wheelZooms: boolean };
 
 /** What the island's zoom controls drive: registered by the board or the flows diagram while it is shown. */
 export type CanvasApi = { zoomBy: (factor: number) => void; fit: () => void };
@@ -67,7 +67,6 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
   const [options, setOpts] = useState<ViewOptions>(() => ({
     statusFilter: '',
     showClosed: false,
-    showOther: false,
     wheelZooms: recall('pd.wheelZooms') === '1',
   }));
   const [drawerOpen, setDrawer] = useState(() => !narrow());
