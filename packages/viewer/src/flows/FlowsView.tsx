@@ -4,13 +4,14 @@ import { buildDiagram, checkDiagram, computeFlowGraph, SHOW_FEATURE, SHOW_PAGE }
 import type { DiagramShow, FilterGroup, Page } from '@uncool-pro/orbito-core';
 
 import { useViewer } from '../app/context';
+import { Icon } from '../app/icons';
 import { canvasHash, openScreen } from '../app/routes';
 import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
 import { centerOn, fitRect, zoomAt } from '../canvas/camera';
 import { CanvasController } from '../canvas/controller';
 import { placeWorld } from '../canvas/place';
 import { useT } from '../i18n';
-import { FilterBar, Legend } from './Controls';
+import { FilterBar } from './Controls';
 import { DiagramDrawing } from './Diagram';
 import { makeMeasure } from './measure';
 
@@ -210,27 +211,36 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
         <h3>
           {t.diagramChecks} <span className={`pd-count${problems ? '' : ' is-ok'}`}>{problems || '✓'}</span>
         </h3>
-        {diagram && problems === 0 && <p className="pd-muted">{t.diagramClear}</p>}
-        {warnings.map((w) => (
-          <button
-            key={`${w.kind}${w.flow}${w.screen}${w.message}`}
-            type="button"
-            className="pd-finding"
-            onClick={() => w.screen && byId.has(w.screen) && focus(w.screen)}
-          >
-            {w.message}
-          </button>
-        ))}
+        {diagram && problems === 0 && (
+          <p className="pd-check-ok">
+            <Icon name="check" size={14} />
+            {t.diagramClear}
+          </p>
+        )}
+        {warnings.map((w) => {
+          const line =
+            w.screen && t.diagramLine[w.kind]
+              ? [<b key="b">{nameOf(w.screen)}</b>, ' ', t.diagramLine[w.kind]]
+              : w.message;
+          const key = `${w.kind}${w.flow}${w.screen}${w.message}`;
+
+          return w.screen && byId.has(w.screen) ? (
+            <button key={key} type="button" className="pd-finding" onClick={() => focus(w.screen as string)}>
+              {line}
+            </button>
+          ) : (
+            <p key={key} className="pd-finding">
+              {line}
+            </p>
+          );
+        })}
         {issues.map((i) => (
           <p key={`${i.kind}${i.ids.join()}`} className="pd-finding">
             {i.message}
           </p>
         ))}
-        {notes.map((w) => (
-          <p key={`${w.kind}${w.screen}${w.message}`} className="pd-muted">
-            {w.message}
-          </p>
-        ))}
+        {/* the notes about links the diagram does not draw are for Claude (npm run check:flows), only their number is here */}
+        {notes.length > 0 && <p className="pd-muted">{t.diagramNotDrawn(notes.length)}</p>}
         <h3>
           {t.findings} {flowGraph && <span className={`pd-count${findings ? '' : ' is-ok'}`}>{findings || '✓'}</span>}
         </h3>
@@ -260,14 +270,9 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     );
 
     return () => setInspectorExtra(null);
-  }, [diagram, warnings, notes, issues, problems, flowGraph, findings, t, code, focus, byId]);
+  }, [diagram, warnings, notes, issues, problems, flowGraph, findings, t, code, focus, byId, nameOf]);
 
   const field = diagram?.fields[0];
-  const title = level === 'page' ? page.name : (field?.name ?? '');
-  const note =
-    level === 'page'
-      ? t.featuresCount(diagram?.fields.length ?? 0)
-      : [field?.flows.join(' · '), field?.meta].filter(Boolean).join(' · ');
   const focusFlow = level === 'feature' && field && field.flows.length > 1 ? flowKey : undefined;
 
   return (
@@ -303,11 +308,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
             />
           </div>
           <div className="pd-dg-bar" data-pd-ui>
-            <div className="pd-dg-title">
-              <b>{title}</b>
-              <small>{note}</small>
-            </div>
-            <FilterBar show={show} counts={diagram.counts} onToggle={toggle} />
+            <FilterBar show={show} counts={diagram.counts} onToggle={toggle} legend={level === 'page'} />
             {problems > 0 && (
               <span
                 className="pd-dg-problems"
@@ -317,7 +318,6 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
               </span>
             )}
           </div>
-          {level === 'page' && diagram.fields.length > 0 && <Legend />}
           {diagram.fields.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
         </>
       )}

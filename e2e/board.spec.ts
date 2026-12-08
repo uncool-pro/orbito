@@ -506,6 +506,49 @@ test.describe('the flows diagram', () => {
     await expect(view).toHaveAttribute('data-problems', '0');
   });
 
+  test('the Show bar sits at the left edge, with no title box, and the key to the notation hides behind a help button', async ({
+    page,
+  }) => {
+    await page.goto('/#/flows/plants');
+    const filter = page.locator('.pd-dg-filter');
+    const help = page.locator('.pd-dg-filter [data-help]');
+
+    await expect(filter).toBeVisible();
+    await expect(page.locator('.pd-dg-title')).toHaveCount(0);
+    const view = await page.locator('.pd-flows').boundingBox();
+    const bar = await filter.boundingBox();
+    expect(bar!.x - view!.x).toBeLessThan(24);
+    // closed at first; the button opens the key under the bar, Esc closes it, so does a click anywhere else
+    await expect(page.locator('.pd-dg-legend')).toHaveCount(0);
+    await help.click();
+    await expect(page.locator('.pd-dg-legend')).toBeVisible();
+    await expect(page.locator('.pd-dg-legend')).toContainText('Next step in a feature');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.pd-dg-legend')).toHaveCount(0);
+    await help.click();
+    await expect(page.locator('.pd-dg-legend')).toBeVisible();
+    await page.mouse.click(view!.x + view!.width / 2, view!.y + view!.height - 120);
+    await expect(page.locator('.pd-dg-legend')).toHaveCount(0);
+  });
+
+  test('the checks in the right panel are short: one line when all is well, the notes about links stay for Claude', async ({
+    page,
+  }) => {
+    await page.goto('/#/flows/plants');
+    const checks = page.locator('.pd-findings');
+
+    await expect(checks).toContainText('Diagram checks');
+    await expect(checks).toContainText('Matches the screens, reads cleanly');
+    // no sentence per link the diagram leaves out: only their number, and where Claude reads them
+    await expect(checks).not.toContainText('no flow goes from one to the other');
+    // whatever is in the panel stays inside it
+    const panel = await checks.boundingBox();
+    for (const el of await checks.locator('p, button').all()) {
+      const box = await el.boundingBox();
+      if (box) expect(box.x + box.width).toBeLessThanOrEqual(panel!.x + panel!.width + 1);
+    }
+  });
+
   test('hovering a card fades the rest at once, and leaving brings it back', async ({ page }) => {
     await page.goto('/#/flows/plants/P1');
     const focus = page.locator('.pd-flows .has-focus');

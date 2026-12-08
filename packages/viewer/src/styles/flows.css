@@ -225,7 +225,6 @@ a.pd-dg-head {
   gap: 10px;
   font-family: var(--pd-font);
 }
-.pd-dg-title,
 .pd-dg-filter,
 .pd-dg-legend {
   box-sizing: border-box;
@@ -234,20 +233,8 @@ a.pd-dg-head {
   border-radius: var(--pd-r-md);
   box-shadow: var(--pd-shadow-card);
 }
-.pd-dg-title {
-  display: flex;
-  flex-direction: column;
-  padding: 7px 12px;
-  color: var(--pd-ink);
-}
-.pd-dg-title b {
-  font-size: 13px;
-}
-.pd-dg-title small {
-  font-size: 11px;
-  color: var(--pd-muted);
-}
 .pd-dg-filter {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -279,7 +266,8 @@ a.pd-dg-head {
 .pd-dg-filter button:hover {
   background: var(--pd-hover);
 }
-.pd-dg-filter button[aria-pressed="true"] {
+.pd-dg-filter button[aria-pressed="true"],
+.pd-dg-filter button[aria-expanded="true"] {
   background: var(--pd-accent-soft);
   color: var(--pd-accent-strong);
 }
@@ -287,6 +275,16 @@ a.pd-dg-head {
   font-size: 11px;
   font-weight: 500;
   opacity: 0.8;
+}
+/* the help button at the end of the bar, and the key it opens under the bar */
+.pd-dg-help {
+  display: inline-flex;
+  margin-left: 2px;
+  padding-left: 4px;
+  border-left: 1px solid var(--pd-panel-line);
+}
+.pd-dg-filter .pd-dg-help button {
+  padding: 0 6px;
 }
 .pd-dg-problems {
   padding: 5px 10px;
@@ -298,20 +296,15 @@ a.pd-dg-head {
 }
 .pd-dg-legend {
   position: absolute;
-  left: 16px;
-  bottom: 16px;
-  z-index: 10;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  white-space: nowrap;
   font-family: var(--pd-font);
-}
-/* the island sits in the middle of the bottom edge: on a board too narrow for both side by side, the legend goes above it */
-@container pd-main (max-width: 1040px) {
-  .pd-dg-legend {
-    bottom: 72px;
-  }
 }
 .pd-dg-legend h4 {
   margin: 0;
@@ -390,6 +383,24 @@ a.pd-dg-head {
 }
 .pd-finding b {
   color: var(--pd-danger);
+}
+/* long names and messages wrap inside the panel, they never run past it */
+.pd-finding,
+.pd-findings p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pd-findings .pd-check-ok {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pd-ok);
+}
+.pd-findings .pd-muted {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .pd-findings__note {
   margin: auto 0 0;

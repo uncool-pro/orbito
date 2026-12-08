@@ -289,10 +289,18 @@ const en = {
   diagramUserDoes: 'What the user does',
   anotherFeature: 'Another feature',
   openFeature: 'Open this feature',
-  featuresCount: (n: number) => (n === 1 ? '1 feature' : `${n} features`),
   diagramChecks: 'Diagram checks',
   diagramToCheck: (n: number) => `${n} to check`,
-  diagramClear: 'The diagram matches the screens and reads cleanly.',
+  diagramClear: 'Matches the screens, reads cleanly',
+  // one short line per warning, after the screen's name; the long notes about links left out stay for Claude
+  diagramNotDrawn: (n: number) => `${n === 1 ? '1 link is' : `${n} links are`} not drawn (see npm run check:flows)`,
+  diagramLine: {
+    'missing-screen': 'is not a screen any more',
+    'bad-state': 'is a state of a step this feature does not have',
+    'unknown-hint': 'has a layout hint but is not drawn',
+    'unshown-link': 'links to a screen no feature shows',
+  } as Record<string, string>,
+  diagramHelp: 'How to read the diagram',
   // satellites page (#/satellites)
   orbitTitle: 'Your orbit',
   statSatellites: 'satellites',
