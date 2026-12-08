@@ -6,6 +6,9 @@ import type { Role } from './settings.ts';
  * (`workStatus`, `handoverStages`), and with both off the board shows neither. Nothing is assumed for a feature that has
  * no entry: there is no default status.
  */
+/** The file that holds the statuses, stages and decisions on changes. */
+export const STATUS_PATH = '.orbito/status.json';
+
 export const STATUSES = ['todo', 'wip', 'review', 'changes', 'approved', 'onHold', 'dropped'] as const;
 export type Status = (typeof STATUSES)[number];
 

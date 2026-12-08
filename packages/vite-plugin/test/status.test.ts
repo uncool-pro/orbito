@@ -36,12 +36,12 @@ describe('saveStatus', () => {
     expect(readFileSync(file, 'utf8')).toBe(broken);
   });
 
-  it('keeps the fields of an entry it does not know (a newer Orbito wrote them), and drops a note cleared', () => {
+  it('keeps the fields of an entry it does not know (a newer Orbito wrote them), and the note, which only a note sent can change', () => {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, '{ "flow:a/x": { "status": "wip", "note": "old", "stage": "ui", "lock": true } }');
     const saved = saveStatus(dir, { id: 'flow:a/x', status: 'review' }, '2026-11-02');
 
-    expect(saved).toEqual({ stage: 'ui', lock: true, status: 'review', updatedAt: '2026-11-02' });
+    expect(saved).toEqual({ note: 'old', stage: 'ui', lock: true, status: 'review', updatedAt: '2026-11-02' });
     expect(read()['flow:a/x']).toEqual(saved);
   });
 

@@ -19,8 +19,18 @@ test.afterAll(() => clearSettings(DEMO));
 const mine = () => JSON.parse(readFileSync(MINE, 'utf8')) as { models?: string };
 const capsule = (page: Page) => page.locator('.pd-powercap');
 const power = (page: Page) => capsule(page).getByRole('switch');
-// the dev server watches the settings files: let it see a file written by hand before the board opens
-const settle = (page: Page) => page.waitForTimeout(400);
+// a file written by hand: wait until the dev server answers with what was written (no fixed wait), then open the board
+const settle = (page: Page, expected: { models?: string; team?: string }) =>
+  expect
+    .poll(async () => {
+      const got = (await (await page.request.get('/__orbito/settings')).json()) as {
+        team?: { models?: string };
+        models?: { personal?: string };
+      };
+
+      return { models: got.models?.personal, team: got.team?.models };
+    })
+    .toEqual(expect.objectContaining(expected));
 const board = async (page: Page) => {
   await page.goto('/#/board/plants');
   await expect(power(page)).toBeVisible();
@@ -58,7 +68,7 @@ test.describe('the models power switch', () => {
   test('keeps what else is in your file, and the team default stays as it is', async ({ page }) => {
     writeFileSync(MINE, '{ "models": "optimal", "theme": "dark" }\n');
     writeFileSync(TEAM, '{ "models": "high" }\n');
-    await settle(page);
+    await settle(page, { models: 'optimal', team: 'high' });
     await board(page);
     // your own choice wins over the team's default
     await expect(power(page)).toHaveAttribute('aria-checked', 'false');
@@ -70,7 +80,7 @@ test.describe('the models power switch', () => {
 
   test('follows the team default until you choose, and a press then is your own choice', async ({ page }) => {
     writeFileSync(TEAM, '{ "models": "high" }\n');
-    await settle(page);
+    await settle(page, { team: 'high' });
     await board(page);
     await expect(power(page)).toHaveAttribute('aria-checked', 'true');
     expect(existsSync(MINE)).toBe(false);
@@ -193,8 +203,10 @@ test.describe('the models power switch', () => {
     await board(page);
     await power(page).click();
     await expect(power(page)).toHaveAttribute('aria-checked', 'false');
-    await power(page).hover();
-    await expect(page.getByRole('tooltip')).toContainText('This file is read-only here');
+    // the reason is on screen without hovering: the person who clicked and moved on still sees it
+    await page.mouse.move(5, 400);
+    await expect(page.getByRole('tooltip')).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'This file is read-only here' })).toBeVisible();
     expect(existsSync(MINE)).toBe(false);
   });
 

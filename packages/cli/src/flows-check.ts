@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { checkFlows, screenName } from '@uncool-pro/orbito-core';
+import { checkFlows, diagramInputFor, screenName } from '@uncool-pro/orbito-core';
 import type { DiagramWarning, Page, ReadabilityIssue } from '@uncool-pro/orbito-core';
 
 import { insideForReal, walkFiles } from './files.ts';
@@ -54,19 +54,16 @@ export const readPages = async (root: string): Promise<Page[]> => {
 export const checkProjectFlows = async (root: string): Promise<FlowsReport> => {
   const screens = readScreens(root);
   const pages = await readPages(root);
-  const onPages = new Set(
-    pages.flatMap((p) => p.flows.flatMap((f) => [...f.screens, ...(f.states ?? []).map((s) => s.screen)])),
-  );
   const report: FlowsReport = { pages: [], counts: { warnings: 0, issues: 0, info: 0 } };
 
   for (const page of pages) {
-    const result = checkFlows({
-      flows: page.flows,
-      links: null,
-      exists: (id) => screens.has(id),
-      nameOf: (id) => screenName({ title: screens.get(id) ?? id }),
-      elsewhere: (id) => onPages.has(id),
-    });
+    const result = checkFlows(
+      diagramInputFor(pages, page, {
+        links: null,
+        exists: (id) => screens.has(id),
+        nameOf: (id) => screenName({ title: screens.get(id) ?? id }),
+      }),
+    );
 
     report.pages.push({ key: page.key, warnings: result.warnings, issues: result.issues });
     report.counts.warnings += result.warnings.filter((w) => w.severity === 'warning').length;

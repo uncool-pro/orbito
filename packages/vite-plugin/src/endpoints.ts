@@ -8,9 +8,9 @@
 //   GET  /__orbito/comments               every screen's comments (comments/<screen-id>/<comment-id>.md)
 //   POST /__orbito/comments {action,screen,...}  adds a comment to one screen, changes its status or removes it
 //   GET  /__orbito/source?path=<rel>      the code of a screen or a design-system component (dev mode)
-//   GET  /__orbito/settings               both settings files, parsed: the team's (.orbito/settings.json) and this person's
-//                                         (.orbito/local/settings.json), and the name git knows
-//   POST /__orbito/settings {scope,set}   writes one of those two files (scope local or team), the fields the board may set, nothing else
+//   GET  /__orbito/settings               the settings files, parsed: the team's (.orbito/settings.json), this person's
+//                                         (.orbito/local/settings.json) and their model mode (.orbito/settings.local.json), and the name git knows
+//   POST /__orbito/settings {scope,set}   writes one of those three files (scope team, local or models), the fields the board may set, nothing else
 //   POST /__orbito/satellites {id,on}     switches one satellite on or off for this person (.orbito/satellites.local.json only)
 // Every one of them, and Vite's own /__open-in-editor, answers the board only: see `fromOtherSite`.
 import { execFileSync, spawn } from 'node:child_process';

@@ -17,3 +17,11 @@ export const remember = (key: string, value: string) => {
     /* storage unavailable: the choice lasts until reload */
   }
 };
+
+export const forget = (key: string) => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* storage unavailable: nothing to forget */
+  }
+};

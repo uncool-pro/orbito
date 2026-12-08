@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { buildDiagram, checkDiagram, computeFlowGraph, SHOW_FEATURE, SHOW_PAGE } from '@uncool-pro/orbito-core';
+import {
+  buildDiagram,
+  checkDiagram,
+  computeFlowGraph,
+  diagramInputFor,
+  flowsWithoutStates,
+  SHOW_FEATURE,
+  SHOW_PAGE,
+} from '@uncool-pro/orbito-core';
 import type { DiagramShow, FilterGroup, Page } from '@uncool-pro/orbito-core';
 
 import { useViewer } from '../app/context';
@@ -45,18 +53,8 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
 
   const diagram = useMemo(() => {
     if (!links) return null;
-    const onPages = new Set(project.pages.flatMap((p) => p.flows.flatMap((f) => f.screens)));
-
     return buildDiagram(
-      {
-        flows: page.flows,
-        links,
-        shared,
-        exists: (id) => byId.has(id),
-        nameOf,
-        elsewhere: (id) => onPages.has(id),
-        measure,
-      },
+      diagramInputFor(project.pages, page, { links, shared, exists: (id) => byId.has(id), nameOf, measure }),
       { level, flowKey, show },
     );
   }, [links, page, shared, byId, nameOf, project.pages, measure, level, flowKey, show]);
@@ -66,8 +64,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
   const problems = warnings.length + issues.length;
   // dead ends and unreachable screens: the declared states are not steps, so they are left out of the flows the graph reads
   const flowGraph = useMemo(() => {
-    const states = new Set(page.flows.flatMap((f) => (f.states ?? []).map((s) => s.screen)));
-    const flows = page.flows.map((f) => ({ ...f, screens: f.screens.filter((id) => !states.has(id)) }));
+    const flows = flowsWithoutStates(page.flows);
 
     return links
       ? computeFlowGraph({

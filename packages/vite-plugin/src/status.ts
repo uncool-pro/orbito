@@ -4,23 +4,26 @@
 // The file is the project's own, reached without a link: a link (the file itself or a folder on the way) is never read or
 // written through, since a write would land outside the project and a read would put what is there on the board and
 // into a build.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-import { isChangeStatusId, isStage, isStatus, STAGES, STATUSES } from '@uncool-pro/orbito-core';
+import { isChangeStatusId, isStage, isStatus, STAGES, STATUS_PATH, STATUSES } from '@uncool-pro/orbito-core';
 import type { ProjectProblem, StatusEntry } from '@uncool-pro/orbito-core';
 
 import { RequestError } from './errors.ts';
-import { readablePath, readJson, safeProjectFile, writablePath } from './files.ts';
+import { readablePath, readForWrite, readJson, safeProjectFile } from './files.ts';
 
-export const STATUS_PATH = '.orbito/status.json';
+export { STATUS_PATH };
 /** The longest status key and note the board may write (a note is as long as a comment). */
 const MAX_ID = 200;
 const MAX_NOTE = 2000;
 /** What the board writes about a change: the decision, and nothing else (no work status, no stage). */
 const CHANGE_DECISIONS = ['approved', 'changes'];
 
-/** `status` and `stage` are set independently; `stage: null` takes the stage away. At least one of them, or a note, is needed. */
+/**
+ * `status` and `stage` are set independently; `stage: null` takes the stage away. At least one of them is needed. The note
+ * stays as it is unless the change sends one: text sets it, `null` or an empty text takes it away.
+ */
 export type StatusChange = { id?: unknown; status?: unknown; stage?: unknown; note?: unknown };
 export type SavedStatus = StatusEntry & { updatedAt: string; [field: string]: unknown };
 
@@ -43,26 +46,15 @@ export const statusProblems = (root: string): ProjectProblem[] =>
       ]
     : [];
 
-/** The entries in the file. A file that cannot be read (e.g. a merge conflict) stops the save: writing would lose the other entries. */
-const readEntries = (file: string): [string, unknown][] => {
-  if (!existsSync(file)) return [];
-  const text = readFileSync(file, 'utf8');
-
-  if (!text.trim()) return [];
-  let data: unknown;
-
-  try {
-    data = JSON.parse(text);
-  } catch {
-    data = null;
-  }
-  if (!data || typeof data !== 'object' || Array.isArray(data))
+/** The entries in the file. A file that cannot be read (a merge conflict, a folder, not an object) stops the save: writing would lose the other entries. */
+const entriesOf = (raw: unknown): [string, unknown][] => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new RequestError(
-      `${file} cannot be read: fix the file (is there a merge conflict?), then set the status again`,
+      `${STATUS_PATH} cannot be read: it is not a JSON object. Fix the file, then set the status again`,
       409,
     );
 
-  return Object.entries(data);
+  return Object.entries(raw);
 };
 
 /**
@@ -94,15 +86,16 @@ export const saveStatus = (
     if (status !== undefined && !CHANGE_DECISIONS.includes(status))
       throw new RequestError(`the decision on a change is ${CHANGE_DECISIONS.join(' or ')}`);
   }
-  const file = writablePath(root, STATUS_PATH);
-  const all = readEntries(file);
+  const { file, raw } = readForWrite(root, STATUS_PATH);
+  const all = entriesOf(raw);
   const old = all.find(([key]) => key === id)?.[1];
   const before = Object.entries(old && typeof old === 'object' && !Array.isArray(old) ? old : {});
-  // what this change does not set stays as it was (what this Orbito does not know about the entry included); the note
-  // is the one the change brings, and the date is today's
+  // what this change does not set stays as it was (what this Orbito does not know about the entry included, and the note
+  // unless the change brings one), and the date is today's
   const kept = before.filter(
     ([field]) =>
-      !['note', 'updatedAt'].includes(field) &&
+      field !== 'updatedAt' &&
+      !(field === 'note' && note !== undefined) &&
       !(field === 'status' && status !== undefined) &&
       !(field === 'stage' && stage !== undefined),
   );

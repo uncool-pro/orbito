@@ -76,6 +76,29 @@ export const formatComment = (c: ScreenComment): string =>
     '',
   ].join('\n');
 
+/**
+ * The comment file with its status moved along (and `note` set when given, else the note stays), changing only the
+ * `status:` and `note:` lines of the front matter: every other line (a key a newer Orbito wrote, a role this one does
+ * not know, the order, the line endings) and the text stay byte for byte. `null` when the file is not a comment.
+ */
+export const moveComment = (markdown: string, status: CommentStatus, note?: string): string | null => {
+  const m = /^(---\r?\n)([\s\S]*?)(\r?\n---)/.exec(markdown);
+
+  if (!m) return null;
+  const eol = m[2]!.includes('\r\n') ? '\r\n' : '\n';
+  const lines = m[2]!.split(/\r?\n/);
+  const at = (key: string) => lines.findIndex((l) => l.startsWith(`${key}:`));
+
+  if (at('status') < 0) return null;
+  lines[at('status')] = `status: ${status}`;
+  if (note) {
+    if (at('note') >= 0) lines[at('note')] = `note: ${note}`;
+    else lines.push(`note: ${note}`);
+  }
+
+  return m[1] + lines.join(eol) + m[3] + markdown.slice(m[0].length);
+};
+
 /** Oldest first, the order a conversation reads in. */
 export const byCreated = (a: ScreenComment, b: ScreenComment) =>
   a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);

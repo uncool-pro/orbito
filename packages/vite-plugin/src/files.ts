@@ -2,11 +2,23 @@
 // project file that may be written or whose content ends up on the board.
 import { relative, resolve, sep } from 'node:path';
 
-import { safeProjectFile } from '@uncool-pro/orbito-cli/files';
+import { notAFileHint, readJsonForWrite, safeProjectFile } from '@uncool-pro/orbito-cli/files';
 
 import { RequestError } from './errors.ts';
 
-export { inside, insideForReal, readJson, safeProjectFile } from '@uncool-pro/orbito-cli/files';
+export {
+  hasConflict,
+  inside,
+  insideForReal,
+  notAFileHint,
+  notFiles,
+  readJson,
+  readJsonState,
+  readProjectJson,
+  readProjectText,
+  safeProjectFile,
+  walkFiles,
+} from '@uncool-pro/orbito-cli/files';
 
 const posix = (p: string) => p.split(sep).join('/');
 
@@ -33,4 +45,19 @@ export const readablePath = (root: string, rel: string): string | undefined => {
   const safe = safeProjectFile(root, rel);
 
   return 'file' in safe ? safe.file : undefined;
+};
+
+/**
+ * A JSON file a writer is about to change, as `{ file, raw, exists }` (`raw` is `{}` when the file is not there yet), or a
+ * `RequestError` with a plain message: a link or a path outside the project (403), a folder where the file belongs, a
+ * merge conflict or text that is not JSON (409: writing would lose what is in it). Every writer reads through this.
+ */
+export const readForWrite = (root: string, rel: string): { file: string; raw: unknown; exists: boolean } => {
+  // a link or a path outside the project throws here, with the message for it
+  writablePath(root, rel);
+  const read = readJsonForWrite(root, rel);
+
+  if (!('refused' in read)) return read;
+  if (read.refused === 'not-a-file') throw new RequestError(notAFileHint(rel), 409);
+  throw new RequestError(`${rel} cannot be read: fix the file (is there a merge conflict?), then try again`, 409);
 };

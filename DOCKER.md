@@ -129,6 +129,7 @@ Orbito's image and `compose.yaml` work with Podman too. Every command in this gu
 
 ## When something does not work
 
+- **The board says a settings file "is a folder, not a file", and saving a setting is refused:** you started the board on a fresh clone before the personal files (`.orbito/local/settings.json`, `.orbito/settings.local.json`, `.orbito/satellites.local.json`) existed, and Docker made an empty folder at each one it mounts. The board still opens, with this message. Stop it (`docker compose down`), run the update (`docker compose run --rm admin update`: it replaces each empty folder with the file), and start it again. A folder with files in it is never removed: move them away first.
 - **The `docker` command is not found, though Docker Desktop is installed:** this window started before the installation and does not know the new path yet. Close it and open a new one. On Windows, Claude can also find the command in `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin` or `C:\Program Files\Docker\Docker\resources\bin`.
 - **Docker says it cannot connect:** Docker Desktop is closed, or still starting. Open it and wait for "Engine running".
 - **Windows asks for administrator rights or a restart while Docker is being installed:** that is the first start of WSL, the small Linux Docker runs on. It happens once. On a company computer it may need your IT department.

@@ -44,8 +44,10 @@ export type PersonSettings = { name?: string; role?: Role };
 /** The longest name Orbito signs a comment with. */
 export const MAX_NAME = 80;
 
-const asObject = (raw: unknown): Record<string, unknown> =>
-  raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+const isObject = (raw: unknown): raw is Record<string, unknown> =>
+  !!raw && typeof raw === 'object' && !Array.isArray(raw);
+
+const asObject = (raw: unknown): Record<string, unknown> => (isObject(raw) ? raw : {});
 
 /** The team's settings from the parsed content of `.orbito/settings.json` (anything that is not an object reads as empty). */
 export const parseTeamSettings = (raw: unknown): TeamSettings => {
@@ -76,11 +78,14 @@ export const parseModelChoice = (raw: unknown): ModelMode | undefined => {
   return isModelMode(mode) ? mode : undefined;
 };
 
-/** What the board may change in a file: only these fields; `null` takes a field away. */
+/** What the board may change in a file: only these fields. For the person's file `null` takes a field away; the team's two switches take only true or false. */
 export type TeamChange = { handoverStages?: unknown; workStatus?: unknown };
 export type PersonChange = { name?: unknown; role?: unknown };
 /** The file's content after a change, or the reason the change is refused. */
-export type SettingsResult = { raw: Record<string, unknown> } | { error: string };
+/** `unusable`: the file holds valid JSON that is not an object; writing would lose it, so it is refused (the person fixes the file). */
+export type SettingsResult = { raw: Record<string, unknown> } | { error: string; unusable?: true };
+
+const NOT_AN_OBJECT = { error: 'the file is not a JSON object', unusable: true } as const;
 
 const isBlank = (v: unknown) => v === undefined;
 
@@ -89,7 +94,8 @@ const isBlank = (v: unknown) => v === undefined;
  * (the model mode, a field of a newer Orbito) is kept as it was.
  */
 export const changeTeamSettings = (raw: unknown, change: TeamChange): SettingsResult => {
-  const next = { ...asObject(raw) };
+  if (!isObject(raw)) return NOT_AN_OBJECT;
+  const next = { ...raw };
   const known = ['handoverStages', 'workStatus'] as const;
 
   if (known.every((k) => isBlank(change[k]))) return { error: 'nothing to change: send handoverStages or workStatus' };
@@ -110,15 +116,16 @@ export const changeTeamSettings = (raw: unknown, change: TeamChange): SettingsRe
  * not overwritten: writing would lose what is in it.
  */
 export const setModelMode = (raw: unknown, mode: unknown): SettingsResult => {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'the file is not a JSON object' };
+  if (!isObject(raw)) return NOT_AN_OBJECT;
   if (!isModelMode(mode)) return { error: 'the model mode must be optimal or high' };
 
-  return { raw: { ...(raw as Record<string, unknown>), models: mode } };
+  return { raw: { ...raw, models: mode } };
 };
 
 /** The content of `.orbito/local/settings.json` after a change: the name and the role, nothing else; the rest is kept. */
 export const changePersonSettings = (raw: unknown, change: PersonChange): SettingsResult => {
-  const next = { ...asObject(raw) };
+  if (!isObject(raw)) return NOT_AN_OBJECT;
+  const next = { ...raw };
 
   if (isBlank(change.name) && isBlank(change.role)) return { error: 'nothing to change: send name or role' };
   if (!isBlank(change.name)) {

@@ -138,3 +138,97 @@ export const readJson = <T>(file: string, fallback: T): T => {
     return fallback;
   }
 };
+
+/** A merge conflict left in a text file (`<<<<<<<`, `=======` or `>>>>>>>` at the start of a line): the one pattern for every writer. */
+const CONFLICT = /^(<{7}|>{7}|={7})( |$)/m;
+export const hasConflict = (text: string): boolean => CONFLICT.test(text);
+
+/** What a JSON file holds: nothing yet, something that is not a file, something unreadable, or its parsed content. */
+export type JsonState =
+  | { state: 'missing' }
+  | { state: 'not-a-file' }
+  | { state: 'unreadable' }
+  | { state: 'ok'; raw: unknown };
+
+/**
+ * The content of one JSON file, without ever throwing. A missing file is `missing`, an empty one `{}`. A folder where a
+ * file belongs (Docker makes one at a single-file mount whose file did not exist) is `not-a-file`; a merge conflict or
+ * text that is not JSON is `unreadable`. A valid JSON value that is not an object is `ok`: whether it is usable is for
+ * the caller to say.
+ */
+export const readJsonState = (file: string): JsonState => {
+  try {
+    const what = statSync(file, { throwIfNoEntry: false });
+
+    if (!what) return { state: 'missing' };
+    if (!what.isFile()) return { state: 'not-a-file' };
+    const text = readFileSync(file, 'utf8');
+
+    if (!text.trim()) return { state: 'ok', raw: {} };
+    if (hasConflict(text)) return { state: 'unreadable' };
+
+    return { state: 'ok', raw: JSON.parse(text) as unknown };
+  } catch {
+    return { state: 'unreadable' };
+  }
+};
+
+/** A JSON file a writer is about to change: where it is and what it holds (`{}` when it is not there yet), or why it may not be written. */
+export type JsonForWrite =
+  | { file: string; raw: unknown; exists: boolean }
+  | { refused: 'outside' | 'link' | 'not-a-file' | 'unreadable'; file: string };
+
+/**
+ * The one way to read a JSON file before writing it back: the path goes through `safeProjectFile` (no link on the way),
+ * and a folder in the file's place, a merge conflict or text that is not JSON are refused, so a write never loses what
+ * is in the file. Every writer of a settings, status or list file uses it.
+ */
+export const readJsonForWrite = (root: string, rel: string): JsonForWrite => {
+  const safe = safeProjectFile(root, rel);
+
+  if ('refused' in safe) return { refused: safe.refused, file: resolve(root, rel) };
+  const read = readJsonState(safe.file);
+
+  if (read.state === 'not-a-file' || read.state === 'unreadable') return { refused: read.state, file: safe.file };
+
+  return { file: safe.file, raw: read.state === 'ok' ? read.raw : {}, exists: read.state === 'ok' };
+};
+
+/** The plain fix for a folder standing where a file belongs. */
+export const notAFileHint = (shown: string): string =>
+  `${shown} is a folder, not a file (Docker makes a folder when a file it mounts is not there yet). Stop the board, delete that empty folder, run \`orbito update\` (it creates the file) and start the board again`;
+
+/** Which of these project files is a folder, or something else that is not a regular file? */
+export const notFiles = (root: string, rels: readonly string[]): string[] =>
+  rels.filter((rel) => {
+    const safe = safeProjectFile(root, rel);
+
+    return 'file' in safe && readJsonState(safe.file).state === 'not-a-file';
+  });
+
+/**
+ * The text of a project file whose content reaches the board or a build, or `null` when it is not there, is not a
+ * regular file, or is (or sits behind) a link or outside the project: a link is never read, it may point anywhere.
+ */
+export const readProjectText = (root: string, rel: string): string | null => {
+  const safe = safeProjectFile(root, rel);
+
+  if ('refused' in safe) return null;
+  try {
+    return statSync(safe.file).isFile() ? readFileSync(safe.file, 'utf8') : null;
+  } catch {
+    return null;
+  }
+};
+
+/** The JSON of a project file read like `readProjectText`, or `fallback` when it cannot be read as JSON. */
+export const readProjectJson = <T>(root: string, rel: string, fallback: T): T => {
+  const text = readProjectText(root, rel);
+
+  if (text === null) return fallback;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return fallback;
+  }
+};
