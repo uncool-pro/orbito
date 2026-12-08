@@ -267,6 +267,8 @@ test.describe('board', () => {
 
 test.describe('prototype', () => {
   test('a link in a mockup leads to the next screen, and back returns', async ({ page }) => {
+    // the prototype follows the Latest view, where a link may lead to the newer screen of a change: this one follows the approved screens
+    await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
     await page.goto('/#/s/plant-list');
     const link = page.locator('[data-pd-to]').first();
 

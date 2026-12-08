@@ -153,7 +153,7 @@
 }
 .pd-card__letters button.is-on {
   background: var(--pd-accent);
-  color: #fff;
+  color: var(--pd-on-accent);
 }
 .pd-card__newer {
   white-space: nowrap;

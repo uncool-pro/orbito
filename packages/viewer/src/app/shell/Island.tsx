@@ -37,7 +37,7 @@ const ViewOptionsPanel = ({ mode }: { mode: Mode }) => {
       ) : (
         <>
           {team.workStatus && (
-            <label className="pd-field">
+            <label className="pd-formfield">
               <span>{t.status}</span>
               <select
                 className="pd-select"

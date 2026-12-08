@@ -428,7 +428,8 @@
 .pd-insp p.pd-insp__hint {
   font-size: 12px;
 }
-.pd-field {
+/* a labelled field in a panel; not the board's `--pd-field` (the colour behind a feature) */
+.pd-formfield {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -483,7 +484,7 @@
 }
 .pd-island__modes a.is-on {
   background: var(--pd-accent);
-  color: #fff;
+  color: var(--pd-on-accent);
   box-shadow: var(--pd-shadow-card);
 }
 /* the Mode picker: a button on the island that opens a menu of the modes (the seats) */

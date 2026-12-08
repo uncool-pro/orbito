@@ -44,7 +44,7 @@ export const Welcome = () => {
       >
         <h2 id="pd-welcome-title">{t.welcomeTitle}</h2>
         <p>{t.welcomeText}</p>
-        <label className="pd-field">
+        <label className="pd-formfield">
           <span>{t.welcomeName}</span>
           <input
             className="pd-input"

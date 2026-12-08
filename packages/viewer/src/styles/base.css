@@ -23,6 +23,8 @@
   --pd-accent-strong: #5424d8;
   --pd-accent-soft: #efe9ff;
   --pd-accent-ring: rgba(108, 58, 245, 0.26);
+  /* text and icons on the accent colour */
+  --pd-on-accent: #ffffff;
   /* meaning */
   --pd-ok: #17703f;
   --pd-ok-soft: #e3f4ea;
@@ -253,7 +255,7 @@
 .pd-btn--primary {
   background: var(--pd-accent);
   border-color: var(--pd-accent);
-  color: #fff;
+  color: var(--pd-on-accent);
   box-shadow: var(--pd-shadow-card);
 }
 .pd-btn--primary:hover {

@@ -110,7 +110,7 @@
   height: 24px;
   border-radius: 50%;
   background: var(--pd-accent);
-  color: #fff;
+  color: var(--pd-on-accent);
   font: 600 11px var(--pd-font);
 }
 .pd-comment__author {
@@ -228,7 +228,7 @@ span.pd-comment__status {
   border: 0;
   border-radius: 50%;
   background: var(--pd-accent);
-  color: #fff;
+  color: var(--pd-on-accent);
   cursor: pointer;
 }
 .pd-bubble__send:hover:not(:disabled) {

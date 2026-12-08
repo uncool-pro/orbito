@@ -132,6 +132,16 @@ test.describe('Orbito never restyles a screen', () => {
       expect(hosts).toBeGreaterThan(0);
       expect(found).toEqual([]);
     });
+
+  // the review of a change puts the approved screen and the new one side by side
+  test('in the review of a change', async ({ page }) => {
+    await page.goto('/#/review/change%3Aux-audit');
+    await expect(page.locator('.pd-review [data-pd-content]').first()).toBeVisible();
+    const { hosts, found } = await reached(page);
+
+    expect(hosts).toBeGreaterThan(0);
+    expect(found).toEqual([]);
+  });
 });
 
 /** How every element of the screen in `host` is drawn: the properties a restyling would change. */
@@ -189,6 +199,20 @@ test('a screen is drawn the same on the board, in the screen details and in the 
   expect(await drawn(page, '.pd-insp__preview [data-pd-content]')).toEqual(prototype);
   await near(page);
   expect(await drawn(page, `[data-card][data-screen="${id}"] [data-pd-content]`)).toEqual(prototype);
+});
+
+test('the approved screen is drawn the same in the review of a change as in the prototype', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
+  await page.goto('/#/s/plant-detail');
+  await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
+  const prototype = await drawn(page, '.pd-stage__frame[data-pd-content]');
+
+  await page.goto('/#/review/change%3Aux-audit');
+  // the side without `is-latest` is the approved screen the change replaces
+  const approved = '.pd-review__side:not(.is-latest) [data-pd-content]';
+
+  await expect(page.locator(approved).first()).toBeVisible();
+  expect(await drawn(page, approved)).toEqual(prototype);
 });
 
 test('a screen starts from the same plain text wherever it is shown, never from the panel around it', async ({
