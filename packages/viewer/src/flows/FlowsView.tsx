@@ -306,6 +306,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
               onSelect={(id) => select(id)}
               onOpenScreen={(id) => openScreen(id)}
               onOpenFeature={open}
+              pageKey={page.key}
             />
           </div>
           <div className="pd-dg-bar" data-pd-ui>

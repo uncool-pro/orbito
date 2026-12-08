@@ -8,7 +8,8 @@ import { openInEditor, pathOnComputer, revealFile, useDevEnv, vscodeLink } from 
 import { useT } from '../../i18n';
 import { useViewer } from '../context';
 import { Icon } from '../icons';
-import { dsHash } from '../routes';
+import { dsHash, pickScreen } from '../routes';
+import type { Mode } from '../routes';
 import { useCopy } from '../useCopy';
 import { ChangedNote } from './ChangedNote';
 import { builtWithByLevel, issuesOnScreen, stateScreens } from './devModel';
@@ -19,7 +20,7 @@ import { useShell } from './state';
  * it in the editor), what it is built with (chips to the component's page in the catalog), what `check:ds` says about it,
  * its states when the project names them, and its code, which takes the rest of the panel.
  */
-export const DevPanel = ({ screen: s }: { screen: Screen<ComponentType> }) => (
+export const DevPanel = ({ screen: s, mode }: { screen: Screen<ComponentType>; mode: Mode }) => (
   <>
     <div className="pd-insp pd-insp--devhead">
       <div className="pd-insp__head">
@@ -29,7 +30,7 @@ export const DevPanel = ({ screen: s }: { screen: Screen<ComponentType> }) => (
       <FileSection screen={s} />
       <BuiltWith screen={s} />
       <ChangedNote screen={s.id} />
-      <ScreenStates screen={s} />
+      <ScreenStates screen={s} mode={mode} />
     </div>
     <CodePanel screen={s} />
   </>
@@ -134,7 +135,7 @@ const BuiltWith = ({ screen: s }: { screen: Screen<ComponentType> }) => {
 };
 
 /** Other screens that are states of this one (declared in the flows, or by code: `PL-01`, `PL-01-E`); nothing when there are none. */
-const ScreenStates = ({ screen: s }: { screen: Screen<ComponentType> }) => {
+const ScreenStates = ({ screen: s, mode }: { screen: Screen<ComponentType>; mode: Mode }) => {
   const t = useT();
   const { screens, project } = useViewer();
   const { select } = useShell();
@@ -155,7 +156,7 @@ const ScreenStates = ({ screen: s }: { screen: Screen<ComponentType> }) => {
               type="button"
               className={`pd-dev__state${x.id === s.id ? ' is-on' : ''}`}
               aria-current={x.id === s.id ? 'true' : undefined}
-              onClick={() => select(x.id, { focus: true })}
+              onClick={() => pickScreen(mode, x.id, select)}
             >
               <i aria-hidden="true" />
               <span>{screenName(x)}</span>

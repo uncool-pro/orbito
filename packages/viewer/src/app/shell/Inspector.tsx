@@ -44,7 +44,7 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
   if (s && seat.inspector === 'code')
     return (
       <aside className="pd-inspector pd-inspector--code" data-pd-ui aria-label={t.code}>
-        <DevPanel screen={s} />
+        <DevPanel screen={s} mode={mode} />
       </aside>
     );
 
