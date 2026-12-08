@@ -87,7 +87,7 @@ test.describe('changes waiting for approval', () => {
   test('the switcher above a card: one change reads Approved | name, two read Approved | B | C', async ({ page }) => {
     await board(page);
     // the success screen has one change
-    const watered = cardOf(page, 'watered-v2').locator('.pd-card__switch .pd-seg button');
+    const watered = cardOf(page, 'watered-v2').locator('.pd-card__switch .pd-vseg button');
 
     await expect(watered).toHaveText(['Approved', 'Care notes first']);
     await expect(watered.nth(1)).toHaveAttribute('title', 'Care notes first');
@@ -95,8 +95,8 @@ test.describe('changes waiting for approval', () => {
     // the detail screen has two
     const detail = cardOf(page, 'plant-detail-v2').locator('.pd-card__switch');
 
-    await expect(detail.locator('.pd-seg button')).toHaveText(['Approved', 'B', 'C']);
-    await expect(detail.locator('.pd-seg button').nth(2)).toHaveAttribute('title', 'Version C: Care notes first');
+    await expect(detail.locator('.pd-vseg button')).toHaveText(['Approved', 'B', 'C']);
+    await expect(detail.locator('.pd-vseg button').nth(2)).toHaveAttribute('title', 'Version C: Care notes first');
     await expect(detail.locator('.pd-card__switchname')).toHaveText('After UX audit');
     // the switcher is board interface next to the screen, never inside it
     expect(await detail.evaluate((el) => !!el.closest('[data-pd-content]'))).toBe(false);
@@ -105,12 +105,12 @@ test.describe('changes waiting for approval', () => {
     // a click shows that version in the same place, and the card keeps its place
     const before = await place(page, 'plant-detail-v2');
 
-    await detail.locator('.pd-seg button').nth(2).click();
+    await detail.locator('.pd-vseg button').nth(2).click();
     await expect(cardOf(page, 'plant-detail-v3')).toBeVisible();
     await expect(page.locator('[data-card][data-screen="plant-detail-v2"]')).toHaveCount(0);
     expect(await place(page, 'plant-detail-v3')).toBe(before);
     await expect(cardOf(page, 'plant-detail-v3').locator('.pd-card__switchname')).toHaveText('Care notes first');
-    await cardOf(page, 'plant-detail-v3').locator('.pd-seg button').first().click();
+    await cardOf(page, 'plant-detail-v3').locator('.pd-vseg button').first().click();
     await expect(cardOf(page, 'plant-detail')).toBeVisible();
     await expect(cardOf(page, 'plant-detail')).not.toHaveClass(/pd-card--review/);
     expect(await place(page, 'plant-detail')).toBe(before);
@@ -131,7 +131,7 @@ test.describe('changes waiting for approval', () => {
     await expect(page.locator('.pd-review__tabs .is-on')).toContainText('Watered');
 
     await board(page);
-    await cardOf(page, 'plant-detail-v2').locator('.pd-seg button').nth(2).click();
+    await cardOf(page, 'plant-detail-v2').locator('.pd-vseg button').nth(2).click();
     await cardOf(page, 'plant-detail-v3').locator('.pd-card__compare').click();
     await expect(page).toHaveURL(/#\/review\/change%3Acare-notes\/plant-detail-v3$/);
   });
@@ -185,7 +185,7 @@ test.describe('changes waiting for approval', () => {
     await expect(page).toHaveURL(/#\/s\/plant-detail-v2$/);
 
     await board(page);
-    await cardOf(page, 'plant-detail-v2').locator('.pd-seg button').nth(2).click();
+    await cardOf(page, 'plant-detail-v2').locator('.pd-vseg button').nth(2).click();
     // a link to the approved screen leads to the version chosen on its card
     await page.evaluate(() => {
       window.location.hash = '#/s/plant-detail';
@@ -195,7 +195,7 @@ test.describe('changes waiting for approval', () => {
       window.location.hash = '#/board/plants';
     });
     await expect(cardOf(page, 'plant-detail-v3')).toBeVisible();
-    await cardOf(page, 'plant-detail-v3').locator('.pd-seg button').first().click();
+    await cardOf(page, 'plant-detail-v3').locator('.pd-vseg button').first().click();
     await page.evaluate(() => {
       window.location.hash = '#/s/plant-detail';
     });

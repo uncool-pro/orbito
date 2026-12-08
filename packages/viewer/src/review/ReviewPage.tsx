@@ -219,7 +219,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
         </nav>
         <div className="pd-review__bar">
           {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}
-          <div className="pd-seg pd-seg--lg" role="group" aria-label={t.reviewMode}>
+          <div className="pd-vseg pd-vseg--lg" role="group" aria-label={t.reviewMode}>
             {(['side', 'swap'] as const).map((m) => (
               <button
                 key={m}
@@ -235,7 +235,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
           {mode === 'swap' && (
             <>
               {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}
-              <div className="pd-seg pd-seg--lg" role="group" aria-label={t.reviewMode}>
+              <div className="pd-vseg pd-vseg--lg" role="group" aria-label={t.reviewMode}>
                 {(['before', 'after'] as const).map((w) => (
                   <button
                     key={w}

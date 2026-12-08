@@ -38,7 +38,7 @@ export const VersionSwitch = ({
   return (
     <div className="pd-card__switch" data-pd-ui>
       {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}
-      <span className="pd-seg" role="group" aria-label={t.versionShown}>
+      <span className="pd-vseg" role="group" aria-label={t.versionShown}>
         {versions.map((v) => (
           <button
             key={v.letter}

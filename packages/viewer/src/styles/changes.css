@@ -198,7 +198,7 @@
   white-space: nowrap;
   font-family: var(--pd-font);
 }
-.pd-seg {
+.pd-vseg {
   display: inline-flex;
   height: 22px;
   padding: 2px;
@@ -208,7 +208,7 @@
   background: var(--pd-accent-soft);
   border: 1px solid var(--pd-accent-ring);
 }
-.pd-seg button {
+.pd-vseg button {
   max-width: 120px;
   min-width: 20px;
   padding: 0 8px;
@@ -221,10 +221,10 @@
   text-overflow: ellipsis;
   cursor: pointer;
 }
-.pd-seg button:hover {
+.pd-vseg button:hover {
   background: var(--pd-surface);
 }
-.pd-seg button.is-on {
+.pd-vseg button.is-on {
   background: var(--pd-accent);
   color: var(--pd-on-accent);
 }
@@ -374,10 +374,10 @@
   padding: 10px 24px;
   border-bottom: 1px solid var(--pd-panel-line);
 }
-.pd-seg--lg {
+.pd-vseg--lg {
   height: 32px;
 }
-.pd-seg--lg button {
+.pd-vseg--lg button {
   font-size: 13px;
   line-height: 24px;
   padding: 0 14px;
