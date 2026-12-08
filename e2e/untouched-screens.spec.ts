@@ -144,6 +144,47 @@ test.describe('Orbito never restyles a screen', () => {
   });
 });
 
+/**
+ * Whether two drawings of a screen are the same, with the rounding of a scaled screen taken out. The browser works out
+ * the lengths of a screen scaled with CSS `zoom` from the scaled size and back, which leaves hairs: 168.019px for 168px,
+ * -66.2969px for -66.3px, an automatic margin 0.16px longer, and `0px 0.028px` where `0px` was. Lengths match when they
+ * are less than half a pixel apart (a restyle moves things by whole pixels) and every other value must be equal, so any
+ * real change of a style still fails.
+ */
+const expectSameDrawing = (got: string[], want: string[]) => {
+  // a box shorthand ("0px 0.03px") written as four sides, so two ways of writing the same box compare side by side
+  const sides = (value: string) => {
+    const parts = value.split(' ');
+    if (parts.length < 1 || parts.length > 4 || !parts.every((p) => /^-?[\d.]+px$/.test(p))) return null;
+    const [t, r = t, b = t, l = r] = parts.map((p) => Number.parseFloat(p));
+    return [t, r, b, l];
+  };
+  const same = (a: string, b: string) => {
+    if (a === b) return true;
+    const x = sides(a);
+    const y = sides(b);
+    if (x && y) return x.every((n, i) => Math.abs(n - y[i]!) < 0.5);
+    // lengths inside any other value (a shadow, a filter): the text around them equal, the numbers close
+    const num = /-?\d+(?:\.\d+)?px/g;
+    if (a.replace(num, '#') !== b.replace(num, '#')) return false;
+    const na = a.match(num) ?? [];
+    const nb = b.match(num) ?? [];
+    return (
+      na.length === nb.length && na.every((n, i) => Math.abs(Number.parseFloat(n) - Number.parseFloat(nb[i]!)) < 0.5)
+    );
+  };
+  const differing = got
+    .map((line, i) => [line, want[i] ?? ''] as const)
+    .filter(([a, b]) => {
+      const pa = a.split(' | ');
+      const pb = b.split(' | ');
+      return pa.length !== pb.length || pa.some((v, j) => !same(v, pb[j]!));
+    });
+
+  expect(got.length).toBe(want.length);
+  expect(differing).toEqual([]);
+};
+
 /** How every element of the screen in `host` is drawn: the properties a restyling would change. */
 const drawn = (page: Page, host: string) =>
   page
@@ -234,11 +275,8 @@ test('the approved web screen is drawn the same in the big compare at 100% as in
       .first()
       .evaluate((el) => getComputedStyle(el).transform),
   ).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
-  // the prototype scales the screen to fit the window, which leaves a hair of rounding in computed lengths (168.019px, not 168px)
-  const whole = (lines: string[]) =>
-    lines.map((line) => line.replace(/(\d+)\.\d+px/g, '$1px').replace(/0px (\d+px) 0px \1/, '0px $1'));
-
-  expect(whole(await drawn(page, approved))).toEqual(whole(prototype));
+  // the prototype scales the screen to fit the window, which leaves a hair of rounding in computed lengths
+  expectSameDrawing(await drawn(page, approved), prototype);
   const { hosts, found } = await reached(page);
 
   expect(hosts).toBeGreaterThan(0);
@@ -364,7 +402,7 @@ test('a screen in the prototype is drawn the same zoomed in (150% and more) as a
       .evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth);
 
     expect(Math.abs(scale - (await zoom(page)) / 100)).toBeLessThan(0.02);
-    expect(await drawn(page, host)).toEqual(fit);
+    expectSameDrawing(await drawn(page, host), fit);
     expect(await page.locator(host).evaluate((el) => getComputedStyle(el).fontSize)).toBe(inherits);
     expect((await reached(page)).found).toEqual([]);
   }
