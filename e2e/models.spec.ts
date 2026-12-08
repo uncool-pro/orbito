@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +16,11 @@ const PERSON = join(DEMO, '.orbito/local/settings.json');
 test.beforeEach(() => clearSettings(DEMO));
 test.afterAll(() => clearSettings(DEMO));
 
+// a file written by hand into the person's folder, which a fresh project does not have yet
+const writeMine = (text: string) => {
+  mkdirSync(dirname(MINE), { recursive: true });
+  writeFileSync(MINE, text);
+};
 const mine = () => JSON.parse(readFileSync(MINE, 'utf8')) as { models?: string };
 const capsule = (page: Page) => page.locator('.pd-powercap');
 const power = (page: Page) => capsule(page).getByRole('switch');
@@ -66,7 +71,7 @@ test.describe('the models power switch', () => {
   });
 
   test('keeps what else is in your file, and the team default stays as it is', async ({ page }) => {
-    writeFileSync(MINE, '{ "models": "optimal", "theme": "dark" }\n');
+    writeMine('{ "models": "optimal", "theme": "dark" }\n');
     writeFileSync(TEAM, '{ "models": "high" }\n');
     await settle(page, { models: 'optimal', team: 'high' });
     await board(page);
@@ -94,7 +99,7 @@ test.describe('the models power switch', () => {
     await page.evaluate(() => {
       (window as unknown as { __kept: boolean }).__kept = true;
     });
-    writeFileSync(MINE, '{ "models": "high" }\n');
+    writeMine('{ "models": "high" }\n');
     await expect(power(page)).toHaveAttribute('aria-checked', 'true');
     expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true);
   });

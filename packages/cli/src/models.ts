@@ -64,5 +64,6 @@ export const saveMode = (root: string, mode: ModelMode, team = false) => {
 
   if ('error' in result) throw new Error(`${team ? TEAM_SETTINGS : MODEL_SETTINGS_PATH}: ${result.error}`);
   mkdirSync(dirname(read.file), { recursive: true });
+  // written in place, never through a temporary file and a rename: in Docker the team's file is mounted on its own
   writeFileSync(read.file, `${JSON.stringify(result.raw, null, 2)}\n`);
 };
