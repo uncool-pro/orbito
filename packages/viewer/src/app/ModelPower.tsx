@@ -74,7 +74,7 @@ export const PowerSwitch = ({
           <span className="pd-power__core" />
         </span>
         <span className="pd-power__knob">
-          <Icon name="power" size={size === 'lg' ? 16 : 10} />
+          <Icon name="power" size={size === 'lg' ? 16 : 12} />
         </span>
       </span>
       {labels === 'both' && <span className={`pd-power__name${high ? ' is-on' : ''}`}>{name('high')}</span>}
@@ -125,7 +125,7 @@ const Tip = ({ control, id }: { control: ModelControl; id: string }) => {
       <strong>{copy.lead}</strong>
       <span className="pd-powertip__detail">{copy.detail}</span>
       <span className="pd-powertip__scope">
-        <Icon name="monitor" size={13} />
+        <Icon name="monitor" size={14} />
         <span>{scope}</span>
       </span>
       {!locked && (
@@ -178,7 +178,7 @@ const ModeCell = ({ control, mode }: { control: ModelControl; mode: ModelMode })
     >
       <span className="pd-models-card__name">
         {t.modelModes[mode]}
-        {on && <Icon name="check" size={13} />}
+        {on && <Icon name="check" size={14} />}
       </span>
       <span className="pd-models-card__lead">{t.modelCopy[mode].lead}</span>
     </button>
@@ -206,7 +206,7 @@ export const ModelsCard = () => {
       </div>
       <div className="pd-models-card__foot">
         <p>
-          <Icon name="monitor" size={13} />
+          <Icon name="monitor" size={14} />
           {scope}
         </p>
         <button

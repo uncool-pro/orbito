@@ -11,13 +11,15 @@
   --pd-field: rgba(232, 233, 240, 0.85);
   --pd-surface: #ffffff;
   --pd-surface-2: #f6f6fa;
-  --pd-panel: #ffffff;
+  /* the same white as --pd-surface; the name stays for the panels that use it */
+  --pd-panel: var(--pd-surface);
   --pd-panel-line: #e6e5ee;
   --pd-line: #d4d3df;
   /* text */
   --pd-ink: #0f1222;
   --pd-muted: #5a6072;
-  --pd-faint: #8b91a1;
+  /* 4.5:1 or more as text on --pd-surface and on --pd-bg */
+  --pd-faint: #656c7d;
   /* accent */
   --pd-accent: #6c3af5;
   --pd-accent-strong: #5424d8;
@@ -38,11 +40,12 @@
   --pd-dot-ok: #22a05e;
   --pd-dot-hold: #7a5bb0;
   /* lines of the board and the flows */
-  --pd-happy: #1f8a52;
   --pd-alt: #2f6fd0;
   --pd-neg: #c2382a;
-  --pd-other: #a4abb8;
   --pd-edge: #6c7486;
+  /* the measure overlay (alt held over a screen): the box and the size text are --pd-alt, the lines and tags this red */
+  --pd-measure: #e5484d;
+  --pd-measure-fill: rgba(47, 111, 208, 0.08);
   /* the flows diagram: one colour per feature (line, light fill, light border), and the field the feature sits on */
   --pd-flow-teal: #0b8f8a;
   --pd-flow-teal-soft: #e2f4f2;
@@ -157,7 +160,7 @@
   --pd-ember-spark: #ff7a24;
   --pd-ember-glow: rgba(255, 94, 36, 0.62);
   --pd-ember-glow-soft: rgba(255, 150, 70, 0.3);
-  --pd-ember-track: linear-gradient(100deg, #b8261c 0%, #e8541e 58%, #ff8a2e 100%);
+  --pd-ember-track: linear-gradient(100deg, var(--pd-ember-deep) 0%, var(--pd-ember) 58%, #ff8a2e 100%);
   --pd-ember-soft: #fff1e8;
   --pd-ember-line: #f6c3a6;
   --pd-ember-ink: #a8310f;
@@ -175,6 +178,10 @@
   --pd-r-lg: 16px;
   --pd-shadow-card: 0 1px 2px rgba(15, 18, 34, 0.06), 0 6px 18px rgba(15, 18, 34, 0.07);
   --pd-shadow-float: 0 1px 2px rgba(15, 18, 34, 0.06), 0 14px 40px rgba(15, 18, 34, 0.16);
+  /* lift of a highlighted card, the selected card, and the frame of the selected screen on the board */
+  --pd-shadow-hl: 0 8px 20px rgba(15, 18, 34, 0.1);
+  --pd-shadow-active: 0 10px 28px rgba(15, 18, 34, 0.18);
+  --pd-shadow-active-frame: 0 12px 32px rgba(15, 18, 34, 0.16);
   --pd-shadow-dialog: 0 24px 64px rgba(15, 18, 34, 0.28);
   /* type */
   --pd-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -361,10 +368,12 @@
 }
 .pd-doc h1 {
   font-size: 30px;
+  font-weight: 700;
   margin: 0 0 24px;
 }
 .pd-doc h2 {
   font-size: 18px;
+  font-weight: 600;
   margin: 32px 0 12px;
 }
 .pd-muted {

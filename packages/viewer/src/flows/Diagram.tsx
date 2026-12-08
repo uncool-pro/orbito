@@ -131,7 +131,7 @@ export const DiagramDrawing = ({
                 <small>{t.anotherFeature}</small>
                 <b>{n.label}</b>
               </span>
-              <Icon name="arrow-up-right" size={15} />
+              <Icon name="arrow-up-right" size={14} />
             </button>
           );
 

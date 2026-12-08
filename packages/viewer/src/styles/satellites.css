@@ -675,7 +675,7 @@
 }
 .pd-switch.is-way {
   background: var(--pd-surface);
-  box-shadow: inset 0 0 0 1.5px var(--pd-accent);
+  box-shadow: inset 0 0 0 2px var(--pd-accent);
 }
 .pd-switch.is-way .pd-switch__knob {
   box-shadow: none;
@@ -987,7 +987,7 @@
 }
 .pd-models-card h2 {
   margin: 0;
-  font: 700 15px var(--pd-font);
+  font: 600 15px var(--pd-font);
 }
 .pd-models-card__mode {
   display: flex;

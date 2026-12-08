@@ -141,8 +141,8 @@
   z-index: 4;
 }
 .pd-measure__box {
-  fill: rgba(47, 111, 208, 0.08);
-  stroke: #2f6fd0;
+  fill: var(--pd-measure-fill);
+  stroke: var(--pd-alt);
   stroke-width: 1;
 }
 .pd-measure__picked {
@@ -151,17 +151,17 @@
   stroke-width: 1.5;
 }
 .pd-measure__line {
-  stroke: #e5484d;
+  stroke: var(--pd-measure);
   stroke-width: 1;
 }
 .pd-measure__tag {
-  fill: #e5484d;
+  fill: var(--pd-measure);
 }
 .pd-measure__size {
-  fill: #2f6fd0;
+  fill: var(--pd-alt);
 }
 .pd-measure__text {
-  fill: #fff;
+  fill: var(--pd-on-accent);
   font: 600 11px var(--pd-font);
   text-anchor: middle;
 }

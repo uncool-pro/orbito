@@ -41,7 +41,7 @@ const Frame = ({ screen, vp, zoom }: { screen: Screen<ComponentType>; vp: Viewpo
 
 // a monitor, a tablet or a phone, by the size's width
 const SizeIcon = ({ width }: { width: number }) => (
-  <Icon name={width >= 1024 ? 'monitor' : width >= 600 ? 'tablet' : 'smartphone'} size={15} />
+  <Icon name={width >= 1024 ? 'monitor' : width >= 600 ? 'tablet' : 'smartphone'} size={14} />
 );
 
 type Size = { vp: Viewport; label: string; key: string };
@@ -401,7 +401,7 @@ const CommentsToggle = ({ open, onClick, screen }: { open: boolean; onClick: () 
 
   return (
     <button type="button" className="pd-commentstoggle" aria-pressed={open} onClick={onClick} data-comments-opener>
-      <Icon name="message-circle" size={15} />
+      <Icon name="message-circle" size={14} />
       {t.comments}
       {waiting > 0 && <span className="pd-count">{waiting}</span>}
     </button>

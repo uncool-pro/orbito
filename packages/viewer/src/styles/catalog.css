@@ -32,24 +32,25 @@
 .pd-ds h1:not(:where([data-pd-content] *)) {
   font-size: 30px;
   line-height: 1.15;
+  font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
 }
 /* the section labels: small, quiet, capitals */
 .pd-ds h2:not(:where([data-pd-content] *)) {
   font-size: 11px;
-  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-muted);
   margin: 32px 0 12px;
 }
 .pd-eyebrow {
   margin: 0 0 4px;
   font-size: 11px;
-  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-accent);
 }
 .pd-lead {
@@ -213,7 +214,7 @@
   width: 26px;
   height: 26px;
   background: var(--pd-surface);
-  border: 1.5px solid var(--pd-accent);
+  border: 2px solid var(--pd-accent);
 }
 .pd-fp-shadow {
   display: block;
@@ -354,9 +355,9 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
+  font-weight: 600;
 }
 .pd-guide__text {
   margin: 0;
@@ -392,10 +393,10 @@
   background: var(--pd-surface-2);
   border-bottom: 1px solid var(--pd-panel-line);
   font-size: 11px;
-  font-weight: 700;
   text-align: left;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-muted);
 }
 .pd-vgrid__row {
@@ -529,8 +530,9 @@
 }
 .pd-issue__sev {
   font-size: 11px;
-  font-weight: 700;
   text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
 }
 /* colours: a card for each, the colour first */
 .pd-swatches {
@@ -731,7 +733,7 @@
   width: 56px;
   height: 56px;
   background: var(--pd-accent-soft);
-  border: 1.5px solid var(--pd-accent);
+  border: 1px solid var(--pd-accent);
 }
 .pd-shadow-box {
   background: var(--pd-surface);

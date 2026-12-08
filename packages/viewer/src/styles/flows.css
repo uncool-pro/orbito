@@ -75,7 +75,7 @@ a.pd-dg-head {
   padding: 0 12px;
   border-radius: var(--pd-r-sm);
   background: var(--pd-surface);
-  border: 1.5px solid var(--hue);
+  border: 1px solid var(--hue);
   font: 500 13px var(--pd-font);
   color: var(--pd-ink);
   cursor: default;
@@ -309,8 +309,9 @@ a.pd-dg-head {
 .pd-dg-legend h4 {
   margin: 0;
   font-size: 11px;
-  letter-spacing: 0.06em;
   text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-muted);
 }
 .pd-dg-legend p {
@@ -364,7 +365,8 @@ a.pd-dg-head {
   margin: 6px 0 2px;
   font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-muted);
   display: flex;
   align-items: center;

@@ -131,7 +131,7 @@ const Bubble = ({ screen, onClose }: { screen: Screen<ComponentType>; onClose: (
       style={{ visibility: 'hidden' }}
     >
       <header className="pd-bubble__head" title={t.commentsWhere(screen.id)}>
-        <Icon name="message-circle" size={15} />
+        <Icon name="message-circle" size={14} />
         <b>{name}</b>
         {screen.code && <small>{screen.code}</small>}
         <button
@@ -141,7 +141,7 @@ const Bubble = ({ screen, onClose }: { screen: Screen<ComponentType>; onClose: (
           aria-label={t.closeComments}
           title={t.closeComments}
         >
-          <Icon name="x" size={15} />
+          <Icon name="x" size={16} />
         </button>
       </header>
       <Thread screen={screen.id} />
@@ -253,7 +253,7 @@ const Thread = ({ screen }: { screen: string }) => {
               aria-label={t.addComment}
               title={t.addComment}
             >
-              <Icon name="send" size={15} />
+              <Icon name="send" size={16} />
             </button>
           </div>
           {!naming && (
@@ -305,7 +305,7 @@ const Item = ({
             aria-label={t.removeComment}
             onClick={() => run(removeComment(screen, c.id))}
           >
-            <Icon name="x" size={13} />
+            <Icon name="x" size={14} />
           </button>
         )}
       </div>
@@ -356,7 +356,7 @@ export const CommentsLine = ({ screen }: { screen: Screen<ComponentType> }) => {
           openComments(screen.id);
         }}
       >
-        <Icon name="message-circle" size={15} />
+        <Icon name="message-circle" size={14} />
         <span>{waiting ? t.commentsWaiting(waiting) : list.length ? t.doneCount(list.length) : t.writeComment}</span>
         {waiting > 0 && <span className="pd-count">{waiting}</span>}
       </button>

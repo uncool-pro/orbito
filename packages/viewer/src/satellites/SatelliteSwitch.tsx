@@ -72,7 +72,7 @@ export const SatelliteSwitch = ({
       title={tip}
       onClick={() => void launch.toggle()}
     >
-      <span className="pd-switch__knob">{locked && <Icon name="lock" size={11} />}</span>
+      <span className="pd-switch__knob">{locked && <Icon name="lock" size={12} />}</span>
     </button>
   );
 };

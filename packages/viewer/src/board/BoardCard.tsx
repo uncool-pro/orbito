@@ -116,7 +116,7 @@ export const BoardCard = memo(
             title={t.playPrototype}
             aria-label={t.playPrototype}
           >
-            <Icon name="play" size={13} fill />
+            <Icon name="play" size={14} fill />
           </a>
         </div>
         <div

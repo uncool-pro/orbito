@@ -33,7 +33,7 @@ export const FilterBar = ({
       </span>
       {GROUPS.map((g) => (
         <button key={g} type="button" aria-pressed={show[g]} data-filter={g} onClick={() => onToggle(g)}>
-          {show[g] && <Icon name="check" size={13} />}
+          {show[g] && <Icon name="check" size={14} />}
           {t.diagramGroups[g]}
           <small>{counts[g]}</small>
         </button>
@@ -80,7 +80,7 @@ const Help = () => {
         title={t.diagramHowToRead}
         onClick={() => setOpen((o) => !o)}
       >
-        <Icon name="circle-help" size={15} />
+        <Icon name="circle-help" size={16} />
       </button>
       {open && <Legend />}
     </span>

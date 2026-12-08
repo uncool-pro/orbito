@@ -78,7 +78,7 @@ const Chevron = ({ open, label, onClick }: { open: boolean; label: string; onCli
     aria-label={label}
     onClick={onClick}
   >
-    <Icon name="chevron-right" size={15} />
+    <Icon name="chevron-right" size={16} />
   </button>
 );
 

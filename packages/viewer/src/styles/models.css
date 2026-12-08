@@ -518,7 +518,7 @@
 .pd-powertip strong {
   font-size: 13px;
   font-weight: 600;
-  color: #fff;
+  color: var(--pd-on-accent);
 }
 .pd-powertip__detail,
 .pd-powertip__press,

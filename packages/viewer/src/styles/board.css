@@ -45,7 +45,7 @@
   border-radius: var(--pd-r-sm);
 }
 .pd-lane__label span {
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -58,7 +58,7 @@
   border-color: var(--pd-accent);
   box-shadow:
     0 0 0 3px var(--pd-accent-soft),
-    0 8px 20px rgba(16, 24, 40, 0.1);
+    var(--pd-shadow-hl);
 }
 .pd-card--dim {
   opacity: 0.35;
@@ -67,7 +67,7 @@
   border-color: var(--pd-accent);
   box-shadow:
     0 0 0 4px var(--pd-accent),
-    0 10px 28px rgba(16, 24, 40, 0.18);
+    var(--pd-shadow-active);
 }
 /* the screen in its own layer: its z-index never reaches the labels, the island or the bubble */
 .pd-card__viewport {
@@ -92,7 +92,7 @@
 }
 .pd-badge {
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 999px;
@@ -184,7 +184,7 @@
   box-shadow:
     0 0 0 3px var(--pd-accent),
     0 0 0 8px var(--pd-accent-ring),
-    0 12px 32px rgba(15, 18, 34, 0.16);
+    var(--pd-shadow-active-frame);
 }
 .pd-card--dim .pd-card__name {
   color: var(--pd-muted);
@@ -215,7 +215,7 @@
   color: var(--pd-ink);
   text-overflow: ellipsis;
   min-width: 0;
-  font: 600 14px / 1.25 var(--pd-font);
+  font: 600 13px / 1.25 var(--pd-font);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -227,7 +227,7 @@
   color: var(--pd-muted);
   flex: none;
   order: -1;
-  font: 500 10.5px / 1.2 var(--pd-font);
+  font: 500 11px / 1.2 var(--pd-font);
   letter-spacing: 0.02em;
 }
 .pd-card__meta {
@@ -237,7 +237,6 @@
   min-width: 0;
 }
 .pd-card__meta .pd-badge {
-  font-size: 9px;
   padding: 1px 5px;
 }
 .pd-card__head .pd-card__code {

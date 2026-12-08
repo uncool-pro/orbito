@@ -369,7 +369,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
               </form>
             )}
             <p className="pd-review__saves">
-              <Icon name="git-commit" size={13} />
+              <Icon name="git-commit" size={14} />
               {t.reviewSaves(plan.moves.length + plan.added.length, approvalTag(change))}
             </p>
             {!editable && <p className="pd-review__saves">{t.reviewCannotSave}</p>}

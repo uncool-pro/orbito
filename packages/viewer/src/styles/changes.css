@@ -170,7 +170,7 @@
   height: 48px;
   padding: 0 20px;
   margin-top: 24px;
-  font-size: 26px;
+  font-size: 30px;
 }
 /* picked in the bar of changes: the frame breathes once */
 .pd-card--flash .pd-card__frame {
@@ -366,7 +366,7 @@
   border-radius: var(--pd-r-sm);
   background: transparent;
   color: var(--pd-muted);
-  font: 500 13px var(--pd-font);
+  font: 600 13px var(--pd-font);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -512,8 +512,9 @@
 .pd-review__what h4 {
   margin: 0 0 8px;
   font-size: 11px;
-  letter-spacing: 0.06em;
   text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-muted);
 }
 .pd-review__what ul {
