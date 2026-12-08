@@ -218,7 +218,9 @@ a.pd-dg-head {
   left: 16px;
   top: 12px;
   z-index: 10;
+  max-width: calc(100% - 32px);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   font-family: var(--pd-font);
@@ -247,6 +249,7 @@ a.pd-dg-head {
 }
 .pd-dg-filter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   padding: 4px;
@@ -260,6 +263,7 @@ a.pd-dg-head {
   color: var(--pd-muted);
 }
 .pd-dg-filter button {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -302,6 +306,12 @@ a.pd-dg-head {
   flex-direction: column;
   gap: 8px;
   font-family: var(--pd-font);
+}
+/* the island sits in the middle of the bottom edge: on a board too narrow for both side by side, the legend goes above it */
+@container pd-main (max-width: 1040px) {
+  .pd-dg-legend {
+    bottom: 72px;
+  }
 }
 .pd-dg-legend h4 {
   margin: 0;

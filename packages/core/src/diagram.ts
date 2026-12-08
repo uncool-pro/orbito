@@ -226,6 +226,12 @@ const labelOf = (links: LinkMap | null, a: string, b: string): string | undefine
 type Structure = { groups: Group[]; owner: Map<string, number>; warnings: DiagramWarning[] };
 
 const buildStructure = (input: DiagramInput): Structure => {
+  /** A screen as people call it, with its id for Claude: `List (plant-list)`. */
+  const named = (id: string) => {
+    const name = input.nameOf(id);
+
+    return name && name !== id ? `${name} (${id})` : `"${id}"`;
+  };
   const warnings: DiagramWarning[] = [];
   const flows = input.flows.filter((f) => Array.isArray(f.screens));
   const stateDecls = new Map<string, { of: string; kind: StateKind; flow: Flow }>();
@@ -414,10 +420,15 @@ const buildStructure = (input: DiagramInput): Structure => {
       if (n.step) return n.step.idx;
       if (n.of) return orderOf(g.nodes.get(n.of)!) + 0.5;
       if (n.branch) {
-        const anchor = g.nodes.get(n.branch.from ?? n.branch.to ?? '');
-        const base = anchor && anchor !== n ? orderOf(anchor) : 0;
+        const at = n.branch.ids.indexOf(n.screen) * 0.01;
+        const from = n.branch.from ? g.nodes.get(n.branch.from) : undefined;
 
-        return base + 0.25 + n.branch.ids.indexOf(n.screen) * 0.01;
+        if (from && from !== n) return orderOf(from) + 0.25 + at;
+        // a branch that only joins (its flow starts outside the main path) comes before the step it joins, so the arrow
+        // into that step is a way on, not a way back
+        const to = n.branch.to ? g.nodes.get(n.branch.to) : undefined;
+
+        return to && to !== n ? orderOf(to) - 0.75 + at : at;
       }
 
       return 0;
@@ -459,7 +470,7 @@ const buildStructure = (input: DiagramInput): Structure => {
           kind: 'undrawn-link',
           severity: 'info',
           screen: from,
-          message: `${from} links to "${to}", but no flow goes from one to the other, so the diagram does not draw it`,
+          message: `${named(from)} links to ${named(to)}, but no flow goes from one to the other, so the diagram does not draw it`,
         });
 
         return;
@@ -502,7 +513,7 @@ const buildStructure = (input: DiagramInput): Structure => {
             kind: 'unshown-link',
             severity: 'warning',
             screen: n.screen,
-            message: `${n.screen} links to "${t}", which no feature on this page shows`,
+            message: `${named(n.screen)} links to ${named(t)}, which no feature on this page shows`,
           });
       }
     }

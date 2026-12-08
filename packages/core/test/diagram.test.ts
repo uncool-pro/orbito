@@ -185,6 +185,20 @@ describe('flows that share screens are one feature', () => {
     expect(checkDiagram(d)).toEqual([]);
   });
 
+  it('draws an alternative that starts outside the main row as a way into the step it joins, on the page too', () => {
+    const joins: Flow[] = [
+      { key: 'H', name: 'Order', path: 'happy', screens: ['cart', 'pay', 'done'] },
+      { key: 'R', name: 'Reorder', path: 'alternative', screens: ['history', 'pay', 'done'] },
+    ];
+
+    for (const level of ['page', 'feature'] as const) {
+      const d = buildDiagram(input(joins), { level });
+
+      expect(edge(d, 'history', 'pay')?.kind).toBe('branch');
+      expect(checkDiagram(d)).toEqual([]);
+    }
+  });
+
   it('hides errors on the page until asked', () => {
     const page = buildDiagram(input(flows), { level: 'page' });
 
