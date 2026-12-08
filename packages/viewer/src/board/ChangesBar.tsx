@@ -1,7 +1,5 @@
-import { useMemo } from 'react';
-
-import { CHANGE_VIEWS, openChanges, statusOf } from '@uncool-pro/orbito-core';
-import type { Change, ChangeView, Page, StatusFile } from '@uncool-pro/orbito-core';
+import { CHANGE_VIEWS } from '@uncool-pro/orbito-core';
+import type { Change, ChangeView, Page } from '@uncool-pro/orbito-core';
 
 import { reviewHash } from '../app/routes';
 import { useShell } from '../app/shell/state';
@@ -10,24 +8,17 @@ import { useT } from '../i18n';
 import { useStatuses } from '../status';
 import { useViewer } from '../app/context';
 
-/** Where a change is in the people's decision: nothing yet is "in review"; the status file holds the rest. */
-export const decisionOf = (statuses: StatusFile, change: Pick<Change, 'id'>): 'review' | 'approved' | 'changes' => {
-  const entry = statusOf(statuses, change.id);
-
-  return entry.status === 'approved' || entry.status === 'changes' ? entry.status : 'review';
-};
-
 /**
  * Top of the board: the switch between Approved and Latest for the whole project, how many changes wait, and (in
  * Latest) the changes of this page, each with a way into its review. Floats over the board; the pointer on it never
  * moves the board.
  */
 export const ChangesBar = ({ page, onJump }: { page: Page; onJump?: (change: Change) => void }) => {
-  const { project } = useViewer();
+  const { changes } = useViewer();
   const { changeView, setChangeView } = useShell();
   const statuses = useStatuses();
   const t = useT();
-  const waiting = useMemo(() => openChanges(project.pages), [project.pages]);
+  const waiting = changes.list;
 
   // nothing is waiting: there is nothing to choose between, and the board stays as it was
   if (waiting.length === 0) return null;
@@ -62,7 +53,7 @@ export const ChangesBar = ({ page, onJump }: { page: Page; onJump?: (change: Cha
       {changeView === 'latest' && (
         <ul className="pd-changes__list">
           {here.map((c) => {
-            const decision = decisionOf(statuses, c);
+            const decision = changes.decisionOf(statuses, c);
 
             return (
               <li key={c.id} data-change={c.id}>

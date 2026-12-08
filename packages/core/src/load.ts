@@ -1,5 +1,6 @@
 import { BUILT_IN_VIEWPORTS } from './model.ts';
 import type { Page, Project, ProjectConfig, Screen, ScreenMeta, Viewport } from './model.ts';
+import { changes } from './screen-history.ts';
 
 /** A module found by the file convention: `screens/**\/<id>.screen.tsx` exporting `default` (component) and `meta`. */
 export type ScreenModule<C> = { default?: C; meta?: ScreenMeta; loadError?: string };
@@ -143,6 +144,8 @@ export const loadProject = <C>(
       );
     }),
   );
+  // open changes that share a key: their decisions are kept apart, and the project should know why its keys moved
+  problems.push(...changes(pages).problems);
   screens
     .filter((s) => s.back && !ids.has(s.back))
     .forEach((s) =>

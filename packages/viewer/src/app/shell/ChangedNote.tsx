@@ -1,6 +1,3 @@
-import { useMemo } from 'react';
-
-import { openChanges } from '@uncool-pro/orbito-core';
 import type { Change, ChangeScreen } from '@uncool-pro/orbito-core';
 
 import { useFindingTitles } from '../../board/findings';
@@ -8,7 +5,7 @@ import { useT } from '../../i18n';
 import { useViewer } from '../context';
 import { reviewHash } from '../routes';
 
-/** One change that touches the selected screen: a line that says so and leads to its review, and for the screen that is the change's own version, what changed and the findings it answers (they were on the card, in the lanes of versions). */
+/** One change that touches the selected screen: a line that says so and leads to its review, and for the screen that is the change's own version, what changed and the findings it answers. */
 const ChangeLine = ({ change, entry, own }: { change: Change; entry: ChangeScreen; own: boolean }) => {
   const t = useT();
   const titles = useFindingTitles(own ? change.report : undefined);
@@ -38,20 +35,11 @@ const ChangeLine = ({ change, entry, own }: { change: Change; entry: ChangeScree
  * shown for a screen no change touches.
  */
 export const ChangedNote = ({ screen }: { screen: string }) => {
-  const { project } = useViewer();
-  const changes = useMemo(
-    () =>
-      openChanges(project.pages).flatMap((change) => {
-        const entry = change.screens.find((s) => s.id === screen || s.replaces === screen);
-
-        return entry ? [{ change, entry }] : [];
-      }),
-    [project.pages, screen],
-  );
+  const { changes } = useViewer();
 
   return (
     <>
-      {changes.map(({ change, entry }) => (
+      {changes.touching(screen).map(({ change, screen: entry }) => (
         <ChangeLine key={change.id} change={change} entry={entry} own={entry.id === screen} />
       ))}
     </>

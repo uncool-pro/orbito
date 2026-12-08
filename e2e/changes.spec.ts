@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -144,7 +144,8 @@ test.describe('changes waiting for approval', () => {
     await expect.poll(async () => (await cardOf(page, 'plant-detail-v2').boundingBox())?.y ?? 0).toBeLessThan(0);
 
     await page.locator('.pd-changes__jump', { hasText: 'Care notes first' }).click();
-    const card = cardOf(page, 'plant-detail-v2');
+    // the detail card showed the UX audit (B); the jump shows this change's version (C) there
+    const card = cardOf(page, 'plant-detail-v3');
 
     await expect(card).toHaveClass(/pd-card--flash/);
     const box = await card.boundingBox();
@@ -153,9 +154,25 @@ test.describe('changes waiting for approval', () => {
     expect(box && box.y >= 0 && box.y + box.height <= win.height && box.x >= 0 && box.x + box.width <= win.width).toBe(
       true,
     );
-    // the details on the right are about that screen
+    await expect(page.locator('[data-card][data-screen="plant-detail-v2"]')).toHaveCount(0);
+    // the details on the right are about that screen, and name that change
     await expect(page.locator('.pd-insp__head')).toContainText('Detail');
+    await expect(page.locator('.pd-insp__change[data-change="change:care-notes"]')).toBeVisible();
     await expect(page.locator('.pd-card--flash')).toHaveCount(0, { timeout: 5000 });
+  });
+
+  test('a jump to a change shows its version even when another one was picked on the card', async ({ page }) => {
+    await board(page);
+    // pick C (Care notes first) on the detail card, then jump to B (After UX audit) in the bar
+    await cardOf(page, 'plant-detail-v2').locator('.pd-vseg button').nth(2).click();
+    await expect(cardOf(page, 'plant-detail-v3')).toBeVisible();
+    await page.locator('.pd-changes__jump', { hasText: 'After UX audit' }).click();
+    const card = cardOf(page, 'plant-detail-v2');
+
+    await expect(card).toHaveClass(/pd-card--flash/);
+    await expect(page.locator('[data-card][data-screen="plant-detail-v3"]')).toHaveCount(0);
+    await expect(card.locator('.pd-vseg button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.pd-insp__change[data-change="change:ux-audit"]')).toBeVisible();
   });
 
   test('Dev opens on Approved, and says on a changed screen which change it is in', async ({ page }) => {
@@ -235,6 +252,14 @@ test.describe('changes waiting for approval', () => {
       await expect
         .poll(() => JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit'])
         .toMatchObject({ status: 'changes', note: 'Water now is too loud' });
+      // approving after a request for changes takes the request's note away
+      await page.getByRole('button', { name: 'Approve change' }).click();
+      await expect.poll(() => JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit']?.status).toBe('approved');
+      expect(JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit'].note).toBeUndefined();
+      await page.getByRole('button', { name: 'Ask for changes' }).click();
+      await page.getByLabel('What should change?').fill('Water now is too loud');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect.poll(() => JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit']?.status).toBe('changes');
       await page.getByRole('link', { name: 'Board' }).click();
       await expect(page).toHaveURL(/#\/board\/plants$/);
       await expect(page.locator('.pd-changes__list li[data-change="change:ux-audit"] .pd-changes__state')).toHaveText(
@@ -243,5 +268,55 @@ test.describe('changes waiting for approval', () => {
     } finally {
       writeFileSync(STATUS, before);
     }
+  });
+
+  test('the tabs of a review are in the address, and say which one is shown', async ({ page }) => {
+    await page.goto('/#/review/change%3Acare-notes');
+    const tabs = page.locator('.pd-review__tabs button');
+
+    await expect(tabs).toHaveCount(2);
+    await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.nth(1)).not.toHaveAttribute('aria-current', /.*/);
+    // the way you look at the screens stays from tab to tab
+    await page.getByRole('button', { name: 'Swap' }).click();
+    await tabs.nth(1).click();
+    await expect(page).toHaveURL(/#\/review\/change%3Acare-notes\/watered-v2$/);
+    await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.nth(0)).not.toHaveAttribute('aria-current', /.*/);
+    await expect(page.getByRole('button', { name: 'Swap' })).toHaveAttribute('aria-pressed', 'true');
+    // a reload opens the same tab
+    await page.reload();
+    await expect(page.locator('.pd-review__tabs button[aria-current="page"]')).toContainText('Watered');
+  });
+});
+
+// A screen file of a change goes missing (renamed by hand, or by Claude mid-edit): the board keeps the approved screen in
+// its place, and the review of the change says so instead of taking the whole viewer down.
+test.describe('a change that names a missing screen', () => {
+  const FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../demo/screens/plants/watered-v2.screen.tsx');
+  const AWAY = `${FILE}.e2e-away`;
+
+  test.beforeEach(() => renameSync(FILE, AWAY));
+  test.afterEach(() => {
+    if (existsSync(AWAY)) renameSync(AWAY, FILE);
+  });
+
+  test('Latest keeps the approved screen, and the review shows the problem and lets you go on', async ({ page }) => {
+    await board(page);
+    await expect(cardOf(page, 'watered')).toBeVisible();
+    await expect(page.locator('[data-card][data-screen="watered-v2"]')).toHaveCount(0);
+    // its version is not offered on the card either
+    await expect(cardOf(page, 'watered').locator('.pd-card__switch')).toHaveCount(0);
+
+    await page.goto('/#/review/change%3Acare-notes/watered-v2');
+    await expect(page.locator('.pd-review__head h1')).toHaveText('Care notes first');
+    await expect(page.locator('.pd-review [data-missing="watered-v2"]')).toContainText('Screen file not found');
+    await expect(page.locator('.pd-crash')).toHaveCount(0);
+    await expect(page.locator('.pd-review__saves').nth(1)).toContainText('no file');
+    // the other screen of the change is there as before
+    await page.locator('.pd-review__tabs button').first().click();
+    await expect(page.locator('.pd-review [data-pd-content]')).toHaveCount(2);
+    await page.getByRole('link', { name: 'Board' }).click();
+    await expect(cardOf(page, 'plant-list')).toBeVisible();
   });
 });

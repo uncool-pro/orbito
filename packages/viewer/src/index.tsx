@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useMemo, useState } from 'react';
 import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { linkSources, screenName, sharedTargets } from '@uncool-pro/orbito-core';
+import { changes, linkSources, screenName, sharedTargets } from '@uncool-pro/orbito-core';
 import type {
   LinkMap,
   Project,
@@ -14,7 +14,7 @@ import type {
 } from '@uncool-pro/orbito-core';
 import { registerParents } from '@uncool-pro/orbito-runtime';
 
-import { App } from './app/App';
+import { App, useHash } from './app/App';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import { setFavicon } from './app/Logo';
 import { ViewerContext } from './app/context';
@@ -46,6 +46,13 @@ export type LoadedProject = {
   /** The team's settings (`.orbito/settings.json`), read-only in a build; the person's own come from the dev server. Absent before 0.9.72. */
   settings?: { team?: unknown };
 };
+
+/** The app with the last line of defence: a message instead of an empty page, cleared when the person goes elsewhere. */
+const GuardedApp = () => (
+  <ErrorBoundary name="Orbito" resetKey={useHash()}>
+    <App />
+  </ErrorBoundary>
+);
 
 const Root = ({ loaded }: { loaded: LoadedProject }) => {
   const [links, setLinks] = useState<LinkMap | null>(null);
@@ -93,9 +100,15 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
     };
   }, [loaded]);
 
-  // worked out once here, not in every view that asks: every screen by id, and the links read both ways
-  const value = useMemo((): ViewerState => {
+  // worked out once here, not in every view that asks: every screen by id, the changes waiting for approval (once per
+  // project, not again when the links arrive), and the links read both ways
+  const ofProject = useMemo(() => {
     const screens = new Map(loaded.project.screens.map((s) => [s.id, s]));
+
+    return { screens, changes: changes(loaded.project.pages, { exists: (id) => screens.has(id) }) };
+  }, [loaded]);
+  const value = useMemo((): ViewerState => {
+    const { screens } = ofProject;
 
     return {
       project: loaded.project,
@@ -109,22 +122,20 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
       sources: links ? linkSources(links) : new Map(),
       shared: links ? sharedTargets(links) : new Set(),
       screens,
+      changes: ofProject.changes,
       nameOf: (id) => {
         const s = screens.get(id);
 
         return s ? screenName(s) : id;
       },
     };
-  }, [loaded, links]);
+  }, [loaded, links, ofProject]);
 
   return (
     <ViewerContext.Provider value={value}>
       <MessagesContext.Provider value={MESSAGES}>
         <ShellProvider>
-          {/* the last line of defence: a message instead of an empty page */}
-          <ErrorBoundary name="Orbito">
-            <App />
-          </ErrorBoundary>
+          <GuardedApp />
         </ShellProvider>
       </MessagesContext.Provider>
     </ViewerContext.Provider>

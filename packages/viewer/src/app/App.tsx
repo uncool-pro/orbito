@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { findScreen, screenInView } from '@uncool-pro/orbito-core';
+import { findScreen } from '@uncool-pro/orbito-core';
 
 import { Board } from '../board/Board';
 import { Catalog } from '../ds/Catalog';
@@ -17,7 +17,8 @@ import { useShell } from './shell/state';
 import { ScreenView } from './ScreenView';
 import { resetProtoZoom } from './protoZoom';
 
-const useHash = () => {
+/** The address after `#`, as state: a new one renders again. */
+export const useHash = () => {
   const [hash, setHash] = useState(window.location.hash);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ const useHash = () => {
 };
 
 export const App = () => {
-  const { project } = useViewer();
+  const { project, changes } = useViewer();
   const t = useT();
   const hash = useHash();
   const route = parseRoute(hash);
@@ -43,9 +44,8 @@ export const App = () => {
   // before) leads to the newer screen. This is navigation, not the link probe: the links stay as they are drawn.
   const requested = route.view === 'screen' ? findScreen(project.screens, route.screen)?.id : undefined;
   const shownBefore = useRef<string | undefined>(undefined);
-  const target = requested
-    ? screenInView(project.pages, changeView, requested, shownBefore.current, versionChoices)
-    : undefined;
+  const inView = useMemo(() => changes.view(changeView, versionChoices), [changes, changeView, versionChoices]);
+  const target = requested ? inView.screenFor(requested, shownBefore.current) : undefined;
 
   useEffect(() => {
     shownBefore.current = target;
@@ -120,7 +120,8 @@ export const App = () => {
     return <SatellitesPage id={route.id} />;
   }
   if (route.view === 'review')
-    return <ReviewPage key={`${route.change}/${route.screen ?? ''}`} changeId={route.change} screenId={route.screen} />;
+    // one page per change: its tabs follow the address, and the way you look at them (mode, zoom) stays from tab to tab
+    return <ReviewPage key={route.change} changeId={route.change} screenId={route.screen} />;
   if (route.view === 'screen') {
     const screen = findScreen(project.screens, route.screen);
 

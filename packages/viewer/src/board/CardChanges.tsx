@@ -4,7 +4,7 @@ import { reviewHash } from '../app/routes';
 import { useShell } from '../app/shell/state';
 import { useT } from '../i18n';
 import { useStatuses } from '../status';
-import { decisionOf } from './ChangesBar';
+import { useViewer } from '../app/context';
 
 /**
  * What a card says about changes waiting for approval, kept in small parts so that only a card with a change re-renders
@@ -94,9 +94,10 @@ export const ReviewNew = ({ change, screen }: { change: Change; screen: ChangeSc
 
 /** On the frame of a screen that belongs to a change: where the change is, in words readable from far away. */
 export const ReviewTag = ({ change, top, left }: { change: Change; top: number; left: number }) => {
+  const { changes } = useViewer();
   const statuses = useStatuses();
   const t = useT();
-  const decision = decisionOf(statuses, change);
+  const decision = changes.decisionOf(statuses, change);
 
   return (
     <span className={`pd-card__review is-${decision}`} style={{ top, left }} title={change.name}>

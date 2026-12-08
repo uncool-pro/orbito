@@ -1,26 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  approvalTag,
-  changeOfScreen,
-  computeLayout,
-  BUILT_IN_VIEWPORTS,
-  findChange,
-  flowsForView,
-  isChangeStatusId,
-  linksForView,
-  openChanges,
-  placesFor,
-  replacedScreenIds,
-  screenHistory,
-  screenInView,
-} from '../src';
-import type { Flow, FlowVersion, Hotspot, LinkMap, Page, Screen } from '../src';
+import { BUILT_IN_VIEWPORTS, changes, computeLayout, isChangeStatusId, loadProject } from '../src';
+import type { Flow, FlowVersion, Hotspot, LinkMap, Page, Screen, StatusFile } from '../src';
 
 /**
  * A project shaped like the real ones: one change is a version with the same key on every flow it touches (also across
  * pages), the same replacement screen is listed in several flows because the approved screen is shared, a screen is
- * inserted `after` another, and merged versions stay as records with no screens.
+ * inserted `after` another, and merged versions stay as records with no screens. Every test asks through `changes()`,
+ * the one interface the board, the prototype, the review and the approval skill use.
  */
 const version = (key: string, name: string, screens: FlowVersion['screens'], state: FlowVersion['state'] = 'open') => ({
   key,
@@ -36,6 +23,7 @@ const flow = (key: string, screens: string[], versions: FlowVersion[] = []): Flo
   screens,
   versions,
 });
+const page = (key: string, flows: Flow[]): Page => ({ key, name: key.toUpperCase(), flows });
 const pages: Page[] = [
   {
     key: 'shop',
@@ -93,12 +81,12 @@ const ids = [
   'settings-v3',
 ];
 const screen = (id: string): Screen => ({ id, title: id, viewport: 'mobile', file: `${id}.tsx`, component: null });
+const all = changes(pages);
+const byName = (name: string, of = all) => of.list.find((c) => c.name === name)!;
+const hifi = byName('After the hi-fi audits');
 
-describe('openChanges', () => {
+describe('the changes waiting for approval', () => {
   it('reads versions with the same key and name as one change, each screen once', () => {
-    const changes = openChanges(pages);
-    const hifi = changes.find((c) => c.name === 'After the hi-fi audits')!;
-
     expect(hifi.declared.map((d) => `${d.page}/${d.flow}`)).toEqual(['shop/S1', 'shop/S2', 'account/A1']);
     expect(hifi.screens.map((s) => s.id)).toEqual(['detail-v3', 'coupon', 'profile-v3']);
     // the findings of the two listings of detail-v3 come together, and its note is kept
@@ -106,39 +94,123 @@ describe('openChanges', () => {
     expect(hifi.screens[1]).toMatchObject({ after: 'detail', findings: [] });
   });
 
-  it('keeps changes that share a key but not a name apart, with a key of their own each', () => {
-    const changes = openChanges(pages);
-    const ids = changes.map((c) => c.id);
-
-    expect(ids).toEqual(['change:hifi/after-the-hi-fi-audits', 'change:copy', 'change:hifi/hi-fi-for-the-sitter-flow']);
-    expect(new Set(ids).size).toBe(ids.length);
-    // every key is one the status endpoint accepts
-    ids.forEach((id) => expect(id).toMatch(/^[\w.:/-]+$/));
-  });
-
   it('draws nothing for versions with no screens, merged or not', () => {
-    expect(openChanges(pages).map((c) => c.key)).not.toContain('2026-09');
-    expect(openChanges([{ key: 'p', name: 'P', flows: [flow('F', ['a'], [version('x', 'X', [])])] }])).toEqual([]);
-    expect(
-      openChanges([{ key: 'p', name: 'P', flows: [flow('F', ['a'], [version('x', 'X', [{ id: 'b' }], 'merged')])] }]),
-    ).toEqual([]);
+    expect(all.list.map((c) => c.key)).not.toContain('2026-09');
+    expect(changes([page('p', [flow('F', ['a'], [version('x', 'X', [])])])]).list).toEqual([]);
+    expect(changes([page('p', [flow('F', ['a'], [version('x', 'X', [{ id: 'b' }], 'merged')])])]).list).toEqual([]);
   });
 
   it('finds a change by its status key and knows status keys of changes', () => {
-    expect(findChange(pages, 'change:copy')?.name).toBe('Shorter labels');
-    expect(findChange(pages, 'change:nothing')).toBeUndefined();
+    expect(all.find('change:copy')?.name).toBe('Shorter labels');
+    expect(all.find('change:nothing')).toBeUndefined();
     expect(isChangeStatusId('change:copy')).toBe(true);
     expect(isChangeStatusId('flow:shop/S1')).toBe(false);
     expect(isChangeStatusId('change:')).toBe(false);
   });
+
+  it('knows the change a screen belongs to, and every change that touches a screen', () => {
+    expect(all.of('detail-v3')?.change.name).toBe('After the hi-fi audits');
+    expect(all.of('coupon')?.screen).toMatchObject({ after: 'detail' });
+    expect(all.of('detail')).toBeUndefined();
+    expect(all.touching('detail').map((e) => [e.change.name, e.screen.id])).toEqual([
+      ['After the hi-fi audits', 'detail-v3'],
+      ['Shorter labels', 'detail-v4'],
+    ]);
+    expect(all.touching('detail-v4').map((e) => e.change.name)).toEqual(['Shorter labels']);
+    expect(all.touching('cart')).toEqual([]);
+  });
 });
 
-describe('flowsForView (a changed screen takes the place of the one it replaces)', () => {
+describe('the decision key of a change (`change:<key>` in .orbito/status.json)', () => {
+  const one = (key: string, name: string, flowKey = 'F') =>
+    flow(flowKey, ['a'], [version(key, name, [{ id: `${flowKey}-${key}-${name}`, replaces: 'a' }])]);
+  const idsOf = (...flows: Flow[]) => changes([page('p', flows)]).list.map((c) => c.id);
+
+  it('is the version key as it is, so decisions saved under change:<key> keep working', () => {
+    expect(all.find('change:copy')?.name).toBe('Shorter labels');
+    expect(idsOf(one('ux-audit', 'After UX audit'))).toEqual(['change:ux-audit']);
+    expect(idsOf(one('v2.1_final', 'X'))).toEqual(['change:v2.1_final']);
+  });
+
+  it('is unique and stays apart for keys that read alike: "a b" and "a-b"', () => {
+    const [spaced, dashed] = idsOf(one('a b', 'X', 'F'), one('a-b', 'Y', 'G'));
+
+    expect(dashed).toBe('change:a-b');
+    expect(spaced).toMatch(/^change:a-b\.[0-9a-f]{8}$/);
+    expect(spaced).not.toBe(dashed);
+  });
+
+  it('keeps changes that share a key apart, by a part made of the name, also for names that read alike', () => {
+    const shared = idsOf(one('v2', 'Café', 'F'), one('v2', 'Cafe', 'G'));
+
+    expect(shared).toHaveLength(2);
+    expect(new Set(shared).size).toBe(2);
+    shared.forEach((id) => expect(id).toMatch(/^change:v2\/cafe\.[0-9a-f]{8}$/));
+    // and the project is told, with the keys the decisions are kept under
+    const { problems } = changes([page('p', [one('v2', 'Café', 'F'), one('v2', 'Cafe', 'G')])]);
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]!.message).toContain('share the key "v2"');
+    expect(
+      loadProject(
+        { title: 'T' },
+        {},
+        { 'flows/p.flow.ts': { default: page('p', [one('v2', 'A', 'F'), one('v2', 'B', 'G')]) } },
+      ).problems.some((p) => p.message.includes('share the key')),
+    ).toBe(true);
+  });
+
+  it('depends only on the key and the name: never on the order of the changes or on a change added before it', () => {
+    const plain = idsOf(one('hifi', 'Тёмная тема', 'F'), one('hifi', 'Dark mode', 'G'));
+    const reversed = idsOf(one('hifi', 'Dark mode', 'G'), one('hifi', 'Тёмная тема', 'F'));
+    const withMore = idsOf(
+      one('first', 'Another', 'E'),
+      one('hifi', 'Тёмная тема', 'F'),
+      one('hifi', 'Dark mode', 'G'),
+    );
+
+    expect(new Set(reversed)).toEqual(new Set(plain));
+    expect(withMore.slice(1)).toEqual(plain);
+    // a name with no Latin letters gets a fingerprint, never a number that counts the changes
+    expect(plain[0]).toMatch(/^change:hifi\/[0-9a-f]{8}$/);
+  });
+
+  it('is a key the status endpoint accepts, also for long keys and names', () => {
+    const long = 'x'.repeat(150);
+
+    idsOf(one(long, long, 'F'), one(long, `${long}!`, 'G'), one('a b', 'Z', 'H')).forEach((id) => {
+      expect(id).toMatch(/^[\w.:/-]+$/);
+      expect(id.length).toBeLessThanOrEqual(200);
+    });
+    all.list.forEach((c) => expect(c.id).toMatch(/^[\w.:/-]+$/));
+  });
+
+  it('a decision saved before the change was dated belongs to an earlier change with the same key', () => {
+    const change = changes([page('p', [one('ux', 'Redo')])]).list[0]!;
+    const at = (updatedAt: string, status: 'approved' | 'changes' = 'approved'): StatusFile => ({
+      'change:ux': { status, updatedAt },
+    });
+
+    expect(change.date).toBe('2026-11-02');
+    expect(changes([]).decisionOf({}, change)).toBe('review');
+    expect(all.decisionOf(at('2026-11-03'), change)).toBe('approved');
+    expect(all.decisionOf(at('2026-11-02', 'changes'), change)).toBe('changes');
+    // the approval of the earlier change that used the key, left in the file after it was merged
+    expect(all.decisionOf(at('2026-10-01'), change)).toBe('review');
+    // a status a feature may have is not a decision on a change
+    expect(all.decisionOf({ 'change:ux': { status: 'wip' } }, change)).toBe('review');
+  });
+});
+
+describe('what a view shows: the flows (a changed screen takes the place of the one it replaces)', () => {
   const lists = (view: 'approved' | 'latest', choices = {}) =>
-    flowsForView([...pages[0]!.flows, ...pages[1]!.flows], view, pages, choices).map((f) => f.screens);
+    all
+      .view(view, choices)
+      .flows([...pages[0]!.flows, ...pages[1]!.flows])
+      .map((f) => f.screens);
 
   it('Approved shows the approved screens only, with no lanes of versions', () => {
-    const flows = flowsForView(pages[0]!.flows, 'approved', pages);
+    const flows = all.view('approved').flows(pages[0]!.flows);
 
     expect(flows.map((f) => f.screens)).toEqual([
       ['list', 'detail', 'cart'],
@@ -148,7 +220,7 @@ describe('flowsForView (a changed screen takes the place of the one it replaces)
   });
 
   it('Latest draws the newest version where the approved screen stands, in every flow that lists it', () => {
-    const [s1, s2, a1] = flowsForView([...pages[0]!.flows, ...pages[1]!.flows], 'latest', pages);
+    const [s1, s2, a1] = all.view('latest').flows([...pages[0]!.flows, ...pages[1]!.flows]);
 
     expect(s1!.screens).toEqual(['list', 'detail-v3', 'cart']);
     // the new screen joins the flow that declares it, after the screen it says it comes after
@@ -167,35 +239,31 @@ describe('flowsForView (a changed screen takes the place of the one it replaces)
   });
 
   it('puts a new screen with no place after the last screen of its flow, and keeps the order of several', () => {
-    const flows = flowsForView(
-      [flow('F', ['a', 'b'], [version('v', 'V', [{ id: 'x' }, { id: 'y', after: 'a' }, { id: 'z', after: 'a' }])])],
-      'latest',
-      [
-        {
-          key: 'p',
-          name: 'P',
-          flows: [
-            flow('F', ['a', 'b'], [version('v', 'V', [{ id: 'x' }, { id: 'y', after: 'a' }, { id: 'z', after: 'a' }])]),
-          ],
-        },
-      ],
+    const f = flow(
+      'F',
+      ['a', 'b'],
+      [version('v', 'V', [{ id: 'x' }, { id: 'y', after: 'a' }, { id: 'z', after: 'a' }])],
     );
 
-    expect(flows[0]!.screens).toEqual(['a', 'y', 'z', 'b', 'x']);
+    expect(
+      changes([page('p', [f])])
+        .view('latest')
+        .flows([f])[0]!.screens,
+    ).toEqual(['a', 'y', 'z', 'b', 'x']);
   });
 
   it('draws nothing for closed versions and records', () => {
     const merged = version('m', 'M', [{ id: 'detail-v9', replaces: 'detail' }], 'merged');
-    const p: Page[] = [{ key: 'p', name: 'P', flows: [flow('F', ['list', 'detail'], [merged])] }];
+    const p = [page('p', [flow('F', ['list', 'detail'], [merged])])];
 
-    expect(flowsForView(p[0]!.flows, 'latest', p)[0]!.screens).toEqual(['list', 'detail']);
+    expect(changes(p).view('latest').flows(p[0]!.flows)[0]!.screens).toEqual(['list', 'detail']);
   });
 
   it('is the layout of one lane per flow in both views, never a lane of a version', () => {
     const screens = new Map(ids.map((id) => [id, screen(id)]));
     const run = (view: 'approved' | 'latest') =>
       computeLayout({
-        flows: flowsForView(pages[0]!.flows, view, pages),
+        flows: all.view(view).flows(pages[0]!.flows),
         screens,
         viewports: BUILT_IN_VIEWPORTS,
         links: {},
@@ -211,7 +279,7 @@ describe('flowsForView (a changed screen takes the place of the one it replaces)
   });
 });
 
-describe('linksForView (links keep working in the place of a changed screen)', () => {
+describe('what a view shows: the links (they keep working in the place of a changed screen)', () => {
   const spot = (to: string | null): Hotspot => ({
     to,
     label: '',
@@ -225,26 +293,37 @@ describe('linksForView (links keep working in the place of a changed screen)', (
   const links: LinkMap = { list: [spot('detail')], 'detail-v3': [spot('cart'), spot(null)], detail: [spot('cart')] };
 
   it("leaves the links alone when nothing is drawn in another screen's place", () => {
-    expect(linksForView(links, placesFor(pages, 'approved'))).toBe(links);
-    expect(linksForView(links, placesFor([], 'latest'))).toBe(links);
+    expect(all.view('approved').links(links)).toBe(links);
+    expect(changes([]).view('latest').links(links)).toBe(links);
   });
 
   it('leads a link to the screen drawn in the place of its target, and back links stay back links', () => {
-    const out = linksForView(links, placesFor(pages, 'latest'));
+    const out = all.view('latest').links(links);
 
     expect(out.list![0]!.to).toBe('detail-v3');
     expect(out['detail-v3']!.map((h) => h.to)).toEqual(['cart', null]);
-    expect(linksForView(links, placesFor(pages, 'latest', { detail: 'detail' })).list![0]!.to).toBe('detail');
+    expect(all.view('latest', { detail: 'detail' }).links(links).list![0]!.to).toBe('detail');
+  });
+
+  it('leads a link to a replacement back to the approved screen when Approved is picked on its card', () => {
+    // A is replaced by X; the new screen N of the same change links to X. With Approved picked on A's card, N is still
+    // drawn (it is new) and its arrow must end on the card that is there: A, not X
+    const f = flow('F', ['A', 'B'], [version('v', 'V', [{ id: 'X', replaces: 'A' }, { id: 'N' }])]);
+    const view = changes([page('p', [f])]).view('latest', { A: 'A' });
+    const out = view.links({ N: [spot('X')], A: [spot('B')] });
+
+    expect(view.flows([f])[0]!.screens).toEqual(['A', 'B', 'N']);
+    expect(out.N![0]!.to).toBe('A');
   });
 
   it('draws arrows on the board from and to the changed screen', () => {
     const screens = new Map(ids.map((id) => [id, screen(id)]));
-    const flows = flowsForView(pages[0]!.flows.slice(0, 1), 'latest', pages);
+    const view = all.view('latest');
     const l = computeLayout({
-      flows,
+      flows: view.flows(pages[0]!.flows.slice(0, 1)),
       screens,
       viewports: BUILT_IN_VIEWPORTS,
-      links: linksForView(links, placesFor(pages, 'latest')),
+      links: view.links(links),
     });
 
     expect(l.edges.map((e) => [e.from, e.to])).toEqual([
@@ -254,17 +333,9 @@ describe('linksForView (links keep working in the place of a changed screen)', (
   });
 });
 
-describe('changeOfScreen', () => {
-  it('finds the change a version or a new screen belongs to, and nothing for an approved screen', () => {
-    expect(changeOfScreen(pages, 'detail-v3')?.change.name).toBe('After the hi-fi audits');
-    expect(changeOfScreen(pages, 'coupon')?.screen).toMatchObject({ after: 'detail' });
-    expect(changeOfScreen(pages, 'detail')).toBeUndefined();
-  });
-});
-
-describe('screenHistory.versionsOf', () => {
+describe('the versions of a screen', () => {
   it('lists the approved version, then one version per change that replaces the screen', () => {
-    const v = screenHistory.versionsOf(pages, 'detail');
+    const v = all.versionsOf('detail');
 
     expect(v.map((x) => [x.letter, x.screen])).toEqual([
       ['A', 'detail'],
@@ -275,52 +346,117 @@ describe('screenHistory.versionsOf', () => {
   });
 
   it('counts a screen listed in two flows of one change once, and a screen no change replaces as one version', () => {
-    expect(screenHistory.versionsOf(pages, 'profile').map((x) => x.letter)).toEqual(['A', 'B']);
-    expect(screenHistory.versionsOf(pages, 'cart')).toEqual([{ letter: 'A', screen: 'cart' }]);
-    expect(replacedScreenIds(pages).sort()).toEqual(['detail', 'profile', 'settings']);
+    expect(all.versionsOf('profile').map((x) => x.letter)).toEqual(['A', 'B']);
+    expect(all.versionsOf('cart')).toEqual([{ letter: 'A', screen: 'cart' }]);
+    const view = all.view('latest');
+
+    expect(['detail', 'profile', 'settings', 'cart'].map(view.placeOf)).toEqual([
+      'detail',
+      'profile',
+      'settings',
+      undefined,
+    ]);
+    expect(view.placeOf('detail-v4')).toBe('detail');
   });
 });
 
-describe('screenHistory.onApproval', () => {
+describe('a change that names a screen whose file is missing', () => {
+  const f = flow(
+    'F',
+    ['list', 'detail', 'done'],
+    [
+      version('v', 'V', [
+        { id: 'detail-gone', replaces: 'detail' },
+        { id: 'new-gone', after: 'list' },
+        { id: 'done-v2', replaces: 'done' },
+      ]),
+    ],
+  );
+  const there = new Set(['list', 'detail', 'done', 'done-v2']);
+  const c = changes([page('p', [f])], { exists: (id) => there.has(id) });
+
+  it('keeps the approved screen in its place in Latest, and draws nothing for a missing new screen', () => {
+    expect(c.view('latest').flows([f])[0]!.screens).toEqual(['list', 'detail', 'done-v2']);
+    expect(c.versionsOf('detail')).toEqual([{ letter: 'A', screen: 'detail' }]);
+    expect(c.view('latest').placeOf('detail')).toBeUndefined();
+    expect(c.view('latest').screenFor('detail')).toBe('detail');
+    expect(c.view('latest').screenFor('detail', 'list')).toBe('detail');
+  });
+
+  it('still lists the screens in the change, marked missing, and the approval plan stops on them', () => {
+    expect(c.list[0]!.screens.map((s) => [s.id, !!s.missing])).toEqual([
+      ['detail-gone', true],
+      ['new-gone', true],
+      ['done-v2', false],
+    ]);
+    const plan = c.onApproval(c.list[0]!);
+
+    expect(plan.moves).toEqual([{ from: 'done-v2', into: 'done' }]);
+    expect(plan.added).toEqual([]);
+    expect(plan.missing).toEqual(['detail-gone', 'new-gone']);
+  });
+});
+
+describe('what approving a change does', () => {
   it('moves each replacement under the approved id, adds new screens where they go, and stores nothing', () => {
-    const plan = screenHistory.onApproval(findChange(pages, 'change:hifi/after-the-hi-fi-audits')!);
+    const plan = all.onApproval(hifi);
 
     expect(plan.moves).toEqual([
       { from: 'detail-v3', into: 'detail' },
       { from: 'profile-v3', into: 'profile' },
     ]);
     expect(plan.added).toEqual([{ id: 'coupon', after: 'detail' }]);
+    expect(plan.missing).toEqual([]);
     expect(plan.declared).toHaveLength(3);
     expect(plan.replaced).toBe('git-only');
-    expect(plan.tag).toBe('approve/hifi');
-    expect(approvalTag({ key: 'after the audit' })).toBe('approve/after-the-audit');
+    // the tag is the change's key: one tag per change, also for two changes that share a version key
+    expect(plan.tag).toBe(`approve/${hifi.id.slice('change:'.length)}`);
+    expect(all.onApproval(all.find('change:copy')!).tag).toBe('approve/copy');
+    expect(all.onApproval(byName('Hi-fi for the sitter flow')).tag).not.toBe(plan.tag);
   });
 });
 
-describe('screenInView (the prototype follows the view)', () => {
+describe('the screen the prototype shows (it follows the view)', () => {
   it('Approved leads where the link says', () => {
-    expect(screenInView(pages, 'approved', 'detail')).toBe('detail');
-    expect(screenInView(pages, 'approved', 'cart', 'detail')).toBe('cart');
+    expect(all.view('approved').screenFor('detail')).toBe('detail');
+    expect(all.view('approved').screenFor('cart', 'detail')).toBe('cart');
   });
 
   it('Latest leads a link to a replaced screen to the first change that replaces it', () => {
-    expect(screenInView(pages, 'latest', 'detail')).toBe('detail-v3');
-    expect(screenInView(pages, 'latest', 'list')).toBe('list');
+    expect(all.view('latest').screenFor('detail')).toBe('detail-v3');
+    expect(all.view('latest').screenFor('list')).toBe('list');
   });
 
   it('Latest follows the version a person chose on the card', () => {
-    expect(screenInView(pages, 'latest', 'detail', undefined, { detail: 'detail-v4' })).toBe('detail-v4');
-    expect(screenInView(pages, 'latest', 'detail', undefined, { detail: 'detail' })).toBe('detail');
-    expect(screenInView(pages, 'approved', 'detail', undefined, { detail: 'detail-v4' })).toBe('detail');
+    expect(all.view('latest', { detail: 'detail-v4' }).screenFor('detail')).toBe('detail-v4');
+    expect(all.view('latest', { detail: 'detail' }).screenFor('detail')).toBe('detail');
+    expect(all.view('approved', { detail: 'detail-v4' }).screenFor('detail')).toBe('detail');
   });
 
-  it('Latest puts a new screen between two screens that follow each other in a flow', () => {
+  it('Latest puts a new screen between two screens that follow each other in a flow that declares it', () => {
+    const latest = all.view('latest');
+
     // coupon comes after detail; in S2 cart follows detail, so the link detail → cart goes through it
-    expect(screenInView(pages, 'latest', 'cart', 'detail')).toBe('coupon');
+    expect(latest.screenFor('cart', 'detail')).toBe('coupon');
     // also from the screen that replaces detail
-    expect(screenInView(pages, 'latest', 'cart', 'detail-v3')).toBe('coupon');
+    expect(latest.screenFor('cart', 'detail-v3')).toBe('coupon');
     // not from a screen it does not follow, and not from the new screen itself
-    expect(screenInView(pages, 'latest', 'cart', 'list')).toBe('cart');
-    expect(screenInView(pages, 'latest', 'cart', 'coupon')).toBe('cart');
+    expect(latest.screenFor('cart', 'list')).toBe('cart');
+    expect(latest.screenFor('cart', 'coupon')).toBe('cart');
+  });
+
+  it('only in a flow that declares the change: the board draws other flows without the new screen', () => {
+    // N comes after A in F1 (A, B); F2 (A, C) does not declare the change, so A → C stays A → C, as the board draws it
+    const p = [
+      page('p', [flow('F1', ['A', 'B'], [version('v', 'V', [{ id: 'N', after: 'A' }])]), flow('F2', ['A', 'C'])]),
+    ];
+    const latest = changes(p).view('latest');
+
+    expect(latest.flows(p[0]!.flows).map((f) => f.screens)).toEqual([
+      ['A', 'N', 'B'],
+      ['A', 'C'],
+    ]);
+    expect(latest.screenFor('C', 'A')).toBe('C');
+    expect(latest.screenFor('B', 'A')).toBe('N');
   });
 });
