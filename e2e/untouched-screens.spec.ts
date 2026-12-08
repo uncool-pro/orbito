@@ -163,7 +163,7 @@ const expectSameDrawing = (got: string[], want: string[]) => {
     if (a === b) return true;
     const x = sides(a);
     const y = sides(b);
-    if (x && y) return x.every((n, i) => Math.abs(n - y[i]!) < 0.5);
+    if (x && y) return x.every((n, i) => Math.abs((n ?? Number.NaN) - y[i]!) < 0.5);
     // lengths inside any other value (a shadow, a filter): the text around them equal, the numbers close
     const num = /-?\d+(?:\.\d+)?px/g;
     if (a.replace(num, '#') !== b.replace(num, '#')) return false;
