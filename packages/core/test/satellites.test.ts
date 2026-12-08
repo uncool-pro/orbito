@@ -228,7 +228,7 @@ describe('personal launch', () => {
 
     expect(ids(r.on)).toEqual(['orbit']);
     expect(r.personal).toEqual({ on: [], off: ['ux-design'] });
-    expect(r.warnings).toEqual(['.orbito/satellites.local.json turns off orbit, which is always on: ignored']);
+    expect(r.warnings).toEqual(['.orbito/local/satellites.json turns off orbit, which is always on: ignored']);
   });
 
   it('can turn off one that is on only because the team has no file', () => {
@@ -252,7 +252,7 @@ describe('personal launch', () => {
       personal: { off: ['ux-design'] },
     });
 
-    expect(r.errors[0]).toMatch(/turned off in \.orbito\/satellites\.local\.json/);
+    expect(r.errors[0]).toMatch(/turned off in \.orbito\/local\/satellites\.json/);
   });
 
   it('turns a group on or off with its members, keeping always-on members', () => {

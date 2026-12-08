@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { MODEL_SETTINGS_PATH, PERSON_SETTINGS_PATH, ROLES, TEAM_SETTINGS_PATH } from '@uncool-pro/orbito-core';
+import { PERSONAL_FOLDER, ROLES, TEAM_SETTINGS_PATH } from '@uncool-pro/orbito-core';
 import type { Role } from '@uncool-pro/orbito-core';
 
 import { isTextField } from '../dom';
@@ -15,8 +15,8 @@ import { go, lastCanvasHash, rememberSettings, SATELLITES_HASH } from './routes'
 
 /**
  * Settings (`#/settings`, the last entry of the left panel): what is about the person and the project, not about a screen.
- * Three cards. "Only me" stays on this computer (`.orbito/local/settings.json`, never in git): the name and the role that
- * sign comments. "This project" is shared (`.orbito/settings.json`, in the repository): the switches that say what features
+ * Three cards. "Only me" stays on this computer (`.orbito/local/`, never in git): the name and the role that sign
+ * comments, and the model mode. "This project" is shared (`.orbito/settings.json`, in the repository): the switches that say what features
  * carry. "Satellites" says what is on the person's orbit and leads to them. Every change saves at once, and says so when
  * it cannot.
  */
@@ -158,8 +158,7 @@ export const Settings = () => {
             </div>
             <ModelsRow />
             <p className="pd-set__file">
-              {t.settingsFile} <code>{PERSON_SETTINGS_PATH}</code>, {t.settingsModelsFile}{' '}
-              <code>{MODEL_SETTINGS_PATH}</code>
+              {t.settingsFile} <code>{PERSONAL_FOLDER}/</code>
             </p>
           </Card>
 

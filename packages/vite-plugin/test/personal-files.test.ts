@@ -1,5 +1,6 @@
 // What happens when a file the board writes is not what it should be: a folder where Docker mounts a single file that
-// did not exist (a teammate's fresh clone), or JSON that is not an object. Reading never throws and the board shows a
+// did not exist (the team's settings or the statuses, on a clone made before the update created them; a person's own
+// files are in a folder mounted as a folder, so a fresh clone has nothing of the kind there), or JSON that is not an object. Reading never throws and the board shows a
 // problem with the fix; writing is refused with a 409 and nothing is lost.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,7 +18,7 @@ let root: string;
 const FILES = {
   team: '.orbito/settings.json',
   local: '.orbito/local/settings.json',
-  models: '.orbito/settings.local.json',
+  models: '.orbito/local/models.json',
 } as const;
 const put = (rel: string, text: string) => {
   mkdirSync(dirname(join(root, rel)), { recursive: true });
@@ -37,9 +38,9 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-describe('a folder where Docker mounts a file that was not there (a fresh clone)', () => {
+describe('a folder where a file belongs (Docker makes one at a single-file mount whose file was not there)', () => {
   beforeEach(() => {
-    for (const rel of [...Object.values(FILES), '.orbito/status.json', '.orbito/satellites.local.json'])
+    for (const rel of [...Object.values(FILES), '.orbito/status.json', '.orbito/local/satellites.json'])
       mkdirSync(join(root, rel), { recursive: true });
   });
 
@@ -52,16 +53,11 @@ describe('a folder where Docker mounts a file that was not there (a fresh clone)
     expect(readStatus(root)).toEqual({});
   });
 
-  it('is a problem on the board for each file, saying what to do', () => {
+  it('is a problem on the board for each file still mounted on its own, saying what to do', () => {
     const problems = mountProblems(root);
 
-    expect(problems.map((p) => p.file).sort()).toEqual([
-      '.orbito/local/settings.json',
-      '.orbito/satellites.local.json',
-      '.orbito/settings.json',
-      '.orbito/settings.local.json',
-      '.orbito/status.json',
-    ]);
+    // the person's files are in a folder mounted as a folder: Docker never puts a folder in their place
+    expect(problems.map((p) => p.file).sort()).toEqual(['.orbito/settings.json', '.orbito/status.json']);
     expect(problems[0]).toMatchObject({ level: 'warning' });
     expect(problems[0]?.message).toMatch(/is a folder, not a file.*delete that empty folder.*orbito update/);
   });
@@ -95,7 +91,7 @@ describe('a folder where Docker mounts a file that was not there (a fresh clone)
       mountProblems(root)
         .map((p) => p.file)
         .sort(),
-    ).toEqual(['.orbito/satellites.local.json', '.orbito/status.json']);
+    ).toEqual(['.orbito/status.json']);
   });
 });
 

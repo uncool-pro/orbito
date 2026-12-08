@@ -1,12 +1,15 @@
 // The personal launch from the board: switches ONE satellite on or off for this person. It writes
-// `.orbito/satellites.local.json` and nothing else: never the team's file, never the satellite folders, never a skill.
-// Fields of that file this Orbito does not know (written by a newer one) stay as they are: the file grows only.
+// `.orbito/local/satellites.json` and nothing else: never the team's file, never the satellite folders, never a skill.
+// Fields of that file this Orbito does not know (written by a newer one) stay as they are: the file grows only. A project
+// not updated yet has the file in its old place, `.orbito/satellites.local.json`: the change starts from it and is written
+// only to the new place (cli `personal.ts`).
 // The skills and agents arrive (or go) with the next update, `/orbito-update`; until then the satellite is "on its way".
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import { PERSONAL_SATELLITES, resolveSatellites } from '@uncool-pro/orbito-core';
 import type { SatellitePersonal, SatelliteResolved, SatelliteView } from '@uncool-pro/orbito-core';
+import { personalSource } from '@uncool-pro/orbito-cli/personal';
 import { readChoice, readPersonal, readSatellites } from '@uncool-pro/orbito-cli/shelf';
 
 import { RequestError } from './errors.ts';
@@ -31,21 +34,17 @@ const ID = /^[a-z][a-z0-9-]{0,47}$/;
  * Turns one satellite on or off for this person and returns how it stands. Refused, with a message for the person:
  * an id that is not a satellite of this project (404), the orbit and anything always on, with its members (403), an
  * extension (it follows the satellite it extends), a change that would break a satellite's `requires`, and a personal
- * file that cannot be read (409: writing would lose what is in it). `container` keeps the file where it is when it ends
- * up empty: there it is mounted on its own, and removing it would remove the mount.
+ * file that cannot be read (409: writing would lose what is in it). A file that ends up saying nothing is removed.
  */
-export const launchSatellite = (
-  root: string,
-  tool: string,
-  { id, on }: LaunchChange,
-  container = !!process.env.ORBITO_CONTAINER,
-): Launched => {
+export const launchSatellite = (root: string, tool: string, { id, on }: LaunchChange): Launched => {
   if (typeof id !== 'string' || !ID.test(id)) throw new RequestError('invalid satellite id');
   if (typeof on !== 'boolean') throw new RequestError('"on" must be true or false');
   // the folder and the file are the project's own, also once links are followed (a broken link included): nothing is
   // written through a link out
   // (a folder where the file belongs, or one that cannot be read, is refused too: 409)
   const { file, raw } = readForWrite(root, PERSONAL_SATELLITES);
+  // the file is still in its old place: the new one must be written even when it says nothing, or the old one counts
+  const fromOldPlace = personalSource(root, PERSONAL_SATELLITES) !== PERSONAL_SATELLITES;
   const folder = dirname(file);
   const { personal, warnings } = readPersonal(root);
 
@@ -124,14 +123,10 @@ export const launchSatellite = (
   const empty = !result.satellites?.length && !result.off?.length && !kept.length;
   const text = `${JSON.stringify(Object.fromEntries([...kept, ...Object.entries(result)]), null, 2)}\n`;
 
-  if (empty) {
-    if (existsSync(file)) {
-      if (container) writeFileSync(file, text);
-      else rmSync(file);
-    }
+  if (empty && !fromOldPlace) {
+    if (existsSync(file)) rmSync(file);
   } else if (!existsSync(file) || readFileSync(file, 'utf8') !== text) {
     mkdirSync(folder, { recursive: true });
-    // written in place, never replaced by a rename: in a container this file is mounted on its own
     writeFileSync(file, text);
   }
   const view = readSatelliteViews(root, tool).satellites.find((s) => s.id === id);

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,7 +8,8 @@ import { currentMode, saveMode } from '../src/models.ts';
 
 let root: string;
 const team = () => join(root, '.orbito/settings.json');
-const personal = () => join(root, '.orbito/settings.local.json');
+const personal = () => join(root, '.orbito/local/models.json');
+const old = () => join(root, '.orbito/settings.local.json');
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'orbito-models-'));
@@ -70,5 +71,32 @@ describe('orbito models --team', () => {
     saveMode(root, 'high');
 
     expect(JSON.parse(readFileSync(personal(), 'utf8'))).toEqual({ models: 'high' });
+  });
+});
+
+describe('orbito models in a project not updated yet (the mode still in .orbito/settings.local.json)', () => {
+  it('reads the old file while the new one is not there', () => {
+    writeFileSync(old(), '{ "models": "high" }');
+    expect(currentMode(root)).toEqual({ mode: 'high', source: 'local' });
+    // the new file wins once it is there
+    mkdirSync(join(root, '.orbito/local'));
+    writeFileSync(personal(), '{ "models": "optimal" }');
+    expect(currentMode(root)).toEqual({ mode: 'optimal', source: 'local' });
+  });
+
+  it('writes only the new file, starting from the old one, and leaves the old one for the update', () => {
+    writeFileSync(old(), '{ "models": "high", "theme": "dark" }');
+    saveMode(root, 'optimal');
+
+    expect(JSON.parse(readFileSync(personal(), 'utf8'))).toEqual({ models: 'optimal', theme: 'dark' });
+    expect(readFileSync(old(), 'utf8')).toBe('{ "models": "high", "theme": "dark" }');
+    expect(currentMode(root)).toEqual({ mode: 'optimal', source: 'local' });
+  });
+
+  it('refuses an old file it cannot read, naming it, and writes nothing', () => {
+    writeFileSync(old(), '{ nope');
+
+    expect(() => saveMode(root, 'high')).toThrow(/^\.orbito\/settings\.local\.json cannot be read/);
+    expect(existsSync(personal())).toBe(false);
   });
 });

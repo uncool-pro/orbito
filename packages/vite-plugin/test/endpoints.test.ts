@@ -236,9 +236,10 @@ describe('settings', () => {
 
   it("writes the person's model mode to its own file and nothing else, and the board reads it back", async () => {
     expect((await post({ scope: 'models', set: { models: 'high' } })).code).toBe(200);
-    expect(JSON.parse(readFileSync(join(root, '.orbito/settings.local.json'), 'utf8'))).toEqual({ models: 'high' });
+    expect(JSON.parse(readFileSync(join(root, '.orbito/local/models.json'), 'utf8'))).toEqual({ models: 'high' });
     expect(JSON.parse((await call('/__orbito/settings')).text).models).toEqual({ personal: 'high' });
-    expect(readdirSync(join(root, '.orbito'))).toEqual(['settings.local.json']);
+    expect(readdirSync(join(root, '.orbito'))).toEqual(['local']);
+    expect(readdirSync(join(root, '.orbito/local'))).toEqual(['models.json']);
     expect((await post({ scope: 'models', set: { models: 'turbo' } })).code).toBe(400);
     expect((await post({ scope: 'models', set: { models: 'high' } }, { origin: 'https://evil.example' })).code).toBe(
       403,

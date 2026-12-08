@@ -1,10 +1,11 @@
 // The settings files and nothing else (format and meaning in core/src/settings.ts):
 //   `.orbito/local/settings.json`  one person's name and role: this computer only, never in git
 //   `.orbito/settings.json`        what the team shares, saved in the repository
-//   `.orbito/settings.local.json`  the older personal file: one person's model mode (`orbito models`, the switch on the board)
+//   `.orbito/local/models.json`    one person's model mode (`orbito models`, the switch on the board)
 // Reading never throws. Writing changes only the fields the board may set; whatever else is in the file (the model mode, a
-// field a newer Orbito wrote) stays as it is. In a container the files are mounted on their own and writable, so a file
-// is written in place, never replaced by a rename.
+// field a newer Orbito wrote) stays as it is. In a container the team's file is mounted on its own and writable, so it
+// is written in place, never replaced by a rename (the person's folder is mounted as a folder). A project not updated yet
+// keeps the model mode in its old place: read from there while the new file is not there, written only to the new one.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -17,7 +18,6 @@ import {
   parsePersonSettings,
   parseTeamSettings,
   PERSON_SETTINGS_PATH,
-  PERSONAL_SATELLITES,
   modeInUse,
   setModelMode,
   STATUS_PATH,
@@ -32,6 +32,8 @@ import type {
   TeamChange,
   TeamSettings,
 } from '@uncool-pro/orbito-core';
+
+import { personalSource } from '@uncool-pro/orbito-cli/personal';
 
 import { RequestError } from './errors.ts';
 import { notAFileHint, notFiles, readablePath, readForWrite, readJsonState } from './files.ts';
@@ -52,8 +54,11 @@ const readRaw = (file: string | undefined): unknown => {
   return read.state === 'ok' ? read.raw : {};
 };
 
-/** The files the board writes that a container mounts on their own: where one is missing, Docker makes a folder in its place. */
-const MOUNTED = [TEAM_SETTINGS_PATH, PERSON_SETTINGS_PATH, MODEL_SETTINGS_PATH, STATUS_PATH, PERSONAL_SATELLITES];
+/**
+ * The files the board writes that a container mounts on their own: where one is missing, Docker makes a folder in its
+ * place. A person's files are not among them: their folder is mounted as a folder, which Docker simply creates.
+ */
+const MOUNTED = [TEAM_SETTINGS_PATH, STATUS_PATH];
 
 /**
  * A problem for the board for each of those files that is a folder (Docker makes one at a single-file mount whose file did
@@ -65,7 +70,7 @@ export const mountProblems = (root: string): ProjectProblem[] =>
 
 /** The model mode people chose, apart from the rest of the settings: what `resolveMode` (core) works the mode in use out from. */
 export const readModelChoices = (root: string): ModeChoices => {
-  const personal = parseModelChoice(readRaw(readablePath(root, MODEL_SETTINGS_PATH)));
+  const personal = parseModelChoice(readRaw(readablePath(root, personalSource(root, MODEL_SETTINGS_PATH))));
   const env = process.env.ORBITO_MODELS;
 
   return { ...(personal ? { personal } : {}), ...(isModelMode(env) ? { env } : {}) };
@@ -122,10 +127,11 @@ export const saveSettings = (root: string, { scope, set }: SettingsChange): Sett
       mkdirSync(folder, { recursive: true });
       writeFileSync(file, text);
     } catch (e) {
-      // a project in Docker made before the settings files were mounted: the folder is read-only there
+      // in Docker: a compose.yaml older than this Orbito (the folder is read-only there), or on Linux a personal folder
+      // Docker made for root on a fresh clone; the update brings both in order
       if (e instanceof Error && 'code' in e && (e.code === 'EROFS' || e.code === 'EACCES'))
         throw new RequestError(
-          'This file is read-only here. In Docker, add the settings lines to compose.yaml (see UPGRADE_NOTES.md)',
+          'This file is read-only here. In Docker, run the update (docker compose run --rm admin update) and start the board again; see DOCKER.md',
           409,
         );
       throw e;

@@ -9,9 +9,9 @@
 //   POST /__orbito/comments {action,screen,...}  adds a comment to one screen, changes its status or removes it
 //   GET  /__orbito/source?path=<rel>      the code of a screen or a design-system component (dev mode)
 //   GET  /__orbito/settings               the settings files, parsed: the team's (.orbito/settings.json), this person's
-//                                         (.orbito/local/settings.json) and their model mode (.orbito/settings.local.json), and the name git knows
+//                                         (.orbito/local/settings.json) and their model mode (.orbito/local/models.json), and the name git knows
 //   POST /__orbito/settings {scope,set}   writes one of those three files (scope team, local or models), the fields the board may set, nothing else
-//   POST /__orbito/satellites {id,on}     switches one satellite on or off for this person (.orbito/satellites.local.json only)
+//   POST /__orbito/satellites {id,on}     switches one satellite on or off for this person (.orbito/local/satellites.json only)
 // Every one of them, and Vite's own /__open-in-editor, answers the board only: see `fromOtherSite`.
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';

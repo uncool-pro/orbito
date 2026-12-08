@@ -16,7 +16,6 @@ export const MANIFEST = '.orbito/managed.json';
 /** What Orbito installed only for this person (from 0.9.80). */
 export const LOCAL_MANIFEST = '.orbito/managed.local.json';
 export const PROFILES = '.orbito/models.json';
-export const LOCAL_SETTINGS = '.orbito/settings.local.json';
 /** What one satellite put into the project, for the skills map. */
 export type InstalledSatellite = {
   title: string;

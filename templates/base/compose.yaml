@@ -37,14 +37,13 @@ services:
       - ./index.html:/project/index.html:ro
       - ./orbito.config.ts:/project/orbito.config.ts:ro
       - ./tsconfig.json:/project/tsconfig.json:ro
-      # what the board writes, all set by the person: the statuses and stages, this person's own choice of satellites, the
-      # team's settings, this person's own (name and role) and this person's model mode (both never committed) (the update
-      # creates these five files, a missing one would become a folder), and the comments on screens (one file per comment)
+      # what the board writes, all set by the person: the statuses and stages and the team's settings (two committed files,
+      # each mounted on its own and written in place; the update creates them, a missing one would become a folder), this
+      # person's own files (name and role, model mode, own choice of satellites: one folder, never committed, made by
+      # Docker when it is missing, as on a fresh clone) and the comments on screens (one file per comment)
       - ./.orbito/status.json:/project/.orbito/status.json
-      - ./.orbito/satellites.local.json:/project/.orbito/satellites.local.json
       - ./.orbito/settings.json:/project/.orbito/settings.json
-      - ./.orbito/local/settings.json:/project/.orbito/local/settings.json
-      - ./.orbito/settings.local.json:/project/.orbito/settings.local.json
+      - ./.orbito/local:/project/.orbito/local
       - ./comments:/project/comments
     networks: [sealed]
     restart: unless-stopped

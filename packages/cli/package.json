@@ -12,6 +12,7 @@
     "./flows-check": "./src/flows-check.ts",
     "./install": "./src/install.ts",
     "./manifest": "./src/manifest.ts",
+    "./personal": "./src/personal.ts",
     "./shelf": "./src/shelf.ts"
   },
   "dependencies": {

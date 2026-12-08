@@ -15,9 +15,10 @@ import { analyzeProject } from './analyze.ts';
 import { moveToRelease } from './releases.ts';
 import { exportSite } from './export.ts';
 import { checkProjectFlows } from './flows-check.ts';
+import { MODEL_SETTINGS_PATH, PERSONAL_SATELLITES } from '@uncool-pro/orbito-core';
 import type { ModelMode } from '@uncool-pro/orbito-core';
 
-import { currentMode, LOCAL_SETTINGS, readProfiles, saveMode, TEAM_SETTINGS } from './models.ts';
+import { currentMode, readProfiles, saveMode, TEAM_SETTINGS } from './models.ts';
 import { toolRoot, updateProject } from './update.ts';
 
 const args = process.argv.slice(2);
@@ -130,8 +131,7 @@ const updateCmd = () => {
       ),
     );
     if (r.satellites?.length) console.log(paint(2, `satellites on: ${r.satellites.join(', ')}`));
-    if (r.personal?.length)
-      console.log(paint(2, `on only for you (.orbito/satellites.local.json): ${r.personal.join(', ')}`));
+    if (r.personal?.length) console.log(paint(2, `on only for you (${PERSONAL_SATELLITES}): ${r.personal.join(', ')}`));
     for (const x of r.replaced ?? [])
       console.log(
         x.changed
@@ -177,7 +177,7 @@ const modelsCmd = (mode: string | undefined) => {
   const { mode: active, source } = currentMode(root);
   const from = {
     env: 'ORBITO_MODELS environment variable',
-    local: 'your setting, .orbito/settings.local.json',
+    local: `your setting, ${MODEL_SETTINGS_PATH}`,
     team: "the team's default, .orbito/settings.json",
     default: 'default',
   }[source];
@@ -186,7 +186,7 @@ const modelsCmd = (mode: string | undefined) => {
     console.log(
       team
         ? `saved as the team's default (${TEAM_SETTINGS}, commit it to share)`
-        : `saved for you only (${LOCAL_SETTINGS}, not shared through git)`,
+        : `saved for you only (${MODEL_SETTINGS_PATH}, not shared through git)`,
     );
   console.log(`models: ${active} — ${from}`);
   const profile = readProfiles(root, resolve(toolRoot(), 'satellites/orbit'))?.[active] ?? {};

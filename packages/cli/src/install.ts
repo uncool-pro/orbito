@@ -30,8 +30,7 @@ import { copyTree, safeProjectFile } from './files.ts';
 import { migrationNote, migrationsSince } from './migrations.ts';
 import { isNewerVersion } from './releases.ts';
 import {
-  PERSON_SETTINGS_PATH,
-  PERSONAL_SATELLITES,
+  PERSONAL_FOLDER,
   PROJECT_FILE,
   PROJECT_FORMAT,
   projectVersionOf,
@@ -46,12 +45,12 @@ import {
   fingerprint,
   LOCAL_MANIFEST,
   LOCAL_RULES,
-  LOCAL_SETTINGS,
   MANIFEST,
   mergeManifests,
   PROFILES,
 } from './manifest.ts';
 import type { InstalledSatellite, Manifest } from './manifest.ts';
+import { ensurePersonalFolder, ignorePersonalFiles, movePersonalFiles } from './personal.ts';
 import { gitCovered, readChoice, readPersonal, readSatellites, writeLocalExclude } from './shelf.ts';
 
 /** Where Orbito's satellites live in the Orbito folder, and a team's own in its project. */
@@ -59,23 +58,20 @@ export const SATELLITES_DIR = 'satellites';
 /** A newer version of an item the person changed is left here for them to compare, never over their copy. */
 export const INCOMING_DIR = '.orbito/incoming';
 
-/** Files that are personal to each person and never shared through git. */
-const PERSONAL_FILES = [LOCAL_SETTINGS, '.orbito/local/', 'feedback.md'];
-
 /**
- * The files the board writes in a container, each mounted on its own (compose.yaml): they must exist, or Docker makes a folder
- * in their place. The status file, this person's choice of satellites, and the settings files (the team's, the person's own
- * in `.orbito/local/`, and the person's model mode, the older `.orbito/settings.local.json`; neither is ever committed). A
- * file that is there is not touched.
+ * The files the board writes in a container that are mounted each on its own (compose.yaml): they must exist, or Docker
+ * makes a folder in their place. Both are committed: the status file and the team's settings. A file that is there is
+ * not touched. (A person's own files are in one folder, mounted as a folder: `personal.ts`.)
  */
-const MOUNTED_FILES = [STATUS_PATH, PERSONAL_SATELLITES, TEAM_SETTINGS_PATH, PERSON_SETTINGS_PATH, LOCAL_SETTINGS];
+const MOUNTED_FILES = [STATUS_PATH, TEAM_SETTINGS_PATH];
 
 /**
- * Stops with a plain message when one of those files is a link (a broken one too), or sits behind one: it would be
- * written through to a place outside the project, and the container would mount that place. Nothing is written first.
+ * Stops with a plain message when one of the paths the container mounts writable (those files and the personal folder)
+ * is a link (a broken one too), or sits behind one: it would be written through to a place outside the project, and the
+ * container would mount that place. Nothing is written first.
  */
 export const checkMountedFiles = (root: string): void => {
-  for (const file of MOUNTED_FILES) {
+  for (const file of [...MOUNTED_FILES, PERSONAL_FOLDER]) {
     if (!('refused' in safeProjectFile(root, file))) continue;
     throw new Error(
       `${file} is a link, or sits behind one. Orbito does not write through links, so the update stops here: remove the link, make it a normal file (or folder), and run the update again`,
@@ -92,8 +88,10 @@ const runsInContainer = (root: string): boolean => {
   );
 };
 
+/** What the board writes in a container exists before it starts: the files mounted on their own, and the personal folder. */
 export const ensureMountedFiles = (root: string): void => {
   checkMountedFiles(root);
+  ensurePersonalFolder(root);
   for (const file of MOUNTED_FILES) {
     const path = join(root, file);
 
@@ -391,6 +389,11 @@ export const installTeam = ({
     result.replaced.push({ id, by, path, changed: !!was && was.fingerprint !== print });
   }
   if (errors.length) throw new Error(`the satellites of this project need fixing first:\n  - ${errors.join('\n  - ')}`);
+  // a person's own files from before 0.9.80 move into their folder (the readers above found them in either place)
+  const personalMove = movePersonalFiles(root);
+
+  result.updated.push(...personalMove.moved);
+  result.warnings.push(...personalMove.warnings);
   const rel = (p: string) =>
     p
       .slice(root.length + 1)
@@ -492,20 +495,10 @@ export const installTeam = ({
       );
   } else writeLocalExclude(root, localPaths);
   // personal files stay out of the team's repository
-  const ignore = join(root, '.gitignore');
+  const ignored = ignorePersonalFiles(root);
 
-  if (existsSync(ignore)) {
-    const text = readFileSync(ignore, 'utf8');
-    const missing = PERSONAL_FILES.filter((p) => !text.split(/\r?\n/).includes(p));
-
-    if (missing.length) {
-      writeFileSync(
-        ignore,
-        `${text.replace(/\s*$/, '\n')}\n# personal: each person's own Orbito settings and feedback notes\n${missing.join('\n')}\n`,
-      );
-      result.added.push(`.gitignore: ${missing.join(', ')}`);
-    }
-  }
+  result.added.push(...ignored.added);
+  result.updated.push(...ignored.updated);
   const commands = join(tool, 'templates/base/.claude/commands');
 
   if (existsSync(commands)) {
@@ -537,7 +530,7 @@ export const installTeam = ({
       writeFileSync(join(root, folder, '.gitkeep'), '');
     }
     mkdirSync(join(root, 'site'), { recursive: true });
-    // what the board writes is mounted file by file: each must exist, or Docker makes a folder in its place
+    // what the board writes must exist: a single file mounted that is missing would become a folder
     ensureMountedFiles(root);
   }
   for (const name of RETIRED_SKILLS) retire(join(claude, 'skills', name), `skill ${name}`);

@@ -1,6 +1,6 @@
 /**
  * Reading the satellites of a project from disk: the shelf (Orbito's folders and the team's own, in git), the team's
- * choice (`.orbito/satellites.json`) and one person's launch (`.orbito/satellites.local.json`, never committed), and the
+ * choice (`.orbito/satellites.json`) and one person's launch (`.orbito/local/satellites.json`, never committed), and the
  * block in `.git/info/exclude` that keeps a person's own satellites out of `git status`. Node's own modules only.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -10,6 +10,7 @@ import { PERSONAL_SATELLITES, PROJECT_SATELLITES, readSatellite, SATELLITE_FILE 
 import type { Satellite, SatelliteChoice, SatellitePersonal, SatelliteSource } from '@uncool-pro/orbito-core';
 
 import { notAFileHint, readJsonState, safeProjectFile } from './files.ts';
+import { personalSource } from './personal.ts';
 
 /** The satellites in a folder (`<dir>/<id>/satellite.json`), each with the folder it came from. */
 export const readSatellites = (
@@ -69,21 +70,23 @@ export const readChoice = (root: string): SatelliteChoice | null => {
 
 /**
  * One person's launch, or `null` when they have none. A file that cannot be read is the person's own problem, not the
- * team's: it is reported as a warning and ignored, so the team's update still runs.
+ * team's: it is reported as a warning and ignored, so the team's update still runs. A project not updated yet has it in
+ * its old place, read while the new one is not there (`personal.ts`); the messages name the file read.
  */
 export const readPersonal = (root: string): { personal: SatellitePersonal | null; warnings: string[] } => {
-  const file = join(root, PERSONAL_SATELLITES);
+  const rel = personalSource(root, PERSONAL_SATELLITES);
+  const file = join(root, rel);
 
   // a link (even a broken one) is never read: it may point out of the project
-  if ('refused' in safeProjectFile(root, PERSONAL_SATELLITES))
+  if ('refused' in safeProjectFile(root, rel))
     return {
       personal: null,
-      warnings: [`${PERSONAL_SATELLITES} is a link, or sits behind one: ignored until it is a normal file`],
+      warnings: [`${rel} is a link, or sits behind one: ignored until it is a normal file`],
     };
   const read = readJsonState(file);
 
   if (read.state === 'missing') return { personal: null, warnings: [] };
-  if (read.state === 'not-a-file') return { personal: null, warnings: [notAFileHint(PERSONAL_SATELLITES)] };
+  if (read.state === 'not-a-file') return { personal: null, warnings: [notAFileHint(rel)] };
   try {
     if (read.state !== 'ok') throw new Error('unreadable');
     const value = read.raw as SatellitePersonal;
@@ -96,9 +99,7 @@ export const readPersonal = (root: string): { personal: SatellitePersonal | null
 
   return {
     personal: null,
-    warnings: [
-      `${PERSONAL_SATELLITES} must look like {"satellites": ["dev"], "off": ["ui-design"]}: ignored until it is fixed`,
-    ],
+    warnings: [`${rel} must look like {"satellites": ["dev"], "off": ["ui-design"]}: ignored until it is fixed`],
   };
 };
 

@@ -2,23 +2,21 @@ import { isModelMode } from './models.ts';
 import type { ModelMode } from './models.ts';
 
 /**
- * Orbito's settings: two small files in `.orbito/`, each read through one function here, so that where a setting
- * lives and who may change it is decided in one place.
+ * Orbito's settings: small files, each read through one function here, so that where a setting lives and who may
+ * change it is decided in one place. The person's files sit in their own folder (`personal.ts`).
  *
  *   `.orbito/local/settings.json`  "Only me": one person's name and role. Stays on this computer, never in git.
  *   `.orbito/settings.json`        "This project": what the whole team shares, saved in the repository. It also holds
  *                                  the model mode (`models`, `orbito models --team`).
- *   `.orbito/settings.local.json`  the older personal file: one person's own model mode (`models`, `orbito models`, the
- *                                  switch in the top bar). Git-ignored. A field is never moved between the two personal files.
+ *   `.orbito/local/models.json`    one person's own model mode (`models`, `orbito models`, the switch in the top bar).
+ *                                  Git-ignored. A field is never moved between the person's two files.
  *
- * Both files grow only: a field this Orbito does not know (written by a newer one) is skipped when reading and kept as it
+ * The files grow only: a field this Orbito does not know (written by a newer one) is skipped when reading and kept as it
  * is when writing. The parsers are pure and tolerant: a missing file, a broken value or a stranger's field never throws,
  * the default takes its place.
  */
 
 export const TEAM_SETTINGS_PATH = '.orbito/settings.json';
-export const PERSON_SETTINGS_PATH = '.orbito/local/settings.json';
-export const MODEL_SETTINGS_PATH = '.orbito/settings.local.json';
 
 /** The role a person works in. It shows next to the name on comments and says which stage of a feature is theirs. */
 export const ROLES = ['dev', 'ux', 'ui', 'pm'] as const;
@@ -71,7 +69,7 @@ export const parsePersonSettings = (raw: unknown): PersonSettings => {
   };
 };
 
-/** The model mode a person chose, from the parsed content of `.orbito/settings.local.json` (`undefined` when it says none). */
+/** The model mode a person chose, from the parsed content of `.orbito/local/models.json` (`undefined` when it says none). */
 export const parseModelChoice = (raw: unknown): ModelMode | undefined => {
   const mode = asObject(raw).models;
 

@@ -5,3 +5,5 @@
 .claude
 *.log
 **/.orbito/settings.local.json
+**/.orbito/satellites.local.json
+**/.orbito/local/
