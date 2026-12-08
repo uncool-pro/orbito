@@ -9,6 +9,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { PERSONAL_SATELLITES, PROJECT_SATELLITES, readSatellite, SATELLITE_FILE } from '@uncool-pro/orbito-core';
 import type { Satellite, SatelliteChoice, SatellitePersonal, SatelliteSource } from '@uncool-pro/orbito-core';
 
+import { safeProjectFile } from './files.ts';
+
 /** The satellites in a folder (`<dir>/<id>/satellite.json`), each with the folder it came from. */
 export const readSatellites = (
   dir: string,
@@ -72,6 +74,12 @@ export const readChoice = (root: string): SatelliteChoice | null => {
 export const readPersonal = (root: string): { personal: SatellitePersonal | null; warnings: string[] } => {
   const file = join(root, PERSONAL_SATELLITES);
 
+  // a link (even a broken one) is never read: it may point out of the project
+  if ('refused' in safeProjectFile(root, PERSONAL_SATELLITES))
+    return {
+      personal: null,
+      warnings: [`${PERSONAL_SATELLITES} is a link, or sits behind one: ignored until it is a normal file`],
+    };
   if (!existsSync(file)) return { personal: null, warnings: [] };
   try {
     const value = JSON.parse(readFileSync(file, 'utf8')) as SatellitePersonal;

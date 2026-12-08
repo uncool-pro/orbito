@@ -56,7 +56,7 @@ const call = (
       },
     };
 
-    devEndpoints(root, statusFile)(req, res, () => done({ code: 0, text: '', passed: true }));
+    devEndpoints(root)(req, res, () => done({ code: 0, text: '', passed: true }));
     for (const chunk of Array.isArray(body) ? body : [body ?? '']) req.emit('data', chunk);
     req.emit('end');
   });
@@ -189,7 +189,7 @@ describe('statuses', () => {
     expect((await call('/__orbito/status', { method: 'POST', body: 'not json' })).code).toBe(400);
     writeFileSync(statusFile, '<<<<<<< HEAD');
     expect(
-      (await call('/__orbito/status', { method: 'POST', body: JSON.stringify({ id: 'x', status: 'wip' }) })).code,
+      (await call('/__orbito/status', { method: 'POST', body: JSON.stringify({ id: 'flow:x', status: 'wip' }) })).code,
     ).toBe(409);
     expect(readFileSync(statusFile, 'utf8')).toBe('<<<<<<< HEAD');
   });
@@ -198,14 +198,14 @@ describe('statuses', () => {
     expect((await call('/__orbito/status', { method: 'DELETE' })).code).toBe(405);
   });
 
-  it('keeps an id that is also a built-in name of JavaScript as an ordinary entry', async () => {
-    expect(
-      (await call('/__orbito/status', { method: 'POST', body: JSON.stringify({ id: '__proto__', status: 'review' }) }))
-        .code,
-    ).toBe(200);
+  it('writes only keys of a feature or a change, so a built-in name of JavaScript is never a key', async () => {
+    const post = (id: string) =>
+      call('/__orbito/status', { method: 'POST', body: JSON.stringify({ id, status: 'review' }) });
+
+    expect((await post('__proto__')).code).toBe(400);
+    expect((await post('flow:__proto__')).code).toBe(200);
     await call('/__orbito/status', { method: 'POST', body: JSON.stringify({ id: 'flow:a/b', status: 'wip' }) });
-    expect(readFileSync(statusFile, 'utf8')).toContain('"__proto__": {');
-    expect(Object.keys(JSON.parse(readFileSync(statusFile, 'utf8'))).sort()).toEqual(['__proto__', 'flow:a/b']);
+    expect(Object.keys(JSON.parse(readFileSync(statusFile, 'utf8'))).sort()).toEqual(['flow:__proto__', 'flow:a/b']);
   });
 });
 
@@ -290,12 +290,11 @@ describe('comments', () => {
   const post = (body: unknown) => call('/__orbito/comments', { method: 'POST', body: JSON.stringify(body) });
 
   it('keeps the order comments were written in, also when they are written in the same instant', () => {
-    const dir = join(root, 'comments');
     const now = new Date();
     const texts = Array.from({ length: 12 }, (_, i) => `comment ${i + 1}`);
     let list: { text: string }[] = [];
 
-    for (const text of texts) list = changeComments(dir, { action: 'add', screen: 'same-instant', text }, now);
+    for (const text of texts) list = changeComments(root, { action: 'add', screen: 'same-instant', text }, now);
     expect(list.map((c) => c.text)).toEqual(texts);
   });
 

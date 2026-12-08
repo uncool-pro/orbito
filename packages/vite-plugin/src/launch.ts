@@ -3,14 +3,14 @@
 // Fields of that file this Orbito does not know (written by a newer one) stay as they are: the file grows only.
 // The skills and agents arrive (or go) with the next update, `/orbito-update`; until then the satellite is "on its way".
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 import { PERSONAL_SATELLITES, resolveSatellites } from '@uncool-pro/orbito-core';
 import type { SatellitePersonal, SatelliteResolved, SatelliteView } from '@uncool-pro/orbito-core';
 import { readChoice, readPersonal, readSatellites } from '@uncool-pro/orbito-cli/shelf';
 
 import { RequestError } from './errors.ts';
-import { insideForReal } from './files.ts';
+import { writablePath } from './files.ts';
 import { readSatelliteViews } from './satellites.ts';
 
 export type LaunchChange = { id?: unknown; on?: unknown };
@@ -42,12 +42,10 @@ export const launchSatellite = (
 ): Launched => {
   if (typeof id !== 'string' || !ID.test(id)) throw new RequestError('invalid satellite id');
   if (typeof on !== 'boolean') throw new RequestError('"on" must be true or false');
-  const file = resolve(root, PERSONAL_SATELLITES);
-  const folder = resolve(root, '.orbito');
-
-  // the folder and the file are the project's own, also once links are followed: nothing is written through a link out
-  if ((existsSync(folder) && !insideForReal(root, folder)) || (existsSync(file) && !insideForReal(root, file)))
-    throw new RequestError(`${PERSONAL_SATELLITES} is not inside the project`, 403);
+  // the folder and the file are the project's own, also once links are followed (a broken link included): nothing is
+  // written through a link out
+  const file = writablePath(root, PERSONAL_SATELLITES);
+  const folder = dirname(file);
   const { personal, warnings } = readPersonal(root);
 
   if (warnings.length) throw new RequestError(`${warnings[0]} Fix the file first, then try again.`, 409);

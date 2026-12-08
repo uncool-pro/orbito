@@ -40,11 +40,12 @@ import { inside, insideForReal, readJson } from './files.ts';
 import { failedReport } from './report.ts';
 import { readSatelliteViews } from './satellites.ts';
 import { readSettings } from './settings.ts';
+import { readStatus, STATUS_PATH, statusProblems } from './status.ts';
 import { readTeam, teamDirs } from './team.ts';
 
 const VIRTUAL = 'virtual:orbito/project';
 const RESOLVED = `\0${VIRTUAL}`;
-const STATUS_FILE = '.orbito/status.json';
+const STATUS_FILE = STATUS_PATH;
 /** The design process state: which process, and how far it got (`## Process progress`); read as text by the viewer. */
 const PROCESS_FILE = '.orbito/process.md';
 const COMMENTS_DIR = 'comments';
@@ -127,7 +128,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
     return true;
   };
   const pushComments = (server: ViteDevServer) =>
-    refresh(server, { type: 'custom', event: 'orbito:comments', data: readComments(resolve(root, COMMENTS_DIR)) });
+    refresh(server, { type: 'custom', event: 'orbito:comments', data: readComments(root) });
 
   return {
     name: 'orbito',
@@ -184,11 +185,11 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `const docs = Object.values(await settle(import.meta.glob('/design-system/**/*.docs.{tsx,jsx}'))).map((m) => m.default).filter(Boolean);`,
         `const { project, problems } = loadProject(config, screens, pages);`,
         // the project's version against this engine, first among the problems
-        `problems.unshift(...${json([...projectVersionProblems(root), ...satelliteProblems])});`,
+        `problems.unshift(...${json([...projectVersionProblems(root), ...statusProblems(root), ...satelliteProblems])});`,
         `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(existsSync(fontsPath) ? readFileSync(fontsPath, 'utf8') : '')}, docs };`,
         `const team = ${json(readTeam(root))};`,
         `const requirements = ${json(readRequirements(root))};`,
-        `export default { project, problems, statuses: ${json(readJson(statusPath, {}))}, comments: ${json(readComments(resolve(root, COMMENTS_DIR)))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)}, processState: ${json(processState)}, settings: { team: ${json(settings.team)} } };`,
+        `export default { project, problems, statuses: ${json(readStatus(root))}, comments: ${json(readComments(root))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)}, processState: ${json(processState)}, settings: { team: ${json(settings.team)} } };`,
       ].join('\n');
     },
     configureServer(server) {
@@ -232,7 +233,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       server.watcher.add(commentsDir);
       server.watcher.on('add', commentsChanged);
       server.watcher.on('unlink', commentsChanged);
-      server.middlewares.use(devEndpoints(root, resolve(root, STATUS_FILE), commentsDir, resolve(PACKAGES_ROOT, '..')));
+      server.middlewares.use(devEndpoints(root, resolve(PACKAGES_ROOT, '..')));
     },
     handleHotUpdate({ file, server }) {
       const rel = relative(root, resolve(file)).split(sep).join('/');
@@ -240,7 +241,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       // a status change, from the board or from Claude editing the file: send the file to the browser, no reload
       // (the board that made the change already shows the new value)
       if (rel === STATUS_FILE) {
-        refresh(server, { type: 'custom', event: 'orbito:status', data: readJson(resolve(root, STATUS_FILE), {}) });
+        refresh(server, { type: 'custom', event: 'orbito:status', data: readStatus(root) });
 
         return [];
       }

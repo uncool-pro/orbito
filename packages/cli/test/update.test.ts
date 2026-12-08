@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { adminHidden, fillCompose, pinnedImage } from '../src/install';
+import { adminHidden, ensureMountedFiles, fillCompose, pinnedImage } from '../src/install';
 import { LOCAL_MANIFEST } from '../src/manifest';
 import { pickRelease } from '../src/releases';
 import { fingerprint, MANIFEST, updateProject } from '../src/update';
@@ -719,6 +719,26 @@ describe('orbito update', () => {
       expect(read(join(root, '.orbito/local/settings.json'))).toBe('{}\n');
       // the team's file that exists is left as it is
       expect(read(join(root, '.orbito/settings.json'))).toBe('{ "models": "high" }');
+    });
+
+    it('stops the update, writing nothing, when a file the container mounts is a link (a broken one too)', () => {
+      const outside = join(base, 'outside');
+
+      mkdirSync(outside);
+      // a junction on Windows (no special rights needed), a symbolic link elsewhere: .orbito/local leads out, and nowhere
+      symlinkSync(outside, join(root, '.orbito/local'), 'junction');
+
+      expect(() => run()).toThrow(/\.orbito\/local\/settings\.json is a link/);
+      expect(() => ensureMountedFiles(root)).toThrow(/is a link/);
+      expect(existsSync(join(outside, 'settings.json'))).toBe(false);
+      // checked before anything is installed
+      expect(existsSync(join(root, '.claude'))).toBe(false);
+      expect(existsSync(join(root, 'compose.yaml'))).toBe(false);
+
+      rmSync(join(root, '.orbito/local'), { recursive: true, force: true });
+      symlinkSync(join(base, 'not-there'), join(root, '.orbito/local'), 'junction');
+      expect(() => ensureMountedFiles(root)).toThrow(/is a link/);
+      expect(existsSync(join(base, 'not-there'))).toBe(false);
     });
 
     it('says what stays visible in git status when the admin container cannot see the history', () => {

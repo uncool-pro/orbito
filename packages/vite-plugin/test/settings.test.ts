@@ -104,6 +104,35 @@ describe('saving the settings', () => {
     }
   });
 
+  it('never writes through a link that leads nowhere, which would be filled in outside the project', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'orbito-outside-'));
+
+    try {
+      mkdirSync(join(root, '.orbito'));
+      symlinkSync(join(outside, 'not-there'), join(root, '.orbito/local'), 'junction');
+
+      expect(() => saveSettings(root, { scope: 'local', set: { name: 'Ola' } })).toThrow(/a link/);
+      expect(existsSync(join(outside, 'not-there'))).toBe(false);
+    } finally {
+      rmSync(join(root, '.orbito/local'), { recursive: true, force: true });
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('never reads a settings file that sits behind a link', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'orbito-outside-'));
+
+    try {
+      writeFileSync(join(outside, 'settings.json'), '{ "workStatus": true }');
+      symlinkSync(outside, join(root, '.orbito'), 'junction');
+
+      expect(readSettings(root).team.workStatus).toBe(false);
+    } finally {
+      rmSync(join(root, '.orbito'), { recursive: true, force: true });
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   it('never writes through a link that leaves the project', () => {
     const outside = mkdtempSync(join(tmpdir(), 'orbito-outside-'));
 
@@ -112,7 +141,7 @@ describe('saving the settings', () => {
       // a junction on Windows (no special rights needed), a symbolic link elsewhere
       symlinkSync(outside, join(root, '.orbito/local'), 'junction');
 
-      expect(() => saveSettings(root, { scope: 'local', set: { name: 'Ola' } })).toThrow(/not inside the project/);
+      expect(() => saveSettings(root, { scope: 'local', set: { name: 'Ola' } })).toThrow(/a link/);
       expect(readdirSync(outside)).toEqual([]);
     } finally {
       rmSync(join(root, '.orbito/local'), { recursive: true, force: true });

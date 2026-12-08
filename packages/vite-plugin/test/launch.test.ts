@@ -1,5 +1,14 @@
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -164,6 +173,23 @@ describe('the personal launch from the board', () => {
     expect(refused('dev-team', true).code).toBe(409);
   });
 
+  it('never writes the personal file through a link, a broken one too, and reads nothing through it', () => {
+    const outside = join(base, 'outside');
+
+    mkdirSync(outside);
+    rmSync(join(root, '.orbito'), { recursive: true, force: true });
+    // a junction on Windows (no special rights needed), a symbolic link elsewhere
+    symlinkSync(outside, join(root, '.orbito'), 'junction');
+    expect(refused('dev', true).code).toBe(403);
+    expect(readdirSync(outside)).toEqual([]);
+
+    rmSync(join(root, '.orbito'), { recursive: true, force: true });
+    symlinkSync(join(base, 'not-there'), join(root, '.orbito'), 'junction');
+    expect(refused('dev', true).code).toBe(403);
+    expect(existsSync(join(base, 'not-there'))).toBe(false);
+    rmSync(join(root, '.orbito'), { recursive: true, force: true });
+  });
+
   it('never overwrites a personal file it cannot read', () => {
     put(personalFile(), '{ nope');
     expect(refused('dev', true).code).toBe(409);
@@ -195,12 +221,7 @@ describe('the endpoint', () => {
         end: (text: string) => done({ code: res.statusCode, text }),
       };
 
-      devEndpoints(
-        root,
-        join(root, '.orbito/status.json'),
-        undefined,
-        withTool ? tool : undefined,
-      )(req, res, () => done({ code: 0, text: 'passed' }));
+      devEndpoints(root, withTool ? tool : undefined)(req, res, () => done({ code: 0, text: 'passed' }));
       req.emit('data', body ?? '');
       req.emit('end');
     });

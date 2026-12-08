@@ -5,7 +5,7 @@
 // field a newer Orbito wrote) stays as it is. In a container both files are mounted on their own and writable, so a file
 // is written in place, never replaced by a rename.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname } from 'node:path';
 
 import {
   changePersonSettings,
@@ -18,16 +18,19 @@ import {
 import type { PersonChange, PersonSettings, TeamChange, TeamSettings } from '@uncool-pro/orbito-core';
 
 import { RequestError } from './errors.ts';
-import { inside, insideForReal } from './files.ts';
+import { readablePath, writablePath } from './files.ts';
 
 export type SettingsChange = { scope?: unknown; set?: unknown };
 export type SettingsState = { team: TeamSettings; local: PersonSettings };
 
 const CONFLICT = /^(<{7}|>{7}|={7})( |$)/m;
 
-/** The parsed content of a settings file: `{}` for a missing or empty one, `null` for one that cannot be read. */
-const readRaw = (file: string): unknown => {
-  if (!existsSync(file)) return {};
+/**
+ * The parsed content of a settings file: `{}` for a missing, empty or link file (a link is never read, see
+ * `writablePath`), `null` for one that cannot be read.
+ */
+const readRaw = (file: string | undefined): unknown => {
+  if (!file || !existsSync(file)) return {};
   const text = readFileSync(file, 'utf8');
 
   if (!text.trim()) return {};
@@ -40,8 +43,8 @@ const readRaw = (file: string): unknown => {
 
 /** Both files, as the board uses them (a file that cannot be read counts as empty here; saving refuses it). */
 export const readSettings = (root: string): SettingsState => ({
-  team: parseTeamSettings(readRaw(resolve(root, TEAM_SETTINGS_PATH))),
-  local: parsePersonSettings(readRaw(resolve(root, PERSON_SETTINGS_PATH))),
+  team: parseTeamSettings(readRaw(readablePath(root, TEAM_SETTINGS_PATH))),
+  local: parsePersonSettings(readRaw(readablePath(root, PERSON_SETTINGS_PATH))),
 });
 
 /**
@@ -54,14 +57,10 @@ export const saveSettings = (root: string, { scope, set }: SettingsChange): Sett
   if (scope !== 'local' && scope !== 'team') throw new RequestError('scope must be local or team');
   if (!set || typeof set !== 'object' || Array.isArray(set)) throw new RequestError('set must be an object');
   const path = scope === 'team' ? TEAM_SETTINGS_PATH : PERSON_SETTINGS_PATH;
-  const file = resolve(root, path);
+  // the file and the folders on the way are the project's own, also once links are followed (a broken link included):
+  // nothing is written through a link out
+  const file = writablePath(root, path);
   const folder = dirname(file);
-
-  // the file and the folders on the way are the project's own, also once links are followed: nothing is written through a link out
-  if (!inside(root, file)) throw new RequestError(`${path} is not inside the project`, 403);
-  for (const dir of [resolve(root, '.orbito'), folder])
-    if (existsSync(dir) && !insideForReal(root, dir)) throw new RequestError(`${path} is not inside the project`, 403);
-  if (existsSync(file) && !insideForReal(root, file)) throw new RequestError(`${path} is not inside the project`, 403);
   const raw = readRaw(file);
 
   if (raw === null || (existsSync(file) && CONFLICT.test(readFileSync(file, 'utf8'))) || Array.isArray(raw))
@@ -73,8 +72,18 @@ export const saveSettings = (root: string, { scope, set }: SettingsChange): Sett
   const text = `${JSON.stringify(result.raw, null, 2)}\n`;
 
   if (!existsSync(file) || readFileSync(file, 'utf8') !== text) {
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(file, text);
+    try {
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(file, text);
+    } catch (e) {
+      // a project in Docker made before the two settings files were mounted: the folder is read-only there
+      if (e instanceof Error && 'code' in e && (e.code === 'EROFS' || e.code === 'EACCES'))
+        throw new RequestError(
+          'This file is read-only here. In Docker, add the two settings lines to compose.yaml (see UPGRADE_NOTES.md)',
+          409,
+        );
+      throw e;
+    }
   }
 
   return readSettings(root);

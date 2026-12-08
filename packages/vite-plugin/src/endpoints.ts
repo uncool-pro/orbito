@@ -20,12 +20,12 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import { changeComments, readComments } from './comments.ts';
 import type { CommentChange } from './comments.ts';
 import { RequestError } from './errors.ts';
-import { insideForReal, readJson } from './files.ts';
+import { insideForReal } from './files.ts';
 import { launchSatellite } from './launch.ts';
 import type { LaunchChange } from './launch.ts';
 import { readSettings, saveSettings } from './settings.ts';
 import type { SettingsChange } from './settings.ts';
-import { saveStatus } from './status.ts';
+import { readStatus, saveStatus } from './status.ts';
 import type { StatusChange } from './status.ts';
 
 type Headers = Record<string, string | string[] | undefined>;
@@ -124,7 +124,7 @@ export const fromOtherSite = ({ headers }: { headers: Headers }): boolean => {
 
 /** Middleware for the dev server: the endpoints above, for the project in `root`. */
 export const devEndpoints =
-  (root: string, statusFile: string, commentsDir = resolve(root, 'comments'), tool?: string) =>
+  (root: string, tool?: string) =>
   (req: EndpointRequest, res: EndpointResponse, next: () => void): void => {
     const url = new URL(req.url ?? '/', 'http://x');
     const reply: Reply = (code, body, type = 'application/json; charset=utf-8') => {
@@ -176,10 +176,10 @@ export const devEndpoints =
         if (req.method === 'POST')
           return withBody(req, reply, (change: CommentChange) => ({
             screen: change.screen,
-            comments: changeComments(commentsDir, change),
+            comments: changeComments(root, change),
           }));
 
-        return reply(200, readComments(commentsDir));
+        return reply(200, readComments(root));
       }
       // in a container the root is the container's; the folder on the person's computer comes from compose (ORBITO_HOST_ROOT)
       case '/__orbito/env': {
@@ -239,9 +239,9 @@ export const devEndpoints =
       case '/__orbito/status': {
         if (!only('GET', 'POST')) return;
         if (req.method === 'POST')
-          return withBody(req, reply, (change: StatusChange) => ({ ...saveStatus(statusFile, change), id: change.id }));
+          return withBody(req, reply, (change: StatusChange) => ({ ...saveStatus(root, change), id: change.id }));
 
-        return reply(200, readJson(statusFile, {}));
+        return reply(200, readStatus(root));
       }
       default:
         return next();

@@ -25,7 +25,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-import { copyTree } from './files.ts';
+import { copyTree, safeProjectFile } from './files.ts';
 import { isNewerVersion } from './releases.ts';
 import {
   PERSON_SETTINGS_PATH,
@@ -64,8 +64,33 @@ const PERSONAL_FILES = [LOCAL_SETTINGS, '.orbito/local/', 'feedback.md'];
  * in their place. The status file, this person's choice of satellites, and the two settings files (the team's, and the
  * person's own in `.orbito/local/`, which is never committed). A file that is there is not touched.
  */
+const MOUNTED_FILES = ['.orbito/status.json', PERSONAL_SATELLITES, TEAM_SETTINGS_PATH, PERSON_SETTINGS_PATH];
+
+/**
+ * Stops with a plain message when one of those files is a link (a broken one too), or sits behind one: it would be
+ * written through to a place outside the project, and the container would mount that place. Nothing is written first.
+ */
+export const checkMountedFiles = (root: string): void => {
+  for (const file of MOUNTED_FILES) {
+    if (!('refused' in safeProjectFile(root, file))) continue;
+    throw new Error(
+      `${file} is a link, or sits behind one. Orbito does not write through links, so the update stops here: remove the link, make it a normal file (or folder), and run the update again`,
+    );
+  }
+};
+
+/** Whether the project runs in the container (the update runs in it, or the project says so). */
+const runsInContainer = (root: string): boolean => {
+  const runtimeFile = join(root, '.orbito', 'runtime');
+
+  return (
+    !!process.env.ORBITO_CONTAINER || (existsSync(runtimeFile) && readFileSync(runtimeFile, 'utf8').trim() === 'docker')
+  );
+};
+
 export const ensureMountedFiles = (root: string): void => {
-  for (const file of ['.orbito/status.json', PERSONAL_SATELLITES, TEAM_SETTINGS_PATH, PERSON_SETTINGS_PATH]) {
+  checkMountedFiles(root);
+  for (const file of MOUNTED_FILES) {
     if (existsSync(join(root, file))) continue;
     mkdirSync(dirname(join(root, file)), { recursive: true });
     writeFileSync(join(root, file), '{}\n');
@@ -266,6 +291,9 @@ export const installTeam = ({
   const before = mergeManifests(teamList?.manifest ?? null, localList?.manifest ?? null);
   const after: Manifest = { version: toolVersion(tool), items: {}, satellites: {} };
 
+  // a link where the container will mount a file stops the update before anything is written
+  if (runsInContainer(root)) checkMountedFiles(root);
+
   // which satellites are on, and what each brings; anything wrong stops the update before a file is touched
   const official = readSatellites(join(tool, SATELLITES_DIR), 'official');
   const local = readSatellites(join(root, SATELLITES_DIR), 'local');
@@ -463,10 +491,7 @@ export const installTeam = ({
   }
   // the container setup, pinned to this version of Orbito, only where it is used; a project moves to a container by running the update from the image
   const composeTemplate = join(tool, 'templates/base/compose.yaml');
-  const runtimeFile = join(root, '.orbito', 'runtime');
-  const inContainer =
-    !!process.env.ORBITO_CONTAINER ||
-    (existsSync(runtimeFile) && readFileSync(runtimeFile, 'utf8').trim() === 'docker');
+  const inContainer = runsInContainer(root);
 
   if (inContainer && existsSync(composeTemplate)) {
     const dir = mkdtempSync(join(tmpdir(), 'orbito-'));
