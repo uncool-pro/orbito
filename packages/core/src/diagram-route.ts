@@ -139,8 +139,12 @@ export class UsedSegments {
  * rectangle: a route asks for every step of its search, and a page has hundreds of cards. The answers are the same as
  * testing each rectangle in turn, in the order the rectangles were given.
  */
+const BIG = 64;
+
 export class RectIndex {
   private readonly buckets = new Map<number, number[]>();
+  /** Rectangles that would fill more than `BIG` buckets (a feature's whole field): asked every time instead. */
+  private readonly big: number[] = [];
   private readonly rects: readonly Rect[];
   private readonly size: number;
 
@@ -159,6 +163,11 @@ export class RectIndex {
   }
 
   private insert(r: Rect, i: number) {
+    if ((this.cell(r.x + r.w) - this.cell(r.x) + 1) * (this.cell(r.y + r.h) - this.cell(r.y) + 1) > BIG) {
+      this.big.push(i);
+
+      return;
+    }
     for (let bx = this.cell(r.x); bx <= this.cell(r.x + r.w); bx++)
       for (let by = this.cell(r.y); by <= this.cell(r.y + r.h); by++) {
         const k = RectIndex.key(bx, by);
@@ -172,13 +181,17 @@ export class RectIndex {
   /** The indexes of the rectangles that hold the point strictly inside (not on an edge), in the order they were given. */
   containing(x: number, y: number): number[] {
     const list = this.buckets.get(RectIndex.key(this.cell(x), this.cell(y)));
+    const found = list ? list.filter((i) => inside(x, y, this.rects[i]!)) : [];
 
-    return list ? list.filter((i) => inside(x, y, this.rects[i]!)) : [];
+    if (!this.big.length) return found;
+    for (const i of this.big) if (inside(x, y, this.rects[i]!)) found.push(i);
+
+    return found.sort((a, b) => a - b);
   }
 
   /** The indexes of the rectangles that may meet `q` grown by `margin` (a superset: test each), in the order given. */
   near(q: Rect, margin = 0): number[] {
-    const out = new Set<number>();
+    const out = new Set<number>(this.big);
 
     for (let bx = this.cell(q.x - margin); bx <= this.cell(q.x + q.w + margin); bx++)
       for (let by = this.cell(q.y - margin); by <= this.cell(q.y + q.h + margin); by++)
@@ -216,6 +229,11 @@ const prepare = (obstacles: readonly Obstacle[], margin: number): Prepared => {
 
   return hit;
 };
+
+/** The index of one list of soft areas, made once per list (every arrow of a diagram is routed with the same one). */
+const softIndexes = new WeakMap<readonly { r: Rect }[], RectIndex>();
+const softIndexOf = (soft: readonly { r: Rect }[]): RectIndex =>
+  softIndexes.get(soft) ?? softIndexes.set(soft, new RectIndex(soft.map((s) => s.r))).get(soft)!;
 
 /** A binary min-heap of (priority, state), in two flat arrays: no pair is allocated per push. */
 class Heap {
@@ -416,7 +434,7 @@ const search = (o: RouteOptions, { index, edgesX, edgesY, s, e, bend }: Grid): R
   const goalDirIx = dirs.indexOf(goalDir);
   const h = (i: number, j: number) => Math.abs(xs[i]! - xs[ei]!) + Math.abs(ys[j]! - ys[ej]!);
   const soft = o.soft ?? [];
-  const softIndex = soft.length > 8 ? new RectIndex(soft.map((s) => s.r)) : null;
+  const softIndex = soft.length > 8 ? softIndexOf(soft) : null;
   // the multiplier of the grid segment from cell `a` to its neighbour `b`: 0 = blocked, otherwise its cost per px
   const weight = (a: number, b: number, x1: number, y1: number, x2: number, y2: number): number => {
     const k = Math.min(a, b) * 2 + (y1 === y2 ? 0 : 1);

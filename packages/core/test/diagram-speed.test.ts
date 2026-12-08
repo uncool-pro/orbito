@@ -82,3 +82,19 @@ describe('a route that cannot exist', () => {
     ).toEqual(free!.pts);
   });
 });
+
+describe('the index of rectangles', () => {
+  // a board's fields are thousands of units wide, and every arrow is routed with them as soft areas: filed in buckets of
+  // a card's size, one field filled hundreds of thousands of buckets per arrow (a 120-screen board took 175 ms, not 80)
+  it('files a huge rectangle once, and still finds it', () => {
+    const field = { x: -50_000, y: -50_000, w: 100_000, h: 100_000 };
+    const card = { x: 10, y: 10, w: 100, h: 40 };
+    const t0 = performance.now();
+    const index = new RectIndex([card, field]);
+
+    expect(performance.now() - t0).toBeLessThan(50);
+    expect(index.containing(20, 20)).toEqual([0, 1]);
+    expect(index.containing(5000, 5000)).toEqual([1]);
+    expect(index.near({ x: 5000, y: 5000, w: 1, h: 1 })).toEqual([1]);
+  });
+});
