@@ -133,12 +133,13 @@ const BuiltWith = ({ screen: s }: { screen: Screen<ComponentType> }) => {
   );
 };
 
-/** Other screens that are states of this one (by code: `PL-01`, `PL-01-E`, `PL-01-L`); nothing when there are none. */
+/** Other screens that are states of this one (declared in the flows, or by code: `PL-01`, `PL-01-E`); nothing when there are none. */
 const ScreenStates = ({ screen: s }: { screen: Screen<ComponentType> }) => {
   const t = useT();
-  const { screens } = useViewer();
+  const { screens, project } = useViewer();
   const { select } = useShell();
-  const states = stateScreens(s, screens.values());
+  const declared = project.pages.flatMap((p) => p.flows.flatMap((f) => f.states ?? []));
+  const states = stateScreens(s, screens.values(), declared);
 
   if (states.length === 0) return null;
 

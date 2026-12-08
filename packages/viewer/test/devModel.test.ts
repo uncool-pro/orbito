@@ -91,4 +91,28 @@ describe('the states of a screen', () => {
 
     expect(stateScreens(near[0]!, near)).toEqual([]);
   });
+
+  it('takes the states the flows declare first, in their order, from the step or any of its states', () => {
+    const declared = [
+      { screen: 'detail', of: 'list' },
+      { screen: 'sandbox', of: 'list' },
+    ];
+
+    for (const id of ['list', 'detail', 'sandbox'])
+      expect(stateScreens(screens.find((x) => x.id === id)!, screens, declared).map((x) => x.id)).toEqual([
+        'list',
+        'detail',
+        'sandbox',
+      ]);
+  });
+
+  it('falls back to codes for a screen the flows say nothing about, and ignores states of screens that are gone', () => {
+    const declared = [{ screen: 'gone', of: 'list' }];
+
+    expect(stateScreens(screens[0]!, screens, declared).map((x) => x.id)).toEqual([
+      'list',
+      'list-empty',
+      'list-loading',
+    ]);
+  });
 });
