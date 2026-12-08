@@ -493,7 +493,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     setInspectorExtra(
       <section className="pd-insp">
         <h4>{t.summary}</h4>
-        <p className="pd-muted">{links ? t.featuresSummary(page.flows.length, screensCount) : t.detecting}</p>
+        <p className="pd-muted">{links ? t.featuresSummary(layout.fields.length, screensCount) : t.detecting}</p>
         <ul className="pd-insp__features">
           {page.flows.map((f) => (
             <li key={f.key}>
@@ -519,7 +519,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     );
 
     return () => setInspectorExtra(null);
-  }, [counts, screensCount, links, t, page, flowStatus, team.workStatus]);
+  }, [counts, screensCount, layout.fields.length, links, t, page, flowStatus, team.workStatus]);
 
   const hueOf = new Map(layout.fields.map((f) => [f.key, f.hue]));
   const hue = (field: string) => hueOf.get(field) ?? 'teal';

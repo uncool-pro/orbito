@@ -143,6 +143,7 @@ const en = {
   claudeRef: (name: string, code: string, file: string) =>
     `Screen "${name}"${code ? ` (${code})` : ''}, file ${file}: `,
   summary: 'This page',
+  flowsCount: (n: number) => (n === 1 ? '1 flow' : `${n} flows`),
   featuresSummary: (f: number, s: number) =>
     `${f === 1 ? '1 feature' : `${f} features`} · ${s === 1 ? '1 screen' : `${s} screens`}`,
   details: 'Details',

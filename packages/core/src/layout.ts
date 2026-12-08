@@ -44,18 +44,26 @@ export const cardSize = (vp: Viewport): CardSize => {
   return { scale, frameW, frameH, w: frameW + G.cardPad * 2, h: G.cardHead + frameH + G.cardPad * 2 };
 };
 
-/** Room on the board: its cards are live screens with a title row, and a switch above and a tag below some of them. */
+/**
+ * The interface a card carries outside its box, which arrows and other cards keep clear of: the version switch above it
+ * (`.pd-card__switch`, 22 high, 26 above the card) and the "In review" tag under its screen (12 below the screen, 20
+ * high, so 22 under the card). The engine lays out the card with these bands; the card itself is drawn without them.
+ */
+const UI_ABOVE = 28;
+const UI_BELOW = 24;
+
+/** Room on the board: live screens with a title row, labels in the board's bigger type. */
 const BOARD_SPACE: Partial<DiagramSpace> = {
   out: 120,
   pad: 48,
   headH: 56,
-  headGap: 44,
+  headGap: 28,
   headText: 18 / 13,
-  stateGap: 80,
-  stateGapLabelled: 88,
-  bandGap: 120,
-  laneTop: 44,
-  laneTopLabelled: 52,
+  stateGap: 56,
+  stateGapLabelled: 64,
+  bandGap: 100,
+  laneTop: 24,
+  laneTopLabelled: 36,
   fieldGap: 160,
   rowWidth: 4000,
   labelH: 28,
@@ -166,7 +174,24 @@ export const layoutBoard = (b: BoardInput): BoardLayout => {
       y: G.cardHead + G.cardPad + Math.min(s.frameH - 6, Math.max(6, y)),
     };
   };
-  const cards: DiagramCards = { size: sizeOf, exit: EXIT_CARD, anchor, space: BOARD_SPACE, labels: 'all' };
+  // the engine lays out each card with the bands of its interface (see UI_ABOVE)
+  const boxOf = (id: string) => {
+    const s = sizeOf(id);
+
+    return { w: s.w, h: UI_ABOVE + s.h + UI_BELOW };
+  };
+  const anchorInBox = (from: string, to: string): Pt | undefined => {
+    const p = anchor(from, to);
+
+    return p && { x: p.x, y: p.y + UI_ABOVE };
+  };
+  const cards: DiagramCards = {
+    size: boxOf,
+    exit: EXIT_CARD,
+    anchor: anchorInBox,
+    space: BOARD_SPACE,
+    labels: 'all',
+  };
   const d = buildDiagram(inputOf(b), {
     level: b.flowKey ? 'feature' : 'page',
     flowKey: b.flowKey,
@@ -182,6 +207,7 @@ export const layoutBoard = (b: BoardInput): BoardLayout => {
       .filter((n) => n.kind !== 'exit')
       .map((n) => {
         const s = sizeOf(n.screen);
+        const y = n.y + UI_ABOVE;
 
         return {
           key: `${n.field}:${n.screen}`,
@@ -191,10 +217,10 @@ export const layoutBoard = (b: BoardInput): BoardLayout => {
           ...(n.tag ? { tag: n.tag } : {}),
           flows: n.flows,
           x: n.x,
-          y: n.y,
-          w: n.w,
-          h: n.h,
-          frame: { x: n.x + G.cardPad, y: n.y + G.cardHead + G.cardPad, w: s.frameW, h: s.frameH, scale: s.scale },
+          y,
+          w: s.w,
+          h: s.h,
+          frame: { x: n.x + G.cardPad, y: y + G.cardHead + G.cardPad, w: s.frameW, h: s.frameH, scale: s.scale },
         };
       }),
     exits: d.nodes.filter((n) => n.kind === 'exit'),
