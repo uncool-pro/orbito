@@ -14,7 +14,7 @@ The UX designer decides structure and behaviour; the UI designer makes each scre
 
 ## Before you change a screen
 
-**Handover stages (soft guard).** When `handoverStages` is on in `.orbito/settings.json` and the feature has a `stage` in `.orbito/status.json` that is not the role of the person asking (`.orbito/local/settings.json`: requirements = pm, ux = ux, ui = ui, ready = dev), do not change its screens silently: leave a proposal (a comment on the screen, or ask) and write one line in the feature's `note` saying so. Their own stage, no stage, or stages off: carry on.
+**Handover stages (soft guard).** When stages are on and the feature's `stage` is not the role of the person asking, propose instead of changing its screens silently: the rule is in `orbito-workspace` ("Handover stages").
 
 ## Migrating a lo-fi screen
 1. Keep its structure, links, states and copy; replace each lo-fi component with the design system's equivalent (same names and props where the role is the same, so most screens switch without edits).
