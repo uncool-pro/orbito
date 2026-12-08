@@ -8,6 +8,8 @@ import type { ModelMode } from './models.ts';
  *   `.orbito/local/settings.json`  "Only me": one person's name and role. Stays on this computer, never in git.
  *   `.orbito/settings.json`        "This project": what the whole team shares, saved in the repository. It also holds
  *                                  the model mode (`models`, `orbito models --team`).
+ *   `.orbito/settings.local.json`  the older personal file: one person's own model mode (`models`, `orbito models`, the
+ *                                  switch in the top bar). Git-ignored. A field is never moved between the two personal files.
  *
  * Both files grow only: a field this Orbito does not know (written by a newer one) is skipped when reading and kept as it
  * is when writing. The parsers are pure and tolerant: a missing file, a broken value or a stranger's field never throws,
@@ -16,6 +18,7 @@ import type { ModelMode } from './models.ts';
 
 export const TEAM_SETTINGS_PATH = '.orbito/settings.json';
 export const PERSON_SETTINGS_PATH = '.orbito/local/settings.json';
+export const MODEL_SETTINGS_PATH = '.orbito/settings.local.json';
 
 /** The role a person works in. It shows next to the name on comments and says which stage of a feature is theirs. */
 export const ROLES = ['dev', 'ux', 'ui', 'pm'] as const;
@@ -64,6 +67,13 @@ export const parsePersonSettings = (raw: unknown): PersonSettings => {
     ...(name && name.length <= MAX_NAME && !/[\r\n]/.test(name) ? { name } : {}),
     ...(isRole(o.role) ? { role: o.role } : {}),
   };
+};
+
+/** The model mode a person chose, from the parsed content of `.orbito/settings.local.json` (`undefined` when it says none). */
+export const parseModelChoice = (raw: unknown): ModelMode | undefined => {
+  const mode = asObject(raw).models;
+
+  return isModelMode(mode) ? mode : undefined;
 };
 
 /** What the board may change in a file: only these fields; `null` takes a field away. */

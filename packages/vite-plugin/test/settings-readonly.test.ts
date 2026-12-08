@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// a project in Docker that was made before compose.yaml mounted the two settings files: the folder is read-only there
+// a project in Docker that was made before compose.yaml mounted the settings files: the folder is read-only there
 vi.mock('node:fs', async (original) => {
   const fs = await original<typeof import('node:fs')>();
   const readOnly = () =>
@@ -35,6 +35,7 @@ describe('saving settings where the file is read-only (an older Docker setup)', 
     for (const [scope, set] of [
       ['team', { workStatus: true }],
       ['local', { name: 'Ola' }],
+      ['models', { models: 'high' }],
     ] as const) {
       let error: (Error & { code?: number }) | undefined;
 
@@ -45,7 +46,7 @@ describe('saving settings where the file is read-only (an older Docker setup)', 
       }
       expect(error?.code).toBe(409);
       expect(error?.message).toBe(
-        'This file is read-only here. In Docker, add the two settings lines to compose.yaml (see UPGRADE_NOTES.md)',
+        'This file is read-only here. In Docker, add the settings lines to compose.yaml (see UPGRADE_NOTES.md)',
       );
       expect(error?.message).not.toMatch(/\/project|EROFS/);
     }

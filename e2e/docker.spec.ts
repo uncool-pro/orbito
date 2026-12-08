@@ -201,7 +201,7 @@ test.describe
       }).toPass({ timeout: 10_000 });
     });
 
-    test('saves your settings into the two mounted files and nothing else', async ({ request }) => {
+    test('saves your settings into the mounted files and nothing else', async ({ request }) => {
       const me = await request.post(`${BOARD}/__orbito/settings`, {
         data: { scope: 'local', set: { name: 'Z kontenera', role: 'dev' } },
       });
@@ -209,7 +209,14 @@ test.describe
       expect(me.ok()).toBe(true);
       expect(readFileSync(join(project, '.orbito/local/settings.json'), 'utf8')).toContain('Z kontenera');
       expect(readFileSync(join(project, '.orbito/settings.json'), 'utf8')).toContain('workStatus');
-      // anything but the two files is refused, and a request from another site is too
+      // the model mode of the top bar's switch goes to its own mounted file
+      const mode = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: 'models', set: { models: 'high' } },
+      });
+
+      expect(mode.ok()).toBe(true);
+      expect(readFileSync(join(project, '.orbito/settings.local.json'), 'utf8')).toContain('"models": "high"');
+      // anything but those files is refused, and a request from another site is too
       const other = await request.post(`${BOARD}/__orbito/settings`, {
         data: { scope: '../screens', set: { name: 'x' } },
       });

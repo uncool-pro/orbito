@@ -26,6 +26,7 @@ import { analyzeProject } from '@uncool-pro/orbito-cli/analyze';
 import { toolVersion } from '@uncool-pro/orbito-cli/install';
 import {
   checkProjectVersion,
+  MODEL_SETTINGS_PATH,
   PERSON_SETTINGS_PATH,
   PROJECT_FILE,
   parseRequirements,
@@ -39,7 +40,7 @@ import { devEndpoints } from './endpoints.ts';
 import { inside, insideForReal, readJson } from './files.ts';
 import { failedReport } from './report.ts';
 import { readSatelliteViews } from './satellites.ts';
-import { readSettings } from './settings.ts';
+import { modeOf, readSettings } from './settings.ts';
 import { readStatus, STATUS_PATH, statusProblems } from './status.ts';
 import { readTeam, teamDirs } from './team.ts';
 
@@ -50,8 +51,8 @@ const STATUS_FILE = STATUS_PATH;
 const PROCESS_FILE = '.orbito/process.md';
 const COMMENTS_DIR = 'comments';
 const FONTS_FILE = 'design-system/fonts.css';
-/** Settings that pick the model mode, shown in the top bar and on the skills map. */
-const SETTINGS_FILES = ['.orbito/settings.local.json', '.orbito/models.json'];
+/** The profiles behind the model mode, shown on the skills map: a change reloads the board (the person's own choice of mode is pushed instead, see `settingsChanged`). */
+const SETTINGS_FILES = ['.orbito/models.json'];
 /** The team's and the person's choice of satellites, and what was installed: a change reloads the board. */
 const SATELLITE_FILES = [
   '.orbito/satellites.json',
@@ -102,6 +103,8 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
   let dev = false;
   /** The team's model mode as last read: a change of it reloads the board (it is read once), a change of the switches does not. */
   let models: string | undefined;
+  /** The model mode in use as last read: the skills map shows each role's model in it, so a move of it sends the team again. */
+  let mode: string | undefined;
 
   /**
    * The project module carries everything read from files (statuses, comments, tokens, the report, the team): after a
@@ -117,13 +120,27 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
   const reload = (server: ViteDevServer) => refresh(server, { type: 'full-reload' });
   /** The settings files changed (from the board or by hand): the open board gets both, without a reload unless the model mode moved. */
   const settingsChanged = (server: ViteDevServer, rel: string): boolean => {
-    if (rel !== TEAM_SETTINGS_PATH && rel !== PERSON_SETTINGS_PATH) return false;
+    if (rel !== TEAM_SETTINGS_PATH && rel !== PERSON_SETTINGS_PATH && rel !== MODEL_SETTINGS_PATH) return false;
     const now = readSettings(root);
     const moved = rel === TEAM_SETTINGS_PATH && now.team.models !== models;
 
     models = now.team.models;
-    if (moved) reload(server);
-    else refresh(server, { type: 'custom', event: 'orbito:settings', data: now });
+    if (moved) {
+      reload(server);
+
+      return true;
+    }
+    // the person's own mode: flipped on the board or by `orbito models`; the board takes it in place, with the team as it
+    // works in the new mode (each role's model), so nothing reloads and the switch answers at once
+    const inUse = modeOf(root).mode;
+    const team = rel === MODEL_SETTINGS_PATH && inUse !== mode ? readTeam(root) : null;
+
+    mode = inUse;
+    refresh(server, {
+      type: 'custom',
+      event: 'orbito:settings',
+      data: { ...now, ...(team ? { teamInfo: team } : {}) },
+    });
 
     return true;
   };
@@ -174,6 +191,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       const settings = readSettings(root);
 
       models = settings.team.models;
+      mode = modeOf(root).mode;
 
       return [
         `import config from ${json(configPath)};`,

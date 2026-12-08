@@ -3,18 +3,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { buildTeam, listOf, modelFor, parseFrontmatter, resolveMode, skillModels } from '@uncool-pro/orbito-core';
-import type {
-  AgentSource,
-  ModelProfiles,
-  OrbitoSettings,
-  SatelliteInfo,
-  SkillSource,
-  Team,
-} from '@uncool-pro/orbito-core';
+import { buildTeam, listOf, modelFor, parseFrontmatter, skillModels } from '@uncool-pro/orbito-core';
+import type { AgentSource, ModelProfiles, SatelliteInfo, SkillSource, Team } from '@uncool-pro/orbito-core';
 import { readManaged } from '@uncool-pro/orbito-cli/manifest';
 
 import { readJson } from './files.ts';
+import { modeOf } from './settings.ts';
 
 // the tool's folder, for telling what ships with Orbito from the project's own items
 const TOOL_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -165,12 +159,9 @@ export const readTeam = (root: string): Team | null => {
       }),
   );
 
-  // the model mode of the person running the viewer: environment → personal settings → the team's default
-  const { mode, source } = resolveMode({
-    env: process.env.ORBITO_MODELS,
-    local: readJson<OrbitoSettings>(resolve(root, '.orbito/settings.local.json'), {}),
-    team: readJson<OrbitoSettings>(resolve(root, '.orbito/settings.json'), {}),
-  });
+  // the model mode of the person running the viewer: environment → personal settings → the team's default (the board
+  // works it out the same way, from the same two readings, when the person flips the switch)
+  const { mode, source } = modeOf(root);
   const profiles =
     readJson<ModelProfiles | undefined>(resolve(root, '.orbito/models.json'), undefined) ??
     readJson<ModelProfiles | undefined>(resolve(TOOL_ROOT, 'satellites/orbit/models.json'), undefined);
