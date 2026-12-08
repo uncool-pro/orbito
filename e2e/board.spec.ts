@@ -704,3 +704,25 @@ test('the pages list grows and shrinks by its bottom edge, and keeps its height'
   await expect.poll(height).toBe(await list.evaluate((ul) => ul.scrollHeight));
   await page.evaluate(() => localStorage.removeItem('pd.pagesHeight'));
 });
+
+test.describe('a narrow board', () => {
+  test('the island and the first screen stay clear: the island fits the board, the changes bar covers no card', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openBoard(page);
+    const main = await page.locator('.pd-main').boundingBox();
+    const island = await page.locator('.pd-island').boundingBox();
+
+    expect(main && island).toBeTruthy();
+    if (!main || !island) return;
+    expect(island.x).toBeGreaterThanOrEqual(main.x);
+    expect(island.x + island.width).toBeLessThanOrEqual(main.x + main.width);
+    // the camera starts under the Approved / Latest bar and its list of changes
+    const bar = await page.locator('.pd-changes').boundingBox();
+    const card = await page.locator('[data-card]').first().boundingBox();
+
+    expect(bar && card).toBeTruthy();
+    if (bar && card) expect(card.y).toBeGreaterThan(bar.y + bar.height);
+  });
+});

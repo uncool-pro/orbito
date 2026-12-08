@@ -34,6 +34,13 @@ import { useFindingTitles } from './findings';
 import { liveCards, sameKeys } from './live';
 
 const TOOLBAR_INSET = 16;
+
+/** Room the camera leaves at the top: the Approved / Latest bar and its list of changes float there, over the board. */
+const topInset = (el: HTMLElement | null) => {
+  const bar = el?.querySelector<HTMLElement>('.pd-changes');
+
+  return bar ? bar.offsetTop + bar.offsetHeight + 12 : TOOLBAR_INSET;
+};
 const MOUNT_MARGIN = 400; // screen px around the view in which cards get their live screen
 const KEEP_VIEWS = 1; // …and keep it until they are this many views away
 
@@ -116,13 +123,13 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     const k = Math.min(0.9, Math.max(0.2, (w - 48) / Math.max(1, L.w)));
 
     return L.h * k <= h - 80
-      ? fitRect({ x: 0, y: 0, w: L.w, h: L.h }, { w, h }, { inset: TOOLBAR_INSET, maxK: 0.9 })
-      : { k, x: (w - L.w * k) / 2, y: 24 };
+      ? fitRect({ x: 0, y: 0, w: L.w, h: L.h }, { w, h }, { inset: topInset(root.current), maxK: 0.9 })
+      : { k, x: (w - L.w * k) / 2, y: Math.max(24, topInset(root.current)) };
   }, []);
   const fitAll = useCallback(
     () =>
       fitRect({ x: 0, y: 0, w: layoutRef.current.w, h: layoutRef.current.h }, sizeOf(root.current), {
-        inset: TOOLBAR_INSET,
+        inset: topInset(root.current),
         maxK: 1,
       }),
     [],

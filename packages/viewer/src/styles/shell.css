@@ -22,6 +22,8 @@
 /* the board runs between the floating panels, with the same rounded corners */
 .pd-main {
   grid-area: main;
+  /* a container, so the island can grow compact when both side panels leave the board little room */
+  container: pd-main / inline-size;
   position: relative;
   overflow: hidden;
   min-width: 0;
@@ -618,6 +620,24 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--pd-ink);
+}
+/* a narrow board (a small screen with both side panels open): the island drops its word labels, then the zoom buttons
+   (pinch, Ctrl + wheel and Shift+1 still zoom), so it never runs past the edges of the board */
+@container pd-main (max-width: 660px) {
+  .pd-island {
+    gap: 4px;
+  }
+  .pd-island__modelabel {
+    display: none;
+  }
+  .pd-island__modes a {
+    padding: 0 9px;
+  }
+}
+@container pd-main (max-width: 540px) {
+  .pd-island__zoom {
+    display: none;
+  }
 }
 @media (max-width: 900px) {
   .pd-shell,

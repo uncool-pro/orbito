@@ -2,6 +2,8 @@
 // the screens of a feature on the board: what a person sees, in a real browser.
 import { expect, test } from '@playwright/test';
 
+import { chooseMode } from './settings-helpers.ts';
+
 test.describe('design-system catalog', () => {
   test('the cover shows foundations and a live tile for every component, with the health beside the title', async ({
     page,
@@ -64,7 +66,7 @@ test.describe('Dev panel', () => {
     page,
   }) => {
     await page.goto('/#/s/plant-list');
-    await page.getByRole('radio', { name: 'Dev' }).click();
+    await chooseMode(page, 'Dev');
     const panel = page.locator('.pd-inspector--code');
 
     await expect(panel).toBeVisible();
@@ -76,15 +78,17 @@ test.describe('Dev panel', () => {
 
     await expect(chip).toHaveAttribute('href', '#/ds/Button');
     await expect(panel.locator('.pd-checkchip')).toContainText('check:ds · 0 issues on this screen');
-    // a screen the project names no states for shows no list of them
-    await expect(panel.getByRole('heading', { name: /States/ })).toHaveCount(0);
+    // the flows declare the empty list as a state of the list: the panel lists the step and its state
+    await expect(panel.getByRole('heading', { name: /States/ })).toContainText('2 screens');
+    await expect(panel.locator('.pd-dev__state')).toHaveCount(2);
+    await expect(panel.locator('.pd-dev__state.is-on')).toContainText('PL-01');
     // the code still takes the rest of the panel
     await expect(panel.locator('.pd-code__text')).toContainText('defineScreen');
   });
 
   test('a chip leads to the component in the catalog', async ({ page }) => {
     await page.goto('/#/s/plant-list');
-    await page.getByRole('radio', { name: 'Dev' }).click();
+    await chooseMode(page, 'Dev');
     await page.locator('.pd-inspector--code a.pd-mini-chip', { hasText: 'AppBar' }).click();
     await expect(page).toHaveURL(/#\/ds\/AppBar$/);
   });

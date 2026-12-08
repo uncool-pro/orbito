@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { chooseMode } from './settings-helpers.ts';
+
 const STATUS = resolve(dirname(fileURLToPath(import.meta.url)), '../demo/.orbito/status.json');
 const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
 const board = async (page: Page) => {
@@ -36,7 +38,7 @@ test.describe('changes waiting for approval', () => {
 
   test('Dev opens on Approved, and says on a changed screen which change it is in', async ({ page }) => {
     await board(page);
-    await page.getByRole('radio', { name: 'Dev' }).click();
+    await chooseMode(page, 'Dev');
     await expect(page.locator('.pd-lane--version')).toHaveCount(0);
     await page.getByRole('radio', { name: 'Latest' }).click();
     await cardOf(page, 'plant-detail').click({ position: { x: 60, y: 150 } });
