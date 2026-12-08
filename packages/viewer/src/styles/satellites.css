@@ -131,6 +131,17 @@
   overflow: visible;
   pointer-events: none;
 }
+/* depth, back to front: far dust 0, satellites behind 1, the planet 2, near dust 3, the road and satellites in front 4, tags 5.
+   The loop in OrbitGraphic.tsx sets each satellite's z-index, its place (translate) and opacity (fading in, receding, hidden behind the planet) */
+.pd-orbit__layer.is-far {
+  z-index: 0;
+}
+.pd-orbit__layer.is-near {
+  z-index: 3;
+}
+.pd-orbit__layer.is-road {
+  z-index: 4;
+}
 .pd-orbit__trail {
   fill: none;
   stroke: var(--pd-space-dust);
@@ -142,6 +153,14 @@
   position: absolute;
   transform: translate(-50%, -50%);
 }
+.pd-orbit__planet {
+  z-index: 2;
+}
+.pd-orbit__sat {
+  left: 0;
+  top: 0;
+  z-index: 4;
+}
 .pd-orbit__planet > .pd-orb {
   width: 100%;
   height: 100%;
@@ -149,9 +168,6 @@
 .pd-orbit__sat > .pd-orb {
   position: absolute;
   inset: 0;
-}
-.pd-orbit__sat.is-dim {
-  opacity: 0.45;
 }
 .pd-orbit__ghost {
   position: absolute;
@@ -206,6 +222,7 @@
 }
 .pd-orbit__planet-label {
   position: absolute;
+  z-index: 5;
   transform: translate(-50%, -50%);
   font: 500 18px / 1.05 var(--pd-font);
   text-align: center;
@@ -227,6 +244,7 @@
   border: 1px solid var(--pd-space-line);
   background: var(--pd-space-pill);
   pointer-events: none;
+  z-index: 5;
 }
 .pd-orbit__ring-label {
   transform: translate(-50%, -50%);
@@ -240,15 +258,11 @@
   color: var(--pd-space-ink);
 }
 .pd-orbit__tag {
+  left: 0;
+  top: 0;
   padding: 6px 12px;
   font: 500 13px / 1.2 var(--pd-font);
   color: var(--pd-space-ink);
-}
-.pd-orbit__tag.is-below {
-  transform: translateX(-50%);
-}
-.pd-orbit__tag.is-above {
-  transform: translate(-50%, -100%);
 }
 .pd-orbit__tag.is-way {
   border-style: dashed;
@@ -257,9 +271,6 @@
 }
 .pd-orbit__tag.is-picked {
   border-color: var(--pd-accent-on-night);
-}
-.pd-orbit__tag.is-dim {
-  opacity: 0.45;
 }
 
 /* an orb: the planet, a satellite on the orbit, the marker in a row and in a profile. Its hue is its identity */

@@ -52,17 +52,44 @@ const tangent = (a: number) => {
 const SLOTS = [2.05, 0.75, 3.62, 5.78, 2.88, 0.12];
 export const slotAngle = (n: number) => SLOTS[n] ?? 1.4 + n * 2.39996;
 
-/** How a satellite comes in: from further out and a little behind its place, settling onto the orbit. */
-const K0 = 1.32;
-const SWEEP = 1.1;
-export const approach = (slot: number, u: number): Point => {
-  const a = slot - SWEEP + SWEEP * u;
+/** How fast the orbit turns: one round in 90 seconds, as on the website. Every satellite turns at this one speed. */
+export const OMEGA = (2 * Math.PI) / 90;
 
-  return at(a, K0 + (1 - K0) * u ** 1.3);
+/** Where a launch starts: just outside the bottom-right corner of the picture. */
+export const LAUNCH_FROM = { x: W + 36, y: H + 36 } as const;
+
+/** The two control points of the road, as (along, sideways) shares of the way from the corner to the place. */
+const BEND = { a: [0.3, 0.2], b: [0.72, 0.12] } as const;
+
+/**
+ * The road a satellite is sent along: a smooth curve from the bottom-right corner of the picture to its place on the
+ * orbit at angle `a` (where that place is when it lands). `u` runs from 0 (outside the corner) to 1 (on the orbit,
+ * exactly); the curve climbs first, then sweeps in towards the place, and never gets further from it. The road is in
+ * front of everything: the point says `front: true` until the satellite has landed.
+ */
+export const approach = (a: number, u: number): Point => {
+  const to = at(a);
+  if (u >= 1) return to;
+  const k = Math.max(0, u);
+  const c = LAUNCH_FROM;
+  const dx = to.x - c.x;
+  const dy = to.y - c.y;
+  // the bend: sideways to the direction of travel
+  const nx = -dy;
+  const ny = dx;
+  const p1 = { x: c.x + dx * BEND.a[0] + nx * BEND.a[1], y: c.y + dy * BEND.a[0] + ny * BEND.a[1] };
+  const p2 = { x: c.x + dx * BEND.b[0] + nx * BEND.b[1], y: c.y + dy * BEND.b[0] + ny * BEND.b[1] };
+  const m = 1 - k;
+
+  return {
+    x: m * m * m * c.x + 3 * m * m * k * p1.x + 3 * m * k * k * p2.x + k * k * k * to.x,
+    y: m * m * m * c.y + 3 * m * m * k * p1.y + 3 * m * k * k * p2.y + k * k * k * to.y,
+    front: true,
+  };
 };
 
-/** Where a satellite on its way waits: halfway along its approach, so the launch finishes the road it is on. */
-export const WAITING_U = 0.5;
+/** Where a satellite on its way waits: part of the way along that same road, so the launch finishes the road it is on. */
+export const WAITING_U = 0.55;
 
 /** A small seeded random, so the dust is the same on every load (and in screenshots). */
 const seeded = (seed: number) => () => {
@@ -158,8 +185,27 @@ export const moonRing = (d: number, front: boolean) => {
 /** The launch, in seconds: the flight, then the trail fades while the halo rises and fades, and one ring pulses. */
 export const LAUNCH = { flight: 1.6, trailFade: 1.2, haloRise: 0.25, haloFade: 2, pulse: 1.1 } as const;
 
+export const easeOut = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 2.4;
+
 export const easeInOut = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
 
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+};
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/** A smooth step from 0 at `a` to 1 at `b`. */
+export const smooth = (a: number, b: number, x: number) => {
+  const t = clamp01((x - a) / (b - a));
+
+  return t * t * (3 - 2 * t);
+};
+
+/** How much of an orb of diameter `d` at `p`, on the far half of the orbit, the planet covers: 0 to 1. */
+export const hiddenByPlanet = (p: Point, d: number) => {
+  if (p.front) return 0;
+  const r = d / 2;
+
+  return clamp01((ORBIT.R + r - Math.hypot(p.x - ORBIT.cx, p.y - ORBIT.cy)) / (2 * r));
 };

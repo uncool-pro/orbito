@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 test.describe('satellites page', () => {
   test('shows your orbit on the left and the satellites on the right', async ({ page }) => {
@@ -54,7 +54,40 @@ test.describe('satellites page', () => {
     await expect(page.locator('[data-satellite="dev"] .pd-switch')).toHaveAttribute('aria-checked', 'true');
   });
 
-  test('a satellite that has just come on flies in on a thin line and lands with a halo; reduced motion skips it', async ({
+  // where a satellite stands in the picture (its own units, 610 × 440): the loop sets it as the translate of the orb
+  const stands = (page: Page, id: string) =>
+    page.locator(`.pd-orbit__sat[data-satellite="${id}"]`).evaluate((el) => {
+      const [x, y] = (el as HTMLElement).style.translate.split(' ').map(parseFloat);
+
+      return { x: x as number, y: y as number };
+    });
+
+  test('the orbit drifts: the satellites move along it, together', async ({ page }) => {
+    await page.goto('/#/satellites');
+    await expect(page.locator('.pd-orbit__sat[data-satellite="dev"]')).toBeVisible();
+    const before = [await stands(page, 'dev'), await stands(page, 'product-design')];
+    // wait for the state, not for a time: the orbit has turned by a few units
+    await expect
+      .poll(async () =>
+        Math.hypot((await stands(page, 'dev')).x - before[0]!.x, (await stands(page, 'dev')).y - before[0]!.y),
+      )
+      .toBeGreaterThan(5);
+    const after = [await stands(page, 'dev'), await stands(page, 'product-design')];
+    // both turned the same way round the orbit, none stayed behind
+    for (const i of [0, 1])
+      expect(Math.hypot(after[i]!.x - before[i]!.x, after[i]!.y - before[i]!.y)).toBeGreaterThan(5);
+  });
+
+  test('with reduced motion the orbit stands still', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#/satellites');
+    await expect(page.locator('.pd-orbit__sat[data-satellite="dev"]')).toBeVisible();
+    const before = await stands(page, 'dev');
+    await page.waitForTimeout(600);
+    expect(await stands(page, 'dev')).toEqual(before);
+  });
+
+  test('a satellite that has just come on is sent in from the bottom right on a thin line and lands with a halo; reduced motion skips it', async ({
     page,
   }) => {
     // the last picture this tab saw had only Product Design: as after switching the others on (a switch reloads)
@@ -64,7 +97,24 @@ test.describe('satellites page', () => {
     await page.reload();
     await expect(page.locator('.pd-orbit__trail').first()).toBeAttached();
     await expect(page.locator('.pd-orbit__sat[data-satellite="dev"] .pd-orbit__halo')).toBeAttached();
-    await expect(page.locator('.pd-orbit__trail')).toHaveCount(0, { timeout: 8000 });
+    // it sets off outside the bottom-right corner of the picture and every look finds it further along its road
+    const route: number[] = [];
+    await expect
+      .poll(async () => {
+        const { x, y } = await stands(page, 'dev');
+        route.push(Math.hypot(610 - x, 440 - y));
+
+        return route.length;
+      })
+      .toBeGreaterThan(2);
+    expect(route[0]).toBeLessThan(300);
+    expect(route[1]).toBeGreaterThan(route[0] as number);
+    expect(route[2]).toBeGreaterThan(route[1] as number);
+    // once landed (the launch is over when the trail has gone) it stands on the orbit, well inside the picture
+    await expect(page.locator('.pd-orbit__trail')).toHaveCount(0, { timeout: 10_000 });
+    const landed = await stands(page, 'dev');
+    expect(landed.x).toBeLessThan(610);
+    expect(landed.y).toBeLessThan(380);
     // each satellite in its own hue: the same orb on the orbit and in its row
     await expect(page.locator('.pd-orbit__sat[data-satellite="dev"] .pd-orb')).toHaveClass(/is-red/);
     await expect(page.locator('.pd-sats__list [data-satellite="dev"] .pd-orb')).toHaveClass(/is-red/);
