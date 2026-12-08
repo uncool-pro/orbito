@@ -210,7 +210,7 @@
   font-size: 13px;
   padding: 5px 10px;
 }
-.pd-board .pd-dg-head {
+.pd-board--live .pd-dg-head {
   position: relative;
   flex: none;
   gap: 10px;
@@ -218,32 +218,32 @@
   border-radius: var(--pd-r-md);
   font-size: 18px;
 }
-.pd-board .pd-dg-head i {
+.pd-board--live .pd-dg-head i {
   width: 14px;
   height: 14px;
   border-radius: 4px;
 }
-.pd-board .pd-dg-head span {
+.pd-board--live .pd-dg-head span {
   font-size: 15px;
 }
-.pd-board .pd-dg-exit {
+.pd-board--live .pd-dg-exit {
   gap: 10px;
   padding: 0 16px;
   border-radius: var(--pd-r-md);
   text-decoration: none;
 }
-.pd-board .pd-dg-exit small {
+.pd-board--live .pd-dg-exit small {
   font-size: 13px;
 }
-.pd-board .pd-dg-exit b {
+.pd-board--live .pd-dg-exit b {
   font-size: 18px;
 }
-.pd-board .pd-dg-label {
+.pd-board--live .pd-dg-label {
   font-size: 15px;
 }
 /* hover answers at once: no fade in or out on the board */
-.pd-board .pd-dg-edge,
-.pd-board .pd-dg-label {
+.pd-board--live .pd-dg-edge,
+.pd-board--live .pd-dg-label {
   transition: none;
 }
 .pd-world.has-focus .pd-card:not(.is-on) {

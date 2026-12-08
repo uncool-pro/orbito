@@ -46,10 +46,10 @@ export const cardSize = (vp: Viewport): CardSize => {
 
 /**
  * The interface a card carries outside its box, which arrows and other cards keep clear of: the version switch above it
- * (`.pd-card__switch`, 22 high, 26 above the card) and the "In review" tag under its screen (12 below the screen, 20
+ * (`.pd-card__switch`, 22 high, 26 above the card, and a little air) and the "In review" tag under its screen (12 below the screen, 20
  * high, so 22 under the card). The engine lays out the card with these bands; the card itself is drawn without them.
  */
-const UI_ABOVE = 28;
+const UI_ABOVE = 34;
 const UI_BELOW = 24;
 
 /** Room on the board: live screens with a title row, labels in the board's bigger type. */

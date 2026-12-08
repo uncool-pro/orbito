@@ -431,11 +431,20 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     else {
       const screen = target.closest<HTMLElement>('[data-card]')?.dataset.screen;
 
-      if (screen && viewLinks)
+      if (screen && viewLinks) {
+        const touching = L.edges.filter((x) => x.from === screen || x.to === screen);
+
+        // the screens it links to and from, and the ends of its arrows (a state hangs under its step without a link)
         next = {
-          edges: new Set(L.edges.filter((x) => x.from === screen || x.to === screen).map((x) => x.id)),
-          screens: new Set([screen, ...targetsOf(viewLinks, screen), ...(viewSources.get(screen) ?? [])]),
+          edges: new Set(touching.map((x) => x.id)),
+          screens: new Set([
+            screen,
+            ...targetsOf(viewLinks, screen),
+            ...(viewSources.get(screen) ?? []),
+            ...touching.flatMap((x) => [x.from, x.to]),
+          ]),
         };
+      }
     }
     const was = lit.current;
 
@@ -529,7 +538,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     // biome-ignore lint/a11y/useKeyWithClickEvents: the left panel and the search select screens from the keyboard
     <div
       ref={root}
-      className="pd-board"
+      className="pd-board pd-board--live"
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onPointerOver={(e) => hoverAt(e.target as Element)}
