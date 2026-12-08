@@ -17,12 +17,15 @@ import {
   parsePersonSettings,
   parseTeamSettings,
   PERSON_SETTINGS_PATH,
+  PERSONAL_SATELLITES,
   modeInUse,
   setModelMode,
+  STATUS_PATH,
   TEAM_SETTINGS_PATH,
 } from '@uncool-pro/orbito-core';
 import type {
   ModeChoices,
+  ProjectProblem,
   PersonChange,
   PersonSettings,
   SettingsResult,
@@ -31,28 +34,34 @@ import type {
 } from '@uncool-pro/orbito-core';
 
 import { RequestError } from './errors.ts';
-import { readablePath, writablePath } from './files.ts';
+import { notAFileHint, notFiles, readablePath, readForWrite, readJsonState } from './files.ts';
 
 export type SettingsChange = { scope?: unknown; set?: unknown };
 export type SettingsState = { team: TeamSettings; local: PersonSettings; models: ModeChoices };
 
-const CONFLICT = /^(<{7}|>{7}|={7})( |$)/m;
-
 /**
- * The parsed content of a settings file: `{}` for a missing, empty or link file (a link is never read, see
- * `writablePath`), `null` for one that cannot be read.
+ * The parsed content of a settings file: `{}` for a missing, empty, link or not-a-file one (a link is never read, see
+ * `writablePath`; a folder where the file belongs is reported by `mountProblems`), `null` for one that cannot be read.
  */
 const readRaw = (file: string | undefined): unknown => {
-  if (!file || !existsSync(file)) return {};
-  const text = readFileSync(file, 'utf8');
+  if (!file) return {};
+  const read = readJsonState(file);
 
-  if (!text.trim()) return {};
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return null;
-  }
+  if (read.state === 'unreadable') return null;
+
+  return read.state === 'ok' ? read.raw : {};
 };
+
+/** The files the board writes that a container mounts on their own: where one is missing, Docker makes a folder in its place. */
+const MOUNTED = [TEAM_SETTINGS_PATH, PERSON_SETTINGS_PATH, MODEL_SETTINGS_PATH, STATUS_PATH, PERSONAL_SATELLITES];
+
+/**
+ * A problem for the board for each of those files that is a folder (Docker makes one at a single-file mount whose file did
+ * not exist yet, e.g. on a fresh clone): the board then opens as if the file were empty, saving is refused, and the
+ * message says how to fix it. Never throws.
+ */
+export const mountProblems = (root: string): ProjectProblem[] =>
+  notFiles(root, MOUNTED).map((file) => ({ level: 'warning' as const, file, message: notAFileHint(file) }));
 
 /** The model mode people chose, apart from the rest of the settings: what `resolveMode` (core) works the mode in use out from. */
 export const readModelChoices = (root: string): ModeChoices => {
@@ -80,10 +89,9 @@ const PATHS = { team: TEAM_SETTINGS_PATH, local: PERSON_SETTINGS_PATH, models: M
 
 /**
  * Changes one of the files, the one `scope` names (`team`, `local` or `models`: the person's own model mode), and returns
- * them as they stand. Refused,
- * with a message for the person: another scope (400), a value the board may not set (400), a path that is not inside
- * the project once links are followed (403), a file that cannot be read, e.g. a merge conflict (409: writing would lose
- * what is in it).
+ * them as they stand. Refused, with a message for the person: another scope (400), a value the board may not set (400),
+ * a path that is not inside the project once links are followed (403), a file that cannot be read, is a folder or is not
+ * a JSON object (409: writing would lose what is in it).
  */
 export const saveSettings = (root: string, { scope, set }: SettingsChange): SettingsState => {
   if (scope !== 'local' && scope !== 'team' && scope !== 'models')
@@ -91,16 +99,9 @@ export const saveSettings = (root: string, { scope, set }: SettingsChange): Sett
   if (!set || typeof set !== 'object' || Array.isArray(set)) throw new RequestError('set must be an object');
   const path = PATHS[scope];
   // the file and the folders on the way are the project's own, also once links are followed (a broken link included):
-  // nothing is written through a link out
-  const file = writablePath(root, path);
+  // nothing is written through a link out; a file that cannot be read stops the save
+  const { file, raw } = readForWrite(root, path);
   const folder = dirname(file);
-  const raw = readRaw(file);
-
-  // the model mode is written into whatever object is there: a file that is something else is not overwritten
-  const unusable = scope === 'models' && (typeof raw !== 'object' || raw === null);
-
-  if (raw === null || unusable || (existsSync(file) && CONFLICT.test(readFileSync(file, 'utf8'))) || Array.isArray(raw))
-    throw new RequestError(`${path} cannot be read: fix the file (is there a merge conflict?), then try again`, 409);
   const result: SettingsResult =
     scope === 'team'
       ? changeTeamSettings(raw, set as TeamChange)
@@ -108,7 +109,12 @@ export const saveSettings = (root: string, { scope, set }: SettingsChange): Sett
         ? setModelMode(raw, (set as { models?: unknown }).models)
         : changePersonSettings(raw, set as PersonChange);
 
-  if ('error' in result) throw new RequestError(result.error);
+  // a file that is JSON but not an object is never overwritten, in any scope
+  if ('error' in result)
+    throw new RequestError(
+      result.unusable ? `${path} cannot be read: it is not a JSON object. Fix the file, then try again` : result.error,
+      result.unusable ? 409 : 400,
+    );
   const text = `${JSON.stringify(result.raw, null, 2)}\n`;
 
   if (!existsSync(file) || readFileSync(file, 'utf8') !== text) {

@@ -4,7 +4,7 @@
  * installed is listed in `.orbito/managed.json` with a fingerprint of each item, so it can tell Orbito's items from the
  * person's own:
  * - an item of the person's with a name Orbito uses is never overwritten (reported as a conflict);
- * - an Orbito item edited in the project is saved to `.orbito/backup/<date>/` before it is replaced;
+ * - an Orbito item the person changed stays as it is: the new version waits in `.orbito/incoming/` to be compared;
  * - retired Orbito items are removed only if Orbito installed them, and never one this update has just installed (a
  *   team's own satellite may use a name Orbito gave up);
  * - in a project without that list (made before it existed), a retired item is saved the same way before it goes;
@@ -18,6 +18,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmdirSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -36,6 +37,7 @@ import {
   projectVersionOf,
   readProjectVersion,
   resolveSatellites,
+  STATUS_PATH,
   TEAM_SETTINGS_PATH,
 } from '@uncool-pro/orbito-core';
 
@@ -66,13 +68,7 @@ const PERSONAL_FILES = [LOCAL_SETTINGS, '.orbito/local/', 'feedback.md'];
  * in `.orbito/local/`, and the person's model mode, the older `.orbito/settings.local.json`; neither is ever committed). A
  * file that is there is not touched.
  */
-const MOUNTED_FILES = [
-  '.orbito/status.json',
-  PERSONAL_SATELLITES,
-  TEAM_SETTINGS_PATH,
-  PERSON_SETTINGS_PATH,
-  LOCAL_SETTINGS,
-];
+const MOUNTED_FILES = [STATUS_PATH, PERSONAL_SATELLITES, TEAM_SETTINGS_PATH, PERSON_SETTINGS_PATH, LOCAL_SETTINGS];
 
 /**
  * Stops with a plain message when one of those files is a link (a broken one too), or sits behind one: it would be
@@ -99,7 +95,18 @@ const runsInContainer = (root: string): boolean => {
 export const ensureMountedFiles = (root: string): void => {
   checkMountedFiles(root);
   for (const file of MOUNTED_FILES) {
-    if (existsSync(join(root, file))) continue;
+    const path = join(root, file);
+
+    // Docker made an empty folder where the file was missing: it is the file's place, so the update puts the file there.
+    // A folder with something in it is the person's: stop, and say so
+    if (existsSync(path) && statSync(path).isDirectory()) {
+      if (readdirSync(path).length)
+        throw new Error(
+          `${file} is a folder with files in it, where Orbito keeps a file: move them away, then run the update again`,
+        );
+      rmdirSync(path);
+    }
+    if (existsSync(path)) continue;
     mkdirSync(dirname(join(root, file)), { recursive: true });
     writeFileSync(join(root, file), '{}\n');
   }
@@ -423,7 +430,7 @@ export const installTeam = ({
           copyTree(from, waiting);
           result.incoming.push(label);
         }
-        after.items[key] = upstream !== known ? upstream : known;
+        after.items[key] = upstream;
 
         return;
       }

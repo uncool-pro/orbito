@@ -61,8 +61,8 @@ describe('the model mode in the team settings', () => {
   });
 
   it('refuses a file that is not an object, and a mode that is not one, instead of replacing the content', () => {
-    expect(setModelMode([], 'high')).toEqual({ error: 'the file is not a JSON object' });
-    expect(setModelMode(null, 'high')).toEqual({ error: 'the file is not a JSON object' });
+    expect(setModelMode([], 'high')).toMatchObject({ error: 'the file is not a JSON object', unusable: true });
+    expect(setModelMode(null, 'high')).toMatchObject({ error: 'the file is not a JSON object', unusable: true });
     expect(setModelMode({}, 'fast')).toEqual({ error: 'the model mode must be optimal or high' });
   });
 });
@@ -120,5 +120,15 @@ describe("a person's model mode", () => {
     expect(setModelMode({}, 'optimal')).toEqual({ raw: { models: 'optimal' } });
     expect(setModelMode([], 'high')).toMatchObject({ error: expect.any(String) });
     expect(setModelMode({}, 'turbo')).toMatchObject({ error: expect.any(String) });
+  });
+});
+
+describe('a file that is JSON but not an object', () => {
+  it('is refused by every writer, never read as empty and overwritten', () => {
+    for (const value of ['just a string', 42, true, [1, 2], null]) {
+      expect(changeTeamSettings(value, { workStatus: true })).toMatchObject({ unusable: true });
+      expect(changePersonSettings(value, { name: 'Ola' })).toMatchObject({ unusable: true });
+      expect(setModelMode(value, 'high')).toMatchObject({ unusable: true });
+    }
   });
 });

@@ -7,7 +7,7 @@ import { buildTeam, listOf, modelFor, parseFrontmatter, skillModels } from '@unc
 import type { AgentSource, ModelProfiles, SatelliteInfo, SkillSource, Team } from '@uncool-pro/orbito-core';
 import { readManaged } from '@uncool-pro/orbito-cli/manifest';
 
-import { readJson } from './files.ts';
+import { readJson, readProjectJson } from './files.ts';
 import { modeOf } from './settings.ts';
 
 // the tool's folder, for telling what ships with Orbito from the project's own items
@@ -163,7 +163,7 @@ export const readTeam = (root: string): Team | null => {
   // works it out the same way, from the same two readings, when the person flips the switch)
   const { mode, source } = modeOf(root);
   const profiles =
-    readJson<ModelProfiles | undefined>(resolve(root, '.orbito/models.json'), undefined) ??
+    readProjectJson<ModelProfiles | undefined>(root, '.orbito/models.json', undefined) ??
     readJson<ModelProfiles | undefined>(resolve(TOOL_ROOT, 'satellites/orbit/models.json'), undefined);
   // each agent as Orbito will call it in this mode (the profile wins over the agent file's own values)
   const inMode = agents.map((a) => ({

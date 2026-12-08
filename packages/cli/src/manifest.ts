@@ -7,8 +7,10 @@
  * a satellite whose folder is marked local). So one person's launch never changes a file the whole team commits.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { readProjectJson } from './files.ts';
 
 export const MANIFEST = '.orbito/managed.json';
 /** What Orbito installed only for this person (from 0.9.80). */
@@ -88,15 +90,11 @@ export const mergeManifests = (team: Manifest | null, local: Manifest | null): M
  * cannot be read counts as empty, never an error.
  */
 export const readManaged = (root: string): Partial<Manifest> => {
+  // read like every file whose content reaches the board: a link, a folder or text that is not JSON counts as empty
   const read = (file: string): Manifest | null => {
-    if (!existsSync(join(root, file))) return null;
-    try {
-      const m = JSON.parse(readFileSync(join(root, file), 'utf8')) as Partial<Manifest> | null;
+    const m = readProjectJson<Partial<Manifest> | null>(root, file, null);
 
-      return m && typeof m === 'object' ? { version: '?', items: {}, ...m } : null;
-    } catch {
-      return null;
-    }
+    return m && typeof m === 'object' ? { version: '?', items: {}, ...m } : null;
   };
 
   return mergeManifests(read(MANIFEST), read(LOCAL_MANIFEST)) ?? {};

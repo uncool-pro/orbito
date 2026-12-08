@@ -15,7 +15,7 @@
 //      .claude/skills, .claude/agents    the team (Orbito → agents → skills) for the skills map; in the tool repo: skills/, agents/
 //    plus the design-system report (`orbito check ds`), recomputed when design-system/ or screens/ change.
 // 2. Dev endpoints: endpoints.ts. The team: team.ts. The status file: status.ts. The comments: comments.ts.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,16 +37,15 @@ import type { DsReport, Requirement, TokenFile } from '@uncool-pro/orbito-core';
 
 import { readComments } from './comments.ts';
 import { devEndpoints } from './endpoints.ts';
-import { inside, insideForReal, readJson } from './files.ts';
+import { inside, readJson, readProjectText, walkFiles } from './files.ts';
 import { failedReport } from './report.ts';
 import { readSatelliteViews } from './satellites.ts';
-import { modeOf, readSettings } from './settings.ts';
+import { modeOf, mountProblems, readSettings } from './settings.ts';
 import { readStatus, STATUS_PATH, statusProblems } from './status.ts';
 import { readTeam, teamDirs } from './team.ts';
 
 const VIRTUAL = 'virtual:orbito/project';
 const RESOLVED = `\0${VIRTUAL}`;
-const STATUS_FILE = STATUS_PATH;
 /** The design process state: which process, and how far it got (`## Process progress`); read as text by the viewer. */
 const PROCESS_FILE = '.orbito/process.md';
 const COMMENTS_DIR = 'comments';
@@ -78,19 +77,11 @@ const projectVersionProblems = (root: string) => {
 
 /** The stories in `requirements/**\/*.md` (the local mirror of the tracker), for the screen details. */
 const readRequirements = (root: string): Requirement[] => {
-  const dir = resolve(root, 'requirements');
-
-  if (!existsSync(dir)) return [];
-
-  return (
-    readdirSync(dir, { recursive: true, encoding: 'utf8' })
-      // a link that leads out of the project is not a requirements file of this project
-      .filter((f) => f.endsWith('.md') && insideForReal(root, resolve(dir, f)))
-      .sort()
-      .flatMap((f) =>
-        parseRequirements(`requirements/${f.split(sep).join('/')}`, readFileSync(resolve(dir, f), 'utf8')),
-      )
-  );
+  // the one walk of the project: a link that leads out of the project is not a requirements file of this project
+  return walkFiles(root, resolve(root, 'requirements'), { match: /.md$/ })
+    .map((f) => relative(root, f).split(sep).join('/'))
+    .sort()
+    .flatMap((rel) => parseRequirements(rel, readFileSync(resolve(root, rel), 'utf8')));
 };
 
 export type OrbitoOptions = {
@@ -168,7 +159,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
     load(id) {
       if (id !== RESOLVED) return undefined;
       const configPath = `/${(options.config ?? 'orbito.config.ts').replace(/^\/+/, '')}`;
-      const statusPath = resolve(root, STATUS_FILE);
+      const statusPath = resolve(root, STATUS_PATH);
       const tokensPath = resolve(root, 'design-system/tokens.json');
       const fontsPath = resolve(root, FONTS_FILE);
 
@@ -186,8 +177,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       }
       const json = (value: unknown) => JSON.stringify(value);
       const { satellites, problems: satelliteProblems } = readSatelliteViews(root, resolve(PACKAGES_ROOT, '..'));
-      const processPath = resolve(root, PROCESS_FILE);
-      const processState = existsSync(processPath) ? readFileSync(processPath, 'utf8') : null;
+      const processState = readProjectText(root, PROCESS_FILE);
       const settings = readSettings(root);
 
       models = settings.team.models;
@@ -203,8 +193,8 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `const docs = Object.values(await settle(import.meta.glob('/design-system/**/*.docs.{tsx,jsx}'))).map((m) => m.default).filter(Boolean);`,
         `const { project, problems } = loadProject(config, screens, pages);`,
         // the project's version against this engine, first among the problems
-        `problems.unshift(...${json([...projectVersionProblems(root), ...statusProblems(root), ...satelliteProblems])});`,
-        `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(existsSync(fontsPath) ? readFileSync(fontsPath, 'utf8') : '')}, docs };`,
+        `problems.unshift(...${json([...projectVersionProblems(root), ...statusProblems(root), ...mountProblems(root), ...satelliteProblems])});`,
+        `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(readProjectText(root, FONTS_FILE) ?? '')}, docs };`,
         `const team = ${json(readTeam(root))};`,
         `const requirements = ${json(readRequirements(root))};`,
         `export default { project, problems, statuses: ${json(readStatus(root))}, comments: ${json(readComments(root))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)}, processState: ${json(processState)}, settings: { team: ${json(settings.team)} } };`,
@@ -223,13 +213,8 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         });
       }
       // a fonts.css or a settings file created while the server runs
-      const createdLater = [
-        FONTS_FILE,
-        '.orbito/settings.local.json',
-        PROJECT_FILE,
-        PROCESS_FILE,
-        ...SATELLITE_FILES,
-      ].map((f) => resolve(root, f));
+      // (the settings files are answered first, by `settingsChanged`)
+      const createdLater = [FONTS_FILE, PROJECT_FILE, PROCESS_FILE, ...SATELLITE_FILES].map((f) => resolve(root, f));
 
       const settingFile = (file: string) => relative(root, resolve(file)).split(sep).join('/');
 
@@ -258,7 +243,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
 
       // a status change, from the board or from Claude editing the file: send the file to the browser, no reload
       // (the board that made the change already shows the new value)
-      if (rel === STATUS_FILE) {
+      if (rel === STATUS_PATH) {
         refresh(server, { type: 'custom', event: 'orbito:status', data: readStatus(root) });
 
         return [];

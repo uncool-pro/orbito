@@ -10,7 +10,7 @@ import type { SatellitePersonal, SatelliteResolved, SatelliteView } from '@uncoo
 import { readChoice, readPersonal, readSatellites } from '@uncool-pro/orbito-cli/shelf';
 
 import { RequestError } from './errors.ts';
-import { writablePath } from './files.ts';
+import { readForWrite } from './files.ts';
 import { readSatelliteViews } from './satellites.ts';
 
 export type LaunchChange = { id?: unknown; on?: unknown };
@@ -44,7 +44,8 @@ export const launchSatellite = (
   if (typeof on !== 'boolean') throw new RequestError('"on" must be true or false');
   // the folder and the file are the project's own, also once links are followed (a broken link included): nothing is
   // written through a link out
-  const file = writablePath(root, PERSONAL_SATELLITES);
+  // (a folder where the file belongs, or one that cannot be read, is refused too: 409)
+  const { file, raw } = readForWrite(root, PERSONAL_SATELLITES);
   const folder = dirname(file);
   const { personal, warnings } = readPersonal(root);
 
@@ -117,7 +118,6 @@ export const launchSatellite = (
 
   const result = next();
   // the rest of the file as it is: fields a newer Orbito wrote stay (readPersonal above refused a file it cannot read)
-  const raw: unknown = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
   const kept = Object.entries(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}).filter(
     ([field]) => field !== 'satellites' && field !== 'off',
   );

@@ -58,8 +58,22 @@ export const readSatelliteViews = (
 
     if (!inProject || !known || !shipped || !existsSync(mine)) return {};
     const rules = kind === 'skill' && existsSync(resolve(mine, 'LOCAL.md'));
-    const now = fingerprint(mine);
-    const upstream = fingerprint(shipped);
+    let now: string;
+    let upstream: string;
+
+    try {
+      now = fingerprint(mine);
+      upstream = fingerprint(shipped);
+    } catch (e) {
+      // a broken link or an unreadable file inside a skill folder: a problem on the board, never a failed module load
+      problems.push({
+        level: 'warning',
+        file: key,
+        message: `${key} cannot be read (${e instanceof Error ? e.message : String(e)}): fix or remove what is broken inside it`,
+      });
+
+      return {};
+    }
     const state =
       now !== known && now !== upstream ? 'customised' : upstream !== known ? 'update-available' : 'official';
 
