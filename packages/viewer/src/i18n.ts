@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { Role, Stage, Status } from '@uncool-pro/orbito-core';
+import type { ModelMode, Role, Stage, Status } from '@uncool-pro/orbito-core';
 
 const en = {
   board: 'Board',
@@ -48,8 +48,8 @@ const en = {
     high: 'Opus everywhere, one effort step up, very high effort for strategic decisions. More care in every step, more tokens.',
   } as Record<string, string>,
   modelsSwitch: {
-    optimal: 'Want more care in every step? Tell Orbito: “switch to the high mode”.',
-    high: 'Want to save tokens? Tell Orbito: “switch to the optimal mode”.',
+    optimal: 'Want more care in every step? Use the switch in the top bar, or tell Orbito: “switch to the high mode”.',
+    high: 'Want to save tokens? Use the switch in the top bar, or tell Orbito: “switch to the optimal mode”.',
   } as Record<string, string>,
   modelsSource: {
     env: 'Set on this computer (ORBITO_MODELS).',
@@ -57,6 +57,31 @@ const en = {
     team: 'The team’s default. Your own choice would apply only to you.',
     default: 'The default. Your choice would apply only to you.',
   } as Record<string, string>,
+  // the model switch: top bar, Satellites page, Settings
+  modelsName: 'Models',
+  modelModes: { optimal: 'Optimal', high: 'High' } as Record<ModelMode, string>,
+  modelCopy: {
+    optimal: {
+      lead: 'Fewer tokens',
+      detail: 'Opus does the work; Sonnet with high effort plays the synthetic personas.',
+    },
+    high: {
+      lead: 'More care, more tokens',
+      detail: 'Opus everywhere, one effort step up, the most care on strategic decisions.',
+    },
+  } as Record<ModelMode, { lead: string; detail: string }>,
+  modelsChoice: (same: boolean, teamDefault: string) =>
+    same
+      ? `Your choice, only on this computer. The team default is ${teamDefault}.`
+      : `Your choice, only on this computer. The team default stays ${teamDefault}.`,
+  modelsPress: (to: string) => `Press to switch to ${to}.`,
+  modelsLockedEnv: 'Set on this computer by ORBITO_MODELS, which wins over this switch.',
+  modelsLockedReadOnly:
+    'Read-only here: change the mode on a board that runs from the project folder, or with orbito models.',
+  modelsCardLead: 'How much care your AI takes in every step, and how many tokens it spends.',
+  settingsModelsFile: 'the model mode in',
+  modelsDetails: 'What each mode does',
+  modelsRowNote: 'Optimal: fewer tokens. High: more care, more tokens.',
   leadName: 'Orbito',
   leadRole: 'The lead (main session): keeps the strategy, routes the work, asks you for decisions',
   leadModel: 'strongest model',

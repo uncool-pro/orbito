@@ -4,6 +4,8 @@ import {
   changePersonSettings,
   changeTeamSettings,
   DEFAULT_TEAM_SETTINGS,
+  MODEL_SETTINGS_PATH,
+  parseModelChoice,
   parsePersonSettings,
   parseTeamSettings,
   PERSON_SETTINGS_PATH,
@@ -97,5 +99,26 @@ describe('where the settings live', () => {
   it('the team in the repository, the person on this computer', () => {
     expect(TEAM_SETTINGS_PATH).toBe('.orbito/settings.json');
     expect(PERSON_SETTINGS_PATH).toBe('.orbito/local/settings.json');
+  });
+
+  it("a person's model mode stays in the older personal file, apart from their name and role", () => {
+    expect(MODEL_SETTINGS_PATH).toBe('.orbito/settings.local.json');
+    expect(MODEL_SETTINGS_PATH).not.toBe(PERSON_SETTINGS_PATH);
+  });
+});
+
+describe("a person's model mode", () => {
+  it('is read only when it is one Orbito knows, from anything that can be in the file', () => {
+    expect(parseModelChoice({ models: 'high' })).toBe('high');
+    expect(parseModelChoice({ models: 'optimal', theme: 'dark' })).toBe('optimal');
+    for (const raw of [undefined, null, 'x', [], 3, {}, { models: 'turbo' }, { models: 1 }])
+      expect(parseModelChoice(raw)).toBeUndefined();
+  });
+
+  it('is written by setModelMode, which keeps the other fields and refuses a file that is not an object', () => {
+    expect(setModelMode({ theme: 'dark' }, 'high')).toEqual({ raw: { theme: 'dark', models: 'high' } });
+    expect(setModelMode({}, 'optimal')).toEqual({ raw: { models: 'optimal' } });
+    expect(setModelMode([], 'high')).toMatchObject({ error: expect.any(String) });
+    expect(setModelMode({}, 'turbo')).toMatchObject({ error: expect.any(String) });
   });
 });

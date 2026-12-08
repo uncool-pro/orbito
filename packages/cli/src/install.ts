@@ -62,10 +62,17 @@ const PERSONAL_FILES = [LOCAL_SETTINGS, '.orbito/local/', 'feedback.md'];
 
 /**
  * The files the board writes in a container, each mounted on its own (compose.yaml): they must exist, or Docker makes a folder
- * in their place. The status file, this person's choice of satellites, and the two settings files (the team's, and the
- * person's own in `.orbito/local/`, which is never committed). A file that is there is not touched.
+ * in their place. The status file, this person's choice of satellites, and the settings files (the team's, the person's own
+ * in `.orbito/local/`, and the person's model mode, the older `.orbito/settings.local.json`; neither is ever committed). A
+ * file that is there is not touched.
  */
-const MOUNTED_FILES = ['.orbito/status.json', PERSONAL_SATELLITES, TEAM_SETTINGS_PATH, PERSON_SETTINGS_PATH];
+const MOUNTED_FILES = [
+  '.orbito/status.json',
+  PERSONAL_SATELLITES,
+  TEAM_SETTINGS_PATH,
+  PERSON_SETTINGS_PATH,
+  LOCAL_SETTINGS,
+];
 
 /**
  * Stops with a plain message when one of those files is a link (a broken one too), or sits behind one: it would be

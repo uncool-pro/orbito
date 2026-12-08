@@ -98,6 +98,14 @@
   flex-direction: column;
   gap: 2px;
 }
+/* the model switch row: its label is a span (the switch is the control) */
+.pd-set__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.pd-set__row--models > div {
+  min-width: 0;
+}
 .pd-set__orbit {
   font-size: 13px;
   color: var(--pd-ink);

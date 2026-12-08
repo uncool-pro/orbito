@@ -5,6 +5,7 @@ import type { SatelliteView } from '@uncool-pro/orbito-core';
 
 import { useViewer } from '../app/context';
 import { Icon } from '../app/icons';
+import { ModelsCard } from '../app/ModelPower';
 import { isTextField } from '../dom';
 import {
   cameFromSettings,
@@ -268,11 +269,6 @@ export const SatellitesPage = ({ id }: { id?: string }) => {
               <div>
                 <h1>{t.satellitesTitle}</h1>
                 <p>{t.satellitesLead}</p>
-                {team && (
-                  <p className="pd-sats__models">
-                    <b>{t.modelsBadge[team.models ?? 'optimal']}</b> · {t.modelsTip[team.models ?? 'optimal']}
-                  </p>
-                )}
               </div>
               <button
                 type="button"
@@ -285,6 +281,7 @@ export const SatellitesPage = ({ id }: { id?: string }) => {
                 {t.createOwn}
               </button>
             </header>
+            <ModelsCard />
             {orbit && <OrbitLine s={orbit} />}
             {rows.length === 0 && !orbit && <p className="pd-sats__empty">{t.noSatellites}</p>}
             <ul className="pd-sats__list">

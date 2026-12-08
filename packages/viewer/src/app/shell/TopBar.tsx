@@ -5,16 +5,18 @@ import type { Page, Screen } from '@uncool-pro/orbito-core';
 
 import { OrbitoWordmark } from '../Logo';
 import { modKeyName } from '../../dom';
+import { ModelCapsule } from '../ModelPower';
 import { useT } from '../../i18n';
+import { canEditSettings } from '../../settings';
 import { useViewer } from '../context';
-import { canvasHash, canvasOf, dsHash, go, openScreen, parseRoute, SATELLITES_HASH, SETTINGS_HASH } from '../routes';
+import { canvasHash, canvasOf, dsHash, go, openScreen, parseRoute, SETTINGS_HASH } from '../routes';
 import type { Mode } from '../routes';
 import { useShell } from './state';
 import { isPage, pageOfScreen } from './common';
 import { Icon } from '../icons';
 
 export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
-  const { project, problems, ds } = useViewer();
+  const { project, problems, ds, team } = useViewer();
   const { togglePanel } = useShell();
   const t = useT();
   const flow = page?.flows.find((f) => f.key === flowKey);
@@ -67,11 +69,8 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
           )
         )}
       </nav>
-      {/* the satellites screen is a screen of its own: this opens it, and it has its own way back */}
-      <a className="pd-topnav" href={SATELLITES_HASH}>
-        {t.satellites}
-      </a>
-      <ModelsBadge />
+      {/* the satellites screen is a screen of its own: the link opens it, and it has its own way back; the switch next to it is the model mode, kept on this computer */}
+      <ModelCapsule showSwitch={!!team || canEditSettings()} />
       <Search mode={mode} />
       <a className={`pd-health-pill${issues ? ' is-warn' : ''}`} href={dsHash('health')} title={t.health}>
         {issues ? `${issues} ${t.issuesShort}` : `✓ ${t.health}`}
@@ -88,28 +87,6 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
         </button>
       )}
     </header>
-  );
-};
-
-/** The model mode of the team (optimal or high), with what it means and how to change it. */
-export const ModelsBadge = () => {
-  const { team } = useViewer();
-  const t = useT();
-
-  if (!team) return null;
-  const mode = team.models ?? 'optimal';
-
-  return (
-    <span className="pd-models">
-      <a className={`pd-models__pill is-${mode}`} href={SATELLITES_HASH} aria-describedby="pd-models-tip">
-        {t.modelsBadge[mode]}
-      </a>
-      <span id="pd-models-tip" role="tooltip" className="pd-models__tip">
-        {t.modelsTip[mode]}
-        <em>{t.modelsSource[team.modelsSource ?? 'default']}</em>
-        <b>{t.modelsSwitch[mode]}</b>
-      </span>
-    </span>
   );
 };
 

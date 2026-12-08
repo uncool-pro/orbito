@@ -36,6 +36,20 @@ export const resolveMode = (sources: {
   return { mode: 'optimal', source: 'default' };
 };
 
+/** What a person has chosen on this computer: their own mode (`.orbito/settings.local.json`) and the one `ORBITO_MODELS` forces. */
+export type ModeChoices = { personal?: ModelMode; env?: ModelMode };
+
+/**
+ * The mode in use from those choices and the team's default, the way the board works it out when the person flips the
+ * switch: the same order as `resolveMode`, which is the only place that order is written.
+ */
+export const modeInUse = (choices: ModeChoices, teamDefault?: ModelMode): { mode: ModelMode; source: ModeSource } =>
+  resolveMode({
+    env: choices.env,
+    local: { models: choices.personal },
+    team: { models: teamDefault },
+  });
+
 /**
  * The model and effort of a role in a mode — for one of its competences when `skill` is given and the profile has an
  * entry for it; roles the profiles do not know (the project's own agents) get `undefined`.

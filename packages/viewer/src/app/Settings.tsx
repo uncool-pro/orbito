@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { PERSON_SETTINGS_PATH, ROLES, TEAM_SETTINGS_PATH } from '@uncool-pro/orbito-core';
+import { MODEL_SETTINGS_PATH, PERSON_SETTINGS_PATH, ROLES, TEAM_SETTINGS_PATH } from '@uncool-pro/orbito-core';
 import type { Role } from '@uncool-pro/orbito-core';
 
 import { isTextField } from '../dom';
@@ -10,6 +10,7 @@ import { ORBIT_ID, isTopLevel } from '../satellites/model';
 import { canEditSettings, saveLocal, saveTeam, useSettings } from '../settings';
 import { useViewer } from './context';
 import { Icon } from './icons';
+import { ModelsRow } from './ModelPower';
 import { go, lastCanvasHash, rememberSettings, SATELLITES_HASH } from './routes';
 
 /**
@@ -155,8 +156,10 @@ export const Settings = () => {
               </div>
               <p>{t.settingsRoleNote}</p>
             </div>
+            <ModelsRow />
             <p className="pd-set__file">
-              {t.settingsFile} <code>{PERSON_SETTINGS_PATH}</code>
+              {t.settingsFile} <code>{PERSON_SETTINGS_PATH}</code>, {t.settingsModelsFile}{' '}
+              <code>{MODEL_SETTINGS_PATH}</code>
             </p>
           </Card>
 

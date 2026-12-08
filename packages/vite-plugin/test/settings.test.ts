@@ -11,10 +11,13 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestError } from '../src/errors.ts';
-import { readSettings, saveSettings } from '../src/settings.ts';
+import { LOCAL_SETTINGS } from '@uncool-pro/orbito-cli/manifest';
+import { MODEL_SETTINGS_PATH } from '@uncool-pro/orbito-core';
+
+import { modeOf, readSettings, saveSettings } from '../src/settings.ts';
 
 let root: string;
 const team = () => join(root, '.orbito/settings.json');
@@ -32,7 +35,11 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('reading the settings', () => {
   it('gives the defaults for a project that has neither file', () => {
-    expect(readSettings(root)).toEqual({ team: { handoverStages: false, workStatus: false }, local: {} });
+    expect(readSettings(root)).toEqual({
+      team: { handoverStages: false, workStatus: false },
+      local: {},
+      models: {},
+    });
   });
 
   it('reads both files, and treats one that cannot be read as empty', () => {
@@ -43,6 +50,7 @@ describe('reading the settings', () => {
     expect(readSettings(root)).toEqual({
       team: { handoverStages: true, workStatus: false, models: 'high' },
       local: {},
+      models: {},
     });
   });
 });
@@ -145,6 +153,103 @@ describe('saving the settings', () => {
       expect(readdirSync(outside)).toEqual([]);
     } finally {
       rmSync(join(root, '.orbito/local'), { recursive: true, force: true });
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a person's model mode", () => {
+  const mine = () => join(root, '.orbito/settings.local.json');
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is the same file the command line writes', () => {
+    expect(MODEL_SETTINGS_PATH).toBe(LOCAL_SETTINGS);
+  });
+
+  it('is written to that file only, keeping what else is in it, and read back', () => {
+    mkdirSync(join(root, '.orbito'));
+    writeFileSync(mine(), '{ "models": "optimal", "theme": "dark" }');
+
+    const saved = saveSettings(root, { scope: 'models', set: { models: 'high' } });
+
+    expect(saved.models).toEqual({ personal: 'high' });
+    expect(json(mine())).toEqual({ models: 'high', theme: 'dark' });
+    expect(files(root)).toEqual(['.orbito/settings.local.json']);
+  });
+
+  it('creates the file, and its folder, when there is none, and touches neither of the other two', () => {
+    saveSettings(root, { scope: 'models', set: { models: 'high' } });
+    expect(json(mine())).toEqual({ models: 'high' });
+    expect(existsSync(team())).toBe(false);
+    expect(existsSync(person())).toBe(false);
+  });
+
+  it('refuses a mode Orbito does not know, a request that names no mode, and a file it cannot read (409)', () => {
+    expect(() => saveSettings(root, { scope: 'models', set: { models: 'turbo' } })).toThrow(/optimal or high/);
+    expect(() => saveSettings(root, { scope: 'models', set: {} })).toThrow(/optimal or high/);
+    expect(files(root)).toEqual([]);
+    mkdirSync(join(root, '.orbito'));
+    for (const broken of ['<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> x\n', '[]', '"high"', '{ not json']) {
+      writeFileSync(mine(), broken);
+      let error: (Error & { code?: number }) | undefined;
+
+      try {
+        saveSettings(root, { scope: 'models', set: { models: 'high' } });
+      } catch (e) {
+        error = e as Error & { code?: number };
+      }
+      expect(error?.code).toBe(409);
+      expect(error?.message).toMatch(/cannot be read/);
+      expect(readFileSync(mine(), 'utf8')).toBe(broken);
+    }
+  });
+
+  it('is worked out as the command line does: the environment, then this person, then the team, then optimal', () => {
+    mkdirSync(join(root, '.orbito'));
+    expect(modeOf(root)).toEqual({ mode: 'optimal', source: 'default' });
+    writeFileSync(team(), '{ "models": "high" }');
+    expect(modeOf(root)).toEqual({ mode: 'high', source: 'team' });
+    writeFileSync(mine(), '{ "models": "optimal" }');
+    expect(modeOf(root)).toEqual({ mode: 'optimal', source: 'local' });
+    vi.stubEnv('ORBITO_MODELS', 'high');
+    expect(modeOf(root)).toEqual({ mode: 'high', source: 'env' });
+    expect(readSettings(root).models).toEqual({ personal: 'optimal', env: 'high' });
+    vi.stubEnv('ORBITO_MODELS', 'turbo');
+    expect(readSettings(root).models).toEqual({ personal: 'optimal' });
+  });
+
+  it('never reads the mode from a file that sits behind a link', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'orbito-outside-'));
+
+    try {
+      writeFileSync(join(outside, 'settings.local.json'), '{ "models": "high" }');
+      symlinkSync(outside, join(root, '.orbito'), 'junction');
+
+      expect(readSettings(root).models).toEqual({});
+      expect(modeOf(root)).toEqual({ mode: 'optimal', source: 'default' });
+    } finally {
+      rmSync(join(root, '.orbito'), { recursive: true, force: true });
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('never writes through a folder link or a broken link on the way to the file', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'orbito-outside-'));
+
+    try {
+      // .orbito itself is a link to a folder outside: nothing is written there
+      symlinkSync(outside, join(root, '.orbito'), 'junction');
+      expect(() => saveSettings(root, { scope: 'models', set: { models: 'high' } })).toThrow(/a link/);
+      expect(readdirSync(outside)).toEqual([]);
+      rmSync(join(root, '.orbito'), { recursive: true, force: true });
+      // and the file itself is a link that leads nowhere
+      mkdirSync(join(root, '.orbito'));
+      symlinkSync(join(outside, 'not-there.json'), mine(), 'junction');
+      expect(() => saveSettings(root, { scope: 'models', set: { models: 'high' } })).toThrow(/a link/);
+      expect(existsSync(join(outside, 'not-there.json'))).toBe(false);
+    } finally {
+      rmSync(join(root, '.orbito'), { recursive: true, force: true });
       rmSync(outside, { recursive: true, force: true });
     }
   });

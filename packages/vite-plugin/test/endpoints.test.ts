@@ -234,7 +234,18 @@ describe('settings', () => {
     expect(JSON.parse(readFileSync(team(), 'utf8'))).toEqual({ workStatus: true });
   });
 
-  it('writes those two files and nothing else, whatever the request names', async () => {
+  it("writes the person's model mode to its own file and nothing else, and the board reads it back", async () => {
+    expect((await post({ scope: 'models', set: { models: 'high' } })).code).toBe(200);
+    expect(JSON.parse(readFileSync(join(root, '.orbito/settings.local.json'), 'utf8'))).toEqual({ models: 'high' });
+    expect(JSON.parse((await call('/__orbito/settings')).text).models).toEqual({ personal: 'high' });
+    expect(readdirSync(join(root, '.orbito'))).toEqual(['settings.local.json']);
+    expect((await post({ scope: 'models', set: { models: 'turbo' } })).code).toBe(400);
+    expect((await post({ scope: 'models', set: { models: 'high' } }, { origin: 'https://evil.example' })).code).toBe(
+      403,
+    );
+  });
+
+  it('writes those files and nothing else, whatever the request names', async () => {
     for (const body of [
       { scope: 'status', set: { id: 'x', status: 'wip' } },
       { scope: '../comments', set: { name: 'x' } },
