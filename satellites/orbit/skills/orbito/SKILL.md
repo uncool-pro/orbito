@@ -81,7 +81,7 @@ The person sees the same three layers in Orbito's skills map (`#/skills`).
 | value proposition, audience, competition, proof, personas | competence | ux-designer | value-proposition |
 | headlines, page copy, calls to action, FAQ | competence | ux-designer | page-copy |
 | "would people understand this?" | competence | synthetic-user ×5–8, then `design-decisions` | synthetic-usability |
-| a change to reviewed work, a review before and after, comparing concepts | versions | ux-designer / ui-designer | orbito-workspace |
+| a change to reviewed work, a review before and after (shown in place, with a switcher and Compare), comparing concepts | versions | ux-designer / ui-designer | orbito-workspace |
 | a change was approved or asked back, "how did this look before?" | lead | orbito, with the person | approve-change |
 | a skill, agent or process of the team's own, "make Orbito work our way" | lead | orbito, with the person | build-satellite |
 

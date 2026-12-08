@@ -96,7 +96,7 @@ export type Flow = {
   path?: FlowPath;
   /** Stories this flow delivers (ids from `requirements/`, e.g. `REQ-03`), linked by the UX designer when drawing it. */
   requirements?: string[];
-  /** Alternative versions of this flow's screens, shown as lanes under it. */
+  /** Changes to this flow's screens waiting for approval: a changed screen is drawn in the place of the one it replaces. */
   versions?: FlowVersion[];
   /** Screens that are states of a step of this flow (the flows diagram hangs them under the step). */
   states?: FlowState[];

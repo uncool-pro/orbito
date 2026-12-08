@@ -26,5 +26,5 @@ Run by **Orbito** (the lead), following `orbito` → "Start from what exists". N
 | 11 | Notes for the tracker | ux-designer | tracker-notes | what was approved and what changed against the tickets, as plain text to paste | the person takes it to the tracker, or skips |
 
 ## Notes
-- The current state stays on the board as the original; every change is a version next to it, waiting for approval: while it is open the approved and the new screen both exist, so people compare before and after (the board's Latest view and the review screen); when it is approved, `approve-change` brings it in and git keeps the old screens.
+- The current state stays on the board as the original; every change is a version waiting for approval, shown in the place of the screen it replaces (no separate lane): while it is open the approved and the new screen both exist, and a switcher above the card flips between them, so people compare before and after in the board's Latest view, or with the client on the review screen (**Compare** on the card); when it is approved, `approve-change` brings it in and git keeps the old screens.
 - When the visual direction itself changes, insert `look-and-feel` (ui-designer) before step 9 and `ui-design` after it.

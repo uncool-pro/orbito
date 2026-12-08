@@ -11,13 +11,13 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 **Role:** Orbito (the lead), with the role that owns the screens. **Triggered by:** the person's decision on a change; before it, `design-decisions` (what to do with findings) and `orbito-workspace` ("Changing reviewed work") say how a change is made.
 
 ## What a change is
-Reviewed work is not edited silently: the new screens sit in a **version** of the flow (`versions` in `flows/*.flow.ts`, `state: 'open'`). An open version is **a change waiting for approval**. The board shows the approved screens (Approved) or those and the changes (Latest), and its review screen puts a screen of the change next to the approved one.
+Reviewed work is not edited silently: the new screens sit in a **version** of the flow (`versions` in `flows/*.flow.ts`, `state: 'open'`). An open version is **a change waiting for approval**. The board shows the approved screens (Approved) or, in Latest, a changed screen in the place of the approved screen it replaces, in the same flow with the same links (there are no lanes of versions); a switcher above the card (`Approved | <change name>`, or `Approved | B | C` when two changes replace the same screen) flips between the versions in place, and **Compare** opens the review screen, which puts the approved and the new screen side by side or one over the other, big enough to read.
 
 Make a change so the board and this skill can read it:
 - **One change, one key and one name.** A change that touches several flows (even on several pages) is the version with the same `key` and `name` in each of them. The board counts it as one change and keeps one decision for it. Two changes never share a key; if they must, they have different names.
 - A screen that **replaces** an approved one says so (`replaces: '<approved screen id>'`). When the approved screen is in several flows, list the same replacement in each of them: it is one screen of the change.
-- A **new** screen has no `replaces`; `after: '<screen id>'` puts it after that screen in the flow (without it, at the end).
-- Alternatives (A, B, C for one screen) are different changes that replace the same screen: each has its own key and name. The board shows the letters when there are two or more.
+- A **new** screen has no `replaces`; `after: '<screen id>'` puts it after that screen in the flow on the board (without it, after the last screen of the flow).
+- Alternatives (A, B, C for one screen) are different changes that replace the same screen: each has its own key and name. The card of that screen then reads `Approved | B | C` (with one change, `Approved | <the change's name>`) and flips between the versions in place.
 - A line for the review screen: `note: '<what changed here, one sentence>'` on the screen entry, or `findings: [3, 4]` that point into the version's `report`. Without either, the review simply shows no list.
 - Versions with no screens, left as records of what was merged, show nothing on the board; leave them.
 
