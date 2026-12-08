@@ -19,10 +19,10 @@ npm workspaces; every package runs from its TypeScript sources (Node 22.18+ stri
    statuses, comments)  │            comments, requirements)     ├── runtime  (what mockups import)
         ▲               │                                        └── core     (model, layout, graph)
         │               └── dev endpoints /__orbito/* ◀── fetch ──┘
-        │                    (statuses, comments, files, code)
-        └──────────── written by the board (statuses, comments) and by Claude (everything)
+        │                    (statuses, comments, settings, files, code)
+        └──────────── written by the board (statuses, comments, settings, a person's satellite choice) and by Claude (everything)
 
-  cli ── orbito check ds · export · update · models          create ── a new project from templates/base
+  cli ── orbito check ds · check flows · export · update · models          create ── a new project from templates/base
 ```
 
 | Package | Job | May import |
@@ -63,7 +63,7 @@ Reviewed work is not edited in place: a change sits in an open `version` of a fl
 - **No backend.** The files are the database and git is the history and the sync between people. Nothing to host, nothing to back up, and the agent works on the same files people review.
 - **Links found, not declared.** Declaring arrows separately from the screens would drift; reading them from the rendered screens cannot.
 - **The stable core.** Layout, flows graph, camera and input, link detection, screen frames, the file convention and `orbito update` are what people's projects depend on. They are fixed, not redesigned, and every fix comes with a test that fails without it (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
-- **Two ways to run, one codebase.** From the code, or sealed in a container (`ORBITO_CONTAINER` is the only switch). In the container the project is read-only except statuses, comments and the two settings files, the project's own `vite.config` is not run, and the page cannot call other sites. See [SECURITY.md](../SECURITY.md) and [DOCKER.md](../DOCKER.md).
+- **Two ways to run, one codebase.** From the code, or sealed in a container (`ORBITO_CONTAINER` is the only switch). In the container the project is read-only except statuses, comments, the two settings files and the person's own satellite choice (`.orbito/satellites.local.json`), the project's own `vite.config` is not run, and the page cannot call other sites. See [SECURITY.md](../SECURITY.md) and [DOCKER.md](../DOCKER.md).
 - **Mockups, not production code.** Screens use only the design system; the analyzer enforces it (tokens for every value, no raw interactive elements, atomic levels). The rules are listed in [CLAUDE.md](../CLAUDE.md#design-system-rules-the-tool-enforces).
 
 ## Where to look
