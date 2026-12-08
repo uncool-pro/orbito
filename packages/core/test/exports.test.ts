@@ -102,6 +102,7 @@ const EXPORTS = [
   'screenIdOf',
   'screenInView',
   'screenName',
+  'setModelMode',
   'sharedTargets',
   'skillModels',
   'statusOf',

@@ -8,6 +8,7 @@ import {
   parseTeamSettings,
   PERSON_SETTINGS_PATH,
   ROLES,
+  setModelMode,
   TEAM_SETTINGS_PATH,
 } from '../src';
 
@@ -47,6 +48,20 @@ describe('the team settings', () => {
     expect(changeTeamSettings({}, {})).toMatchObject({ error: expect.stringContaining('nothing to change') });
     // a field this change does not name is not set through it
     expect(changeTeamSettings({}, { models: 'high' } as never)).toMatchObject({ error: expect.any(String) });
+  });
+});
+
+describe('the model mode in the team settings', () => {
+  it('sets the mode and keeps every other field', () => {
+    expect(setModelMode({ workStatus: true, lock: 1 }, 'high')).toEqual({
+      raw: { workStatus: true, lock: 1, models: 'high' },
+    });
+  });
+
+  it('refuses a file that is not an object, and a mode that is not one, instead of replacing the content', () => {
+    expect(setModelMode([], 'high')).toEqual({ error: 'the file is not a JSON object' });
+    expect(setModelMode(null, 'high')).toEqual({ error: 'the file is not a JSON object' });
+    expect(setModelMode({}, 'fast')).toEqual({ error: 'the model mode must be optimal or high' });
   });
 });
 

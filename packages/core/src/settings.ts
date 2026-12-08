@@ -94,6 +94,18 @@ export const changeTeamSettings = (raw: unknown, change: TeamChange): SettingsRe
   return { raw: next };
 };
 
+/**
+ * The content of `.orbito/settings.json` after the model mode is set (`orbito models --team`): the one writer of that
+ * field, beside the board's two switches. Everything else in the file is kept. A file that is not a JSON object is refused,
+ * not overwritten: writing would lose what is in it.
+ */
+export const setModelMode = (raw: unknown, mode: unknown): SettingsResult => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'the file is not a JSON object' };
+  if (!isModelMode(mode)) return { error: 'the model mode must be optimal or high' };
+
+  return { raw: { ...(raw as Record<string, unknown>), models: mode } };
+};
+
 /** The content of `.orbito/local/settings.json` after a change: the name and the role, nothing else; the rest is kept. */
 export const changePersonSettings = (raw: unknown, change: PersonChange): SettingsResult => {
   const next = { ...asObject(raw) };
