@@ -382,7 +382,7 @@ const en = {
   reviewLatestSub: 'after the change',
   reviewNewScreen: 'New screen',
   reviewNewScreenSub: 'Not in the approved project yet.',
-  reviewWhatChanged: 'What changed here',
+  reviewWhatChanged: 'What changed and why',
   reviewApprove: 'Approve change',
   reviewAsk: 'Ask for changes',
   reviewSaves: (n: number, tag: string) =>
