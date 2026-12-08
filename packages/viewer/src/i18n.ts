@@ -78,7 +78,6 @@ const en = {
   modelsLockedReadOnly:
     'Read-only here: change the mode on a board that runs from the project folder, or with orbito models.',
   modelsCardLead: 'How much care your AI takes in every step, and how many tokens it spends.',
-  settingsModelsFile: 'the model mode in',
   modelsDetails: 'What each mode does',
   modelsRowNote: 'Optimal: fewer tokens. High: more care, more tokens.',
   leadName: 'Orbito',

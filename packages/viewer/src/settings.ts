@@ -21,8 +21,8 @@ import type {
 
 /**
  * Orbito's settings, as the board holds them (format in `core/src/settings.ts`): the team's, shared and saved in the
- * repository, this person's own (name and role), which stays on this computer, and this person's model mode (the older
- * personal file `.orbito/settings.local.json`, the one `orbito models` writes too). A build ships the team's file
+ * repository, this person's own (name and role), which stays on this computer, and this person's model mode
+ * (`.orbito/local/models.json`, the one `orbito models` writes too). A build ships the team's file
  * read-only and has no personal one. In dev the person's file and the git name come from `/__orbito/settings`, and the
  * dev server pushes both whenever a file changes, also when Claude edits one.
  *
@@ -200,7 +200,7 @@ export const saveTeam = async (change: { handoverStages?: boolean; workStatus?: 
 };
 
 /**
- * Saves this person's model mode, at once on the board and then in `.orbito/settings.local.json`, the file `orbito models`
+ * Saves this person's model mode, at once on the board and then in `.orbito/local/models.json`, the file `orbito models`
  * writes. Rejects with the reason when it is refused (a file that cannot be read, a read-only mount), and the switch
  * jumps back.
  */

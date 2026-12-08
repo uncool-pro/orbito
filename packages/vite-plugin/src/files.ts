@@ -2,7 +2,8 @@
 // project file that may be written or whose content ends up on the board.
 import { relative, resolve, sep } from 'node:path';
 
-import { notAFileHint, readJsonForWrite, safeProjectFile } from '@uncool-pro/orbito-cli/files';
+import { notAFileHint, safeProjectFile } from '@uncool-pro/orbito-cli/files';
+import { readPersonalForWrite } from '@uncool-pro/orbito-cli/personal';
 
 import { RequestError } from './errors.ts';
 
@@ -50,14 +51,20 @@ export const readablePath = (root: string, rel: string): string | undefined => {
 /**
  * A JSON file a writer is about to change, as `{ file, raw, exists }` (`raw` is `{}` when the file is not there yet), or a
  * `RequestError` with a plain message: a link or a path outside the project (403), a folder where the file belongs, a
- * merge conflict or text that is not JSON (409: writing would lose what is in it). Every writer reads through this.
+ * merge conflict or text that is not JSON (409: writing would lose what is in it). Every writer reads through this. A
+ * person's file in a project not updated yet starts from its old place and is written only to the new one
+ * (`readPersonalForWrite`); a refusal then names the old file.
  */
 export const readForWrite = (root: string, rel: string): { file: string; raw: unknown; exists: boolean } => {
   // a link or a path outside the project throws here, with the message for it
   writablePath(root, rel);
-  const read = readJsonForWrite(root, rel);
+  const read = readPersonalForWrite(root, rel);
 
   if (!('refused' in read)) return read;
-  if (read.refused === 'not-a-file') throw new RequestError(notAFileHint(rel), 409);
-  throw new RequestError(`${rel} cannot be read: fix the file (is there a merge conflict?), then try again`, 409);
+  const shown = posix(relative(resolve(root), read.file));
+
+  // a link at the old place of a person's file: the same 403, with the same message, as at the new one
+  if (read.refused === 'link' || read.refused === 'outside') writablePath(root, shown);
+  if (read.refused === 'not-a-file') throw new RequestError(notAFileHint(shown), 409);
+  throw new RequestError(`${shown} cannot be read: fix the file (is there a merge conflict?), then try again`, 409);
 };

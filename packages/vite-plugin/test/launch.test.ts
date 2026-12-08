@@ -30,10 +30,11 @@ const put = (path: string, text: string) => {
 };
 const satellite = (dir: string, id: string, extra: Record<string, unknown> = {}) =>
   put(join(dir, 'satellites', id, 'satellite.json'), JSON.stringify({ id, title: id, ...extra }));
-const personalFile = () => join(root, '.orbito/satellites.local.json');
+const personalFile = () => join(root, '.orbito/local/satellites.json');
+const oldFile = () => join(root, '.orbito/satellites.local.json');
 const personal = () => JSON.parse(readFileSync(personalFile(), 'utf8'));
 const views = () => Object.fromEntries(readSatelliteViews(root, tool).satellites.map((s) => [s.id, s]));
-const launch = (id: unknown, on: unknown, container = false) => launchSatellite(root, tool, { id, on }, container);
+const launch = (id: unknown, on: unknown) => launchSatellite(root, tool, { id, on });
 const refused = (id: unknown, on: unknown) => {
   try {
     launch(id, on);
@@ -196,11 +197,22 @@ describe('the personal launch from the board', () => {
     expect(readFileSync(personalFile(), 'utf8')).toBe('{ nope');
   });
 
-  it('inside a container the file stays, as it is mounted on its own', () => {
-    put(personalFile(), '{}\n');
-    launch('dev', true, true);
-    launch('dev', false, true);
+  it('in a project not updated yet, starts from the old file and writes only the new one', () => {
+    put(oldFile(), '{ "satellites": ["research"], "theme": "dark" }');
+    expect(views().research?.on).toBe(true);
+
+    launch('dev', true);
+    expect(personal()).toEqual({ theme: 'dark', satellites: ['dev', 'research'], off: [] });
+    expect(readFileSync(oldFile(), 'utf8')).toBe('{ "satellites": ["research"], "theme": "dark" }');
+  });
+
+  it('writes the new file even when the change leaves it saying nothing, so the old one no longer counts', () => {
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": [] }');
+    put(oldFile(), '{ "satellites": ["research"] }');
+    expect(views().research?.on).toBe(true);
+    launch('research', false);
     expect(personal()).toEqual({ satellites: [], off: [] });
+    expect(views().research?.on).toBe(false);
   });
 });
 

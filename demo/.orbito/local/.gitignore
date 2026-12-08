@@ -1,0 +1,3 @@
+# Orbito: your own settings, never committed. Only this file is, so the folder is in every clone
+*
+!.gitignore

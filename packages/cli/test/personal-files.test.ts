@@ -8,7 +8,7 @@ import { MODEL_SETTINGS_PATH, PERSONAL_SATELLITES, TEAM_SETTINGS_PATH } from '@u
 
 import { hasConflict, readJsonForWrite, readJsonState, readProjectJson, readProjectText } from '../src/files.ts';
 import { ensureMountedFiles } from '../src/install.ts';
-import { LOCAL_SETTINGS, readManaged } from '../src/manifest.ts';
+import { readManaged } from '../src/manifest.ts';
 import { currentMode, saveMode, TEAM_SETTINGS } from '../src/models.ts';
 import { readPersonal } from '../src/shelf.ts';
 import { updateProject } from '../src/update.ts';
@@ -31,7 +31,6 @@ afterEach(() => rmSync(base, { recursive: true, force: true }));
 describe('the paths written twice are the same path', () => {
   it('the CLI and core name the settings files alike', () => {
     expect(TEAM_SETTINGS).toBe(TEAM_SETTINGS_PATH);
-    expect(LOCAL_SETTINGS).toBe(MODEL_SETTINGS_PATH);
   });
 });
 
@@ -81,7 +80,7 @@ describe('readers that used to throw on a folder in a file place', () => {
   it('reading the personal satellites file, the managed lists and the model mode does not throw', () => {
     mkdirSync(join(root, PERSONAL_SATELLITES), { recursive: true });
     mkdirSync(join(root, '.orbito/managed.json'), { recursive: true });
-    mkdirSync(join(root, LOCAL_SETTINGS), { recursive: true });
+    mkdirSync(join(root, MODEL_SETTINGS_PATH), { recursive: true });
     mkdirSync(join(root, TEAM_SETTINGS), { recursive: true });
 
     const { personal, warnings } = readPersonal(root);
@@ -93,7 +92,7 @@ describe('readers that used to throw on a folder in a file place', () => {
   });
 
   it('orbito models refuses to write over a folder, with the fix', () => {
-    mkdirSync(join(root, LOCAL_SETTINGS));
+    mkdirSync(join(root, MODEL_SETTINGS_PATH), { recursive: true });
 
     expect(() => saveMode(root, 'high')).toThrow(/is a folder, not a file.*orbito update/);
   });
@@ -101,12 +100,12 @@ describe('readers that used to throw on a folder in a file place', () => {
 
 describe('the update puts the file where Docker made an empty folder', () => {
   it('replaces an empty folder at a mounted file with the file, and leaves a folder with files in it alone', () => {
-    mkdirSync(join(root, '.orbito/settings.local.json'));
-    mkdirSync(join(root, '.orbito/local/settings.json'), { recursive: true });
+    mkdirSync(join(root, '.orbito/status.json'));
+    mkdirSync(join(root, '.orbito/settings.json'));
     ensureMountedFiles(root);
 
-    expect(readFileSync(join(root, '.orbito/settings.local.json'), 'utf8')).toBe('{}\n');
-    expect(readFileSync(join(root, '.orbito/local/settings.json'), 'utf8')).toBe('{}\n');
+    expect(readFileSync(join(root, '.orbito/status.json'), 'utf8')).toBe('{}\n');
+    expect(readFileSync(join(root, '.orbito/settings.json'), 'utf8')).toBe('{}\n');
 
     rmSync(join(root, '.orbito/settings.json'));
     mkdirSync(join(root, '.orbito/settings.json'));

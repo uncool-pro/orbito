@@ -8,7 +8,7 @@ import { useViewer } from './context';
 /**
  * The model mode as the switch (top bar, Satellites page, Settings) works with it: the mode in use, why the switch cannot
  * change it when it cannot, and the reason a press was refused. One place, so the three switches always agree. The
- * mode itself lives in `.orbito/settings.local.json`, the file `orbito models` writes (`settings.ts` saves it).
+ * mode itself lives in `.orbito/local/models.json`, the file `orbito models` writes (`settings.ts` saves it).
  */
 export type ModelControl = {
   mode: ModelMode;

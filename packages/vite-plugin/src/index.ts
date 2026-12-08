@@ -24,10 +24,12 @@ import type { HotPayload, Plugin, ViteDevServer } from 'vite';
 
 import { analyzeProject } from '@uncool-pro/orbito-cli/analyze';
 import { toolVersion } from '@uncool-pro/orbito-cli/install';
+import { LEGACY_PERSONAL_FILES } from '@uncool-pro/orbito-cli/personal';
 import {
   checkProjectVersion,
   MODEL_SETTINGS_PATH,
   PERSON_SETTINGS_PATH,
+  PERSONAL_SATELLITES,
   PROJECT_FILE,
   parseRequirements,
   TEAM_SETTINGS_PATH,
@@ -52,13 +54,16 @@ const COMMENTS_DIR = 'comments';
 const FONTS_FILE = 'design-system/fonts.css';
 /** The profiles behind the model mode, shown on the skills map: a change reloads the board (the person's own choice of mode is pushed instead, see `settingsChanged`). */
 const SETTINGS_FILES = ['.orbito/models.json'];
-/** The team's and the person's choice of satellites, and what was installed: a change reloads the board. */
+/** The team's and the person's choice of satellites (in a project not updated yet, also the old place), and what was installed: a change reloads the board. */
 const SATELLITE_FILES = [
   '.orbito/satellites.json',
-  '.orbito/satellites.local.json',
+  PERSONAL_SATELLITES,
+  LEGACY_PERSONAL_FILES[PERSONAL_SATELLITES] as string,
   '.orbito/managed.json',
   '.orbito/managed.local.json',
 ];
+/** The person's model mode, also in its old place in a project not updated yet: it is pushed to the open board. */
+const MODEL_FILES = [MODEL_SETTINGS_PATH, LEGACY_PERSONAL_FILES[MODEL_SETTINGS_PATH] as string];
 // the tool's packages: linked from outside the project (file: dependencies), the dev server must be allowed to serve them
 const PACKAGES_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // the version of the Orbito running this server, for comparing with the one that last updated the project
@@ -111,7 +116,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
   const reload = (server: ViteDevServer) => refresh(server, { type: 'full-reload' });
   /** The settings files changed (from the board or by hand): the open board gets both, without a reload unless the model mode moved. */
   const settingsChanged = (server: ViteDevServer, rel: string): boolean => {
-    if (rel !== TEAM_SETTINGS_PATH && rel !== PERSON_SETTINGS_PATH && rel !== MODEL_SETTINGS_PATH) return false;
+    if (rel !== TEAM_SETTINGS_PATH && rel !== PERSON_SETTINGS_PATH && !MODEL_FILES.includes(rel)) return false;
     const now = readSettings(root);
     const moved = rel === TEAM_SETTINGS_PATH && now.team.models !== models;
 
@@ -124,7 +129,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
     // the person's own mode: flipped on the board or by `orbito models`; the board takes it in place, with the team as it
     // works in the new mode (each role's model), so nothing reloads and the switch answers at once
     const inUse = modeOf(root).mode;
-    const team = rel === MODEL_SETTINGS_PATH && inUse !== mode ? readTeam(root) : null;
+    const team = MODEL_FILES.includes(rel) && inUse !== mode ? readTeam(root) : null;
 
     mode = inUse;
     refresh(server, {

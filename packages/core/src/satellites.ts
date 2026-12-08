@@ -6,7 +6,7 @@
  *
  * Two layers decide which are on. The team's shelf is in git: all the satellite folders, and the team's default choice
  * in `.orbito/satellites.json` (without that file every satellite is on, as before satellites existed). The personal
- * launch is local: `.orbito/satellites.local.json` adds satellites for one person, or turns off some the team chose,
+ * launch is local: `.orbito/local/satellites.json` adds satellites for one person, or turns off some the team chose,
  * and never reaches the team's commits. A satellite that is always on cannot be turned off by either.
  *
  * One scope says where something lives: `team` (in git, for everyone) or `local` (only on this computer, kept out of
@@ -20,9 +20,10 @@
  * Pure: the callers read the files.
  */
 
+import { PERSONAL_SATELLITES } from './personal.ts';
+
 export const SATELLITE_FILE = 'satellite.json';
 export const PROJECT_SATELLITES = '.orbito/satellites.json';
-export const PERSONAL_SATELLITES = '.orbito/satellites.local.json';
 
 /** Where a satellite folder comes from: Orbito's own, or the project's (`satellites/<id>/`). */
 export type SatelliteSource = 'official' | 'local';
@@ -61,7 +62,7 @@ export type Satellite = {
 
 /** The team's choice, `.orbito/satellites.json`. */
 export type SatelliteChoice = { satellites?: string[] };
-/** One person's launch, `.orbito/satellites.local.json`: satellites added for them, and some of the team's turned off. */
+/** One person's launch, `.orbito/local/satellites.json`: satellites added for them, and some of the team's turned off. */
 export type SatellitePersonal = { satellites?: string[]; off?: string[] };
 
 const ID = /^[a-z][a-z0-9-]{0,47}$/;

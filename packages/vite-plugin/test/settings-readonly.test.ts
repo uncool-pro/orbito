@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// a project in Docker that was made before compose.yaml mounted the settings files: the folder is read-only there
+// a project in Docker whose compose.yaml is older than this Orbito (the settings files not mounted writable): read-only
 vi.mock('node:fs', async (original) => {
   const fs = await original<typeof import('node:fs')>();
   const readOnly = () =>
@@ -13,7 +13,7 @@ vi.mock('node:fs', async (original) => {
   return {
     ...fs,
     writeFileSync: (file: string, ...rest: unknown[]) => {
-      if (String(file).includes('settings')) throw readOnly();
+      if (/settings|models/.test(String(file))) throw readOnly();
 
       return (fs.writeFileSync as (...a: unknown[]) => void)(file, ...rest);
     },
@@ -46,7 +46,7 @@ describe('saving settings where the file is read-only (an older Docker setup)', 
       }
       expect(error?.code).toBe(409);
       expect(error?.message).toBe(
-        'This file is read-only here. In Docker, add the settings lines to compose.yaml (see UPGRADE_NOTES.md)',
+        'This file is read-only here. In Docker, run the update (docker compose run --rm admin update) and start the board again; see DOCKER.md',
       );
       expect(error?.message).not.toMatch(/\/project|EROFS/);
     }

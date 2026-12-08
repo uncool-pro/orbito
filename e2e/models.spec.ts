@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
 import { clearSettings } from './settings-helpers.ts';
 
 const DEMO = resolve(dirname(fileURLToPath(import.meta.url)), '../demo');
-const MINE = join(DEMO, '.orbito/settings.local.json');
+const MINE = join(DEMO, '.orbito/local/models.json');
 const TEAM = join(DEMO, '.orbito/settings.json');
 const PERSON = join(DEMO, '.orbito/local/settings.json');
 
@@ -16,6 +16,11 @@ const PERSON = join(DEMO, '.orbito/local/settings.json');
 test.beforeEach(() => clearSettings(DEMO));
 test.afterAll(() => clearSettings(DEMO));
 
+// a file written by hand into the person's folder, which a fresh project does not have yet
+const writeMine = (text: string) => {
+  mkdirSync(dirname(MINE), { recursive: true });
+  writeFileSync(MINE, text);
+};
 const mine = () => JSON.parse(readFileSync(MINE, 'utf8')) as { models?: string };
 const capsule = (page: Page) => page.locator('.pd-powercap');
 const power = (page: Page) => capsule(page).getByRole('switch');
@@ -66,7 +71,7 @@ test.describe('the models power switch', () => {
   });
 
   test('keeps what else is in your file, and the team default stays as it is', async ({ page }) => {
-    writeFileSync(MINE, '{ "models": "optimal", "theme": "dark" }\n');
+    writeMine('{ "models": "optimal", "theme": "dark" }\n');
     writeFileSync(TEAM, '{ "models": "high" }\n');
     await settle(page, { models: 'optimal', team: 'high' });
     await board(page);
@@ -94,7 +99,7 @@ test.describe('the models power switch', () => {
     await page.evaluate(() => {
       (window as unknown as { __kept: boolean }).__kept = true;
     });
-    writeFileSync(MINE, '{ "models": "high" }\n');
+    writeMine('{ "models": "high" }\n');
     await expect(power(page)).toHaveAttribute('aria-checked', 'true');
     expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true);
   });
@@ -272,7 +277,7 @@ test.describe('the models card and the settings row', () => {
 
     await expect(row).toContainText('Models');
     await expect(row).toContainText('Optimal: fewer tokens. High: more care, more tokens.');
-    await expect(page.locator('.pd-set__card', { hasText: 'Only me' })).toContainText('.orbito/settings.local.json');
+    await expect(page.locator('.pd-set__card', { hasText: 'Only me' })).toContainText('Saved in .orbito/local/');
     await row.getByRole('switch').click();
     await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'true', { timeout: 500 });
     await expect(power(page)).toHaveAttribute('aria-checked', 'true');

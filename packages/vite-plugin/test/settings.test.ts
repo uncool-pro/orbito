@@ -14,7 +14,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestError } from '../src/errors.ts';
-import { LOCAL_SETTINGS } from '@uncool-pro/orbito-cli/manifest';
 import { MODEL_SETTINGS_PATH } from '@uncool-pro/orbito-core';
 
 import { modeOf, readSettings, saveSettings } from '../src/settings.ts';
@@ -159,23 +158,24 @@ describe('saving the settings', () => {
 });
 
 describe("a person's model mode", () => {
-  const mine = () => join(root, '.orbito/settings.local.json');
+  const mine = () => join(root, '.orbito/local/models.json');
+  const old = () => join(root, '.orbito/settings.local.json');
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it('is the same file the command line writes', () => {
-    expect(MODEL_SETTINGS_PATH).toBe(LOCAL_SETTINGS);
+  it("lives in the person's folder", () => {
+    expect(MODEL_SETTINGS_PATH).toBe('.orbito/local/models.json');
   });
 
   it('is written to that file only, keeping what else is in it, and read back', () => {
-    mkdirSync(join(root, '.orbito'));
+    mkdirSync(join(root, '.orbito/local'), { recursive: true });
     writeFileSync(mine(), '{ "models": "optimal", "theme": "dark" }');
 
     const saved = saveSettings(root, { scope: 'models', set: { models: 'high' } });
 
     expect(saved.models).toEqual({ personal: 'high' });
     expect(json(mine())).toEqual({ models: 'high', theme: 'dark' });
-    expect(files(root)).toEqual(['.orbito/settings.local.json']);
+    expect(files(root)).toEqual(['.orbito/local/models.json']);
   });
 
   it('creates the file, and its folder, when there is none, and touches neither of the other two', () => {
@@ -189,7 +189,7 @@ describe("a person's model mode", () => {
     expect(() => saveSettings(root, { scope: 'models', set: { models: 'turbo' } })).toThrow(/optimal or high/);
     expect(() => saveSettings(root, { scope: 'models', set: {} })).toThrow(/optimal or high/);
     expect(files(root)).toEqual([]);
-    mkdirSync(join(root, '.orbito'));
+    mkdirSync(join(root, '.orbito/local'), { recursive: true });
     for (const broken of ['<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> x\n', '[]', '"high"', '{ not json']) {
       writeFileSync(mine(), broken);
       let error: (Error & { code?: number }) | undefined;
@@ -206,7 +206,7 @@ describe("a person's model mode", () => {
   });
 
   it('is worked out as the command line does: the environment, then this person, then the team, then optimal', () => {
-    mkdirSync(join(root, '.orbito'));
+    mkdirSync(join(root, '.orbito/local'), { recursive: true });
     expect(modeOf(root)).toEqual({ mode: 'optimal', source: 'default' });
     writeFileSync(team(), '{ "models": "high" }');
     expect(modeOf(root)).toEqual({ mode: 'high', source: 'team' });
@@ -219,11 +219,57 @@ describe("a person's model mode", () => {
     expect(readSettings(root).models).toEqual({ personal: 'optimal' });
   });
 
+  it('in a project not updated yet, reads the old file and writes only the new one, starting from what the old one says', () => {
+    mkdirSync(join(root, '.orbito'));
+    writeFileSync(old(), '{ "models": "high", "theme": "dark" }');
+    expect(readSettings(root).models).toEqual({ personal: 'high' });
+    expect(modeOf(root)).toEqual({ mode: 'high', source: 'local' });
+
+    saveSettings(root, { scope: 'models', set: { models: 'optimal' } });
+    expect(json(mine())).toEqual({ models: 'optimal', theme: 'dark' });
+    // the old file is left for the update to tidy, and no longer counts
+    expect(readFileSync(old(), 'utf8')).toBe('{ "models": "high", "theme": "dark" }');
+    expect(modeOf(root)).toEqual({ mode: 'optimal', source: 'local' });
+  });
+
+  it('the new file wins over the old one, and an old file it cannot read stops a save before anything is written', () => {
+    mkdirSync(join(root, '.orbito/local'), { recursive: true });
+    writeFileSync(old(), '{ "models": "high" }');
+    writeFileSync(mine(), '{ "models": "optimal" }');
+    expect(readSettings(root).models).toEqual({ personal: 'optimal' });
+
+    rmSync(mine());
+    writeFileSync(old(), '{ nope');
+    expect(() => saveSettings(root, { scope: 'models', set: { models: 'high' } })).toThrow(
+      /\.orbito\/settings\.local\.json cannot be read/,
+    );
+    expect(existsSync(mine())).toBe(false);
+  });
+
+  it('never reads or starts from an old file that is a link', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'orbito-outside-'));
+
+    try {
+      // a junction on Windows (no special rights needed), a symbolic link elsewhere: the old file leads out
+      mkdirSync(join(root, '.orbito'));
+      symlinkSync(outside, old(), 'junction');
+      expect(readSettings(root).models).toEqual({});
+      expect(() => saveSettings(root, { scope: 'models', set: { models: 'optimal' } })).toThrow(/a link/);
+      expect(existsSync(mine())).toBe(false);
+      expect(readdirSync(outside)).toEqual([]);
+    } finally {
+      rmSync(old(), { recursive: true, force: true });
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   it('never reads the mode from a file that sits behind a link', () => {
     const outside = mkdtempSync(join(tmpdir(), 'orbito-outside-'));
 
     try {
       writeFileSync(join(outside, 'settings.local.json'), '{ "models": "high" }');
+      mkdirSync(join(outside, 'local'));
+      writeFileSync(join(outside, 'local/models.json'), '{ "models": "high" }');
       symlinkSync(outside, join(root, '.orbito'), 'junction');
 
       expect(readSettings(root).models).toEqual({});
@@ -244,7 +290,7 @@ describe("a person's model mode", () => {
       expect(readdirSync(outside)).toEqual([]);
       rmSync(join(root, '.orbito'), { recursive: true, force: true });
       // and the file itself is a link that leads nowhere
-      mkdirSync(join(root, '.orbito'));
+      mkdirSync(join(root, '.orbito/local'), { recursive: true });
       symlinkSync(join(outside, 'not-there.json'), mine(), 'junction');
       expect(() => saveSettings(root, { scope: 'models', set: { models: 'high' } })).toThrow(/a link/);
       expect(existsSync(join(outside, 'not-there.json'))).toBe(false);

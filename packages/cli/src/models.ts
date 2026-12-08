@@ -1,18 +1,19 @@
 /**
  * `orbito models [optimal|high] [--team]` — shows or switches how the agents use models (see core `models.ts`).
- * Without `--team` the choice is personal (`.orbito/settings.local.json`, git-ignored); with `--team` it becomes the
+ * Without `--team` the choice is personal (`.orbito/local/models.json`, git-ignored); with `--team` it becomes the
  * team's default (`.orbito/settings.json`, committed). Nothing else changes: agent files stay as Orbito ships them.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 
-import { resolveMode, setModelMode, TEAM_SETTINGS_PATH } from '@uncool-pro/orbito-core';
+import { MODEL_SETTINGS_PATH, resolveMode, setModelMode, TEAM_SETTINGS_PATH } from '@uncool-pro/orbito-core';
 import type { ModelMode, ModelProfiles, ModeSource, OrbitoSettings } from '@uncool-pro/orbito-core';
 
-import { notAFileHint, readJson, readJsonForWrite, readJsonState, readProjectJson, safeProjectFile } from './files.ts';
-import { LOCAL_SETTINGS, PROFILES } from './manifest.ts';
+import { notAFileHint, readJson, readJsonState, readProjectJson, safeProjectFile } from './files.ts';
+import { PROFILES } from './manifest.ts';
+import { personalSource, readPersonalForWrite } from './personal.ts';
 
-export { LOCAL_SETTINGS, PROFILES };
+export { PROFILES };
 
 export const TEAM_SETTINGS = TEAM_SETTINGS_PATH;
 
@@ -31,24 +32,27 @@ const readSettingsFile = (root: string, rel: string): OrbitoSettings => {
     : {};
 };
 
-/** The mode in use for the person running this, and where it comes from. */
+/** The mode in use for the person running this, and where it comes from (a project not updated yet: the old personal file). */
 export const currentMode = (root: string): { mode: ModelMode; source: ModeSource } =>
   resolveMode({
     env: process.env.ORBITO_MODELS,
-    local: readSettingsFile(root, LOCAL_SETTINGS),
+    local: readSettingsFile(root, personalSource(root, MODEL_SETTINGS_PATH)),
     team: readSettingsFile(root, TEAM_SETTINGS),
   });
 
 /**
- * Saves a mode: personal by default, the team's default with `team`. The team's file is also written by the board, so
- * it is changed through `core/src/settings.ts` like there: a file that cannot be read, that is a folder or a link, is
- * refused with a message and left as it is, never overwritten.
+ * Saves a mode: personal by default, the team's default with `team`. Both files are also written by the board, so they
+ * are changed through `core/src/settings.ts` like there: a file that cannot be read, that is a folder or a link, is
+ * refused with a message and left as it is, never overwritten. The personal mode is written only to its new place; a
+ * project not updated yet starts from the old file (`personal.ts`).
  */
 export const saveMode = (root: string, mode: ModelMode, team = false) => {
-  const shown = team ? TEAM_SETTINGS : LOCAL_SETTINGS;
-  const read = readJsonForWrite(root, shown);
+  const read = readPersonalForWrite(root, team ? TEAM_SETTINGS : MODEL_SETTINGS_PATH);
 
   if ('refused' in read) {
+    // the file the refusal is about: the old personal file when that is the one in the way
+    const shown = relative(resolve(root), read.file).split(sep).join('/');
+
     if (read.refused === 'not-a-file') throw new Error(notAFileHint(shown));
     throw new Error(
       read.refused === 'unreadable'
@@ -58,11 +62,8 @@ export const saveMode = (root: string, mode: ModelMode, team = false) => {
   }
   const result = setModelMode(read.raw, mode);
 
-  if ('error' in result) throw new Error(`${shown}: ${result.error}`);
+  if ('error' in result) throw new Error(`${team ? TEAM_SETTINGS : MODEL_SETTINGS_PATH}: ${result.error}`);
   mkdirSync(dirname(read.file), { recursive: true });
-  writeFileSync(
-    read.file,
-    `${JSON.stringify(result.raw, null, 2)}
-`,
-  );
+  // written in place, never through a temporary file and a rename: in Docker the team's file is mounted on its own
+  writeFileSync(read.file, `${JSON.stringify(result.raw, null, 2)}\n`);
 };

@@ -6,7 +6,7 @@
  *   personas, run many at once, and for routine requested changes (the agent files carry the role's values);
  *   `high` — Opus everywhere, one effort step up, very high (`xhigh`) for strategic decisions.
  * - The mode in use is resolved per person, highest first: the `ORBITO_MODELS` environment variable →
- *   `.orbito/settings.local.json` (personal, git-ignored) → `.orbito/settings.json` (the team's default, committed) → `optimal`.
+ *   `.orbito/local/models.json` (personal, git-ignored) → `.orbito/settings.json` (the team's default, committed) → `optimal`.
  * - A competence can need more than the rest of its role's work: a `<role>/<skill>` entry (`ui-designer/look-and-feel`)
  *   overrides the role's values when the role is called for that competence.
  * - Agent files are never rewritten. Orbito (the main session) passes the profile's model and effort each time it
@@ -36,7 +36,7 @@ export const resolveMode = (sources: {
   return { mode: 'optimal', source: 'default' };
 };
 
-/** What a person has chosen on this computer: their own mode (`.orbito/settings.local.json`) and the one `ORBITO_MODELS` forces. */
+/** What a person has chosen on this computer: their own mode (`.orbito/local/models.json`) and the one `ORBITO_MODELS` forces. */
 export type ModeChoices = { personal?: ModelMode; env?: ModelMode };
 
 /**

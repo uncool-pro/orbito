@@ -30,11 +30,11 @@ Your team's satellites live in the project, in `satellites/<id>/`, the same shap
 ## Two layers: the team's shelf and your launch
 
 1. **The team's shelf, in git.** Every satellite folder in the project, and `.orbito/satellites.json`, the team's default choice: `{ "satellites": ["dev", "acme-research"] }`. Without that file every satellite is on.
-2. **Your launch, on your computer.** `.orbito/satellites.local.json`: `{ "satellites": ["dev"], "off": ["acme-research"] }`. `satellites` adds satellites for you; `off` turns off, for you, some the team chose. It is never committed (`*.local.*` is in `.gitignore`). A mistake in it is a warning for you, never an error for the team.
+2. **Your launch, on your computer.** `.orbito/local/satellites.json`: `{ "satellites": ["dev"], "off": ["acme-research"] }`. `satellites` adds satellites for you; `off` turns off, for you, some the team chose. It is never committed: the personal folder's own `.gitignore` keeps everything in it out of git. A mistake in it is a warning for you, never an error for the team.
 
 What is on for you: the always-on ones, plus the team's choice, plus what you added, minus what you turned off. The orbit and Product Design cannot be turned off.
 
-You can launch a satellite from the board in dev mode (its switch in the Satellites list) or by editing the file. The board writes only your `.orbito/satellites.local.json`, never the team's file. The satellite shows as **on its way** until the next update installs its skills and agents.
+You can launch a satellite from the board in dev mode (its switch in the Satellites list) or by editing the file. The board writes only your `.orbito/local/satellites.json`, never the team's file. The satellite shows as **on its way** until the next update installs its skills and agents.
 
 A satellite you turn off for yourself stays installed, because it is the team's: deleting committed files on your computer would be one careless commit away from deleting them for everyone. Your AI is told not to use it for your work.
 
@@ -45,7 +45,7 @@ Everything has one scope:
 - **team** (the default): committed to git, everyone gets it.
 - **local**: only on this computer, never committed.
 
-Two things are local: a satellite whose `satellite.json` says `"scope": "local"` (it needs `"schema": 2`, so an older Orbito refuses it instead of installing it where git would commit it), and whatever is on only because of your `.orbito/satellites.local.json`.
+Two things are local: a satellite whose `satellite.json` says `"scope": "local"` (it needs `"schema": 2`, so an older Orbito refuses it instead of installing it where git would commit it), and whatever is on only because of your `.orbito/local/satellites.json`.
 
 The update keeps everything local out of `git status`, in a block Orbito owns in `.git/info/exclude`:
 
@@ -111,7 +111,7 @@ An update never overwrites your work. If a future Orbito ships a skill or agent 
 Orbito used to ship a `requirements` satellite (a business analyst, with the skills `user-stories`, `prototype-scope`, `value-proposition` and `requirements-sync`). It is gone: requirements stay in your team's tracker, and the first three skills now belong to UX Design, where the designer, with Claude, turns what the product manager brought into stories. `requirements-sync` became `tracker-notes`, which writes a plain description of a feature for a ticket on request. `orbito update` installs the skills from their new place and removes the old ones (a copy of any you changed, or that has a `LOCAL.md`, is saved first).
 
 A project can still name `requirements`, and nothing stops: the id stays reserved, so a team satellite cannot take it.
-- In `.orbito/satellites.json` or `.orbito/satellites.local.json`: ignored with a warning (UX Design is always on). Take it out of the file.
+- In `.orbito/satellites.json` or `.orbito/local/satellites.json`: ignored with a warning (UX Design is always on). Take it out of the file.
 - `"extends": "requirements"`: your satellite extends UX Design instead, with a warning. Change the field.
 - `"replaces": ["requirements"]`: nothing is replaced and your satellite stays an ordinary one, with a warning. If it has a skill named `user-stories`, `prototype-scope` or `value-proposition`, the update stops before it touches anything and tells you to give it another name (or put your rules in a `LOCAL.md` next to Orbito's skill).
 - `"requires": ["requirements"]` and `"members": [...]`: `requires` is met by UX Design; a group leaves the id out. Both with a warning.
@@ -124,7 +124,7 @@ If your team picked satellites in `.orbito/satellites.json` and wants the dev se
 
 ## In Docker
 
-- The board sees your `satellites/` folder read-only, and writes only your `.orbito/satellites.local.json` (and the statuses and comments). The update creates that file if it is missing, because Docker would make a folder of a missing mounted file.
+- The board sees your `satellites/` folder read-only, and writes only your `.orbito/local/satellites.json` (and the statuses and comments). It sits in your personal folder `.orbito/local/`, which the container mounts as a folder: it comes with every clone through its own `.gitignore`, so a fresh clone needs nothing first.
 - The update runs in the `admin` container: `docker compose run --rm admin update` installs what is on without changing Orbito's version.
 - `compose.yaml` belongs to the update, which rewrites it every time. Your own additions (another mounted folder, a port) go in `compose.override.yaml` next to it: Docker Compose merges it in by itself, and the update never touches it.
 - The `admin` container never sees the project's git history, so it cannot write the block in `.git/info/exclude`. The update lists the local paths in its warnings instead: add them to `.git/info/exclude` yourself, or run the update once from the code.
@@ -175,7 +175,7 @@ An agent is `agents/<name>.md`, with `name`, `description` ("Use for …"), `mod
 
 The team's choice. Without the file, every satellite is on. A group's id stands for its members; extensions follow their parent and need no entry.
 
-### `.orbito/satellites.local.json` (never committed)
+### `.orbito/local/satellites.json` (never committed)
 
 ```json
 { "satellites": ["acme-research"], "off": ["dev"] }

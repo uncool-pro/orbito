@@ -101,8 +101,8 @@ describe('where the settings live', () => {
     expect(PERSON_SETTINGS_PATH).toBe('.orbito/local/settings.json');
   });
 
-  it("a person's model mode stays in the older personal file, apart from their name and role", () => {
-    expect(MODEL_SETTINGS_PATH).toBe('.orbito/settings.local.json');
+  it("a person's model mode is in their own folder, in a file apart from their name and role", () => {
+    expect(MODEL_SETTINGS_PATH).toBe('.orbito/local/models.json');
     expect(MODEL_SETTINGS_PATH).not.toBe(PERSON_SETTINGS_PATH);
   });
 });
