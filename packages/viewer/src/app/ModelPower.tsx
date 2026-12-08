@@ -146,7 +146,8 @@ export const ModelCapsule = ({ showSwitch }: { showSwitch: boolean }) => {
   const high = control.mode === 'high';
 
   return (
-    <div className={`pd-powercap${high ? ' is-high' : ''}`}>
+    // a refused press keeps the tooltip open with the reason (`has-error`), so the person who clicked and moved on still sees it
+    <div className={`pd-powercap${high ? ' is-high' : ''}${showSwitch && control.error ? ' has-error' : ''}`}>
       <span className="pd-powercap__pill">
         <a className="pd-topnav" href={SATELLITES_HASH}>
           {t.satellites}

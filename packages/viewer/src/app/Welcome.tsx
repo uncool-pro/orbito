@@ -19,6 +19,7 @@ export const Welcome = () => {
   const [open, setOpen] = useState(() => recall(SEEN) !== '1');
   const [name, setName] = useState('');
   const [typed, setTyped] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   // git's name is only a suggestion: it never replaces what the person typed, even when it arrives later
   useEffect(() => {
@@ -27,10 +28,18 @@ export const Welcome = () => {
 
   // a shared static board (a build) has no comments to sign; someone who has a name saved has been through this
   if (!open || !canComment() || !settings.ready || settings.local.name) return null;
+  // the dialog closes only once the name is saved (or none was typed): a refusal is shown, never swallowed
   const done = () => {
-    if (name.trim()) void saveLocal({ name: name.trim() }).catch(() => undefined);
-    remember(SEEN, '1');
-    setOpen(false);
+    const finish = () => {
+      remember(SEEN, '1');
+      setOpen(false);
+    };
+
+    setFailed(null);
+    if (!name.trim()) return finish();
+    saveLocal({ name: name.trim() }).then(finish, (e: unknown) =>
+      setFailed(e instanceof Error ? e.message : String(e)),
+    );
   };
 
   return (
@@ -59,6 +68,11 @@ export const Welcome = () => {
             }}
           />
         </label>
+        {failed && (
+          <p className="pd-welcome__error" role="alert">
+            {t.settingsSaveFailed}: {failed}
+          </p>
+        )}
         <button type="submit" className="pd-btn pd-btn--primary">
           {t.welcomeStart}
         </button>

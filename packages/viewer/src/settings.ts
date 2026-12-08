@@ -7,6 +7,8 @@ import {
   parsePersonSettings,
   parseTeamSettings,
 } from '@uncool-pro/orbito-core';
+import { createLedger } from './optimistic';
+import { forget, recall } from './remembered';
 import type {
   ModeChoices,
   ModelMode,
@@ -71,15 +73,38 @@ const fromWire = (w: Wire, ready = true, before?: Settings): Settings => ({
   ready,
 });
 
+/** The key the name signing comments used to live under, in the browser's storage, before it moved to the person's settings. */
+export const OLD_AUTHOR_KEY = 'pd.author';
+
+/**
+ * Moves the name comments used to be signed with (`pd.author` in this browser's storage) into the person's settings once,
+ * so nobody is asked for it again: only when the settings hold no name yet, and the old key goes only when the name is
+ * saved (or settings already have one). `save` is `saveLocal`.
+ */
+export const migrateAuthor = async (
+  current: Settings,
+  recallKey: (key: string) => string | null,
+  forgetKey: (key: string) => void,
+  save: (change: { name: string }) => Promise<void>,
+): Promise<void> => {
+  const old = recallKey(OLD_AUTHOR_KEY)?.trim();
+
+  if (old === undefined || old === null || old === '') return;
+  if (!current.local.name && old.length <= 80 && old === old.split(String.fromCharCode(10))[0])
+    await save({ name: old }).catch(() => undefined);
+  if (currentSettings().local.name) forgetKey(OLD_AUTHOR_KEY);
+};
+
 export const initSettings = (initial: { team?: unknown } | undefined, canEdit: boolean) => {
   editable = canEdit;
   state = { team: parseTeamSettings(initial?.team), local: {}, models: {}, ready: !canEdit };
   if (!canEdit) return;
   fetch('/__orbito/settings')
     .then((r) => (r.ok ? (r.json() as Promise<Wire>) : null))
-    .then((w) => {
+    .then(async (w) => {
       if (!w) return set({ ...state, ready: true });
       set(fromWire(w, true, state));
+      await migrateAuthor(state, recall, forget, saveLocal);
     })
     .catch(() => set({ ...state, ready: true }));
 };
@@ -117,39 +142,61 @@ const post = async (scope: 'local' | 'team' | 'models', change: Record<string, u
   return data;
 };
 
-/** Saves the name and/or role of this person (an empty name or a `null` role takes it away). Rejects with the reason when it is refused. */
-export const saveLocal = async (change: { name?: string; role?: Role | null }) => {
-  const prev = state;
-  const next = { ...state.local };
+// A save is optimistic field by field (see `optimistic.ts`): a refusal puts back only the fields that save changed, and
+// only an answer to the newest request is applied, so a slow or failed earlier save never undoes a later one.
+const ledger = createLedger();
 
-  if (change.name !== undefined) {
-    if (change.name.trim()) next.name = change.name.trim();
-    else delete next.name;
-  }
-  if (change.role !== undefined) {
-    if (change.role) next.role = change.role;
-    else delete next.role;
-  }
-  set({ ...state, local: next });
+type Field = 'local.name' | 'local.role' | 'team.handoverStages' | 'team.workStatus' | 'models.personal';
+
+const getField = (s: Settings, field: Field): unknown => {
+  const [group, key] = field.split('.') as ['local' | 'team' | 'models', string];
+
+  return (s[group] as Record<string, unknown>)[key];
+};
+
+/** `s` with one field set (`undefined` takes it away). */
+const withField = (s: Settings, field: Field, value: unknown): Settings => {
+  const [group, key] = field.split('.') as ['local' | 'team' | 'models', string];
+  const next = { ...(s[group] as Record<string, unknown>) };
+
+  if (value === undefined) delete next[key];
+  else next[key] = value;
+
+  return { ...s, [group]: next } as Settings;
+};
+
+/** Shows `edits` at once, saves them with `send`, and settles as the rules above say. Rejects with the reason when refused. */
+const saveFields = async (edits: [Field, unknown][], send: () => Promise<Wire>) => {
+  const n = ledger.begin(edits.map(([field]) => field));
+  const before = edits.map(([field]) => [field, getField(state, field)] as const);
+
+  set(edits.reduce((s, [field, value]) => withField(s, field, value), state));
   try {
-    set(fromWire(await post('local', change), true, state));
+    const answer = await send();
+
+    if (ledger.isLatest(n)) set(fromWire(answer, true, state));
   } catch (e) {
-    set(prev);
+    set(before.reduce((s, [field, value]) => (ledger.owns(n, field) ? withField(s, field, value) : s), state));
     throw e;
   }
 };
 
+/** Saves the name and/or role of this person (an empty name or a `null` role takes it away). Rejects with the reason when it is refused. */
+export const saveLocal = async (change: { name?: string; role?: Role | null }) => {
+  const edits: [Field, unknown][] = [];
+
+  if (change.name !== undefined) edits.push(['local.name', change.name.trim() || undefined]);
+  if (change.role !== undefined) edits.push(['local.role', change.role || undefined]);
+  await saveFields(edits, () => post('local', change));
+};
+
 /** Saves one of the team's switches. Rejects with the reason when it is refused. */
 export const saveTeam = async (change: { handoverStages?: boolean; workStatus?: boolean }) => {
-  const prev = state;
+  const edits: [Field, unknown][] = [];
 
-  set({ ...state, team: { ...state.team, ...change } });
-  try {
-    set(fromWire(await post('team', change), true, state));
-  } catch (e) {
-    set(prev);
-    throw e;
-  }
+  if (change.handoverStages !== undefined) edits.push(['team.handoverStages', change.handoverStages]);
+  if (change.workStatus !== undefined) edits.push(['team.workStatus', change.workStatus]);
+  await saveFields(edits, () => post('team', change));
 };
 
 /**
@@ -158,15 +205,7 @@ export const saveTeam = async (change: { handoverStages?: boolean; workStatus?: 
  * jumps back.
  */
 export const saveModelMode = async (mode: ModelMode) => {
-  const prev = state;
-
-  set({ ...state, models: { ...state.models, personal: mode } });
-  try {
-    set(fromWire(await post('models', { models: mode }), true, state));
-  } catch (e) {
-    set(prev);
-    throw e;
-  }
+  await saveFields([['models.personal', mode]], () => post('models', { models: mode }));
 };
 
 /**

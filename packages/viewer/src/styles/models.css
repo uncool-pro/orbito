@@ -491,9 +491,10 @@
     visibility 0s linear 0.12s;
   pointer-events: none;
 }
-/* on hover, and on keyboard focus (not after a click, which would leave it open) */
+/* on hover, and on keyboard focus (not after a click, which would leave it open); and while a press is refused, whoever is looking */
 .pd-powercap:hover .pd-powertip,
-.pd-powercap:has(:focus-visible) .pd-powertip {
+.pd-powercap:has(:focus-visible) .pd-powertip,
+.pd-powercap.has-error .pd-powertip {
   opacity: 1;
   visibility: visible;
   transform: none;

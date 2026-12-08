@@ -1361,3 +1361,7 @@
   background: var(--pd-accent-soft);
   color: var(--pd-accent-strong);
 }
+.pd-welcome__card .pd-welcome__error {
+  color: var(--pd-danger);
+  font-size: 13px;
+}
