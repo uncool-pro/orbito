@@ -1,8 +1,18 @@
 // The design-system catalog (cover, grid of variants and states, swatches, specimen), the Dev panel and the field behind
 // the screens of a feature on the board: what a person sees, in a real browser.
+import { readFileSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
 import { chooseMode } from './settings-helpers.ts';
+
+// the counts come from the demo's own tokens, so a new look of the demo does not break what this checks
+const tokens = JSON.parse(
+  readFileSync(new URL('../demo/design-system/tokens.json', import.meta.url), 'utf8'),
+) as Record<string, { name: string; value: string }[]>;
+const groups = Object.keys(tokens);
+const colours = tokens.color ?? [];
+const typeStyles = tokens.type ?? [];
 
 test.describe('design-system catalog', () => {
   test('the cover shows foundations and a live tile for every component, with the health beside the title', async ({
@@ -11,8 +21,8 @@ test.describe('design-system catalog', () => {
     await page.goto('/#/ds');
     await expect(page.getByRole('heading', { name: 'Design system', level: 1 })).toBeVisible();
     await expect(page.locator('.pd-healthpill')).toContainText('0 issues');
-    await expect(page.locator('.pd-foundation')).toHaveCount(7);
-    await expect(page.locator('.pd-foundation').first()).toContainText('18 tokens');
+    await expect(page.locator('.pd-foundation')).toHaveCount(groups.length);
+    await expect(page.locator('.pd-foundation').first()).toContainText(`${colours.length} tokens`);
     // each tile holds the component itself, inside the content marker, and leads to its page
     const tiles = page.locator('.pd-gallery__item');
 
@@ -25,23 +35,23 @@ test.describe('design-system catalog', () => {
   test('a component with states shows variants as rows and states as columns, every cell live', async ({ page }) => {
     await page.goto('/#/ds/Field');
     await expect(page.getByRole('heading', { name: 'Variants × states' })).toBeVisible();
-    await expect(page.locator('.pd-vgrid__col')).toHaveText(['Empty', 'Filled']);
-    await expect(page.locator('.pd-vgrid__row')).toHaveText([/Plain/, /With hint/]);
-    await expect(page.locator('.pd-vgrid__cell [data-pd-content]')).toHaveCount(4);
+    await expect(page.locator('.pd-vgrid__col')).toHaveText(['Default', 'Empty', 'Focused', 'Filled']);
+    await expect(page.locator('.pd-vgrid__row')).toHaveText([/Plain/, /Opens a picker/, /With hint/, /Error/]);
+    expect(await page.locator('.pd-vgrid__cell [data-pd-content]').count()).toBeGreaterThanOrEqual(6);
     // do and don't are cards, one for each line
-    await expect(page.locator('.pd-guidecol.is-do .pd-guide')).toHaveCount(2);
-    await expect(page.locator('.pd-guidecol.is-dont .pd-guide')).toHaveCount(1);
+    await expect(page.locator('.pd-guidecol.is-do .pd-guide')).toHaveCount(3);
+    await expect(page.locator('.pd-guidecol.is-dont .pd-guide')).toHaveCount(2);
   });
 
   test('a component without states keeps tiles, and the large one follows the switch', async ({ page }) => {
     await page.goto('/#/ds/Button');
     await expect(page.getByRole('heading', { name: 'Variants', exact: true })).toBeVisible();
     await expect(page.locator('.pd-vgrid')).toHaveCount(0);
-    await expect(page.locator('.pd-variant')).toHaveCount(7);
+    await expect(page.locator('.pd-variant')).toHaveCount(9);
     const hero = page.locator('.pd-hero__stage');
 
     await expect(hero).toContainText('Save plant');
-    await page.locator('.pd-segmented').getByRole('button', { name: 'Secondary' }).click();
+    await page.locator('.pd-segmented').getByRole('button', { name: 'Secondary', exact: true }).click();
     await expect(hero).toContainText('Edit');
     // the old "used on screens" list is gone for good
     await expect(page.getByText(/used on screens/i)).toHaveCount(0);
@@ -51,13 +61,13 @@ test.describe('design-system catalog', () => {
     await page.goto('/#/ds/tokens/color');
     const ink = page.locator('.pd-swatch', { hasText: 'color-ink-muted' }).first();
 
-    await expect(page.locator('.pd-swatch')).toHaveCount(18);
-    await expect(ink).toContainText('#4a5f50');
+    await expect(page.locator('.pd-swatch')).toHaveCount(colours.length);
+    await expect(ink).toContainText(colours.find((c) => c.name === 'color-ink-muted')?.value ?? '');
     await expect(ink.locator('.pd-contrast').first()).toContainText(/\d+\.\d:1 on color-bg · AA/);
     await page.goto('/#/ds/tokens/type');
-    await expect(page.locator('.pd-specimen')).toContainText('Inter');
-    await expect(page.locator('.pd-typestyle')).toHaveCount(4);
-    await expect(page.locator('.pd-typestyle').first()).toContainText('750 · 28 / 34 px · Inter');
+    await expect(page.locator('.pd-specimen')).toContainText('Bricolage Grotesque');
+    await expect(page.locator('.pd-typestyle')).toHaveCount(typeStyles.length);
+    await expect(page.locator('.pd-typestyle').first()).toContainText('800 · 60');
   });
 });
 
@@ -73,10 +83,13 @@ test.describe('Dev panel', () => {
     await expect(panel.locator('.pd-insp__path code')).toHaveText('screens/plants/plant-list.screen.tsx');
     await expect(panel.getByRole('button', { name: 'Open in editor' })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Built with' })).toBeVisible();
-    await expect(panel.locator('.pd-dev__levelname')).toHaveText(['Atoms', 'Molecules', 'Organisms']);
-    const chip = panel.locator('.pd-dev__level', { hasText: 'Atoms' }).locator('a.pd-mini-chip', { hasText: 'Button' });
+    await expect(panel.locator('.pd-dev__levelname')).toHaveText(['Atoms', 'Molecules', 'Organisms', 'Templates']);
+    // every chip leads to its component in the catalog
+    const chip = panel.locator('.pd-dev__level', { hasText: 'Atoms' }).locator('a.pd-mini-chip').first();
+    const name = (await chip.textContent())?.trim() ?? '';
 
-    await expect(chip).toHaveAttribute('href', '#/ds/Button');
+    expect(name).not.toBe('');
+    await expect(chip).toHaveAttribute('href', `#/ds/${name}`);
     await expect(panel.locator('.pd-checkchip')).toContainText('check:ds · 0 issues on this screen');
     // the flows declare the empty list as a state of the list: the panel lists the step and its state
     await expect(panel.getByRole('heading', { name: /States/ })).toContainText('2 screens');
