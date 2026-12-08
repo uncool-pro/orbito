@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +24,44 @@ const screen = (id: string, title: string) =>
     `export const meta = defineScreen({ code: 'X', title: '${title}' });\n`,
   );
 const flows = (body: string) => writeFileSync(join(root, 'flows', 'a.flow.ts'), `export default ${body};\n`);
+
+describe('orbito check flows runs project files only', () => {
+  it('does not load a flow file that sits behind a link out of the project', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'orbito-flows-outside-'));
+    const mark = join(outside, 'ran.txt');
+
+    // if this file were loaded, it would leave the mark
+    writeFileSync(
+      join(outside, 'evil.flow.ts'),
+      `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(mark)}, 'ran');\nexport default { key: 'evil', name: 'Evil', flows: [] };\n`,
+    );
+    // a junction on Windows (no special rights needed), a symbolic link elsewhere
+    symlinkSync(outside, join(root, 'flows/elsewhere'), 'junction');
+    try {
+      screen('a', 'A');
+      flows(`{ key: 'p', name: 'P', flows: [{ key: 'F', name: 'F', screens: ['a'] }] }`);
+      const report = await checkProjectFlows(root);
+
+      expect(report.pages.map((p) => p.key)).toEqual(['p']);
+      expect(existsSync(mark)).toBe(false);
+    } finally {
+      rmSync(join(root, 'flows/elsewhere'), { recursive: true, force: true });
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('ends on a link back to a parent folder', async () => {
+    symlinkSync(join(root, 'flows'), join(root, 'flows/again'), 'junction');
+    try {
+      screen('a', 'A');
+      flows(`{ key: 'p', name: 'P', flows: [{ key: 'F', name: 'F', screens: ['a'] }] }`);
+
+      expect((await checkProjectFlows(root)).pages.map((p) => p.key)).toEqual(['p']);
+    } finally {
+      rmSync(join(root, 'flows/again'), { recursive: true, force: true });
+    }
+  });
+});
 
 describe('orbito check flows', () => {
   it('finds the demo diagram readable and its structure fresh', async () => {

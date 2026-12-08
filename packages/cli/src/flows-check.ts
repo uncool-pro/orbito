@@ -7,35 +7,25 @@
  * screens that are not there, and the readability of the layout the structure gives (cards on top of each other,
  * arrows through cards, labels in the way). Warnings on the board come from the same code.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { checkFlows, screenName } from '@uncool-pro/orbito-core';
 import type { DiagramWarning, Page, ReadabilityIssue } from '@uncool-pro/orbito-core';
 
+import { insideForReal, walkFiles } from './files.ts';
+
 export type FlowsReport = {
   pages: { key: string; warnings: DiagramWarning[]; issues: ReadabilityIssue[] }[];
   counts: { warnings: number; issues: number; info: number };
-};
-
-const walk = (dir: string, match: RegExp): string[] => {
-  try {
-    return readdirSync(dir).flatMap((name) => {
-      const path = join(dir, name);
-
-      return statSync(path).isDirectory() ? walk(path, match) : match.test(name) ? [path] : [];
-    });
-  } catch {
-    return [];
-  }
 };
 
 /** Screen ids (the file name) and their titles, read from the files without running them. */
 export const readScreens = (root: string): Map<string, string> => {
   const out = new Map<string, string>();
 
-  for (const file of walk(join(root, 'screens'), /\.screen\.[jt]sx$/)) {
+  for (const file of walkFiles(root, join(root, 'screens'), { match: /\.screen\.[jt]sx$/ })) {
     const id = /([^/\\]+)\.screen\.[jt]sx$/.exec(file)?.[1];
 
     if (!id) continue;
@@ -50,7 +40,9 @@ export const readScreens = (root: string): Map<string, string> => {
 export const readPages = async (root: string): Promise<Page[]> => {
   const pages: Page[] = [];
 
-  for (const file of walk(join(root, 'flows'), /\.flow\.[jt]s$/).sort()) {
+  // the files are run, so only project files: a link out of the project is never followed, and a loop ends
+  for (const file of walkFiles(root, join(root, 'flows'), { match: /\.flow\.[jt]s$/ }).sort()) {
+    if (!insideForReal(root, file)) continue;
     const mod = (await import(pathToFileURL(file).href)) as { default?: Page };
 
     if (mod.default?.flows) pages.push(mod.default);
