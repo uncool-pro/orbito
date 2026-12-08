@@ -46,7 +46,7 @@ In the project (never in Orbito's folder): `satellites/<id>/satellite.json`, `sa
 ## 5. Bring it on and show it
 Run the update without moving Orbito to another version: `npx --no orbito update`, without `--pull` (in Docker: `docker compose run --rm admin update`). It installs the skills and agents into `.claude/`. Then tell the person:
 - It is in the **Satellites** list on the board, marked as the team's; an extension shows inside its Orbito satellite. Its skills are on `#/skills`.
-- Each person launches it for themselves with its switch on the board (dev mode) or in `.orbito/satellites.local.json` (`{ "satellites": ["<id>"] }`, never committed), then runs the update. Until then it shows as "on its way".
+- Each person launches it for themselves with its switch on the board (dev mode) or in `.orbito/local/satellites.json` (`{ "satellites": ["<id>"] }`, never committed), then runs the update. Until then it shows as "on its way".
 - To change it later, edit `satellites/<id>/` and update again, never the copy in `.claude/`.
 - The team's own version: the board shows Orbito's satellite as replaced by the team's, in its place on the orbit. Each update says when Orbito's original has a new version; `/orbito-update` then compares the two with the person and brings over only what they approve. If a new Orbito makes the team's version stop working, the team's version is what gets fixed (the update and the board say what is wrong).
 - Team scope: commit `satellites/<id>/` (and `.orbito/satellites.json`). Local: nothing to commit; the update keeps it out of `git status`.
