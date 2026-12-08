@@ -2,6 +2,7 @@ import { chevron, roundedPath } from '@uncool-pro/orbito-core';
 import type { Diagram, DiagramEdge } from '@uncool-pro/orbito-core';
 
 import { Icon } from '../app/icons';
+import { canvasHash } from '../app/routes';
 import { useT } from '../i18n';
 
 const hueClass = (hue: string) => `pd-dg-hue--${hue}`;
@@ -48,6 +49,7 @@ export const DiagramDrawing = ({
   onSelect,
   onOpenScreen,
   onOpenFeature,
+  pageKey,
 }: {
   diagram: Diagram;
   /** The screen id selected on the board. */
@@ -57,6 +59,8 @@ export const DiagramDrawing = ({
   onSelect: (screen: string) => void;
   onOpenScreen: (screen: string) => void;
   onOpenFeature: (flowKey: string) => void;
+  /** The page the diagram shows: the feature heads link to its flows. */
+  pageKey: string;
 }) => {
   const t = useT();
   const hueOf = new Map(diagram.fields.map((f) => [f.key, f.hue]));
@@ -88,7 +92,7 @@ export const DiagramDrawing = ({
             key={`h${f.key}`}
             className="pd-dg-head"
             style={{ left: f.head.x, top: f.head.y, width: f.head.w, height: f.head.h }}
-            href={`#/flows/${encodeURIComponent(f.key)}`}
+            href={canvasHash('flows', pageKey, f.key)}
             data-feature={f.key}
             title={t.openFeature}
             onClick={(ev) => {

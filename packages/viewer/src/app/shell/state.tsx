@@ -6,7 +6,8 @@ import type { ChangeView, Status, VersionChoices } from '@uncool-pro/orbito-core
 import { recall, remember } from '../../remembered';
 import { useViewer } from '../context';
 import { changeViewKey, recallChangeView } from './changeView';
-import { toggleBoth } from './panels';
+import { toggleBoth, togglePanelState } from './panels';
+import type { PanelState } from './panels';
 import { availableSeats, recallSeat, SEAT_KEY, SEATS, seatFor } from './seats';
 import type { Seat, SeatId } from './seats';
 
@@ -74,8 +75,13 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
     statusFilter: '',
     wheelZooms: recall('pd.wheelZooms') === '1',
   }));
-  const [drawerOpen, setDrawer] = useState(() => !narrow());
-  const [inspectorOpen, setInspector] = useState(() => !narrow());
+  // which panels are open, and which were open the last time one was (what the key brings back)
+  const [{ now: panels }, setPanels] = useState<PanelState>(() => {
+    const open = { drawer: !narrow(), inspector: !narrow() };
+
+    return { now: open, before: open.drawer ? open : { drawer: true, inspector: true } };
+  });
+  const { drawer: drawerOpen, inspector: inspectorOpen } = panels;
   const { satellites } = useViewer();
   const [chosen, setChosen] = useState<SeatId>(() => recallSeat(recall, remember));
   const seats = useMemo(() => availableSeats(satellites), [satellites]);
@@ -123,26 +129,8 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
     setWidth(w);
     remember('pd.codeWidth', String(w));
   }, []);
-  const togglePanel = useCallback(
-    (which: 'drawer' | 'inspector') => (which === 'drawer' ? setDrawer((v) => !v) : setInspector((v) => !v)),
-    [],
-  );
-
-  // what was open before the key hid both panels, and what is open now (read by the key without waiting for a render)
-  const panels = useRef({ drawer: drawerOpen, inspector: inspectorOpen });
-  const openBefore = useRef({ drawer: true, inspector: true });
-
-  panels.current = { drawer: drawerOpen, inspector: inspectorOpen };
-  // whatever way the panels were last open, by hand or by the key, is what the key brings back
-  if (drawerOpen || inspectorOpen) openBefore.current = panels.current;
-  const toggleBothPanels = useCallback(() => {
-    const next = toggleBoth(panels.current, openBefore.current);
-
-    openBefore.current = next.before;
-    panels.current = next.now;
-    setDrawer(next.now.drawer);
-    setInspector(next.now.inspector);
-  }, []);
+  const togglePanel = useCallback((which: 'drawer' | 'inspector') => setPanels((p) => togglePanelState(p, which)), []);
+  const toggleBothPanels = useCallback(() => setPanels(toggleBoth), []);
 
   const value = useMemo(
     () => ({

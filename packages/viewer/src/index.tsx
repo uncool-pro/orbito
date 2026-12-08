@@ -39,9 +39,9 @@ export type LoadedProject = {
   ds: DsData;
   team?: Team | null;
   requirements?: Requirement[];
-  /** The satellites of this project and what each person has on (`.orbito/satellites*.json`); absent before 0.9.72. */
+  /** The satellites of this project and what each person has on (`.orbito/satellites*.json`); absent before 0.9.80. */
   satellites?: SatelliteView[];
-  /** `.orbito/process.md` as text: the design process state and its progress; absent before 0.9.72, `null` without the file. */
+  /** `.orbito/process.md` as text: the design process state and its progress; absent before 0.9.80, `null` without the file. */
   processState?: string | null;
   /** The team's settings (`.orbito/settings.json`), read-only in a build; the person's own come from the dev server. Absent before 0.9.72. */
   settings?: { team?: unknown };

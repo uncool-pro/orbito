@@ -581,6 +581,7 @@ const TypeSpecimen = ({ list, fonts }: { list: Token[]; fonts: Map<string, Token
 const isDuration = (v: string) => /^\d*\.?\d+m?s$/.test(v.trim());
 
 const TokenPreview = ({ group, token }: { group: string; token: Token }) => {
+  const t = useT();
   const v = `var(--${token.name})`;
 
   switch (group) {
@@ -598,7 +599,7 @@ const TokenPreview = ({ group, token }: { group: string; token: Token }) => {
       return <span className="pd-shadow-box" style={{ boxShadow: v }} />;
     case 'motion':
       return (
-        <span className="pd-motion" title="Hover to play">
+        <span className="pd-motion" title={t.hoverToPlay}>
           <i style={isDuration(token.value) ? { transitionDuration: v } : { transitionTimingFunction: v }} />
         </span>
       );

@@ -11,12 +11,36 @@ import type { Mode } from '../routes';
 import { useShell, useZoom } from './state';
 import { Icon } from '../icons';
 
-/** View options of the canvas (filter, versions, other links, wheel), in a small menu on the island. */
+/**
+ * View options of the canvas (status filter, wheel), in a small menu on the island. A press outside, or Esc, closes it (Esc
+ * gives the focus back to its button), as in the Mode menu.
+ */
 const ViewMenu = ({ mode }: { mode: Mode }) => {
   const t = useT();
+  const root = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      if (root.current?.open && !root.current.contains(e.target as Node)) root.current.open = false;
+    };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || !root.current?.open) return;
+      e.stopPropagation();
+      root.current.open = false;
+      root.current.querySelector('summary')?.focus();
+    };
+
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('keydown', key, true);
+
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, []);
 
   return (
-    <details className="pd-viewmenu">
+    <details className="pd-viewmenu" ref={root}>
       <summary>{t.view}</summary>
       <div className="pd-viewmenu__pop">
         <ViewOptionsPanel mode={mode} />
@@ -72,13 +96,15 @@ const ViewOptionsPanel = ({ mode }: { mode: Mode }) => {
  * the modes the project offers; each is a radio item (arrow keys move, Enter or Space picks, Esc closes and returns to the
  * button). It shows only when there is more than one mode to choose from. The choice stays on this computer.
  */
+const LINK = 'satellites-link';
+
 const ModeMenu = () => {
   const { seat, seats, setSeat } = useShell();
   const t = useT();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const items = useRef<Record<string, HTMLButtonElement | null>>({});
+  const items = useRef<Record<string, HTMLElement | null>>({});
 
   // a press outside, or Esc, closes it; Esc gives the focus back to the button
   useEffect(() => {
@@ -104,14 +130,26 @@ const ModeMenu = () => {
   }, [open, seat.id]);
 
   if (seats.length < 2) return null;
-  const move = (e: KeyboardEvent<HTMLButtonElement>, from: number) => {
-    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+  // the arrow keys cycle through the modes and then the link to the satellites, which is a menu item too
+  const order = [...seats.map((s) => s.id), LINK];
+  const move = (e: KeyboardEvent<HTMLElement>, from: number) => {
+    const last = order.length - 1;
+    const to =
+      e.key === 'ArrowDown'
+        ? (from + 1) % order.length
+        : e.key === 'ArrowUp'
+          ? (from - 1 + order.length) % order.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : -1;
 
-    if (!step) return;
+    if (to < 0) return;
     e.preventDefault();
-    const next = seats[(from + step + seats.length) % seats.length];
+    const next = order[to];
 
-    if (next) items.current[next.id]?.focus();
+    if (next) items.current[next]?.focus();
   };
 
   return (
@@ -131,10 +169,11 @@ const ModeMenu = () => {
       </button>
       {open && (
         <div className="pd-modemenu" role="menu" aria-label={t.seats}>
-          <h4>{t.modeMenuTitle}</h4>
+          <h4 role="presentation">{t.modeMenuTitle}</h4>
           {seats.map((s, i) => (
             <button
               key={s.id}
+              tabIndex={s.id === seat.id ? 0 : -1}
               ref={(el) => {
                 items.current[s.id] = el;
               }}
@@ -157,8 +196,17 @@ const ModeMenu = () => {
               {s.id === seat.id && <Icon name="check" size={16} />}
             </button>
           ))}
-          <p>{t.modeMenuFoot}</p>
-          <a href={SATELLITES_HASH}>
+          <p role="presentation">{t.modeMenuFoot}</p>
+          <a
+            href={SATELLITES_HASH}
+            role="menuitem"
+            tabIndex={-1}
+            ref={(el) => {
+              items.current[LINK] = el;
+            }}
+            onKeyDown={(e) => move(e, seats.length)}
+            onClick={() => setOpen(false)}
+          >
             {t.satellites} <Icon name="arrow-right" size={14} />
           </a>
         </div>

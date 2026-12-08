@@ -114,7 +114,7 @@ const Legend = () => {
         <span>{t.diagramLeads}</span>
       </p>
       <p>
-        <em className="pd-dg-legend__capsule">Tap a card</em>
+        <em className="pd-dg-legend__capsule">{t.tapCard}</em>
         <span>{t.diagramUserDoes}</span>
       </p>
     </div>

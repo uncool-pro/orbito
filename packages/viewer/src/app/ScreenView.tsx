@@ -5,7 +5,7 @@ import type { Screen, Viewport } from '@uncool-pro/orbito-core';
 import { FrameContext } from '@uncool-pro/orbito-runtime';
 
 import { wheelPixels, wheelZoomFactor } from '../canvas/camera';
-import { isTextField } from '../dom';
+import { isControl, isTextField } from '../dom';
 import { pathOnComputer, useDevEnv, vscodeLink } from '../dev';
 import { useT } from '../i18n';
 import { recall, remember } from '../remembered';
@@ -258,15 +258,14 @@ const usePanKey = () => {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== ' ' || isTextField(e.target)) return;
-      // a button or a link of the screen, or of a dialog, keeps its own Space
-      if (
-        e.target instanceof Element &&
-        e.target.closest('[data-pd-content] :is(button, a, summary), [role="dialog"] button')
-      )
-        return;
-      e.preventDefault();
-      setOn(e.type === 'keydown');
+      if (e.key !== ' ') return;
+      // a focused control (a button, a switch, a menu item, a field, a link, also of the screen) keeps its own Space
+      const mine = !isTextField(e.target) && !isControl(e.target);
+
+      if (mine) e.preventDefault();
+      // letting go always ends the pan, wherever the focus went meanwhile
+      if (e.type === 'keyup') setOn(false);
+      else if (mine) setOn(true);
     };
     const off = () => setOn(false);
 

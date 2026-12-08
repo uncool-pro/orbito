@@ -163,7 +163,7 @@ test.describe('zoom in the prototype', () => {
     expect(centred.at).toBeGreaterThan(centred.max / 2 - 2);
     expect(centred.at).toBeLessThan(centred.max / 2 + 2);
     // leaving the prototype gives the zoom up
-    await page.getByRole('link', { name: 'Board' }).click();
+    await page.getByRole('link', { name: 'Board', exact: true }).click();
     await expect(page.locator('.pd-world')).toBeVisible();
     await page.goto('/#/s/admin-dashboard');
     await expect(frame(page)).toBeVisible();

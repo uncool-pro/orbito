@@ -822,10 +822,6 @@
 .pd-tree__chevron.is-open svg {
   transform: rotate(90deg);
 }
-.pd-tree__spacer {
-  flex: none;
-  width: 24px;
-}
 .pd-tree .pd-tree__row {
   flex: 1;
   min-width: 0;
@@ -857,9 +853,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.pd-tree__page.is-current > .pd-tree__line .pd-tree__name {
-  font-weight: 600;
 }
 .pd-tree__code {
   margin-left: auto;
@@ -948,10 +941,6 @@
 }
 .pd-backbar__link:hover {
   background: var(--pd-surface-2);
-}
-.pd-insp p.pd-insp__shared {
-  font-size: 12px;
-  color: var(--pd-muted);
 }
 .pd-input {
   font: inherit;
