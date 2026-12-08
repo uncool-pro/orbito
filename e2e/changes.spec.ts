@@ -8,6 +8,17 @@ import type { Page } from '@playwright/test';
 import { chooseMode } from './settings-helpers.ts';
 
 const STATUS = resolve(dirname(fileURLToPath(import.meta.url)), '../demo/.orbito/status.json');
+/**
+ * The decisions in status.json as they are now. The board writes the file in place (in Docker it is mounted on its own),
+ * so a read can land between the truncate and the write: that read is "not yet" (undefined), and a poll simply tries again.
+ */
+const statuses = (): Record<string, { status?: string; note?: string }> | undefined => {
+  try {
+    return JSON.parse(readFileSync(STATUS, 'utf8'));
+  } catch {
+    return undefined;
+  }
+};
 const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
 const board = async (page: Page) => {
   await page.goto('/#/board/plants');
@@ -253,25 +264,30 @@ test.describe('changes waiting for approval', () => {
       await expect(page.locator('.pd-review [data-pd-content]')).toHaveCount(2);
 
       await page.getByRole('button', { name: 'Approve change' }).click();
-      await expect.poll(() => JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit']?.status).toBe('approved');
+      await expect.poll(() => statuses()?.['change:ux-audit']?.status).toBe('approved');
       await expect(page.locator('.pd-review__head .pd-changes__state')).toHaveText('Approved');
       // the feature entries are untouched
-      expect(JSON.parse(readFileSync(STATUS, 'utf8'))).toMatchObject(JSON.parse(before));
+      await expect.poll(() => statuses()).toMatchObject(JSON.parse(before));
 
       await page.getByRole('button', { name: 'Ask for changes' }).click();
       await page.getByLabel('What should change?').fill('Water now is too loud');
       await page.getByRole('button', { name: 'Send' }).click();
       await expect
-        .poll(() => JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit'])
+        .poll(() => statuses()?.['change:ux-audit'])
         .toMatchObject({ status: 'changes', note: 'Water now is too loud' });
       // approving after a request for changes takes the request's note away
       await page.getByRole('button', { name: 'Approve change' }).click();
-      await expect.poll(() => JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit']?.status).toBe('approved');
-      expect(JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit'].note).toBeUndefined();
+      await expect
+        .poll(() => {
+          const entry = statuses()?.['change:ux-audit'];
+
+          return entry && { status: entry.status, note: 'note' in entry };
+        })
+        .toEqual({ status: 'approved', note: false });
       await page.getByRole('button', { name: 'Ask for changes' }).click();
       await page.getByLabel('What should change?').fill('Water now is too loud');
       await page.getByRole('button', { name: 'Send' }).click();
-      await expect.poll(() => JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit']?.status).toBe('changes');
+      await expect.poll(() => statuses()?.['change:ux-audit']?.status).toBe('changes');
       await page.getByRole('link', { name: 'Board' }).click();
       await expect(page).toHaveURL(/#\/board\/plants$/);
       await expect(page.locator('.pd-changes__list li[data-change="change:ux-audit"] .pd-changes__state')).toHaveText(
