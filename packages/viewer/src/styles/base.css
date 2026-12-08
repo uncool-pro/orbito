@@ -219,6 +219,12 @@
   outline: 2px solid var(--pd-accent);
   outline-offset: 2px;
 }
+/* bold in Orbito's own interface is one weight, 600: the browser's own `bolder` makes a <b> heavier than its parent, so
+   inside a 600 label it came out at 900. No specificity (`:where`), so a view's own rule still wins; never inside a
+   project's content, where a design keeps its own bold */
+:where(b, strong):not(:where([data-pd-content] *)) {
+  font-weight: 600;
+}
 .pd-crash {
   padding: 24px;
   font: 13px / 1.45 var(--pd-font);
