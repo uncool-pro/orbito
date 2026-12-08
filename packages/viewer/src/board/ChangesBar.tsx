@@ -22,7 +22,12 @@ export const ChangesBar = ({ page, onJump }: { page: Page; onJump?: (change: Cha
 
   // nothing is waiting: there is nothing to choose between, and the board stays as it was
   if (waiting.length === 0) return null;
-  const here = waiting.filter((c) => c.declared.some((d) => d.page === page.key));
+  // the changes of this page: declared in one of its flows, or replacing a screen it shows (a screen another page's change
+  // replaces is drawn here too, with its "In review" tag, so the bar names that change as well)
+  const touched = new Set(
+    page.flows.flatMap((f) => f.screens.flatMap((s) => changes.touching(s).map((e) => e.change))),
+  );
+  const here = waiting.filter((c) => touched.has(c) || c.declared.some((d) => d.page === page.key));
   const label: Record<ChangeView, string> = { approved: t.viewApproved, latest: t.viewLatest };
   const hint: Record<ChangeView, string> = { approved: t.viewApprovedHint, latest: t.viewLatestHint };
 
@@ -50,7 +55,7 @@ export const ChangesBar = ({ page, onJump }: { page: Page; onJump?: (change: Cha
         </span>
         {changeView === 'approved' && <span className="pd-changes__note">{t.approvedNote}</span>}
       </div>
-      {changeView === 'latest' && (
+      {changeView === 'latest' && here.length > 0 && (
         <ul className="pd-changes__list">
           {here.map((c) => {
             const decision = changes.decisionOf(statuses, c);

@@ -50,6 +50,18 @@ test.describe('changes waiting for approval', () => {
     await expect(cardOf(page, 'plant-detail-v2')).toBeVisible();
   });
 
+  test('the bar names the changes a page shows, also one declared on another page; with none it lists nothing', async ({
+    page,
+  }) => {
+    // the Schedule page shows the detail screen in its own flow: both changes that replace it are drawn there
+    await page.goto('/#/board/account');
+    await expect(page.getByRole('radio', { name: 'Latest' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.pd-changes__list b')).toHaveText(['After UX audit', 'Care notes first']);
+    // in Approved there is no list at all, not an empty one
+    await page.getByRole('radio', { name: 'Approved' }).click();
+    await expect(page.locator('.pd-changes__list')).toHaveCount(0);
+  });
+
   test('the arrows keep working: they lead to and from the changed screen', async ({ page }) => {
     await board(page);
     const card = cardOf(page, 'plant-detail-v2').locator('.pd-card__frame');
