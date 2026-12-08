@@ -30,7 +30,7 @@ Your team's satellites live in the project, in `satellites/<id>/`, the same shap
 ## Two layers: the team's shelf and your launch
 
 1. **The team's shelf, in git.** Every satellite folder in the project, and `.orbito/satellites.json`, the team's default choice: `{ "satellites": ["dev", "acme-research"] }`. Without that file every satellite is on.
-2. **Your launch, on your computer.** `.orbito/local/satellites.json`: `{ "satellites": ["dev"], "off": ["acme-research"] }`. `satellites` adds satellites for you; `off` turns off, for you, some the team chose. It is never committed (`*.local.*` is in `.gitignore`). A mistake in it is a warning for you, never an error for the team.
+2. **Your launch, on your computer.** `.orbito/local/satellites.json`: `{ "satellites": ["dev"], "off": ["acme-research"] }`. `satellites` adds satellites for you; `off` turns off, for you, some the team chose. It is never committed: the personal folder's own `.gitignore` keeps everything in it out of git. A mistake in it is a warning for you, never an error for the team.
 
 What is on for you: the always-on ones, plus the team's choice, plus what you added, minus what you turned off. The orbit and Product Design cannot be turned off.
 
@@ -124,7 +124,7 @@ If your team picked satellites in `.orbito/satellites.json` and wants the dev se
 
 ## In Docker
 
-- The board sees your `satellites/` folder read-only, and writes only your `.orbito/local/satellites.json` (and the statuses and comments). It sits in your personal folder `.orbito/local/`, which the container mounts as a folder: Docker creates it when it is missing, so a fresh clone needs nothing first.
+- The board sees your `satellites/` folder read-only, and writes only your `.orbito/local/satellites.json` (and the statuses and comments). It sits in your personal folder `.orbito/local/`, which the container mounts as a folder: it comes with every clone through its own `.gitignore`, so a fresh clone needs nothing first.
 - The update runs in the `admin` container: `docker compose run --rm admin update` installs what is on without changing Orbito's version.
 - `compose.yaml` belongs to the update, which rewrites it every time. Your own additions (another mounted folder, a port) go in `compose.override.yaml` next to it: Docker Compose merges it in by itself, and the update never touches it.
 - The `admin` container never sees the project's git history, so it cannot write the block in `.git/info/exclude`. The update lists the local paths in its warnings instead: add them to `.git/info/exclude` yourself, or run the update once from the code.

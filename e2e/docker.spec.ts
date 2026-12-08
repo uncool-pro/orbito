@@ -239,8 +239,31 @@ test.describe
       expect(cross.status()).toBe(403);
     });
 
-    test("opens on a fresh clone, where the person's folder is not there yet", async ({ page, request }) => {
-      // a teammate's clone: the personal folder is git-ignored, so it never comes with the repository
+    test("opens on a fresh clone, where the person's folder holds only its .gitignore", async ({ page, request }) => {
+      // a teammate's clone: the folder comes with the repository through its own .gitignore, owned by the person, and
+      // nothing else in it does
+      const folder = join(project, '.orbito/local');
+
+      docker(project, 'compose', 'down', '--timeout', '2');
+      expect(existsSync(join(folder, '.gitignore'))).toBe(true);
+      for (const f of readdirSync(folder)) if (f !== '.gitignore') rmSync(join(folder, f), { recursive: true });
+      docker(project, 'compose', 'up', '-d');
+      await expect(async () => {
+        expect((await request.get(BOARD)).ok()).toBe(true);
+      }).toPass({ timeout: 90_000 });
+      await openBoard(page);
+      // the person's folder, so the board writes into it at once, on Linux too
+      const r = await request.post(`${BOARD}/__orbito/settings`, { data: { scope: 'local', set: { name: 'Klon' } } });
+
+      expect(r.ok()).toBe(true);
+      expect(readFileSync(join(folder, 'settings.json'), 'utf8')).toContain('Klon');
+    });
+
+    test('opens on a clone from before the folder was committed, and the update puts it right', async ({
+      page,
+      request,
+    }) => {
+      // no folder at all: Docker makes it at the mount, for root on Linux, where the board cannot write until the update
       docker(project, 'compose', 'down', '--timeout', '2');
       rmSync(join(project, '.orbito/local'), { recursive: true, force: true });
       docker(project, 'compose', 'up', '-d');
@@ -248,13 +271,10 @@ test.describe
         expect((await request.get(BOARD)).ok()).toBe(true);
       }).toPass({ timeout: 90_000 });
       await openBoard(page);
-      // Docker made the mounted folder: a folder where a folder belongs, so nothing on the board is broken
       expect(statSync(join(project, '.orbito/local')).isDirectory()).toBe(true);
       const save = () =>
         request.post(`${BOARD}/__orbito/settings`, { data: { scope: 'local', set: { name: 'Klon' } } });
 
-      // on Linux Docker makes a missing folder for root, and the board (the person's user) cannot write into it until
-      // the update gives it back; on Docker Desktop it is the person's at once
       if (!(await save()).ok()) {
         docker(project, 'compose', 'run', '--rm', 'admin', 'update');
         docker(project, 'compose', 'up', '-d', '--force-recreate', 'renderer');
@@ -263,6 +283,9 @@ test.describe
         }).toPass({ timeout: 90_000 });
       }
       expect(readFileSync(join(project, '.orbito/local/settings.json'), 'utf8')).toContain('Klon');
+      // and the update gives the folder its .gitignore back
+      docker(project, 'compose', 'run', '--rm', 'admin', 'update');
+      expect(existsSync(join(project, '.orbito/local/.gitignore'))).toBe(true);
     });
 
     test('saves a comment into the project and knows the folder on this computer', async ({ request }) => {

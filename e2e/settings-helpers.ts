@@ -1,6 +1,6 @@
 // Shared by the specs that touch the modes or the settings: choosing a mode in the island's menu, and putting a project's
 // two settings files back the way they were. (Not a test file: Playwright runs only *.spec.ts.)
-import { rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { APIRequestContext, Page } from '@playwright/test';
@@ -13,9 +13,16 @@ export const chooseMode = async (page: Page, mode: 'Product' | 'Dev') => {
   await page.getByRole('menuitemradio', { name: new RegExp(`^${mode}`) }).click();
 };
 
-/** A person's and a team's settings as a project starts: no personal file, no team file, no model mode of one's own. */
+/**
+ * A person's and a team's settings as a project starts: no personal file, no team file, no model mode of one's own. The
+ * personal folder stays with its own .gitignore, which is committed.
+ */
 export const clearSettings = (project: string) => {
-  rmSync(join(project, '.orbito/local'), { recursive: true, force: true });
+  const folder = join(project, '.orbito/local');
+
+  if (existsSync(folder))
+    for (const f of readdirSync(folder))
+      if (f !== '.gitignore') rmSync(join(folder, f), { recursive: true, force: true });
   rmSync(join(project, '.orbito/settings.json'), { force: true });
   rmSync(join(project, '.orbito/settings.local.json'), { force: true });
 };

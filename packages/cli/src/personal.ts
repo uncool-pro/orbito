@@ -2,14 +2,16 @@
  * A person's own files on disk: where they live, where two of them lived before, and how the old ones move. The one
  * module that knows this; the paths themselves are named in core (`core/src/personal.ts`).
  *
- * Since 0.9.80 every personal file is in one git-ignored folder, `.orbito/local/`, which a container mounts as a folder.
+ * Since 0.9.80 every personal file is in one folder, `.orbito/local/`, whose content git ignores and which a container
+ * mounts as a folder.
  * Before, the model mode and the personal satellites were single files beside the team's (`LEGACY_PERSONAL_FILES`), and
  * a container mounted each one on its own: on a fresh clone, where these files never exist, Docker made a folder in
  * each place. Now:
  * - `orbito update` moves an old file to its new place (`movePersonalFiles`), never through a link;
  * - until then, readers read the old file when the new one is not there (`personalSource`), and writers start from it
  *   but write only the new one (`readPersonalForWrite`). The fallback stays until 1.0 (COMPATIBILITY.md);
- * - the project's `.gitignore` names the folder (`ignorePersonalFiles`).
+ * - the folder has its own `.gitignore` (`*`, `!.gitignore`), committed, so every clone has the folder, owned by the
+ *   person, and the project's `.gitignore` names what is in it, never the folder itself (`ignorePersonalFiles`).
  * Node's own modules only, like the rest of what the update and `create` use.
  */
 import {
@@ -128,10 +130,30 @@ export const movePersonalFiles = (root: string): PersonalMove => {
   return result;
 };
 
+/** The folder's own `.gitignore`, committed: the folder is in every clone, owned by whoever cloned it, and nothing else in it ever is in git. */
+export const PERSONAL_IGNORE_FILE = `${PERSONAL_FOLDER}/.gitignore`;
+const PERSONAL_IGNORE = `# Orbito: your own settings, never committed. Only this file is, so the folder is in every clone\n*\n!.gitignore\n`;
+
 /**
- * The personal folder, for a container that mounts it: it must be there and writable for the person. Docker on Linux
- * makes a missing folder for root, and the board (the person's user) could not write into it: an empty one like that is
- * made again. A file in its place, or a folder Orbito cannot write with something in it, stops with the fix.
+ * Makes the personal folder and its `.gitignore` when they are missing (a file the person changed is left as it is).
+ * Through `safeProjectFile`, so never through a link. Says whether it wrote the `.gitignore`.
+ */
+const writePersonalIgnore = (root: string): boolean => {
+  if (what(root, PERSONAL_IGNORE_FILE)) return false;
+  const safe = safeProjectFile(root, PERSONAL_IGNORE_FILE);
+
+  if ('refused' in safe) return false;
+  mkdirSync(dirname(safe.file), { recursive: true });
+  writeFileSync(safe.file, PERSONAL_IGNORE);
+
+  return true;
+};
+
+/**
+ * The personal folder, for a container that mounts it: it must be there and writable for the person. Since the folder
+ * is committed (its `.gitignore`), a clone has it, owned by the person; a project cloned before may still have an
+ * empty one Docker made for root on Linux, which the board (the person's user) could not write into: that one is made
+ * again. A file in its place, or a folder Orbito cannot write with something in it, stops with the fix.
  */
 export const ensurePersonalFolder = (root: string): void => {
   const folder = join(root, PERSONAL_FOLDER);
@@ -144,8 +166,6 @@ export const ensurePersonalFolder = (root: string): void => {
   if (there) {
     try {
       accessSync(folder, constants.W_OK);
-
-      return;
     } catch {
       if (readdirSync(folder).length)
         throw new Error(
@@ -155,39 +175,70 @@ export const ensurePersonalFolder = (root: string): void => {
     }
   }
   mkdirSync(folder, { recursive: true });
+  writePersonalIgnore(root);
 };
 
-/** The lines of a project's `.gitignore` that keep personal files out of git: the folder, and the notes on Orbito. */
-const IGNORED = [`${PERSONAL_FOLDER}/`, 'feedback.md'];
+/**
+ * The lines of a project's `.gitignore` for personal files: what is in the folder (not the folder itself, which would
+ * hide its own `.gitignore` from git) and the notes on Orbito. They stay next to the folder's `.gitignore` on purpose:
+ * a teammate on a commit before it is still covered, and so is a folder whose `.gitignore` someone deleted.
+ */
+const IGNORED = [`${PERSONAL_FOLDER}/*`, `!${PERSONAL_IGNORE_FILE}`, 'feedback.md'];
+/** The line before 0.9.80-alpha.4: the whole folder, which keeps its `.gitignore` out of git. */
+const FOLDER_LINE = new RegExp(`^/?${PERSONAL_FOLDER.replaceAll('.', '\\.')}/?(\\r?\\n|$)`, 'gm');
 /** The line Orbito wrote for the old model-mode file, which `*.local.*` also covers. */
 const OLD_IGNORED = LEGACY_PERSONAL_FILES[MODEL_SETTINGS_PATH] as string;
 const OLD_IGNORED_LINE = new RegExp(`^${OLD_IGNORED.replaceAll('.', '\\.')}(?:\\r?\\n|$)`, 'gm');
 
 /**
- * Keeps the personal folder (and `feedback.md`) out of the team's repository: adds what the project's `.gitignore`
- * lacks, under a comment, and only to a project that has one. The line for the old model-mode file goes, but only where
- * `*.local.*` still covers it: `.gitignore` is shared, and a teammate who has not updated yet may still have that file.
- * Says what changed, for the update's report: a line added (`added`), the old line taken out (`updated`).
+ * Keeps personal files out of the team's repository, and the personal folder in it:
+ * - writes the folder's own `.gitignore` (`*`, `!.gitignore`) when it is missing, in every project;
+ * - in a project with a `.gitignore`, puts `.orbito/local/*` and `!.orbito/local/.gitignore` where a line for the
+ *   whole folder was (that line kept the folder's `.gitignore` out of git), and adds what is missing under a comment;
+ * - takes out the line for the old model-mode file, but only where `*.local.*` still covers it: `.gitignore` is shared,
+ *   and a teammate who has not updated yet may still have that file.
+ * Says what changed, for the update's report: lines and files added (`added`), lines changed (`updated`).
  */
 export const ignorePersonalFiles = (root: string): { added: string[]; updated: string[] } => {
-  const none = { added: [], updated: [] };
+  const result = { added: [] as string[], updated: [] as string[] };
+
+  if (writePersonalIgnore(root))
+    result.added.push(`${PERSONAL_IGNORE_FILE} (commit it: the folder is then in every clone)`);
   const file = join(root, '.gitignore');
   const safe = safeProjectFile(root, '.gitignore');
 
-  if ('refused' in safe || !what(root, '.gitignore')?.isFile()) return none;
+  if ('refused' in safe || !what(root, '.gitignore')?.isFile()) return result;
   const text = readFileSync(file, 'utf8');
-  const lines = text.split(/\r?\n/);
+  const folderLine = text.match(FOLDER_LINE) !== null;
+  let next = text;
+
+  if (folderLine) {
+    // the first line for the folder becomes the two lines, in the file's own line endings; any other one goes
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    let first = true;
+
+    next = next.replace(FOLDER_LINE, (_line, end: string) => {
+      if (!first) return '';
+      first = false;
+
+      return IGNORED.slice(0, 2).join(eol) + (end || eol);
+    });
+  }
+  const lines = next.split(/\r?\n/);
   const missing = IGNORED.filter((p) => !lines.includes(p));
   const drop = lines.includes(OLD_IGNORED) && lines.includes('*.local.*');
-  let next = drop ? text.replace(OLD_IGNORED_LINE, '') : text;
 
+  if (drop) next = next.replace(OLD_IGNORED_LINE, '');
   if (missing.length)
     next = `${next.replace(/\s*$/, '\n')}\n# personal: each person's own Orbito settings and feedback notes\n${missing.join('\n')}\n`;
-  if (next === text) return none;
+  if (next === text) return result;
   writeFileSync(file, next);
+  if (missing.length) result.added.push(`.gitignore: ${missing.join(', ')}`);
+  if (folderLine)
+    result.updated.push(
+      `.gitignore: ${PERSONAL_FOLDER}/ is now ${IGNORED.slice(0, 2).join(' and ')} (the folder's own .gitignore is committed)`,
+    );
+  if (drop) result.updated.push(`.gitignore: ${OLD_IGNORED} taken out (*.local.* covers it)`);
 
-  return {
-    added: missing.length ? [`.gitignore: ${missing.join(', ')}`] : [],
-    updated: drop ? [`.gitignore: ${OLD_IGNORED} taken out (*.local.* covers it)`] : [],
-  };
+  return result;
 };

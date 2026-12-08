@@ -673,29 +673,52 @@ describe('orbito update', () => {
     expect(fillCompose(template, '0.9.70', { folders: [], files: [] })).not.toContain('{{');
   });
 
-  it('keeps the personal folder .orbito/local/ out of git in a project that has a .gitignore, once', () => {
+  it("keeps what is in .orbito/local/ out of git, and the folder's own .gitignore in it, once", () => {
     put(join(root, '.gitignore'), 'node_modules\n');
-    run();
+    const first = run();
+
     run();
     const lines = read(join(root, '.gitignore')).split(/\r?\n/);
 
-    expect(lines.filter((l) => l === '.orbito/local/')).toHaveLength(1);
+    expect(lines.filter((l) => l === '.orbito/local/*')).toHaveLength(1);
+    expect(lines.filter((l) => l === '!.orbito/local/.gitignore')).toHaveLength(1);
+    // never the folder itself: that would hide its .gitignore from git
+    expect(lines).not.toContain('.orbito/local/');
     expect(lines.filter((l) => l === 'feedback.md')).toHaveLength(1);
+    expect(read(join(root, '.orbito/local/.gitignore'))).toMatch(/^\*$/m);
+    expect(read(join(root, '.orbito/local/.gitignore'))).toMatch(/^!\.gitignore$/m);
+    expect(first.added).toContain('.orbito/local/.gitignore (commit it: the folder is then in every clone)');
     // the old model-mode file is not named in a new list
     expect(lines).not.toContain('.orbito/settings.local.json');
     expect(lines).toContain('node_modules');
   });
 
   it('takes out the line for the old model-mode file only where *.local.* still covers it (a teammate may not have updated)', () => {
-    put(join(root, '.gitignore'), 'node_modules\n.orbito/settings.local.json\n.orbito/local/\nfeedback.md\n');
-    run();
-    expect(read(join(root, '.gitignore'))).toBe(
-      'node_modules\n.orbito/settings.local.json\n.orbito/local/\nfeedback.md\n',
-    );
+    const now = '.orbito/local/*\n!.orbito/local/.gitignore\nfeedback.md\n';
 
-    put(join(root, '.gitignore'), '*.local.*\r\n.orbito/settings.local.json\r\n.orbito/local/\r\nfeedback.md\r\n');
+    put(join(root, '.gitignore'), `node_modules\n.orbito/settings.local.json\n${now}`);
+    run();
+    expect(read(join(root, '.gitignore'))).toBe(`node_modules\n.orbito/settings.local.json\n${now}`);
+
+    put(join(root, '.gitignore'), `*.local.*\n.orbito/settings.local.json\n${now}`.replaceAll('\n', '\r\n'));
     expect(run().updated).toContain('.gitignore: .orbito/settings.local.json taken out (*.local.* covers it)');
-    expect(read(join(root, '.gitignore'))).toBe('*.local.*\r\n.orbito/local/\r\nfeedback.md\r\n');
+    expect(read(join(root, '.gitignore'))).toBe(`*.local.*\n${now}`.replaceAll('\n', '\r\n'));
+  });
+
+  it('turns the line for the whole personal folder into lines for what is in it, where it was', () => {
+    put(join(root, '.gitignore'), 'node_modules\r\n# mine\r\n.orbito/local/\r\nfeedback.md\r\n');
+    expect(run().updated).toContain(
+      ".gitignore: .orbito/local/ is now .orbito/local/* and !.orbito/local/.gitignore (the folder's own .gitignore is committed)",
+    );
+    expect(read(join(root, '.gitignore'))).toBe(
+      'node_modules\r\n# mine\r\n.orbito/local/*\r\n!.orbito/local/.gitignore\r\nfeedback.md\r\n',
+    );
+  });
+
+  it("leaves the folder's own .gitignore as the person changed it", () => {
+    put(join(root, '.orbito/local/.gitignore'), '*\n!.gitignore\n!notes.md\n');
+    run();
+    expect(read(join(root, '.orbito/local/.gitignore'))).toBe('*\n!.gitignore\n!notes.md\n');
   });
 
   it("moves a person's files from before 0.9.80 into .orbito/local/, says so, and keeps the satellites they launched", () => {
@@ -754,7 +777,7 @@ describe('orbito update', () => {
       expect(renderer).toContain('- ./.orbito:/project/.orbito:ro\n');
       run();
       expect(existsSync(join(root, 'satellites'))).toBe(true);
-      expect(readdirSync(join(root, '.orbito/local'))).toEqual([]);
+      expect(readdirSync(join(root, '.orbito/local'))).toEqual(['.gitignore']);
       expect(existsSync(join(root, '.orbito/satellites.local.json'))).toBe(false);
       expect(existsSync(join(root, '.orbito/settings.local.json'))).toBe(false);
       // a choice already made is left alone
@@ -834,6 +857,47 @@ describe('a project made by create', () => {
 
     expect(r.removed).toEqual([]);
     expect(read(join(target, '.claude/skills/landing-page/SKILL.md'))).toBe('mine');
+  });
+
+  it("comes with the personal folder in git through its own .gitignore, and the person's files out of it", () => {
+    const target = make();
+    const git = (...args: string[]) => execFileSync('git', ['-C', target, ...args], { encoding: 'utf8' });
+    const personal = ['.orbito/local/settings.json', '.orbito/local/models.json', '.orbito/local/satellites.json'];
+
+    git('init', '-q');
+    for (const f of personal) put(join(target, f), '{}');
+    // each personal file is ignored, by a rule that is not a negation
+    for (const f of personal) expect(git('check-ignore', '-v', f)).toMatch(/^[^\t]+:\d+:[^!]/);
+    // the folder's .gitignore is not: git check-ignore exits 1, and git status lists it to be committed
+    expect(() => git('check-ignore', '-q', '.orbito/local/.gitignore')).toThrow();
+    const untracked = git('status', '--porcelain', '--untracked-files=all', '--', '.orbito/local');
+
+    expect(untracked.trim().split('\n')).toEqual(['?? .orbito/local/.gitignore']);
+  });
+
+  it('puts an older project right in git: the folder line becomes lines for what is in it', () => {
+    const target = make();
+    const git = (...args: string[]) => execFileSync('git', ['-C', target, ...args], { encoding: 'utf8' });
+
+    git('init', '-q');
+    // as 0.9.80-alpha.3 left it: the whole folder ignored, no .gitignore inside
+    put(
+      join(target, '.gitignore'),
+      read(join(target, '.gitignore')).replace(
+        /\.orbito\/local\/\*\r?\n!\.orbito\/local\/\.gitignore/,
+        '.orbito/local/',
+      ),
+    );
+    rmSync(join(target, '.orbito/local'), { recursive: true, force: true });
+    put(join(target, '.orbito/local/models.json'), '{}');
+    expect(() => git('check-ignore', '-q', '.orbito/local/.gitignore')).not.toThrow();
+
+    updateProject({ root: target, install: false });
+    expect(git('check-ignore', '-v', '.orbito/local/models.json')).toMatch(/^[^\t]+:\d+:[^!]/);
+    expect(() => git('check-ignore', '-q', '.orbito/local/.gitignore')).toThrow();
+    expect(git('status', '--porcelain', '--untracked-files=all', '--', '.orbito/local').trim()).toBe(
+      '?? .orbito/local/.gitignore',
+    );
   });
 
   it('writes .orbito/project.json with the version of the Orbito that made it', () => {

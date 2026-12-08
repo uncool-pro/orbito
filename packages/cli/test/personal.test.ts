@@ -195,10 +195,10 @@ describe('the update moves the old files into the folder', () => {
 });
 
 describe('a project in a container', () => {
-  it('gets the personal folder, empty, and no personal file of the old kind', () => {
+  it('gets the personal folder with only its own .gitignore, and no personal file of the old kind', () => {
     ensureMountedFiles(root);
 
-    expect(readdirSync(join(root, PERSONAL_FOLDER))).toEqual([]);
+    expect(readdirSync(join(root, PERSONAL_FOLDER))).toEqual(['.gitignore']);
     expect(there(OLD_MODELS)).toBe(false);
     expect(there(OLD_SATELLITES)).toBe(false);
     // the two committed files mounted on their own are made, as before
