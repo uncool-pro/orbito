@@ -157,4 +157,14 @@ describe('the review of a change', () => {
     });
     expect(parseRoute('#/review')).toEqual({ view: 'start' });
   });
+
+  it('opens on a screen of the change when the address names one', () => {
+    expect(reviewHash('change:ux-audit', 'plant-detail-v2')).toBe('#/review/change%3Aux-audit/plant-detail-v2');
+    expect(parseRoute('#/review/change%3Aux-audit/plant-detail-v2')).toEqual({
+      view: 'review',
+      change: 'change:ux-audit',
+      screen: 'plant-detail-v2',
+    });
+    expect(parseRoute('#/review/change%3Aux-audit')).toEqual({ view: 'review', change: 'change:ux-audit' });
+  });
 });

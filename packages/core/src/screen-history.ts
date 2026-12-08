@@ -17,6 +17,7 @@
  * change, however many flows (and pages) declare them, and each of its screens counts once. Versions with no screens
  * (merged ones kept as a record) are not changes. Pure functions, no React.
  */
+import type { LinkMap } from './links.ts';
 import type { Flow, Page } from './model.ts';
 
 /** Which screens the board and the prototype show: only what is approved, or the approved ones with the open changes. */
@@ -128,16 +129,110 @@ export const findChange = (pages: readonly Page[], id: string): Change | undefin
   openChanges(pages).find((c) => c.id === id);
 
 /**
- * The flows as a view shows them. `approved`: the approved screens only, no lanes of versions. `latest`: the flows as
- * they are, with the lanes of their versions (closed ones too when the board is told to show them), except the versions
- * with no screens, which are records and draw nothing.
+ * What a person chose on a screen's card: for an approved screen, the id of the screen of the version shown in its place
+ * (the approved screen's own id for the approved version). It lives for the session; a choice that no longer names a
+ * version of the screen counts as no choice.
  */
-export const flowsForView = (flows: readonly Flow[], view: ChangeView): Flow[] =>
-  flows.map(({ versions, ...flow }) => {
-    const shown = view === 'latest' ? (versions ?? []).filter((v) => v.screens.length > 0) : [];
+export type VersionChoices = Readonly<Record<string, string>>;
 
-    return shown.length ? { ...flow, versions: shown } : flow;
+/**
+ * Which screen is drawn in the place of each approved screen that an open change replaces. A changed screen is shown
+ * where the screen it replaces stands, in the same flows and with the same links; there are no lanes of versions.
+ */
+export type Places = {
+  /** An approved screen an open change replaces, to the screen drawn in its place. */
+  shown: ReadonlyMap<string, string>;
+  /** The approved screen and every screen that replaces it, to the approved id (the place). */
+  placeOf: ReadonlyMap<string, string>;
+};
+
+/**
+ * The places of a view. Approved: every screen is its own. Latest: a screen an open change replaces is drawn as its
+ * newest version (the first change's), or as the version the person chose on its card.
+ */
+export const placesFor = (pages: readonly Page[], view: ChangeView, choices: VersionChoices = {}): Places => {
+  const shown = new Map<string, string>();
+  const placeOf = new Map<string, string>();
+
+  replacedScreenIds(pages).forEach((id) => {
+    const versions = screenHistory.versionsOf(pages, id);
+    const chosen = choices[id];
+
+    versions.forEach((v) => placeOf.set(v.screen, id));
+    shown.set(
+      id,
+      view === 'approved' ? id : (versions.find((v) => v.screen === chosen) ?? versions[1] ?? versions[0]!).screen,
+    );
   });
+
+  return { shown, placeOf };
+};
+
+/** The screen drawn where this one stands: the screen itself, its place's approved screen or the version shown there. */
+export const shownIn = (places: Places, id: string): string => places.shown.get(places.placeOf.get(id) ?? id) ?? id;
+
+/** The links of a view: a link to a screen leads to what is drawn in its place, so arrows end on the card that shows it. */
+export const linksForView = (links: LinkMap, places: Places): LinkMap => {
+  let changed = false;
+
+  for (const [id, shown] of places.shown) if (id !== shown) changed = true;
+  if (!changed) return links;
+  const out: LinkMap = {};
+
+  for (const [id, hotspots] of Object.entries(links))
+    out[id] = hotspots.map((h) => {
+      const to = h.to === null ? null : shownIn(places, h.to);
+
+      return to === h.to ? h : { ...h, to };
+    });
+
+  return out;
+};
+
+/**
+ * The flows as a view shows them, with no lanes of versions in either view.
+ *  - `approved`: the approved screens only.
+ *  - `latest`: a screen an open change replaces is drawn in its place (see `placesFor`), and a new screen of a change
+ *    joins the flow that declares it, after the screen it says it comes `after`, else after the last screen of the flow.
+ *    Closed versions (merged, abandoned) and versions with no screens are records and draw nothing.
+ * `pages` is the whole project: a change is one across all its flows and pages.
+ */
+export const flowsForView = (
+  flows: readonly Flow[],
+  view: ChangeView,
+  pages: readonly Page[] = [],
+  choices: VersionChoices = {},
+): Flow[] => {
+  if (view === 'approved') return flows.map(({ versions: _versions, ...flow }) => flow);
+  const places = placesFor(pages, view, choices);
+
+  return flows.map(({ versions, ...flow }) => {
+    const screens = flow.screens.map((id) => shownIn(places, id));
+    const added = new Set<string>();
+    const listed = new Set(flow.screens.flatMap((id) => [id, shownIn(places, id)]));
+    const placeKey = (id: string) => places.placeOf.get(id) ?? id;
+
+    (versions ?? [])
+      .filter((v) => v.state === 'open' && v.screens.length > 0)
+      .forEach((v) =>
+        v.screens.forEach((vs) => {
+          // a replacing screen takes the place of the screen it replaces; if this flow does not list that one, it is as new here
+          if (vs.replaces !== undefined && (listed.has(vs.replaces) || shownIn(places, vs.replaces) !== vs.id)) return;
+          if (listed.has(vs.id)) return;
+          const at = vs.after === undefined ? -1 : screens.findIndex((id) => placeKey(id) === placeKey(vs.after!));
+          let i = at < 0 ? screens.length : at + 1;
+
+          // several new screens after the same one keep the order they are declared in
+          while (at >= 0 && i < screens.length && added.has(screens[i]!)) i++;
+          screens.splice(i, 0, vs.id);
+          added.add(vs.id);
+          listed.add(vs.id);
+        }),
+      );
+
+    return { ...flow, screens };
+  });
+};
 
 /** One version of a screen. The approved one is always `A`; each open change that replaces the screen adds the next letter. */
 export type ScreenVersion = {
@@ -201,13 +296,20 @@ export const replacedScreenIds = (pages: readonly Page[]): string[] => [
 ];
 
 /**
- * The screen a link leads to in a view. Approved: the screen itself. Latest: the prototype follows the newest design, so
+ * The screen a link leads to in a view. Approved: the screen itself. Latest: the prototype follows what the board shows,
  *  - a new screen that a change puts `after` the screen the link comes from (`from`, itself or the screen that replaces
  *    it), in a flow where `screenId` follows it, comes first;
- *  - otherwise the screen of the first open change that replaces `screenId`;
+ *  - otherwise the screen drawn in the place of `screenId`: the version the person chose on its card (`choices`), else
+ *    the screen of the first open change that replaces it;
  *  - otherwise `screenId`.
  */
-export const screenInView = (pages: readonly Page[], view: ChangeView, screenId: string, from?: string): string => {
+export const screenInView = (
+  pages: readonly Page[],
+  view: ChangeView,
+  screenId: string,
+  from?: string,
+  choices: VersionChoices = {},
+): string => {
   if (view === 'approved') return screenId;
   const changes = openChanges(pages);
 
@@ -227,5 +329,19 @@ export const screenInView = (pages: readonly Page[], view: ChangeView, screenId:
     if (inserted) return inserted.id;
   }
 
-  return screenHistory.versionsOf(pages, screenId)[1]?.screen ?? screenId;
+  return placesFor(pages, view, choices).shown.get(screenId) ?? screenId;
+};
+
+/** The open change a screen belongs to as its version or as a new screen (not the approved screen it replaces), and its entry. */
+export const changeOfScreen = (
+  pages: readonly Page[],
+  screenId: string,
+): { change: Change; screen: ChangeScreen } | undefined => {
+  for (const change of openChanges(pages)) {
+    const screen = change.screens.find((s) => s.id === screenId);
+
+    if (screen) return { change, screen };
+  }
+
+  return undefined;
 };

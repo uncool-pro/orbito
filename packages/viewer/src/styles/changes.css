@@ -82,6 +82,22 @@
   font-size: 13px;
   color: var(--pd-accent-strong);
 }
+.pd-changes__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px 0 0;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pd-changes__jump:hover {
+  background: var(--pd-surface);
+}
 .pd-changes__list li b {
   color: var(--pd-ink);
   font-weight: 600;
@@ -117,43 +133,123 @@
 }
 
 /* ---- on a card */
-.pd-card__dot {
+/* a screen of a change in Latest: a frame in the accent colour, and its state hanging under the frame, bigger once the
+   board is far away (under half the real size) so that both read at 30% */
+.pd-card--review .pd-card__frame {
+  outline: 3px solid var(--pd-accent);
+  outline-offset: 2px;
+}
+.pd-card__review {
   position: absolute;
-  right: 4px;
-  top: 50px;
   z-index: 1;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--pd-accent);
-  border: 2px solid var(--pd-surface);
-  box-sizing: border-box;
-  pointer-events: none;
-}
-.pd-card__letters {
   display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--pd-accent-soft);
-}
-.pd-card__letters button {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--pd-accent-strong);
-  font: 700 11px / 18px var(--pd-font);
-  cursor: pointer;
-}
-.pd-card__letters button:hover {
-  background: var(--pd-surface);
-}
-.pd-card__letters button.is-on {
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 0 0 var(--pd-r-sm) var(--pd-r-sm);
   background: var(--pd-accent);
   color: var(--pd-on-accent);
+  font: 700 12px var(--pd-font);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pd-card__review.is-approved {
+  background: var(--pd-ok);
+}
+.pd-card__review.is-changes {
+  background: var(--pd-warn);
+}
+.pd-world.is-far .pd-card--review .pd-card__frame {
+  outline-width: 10px;
+  outline-offset: 4px;
+}
+.pd-world.is-far .pd-card__review {
+  height: 52px;
+  padding: 0 22px;
+  margin-top: 6px;
+  font-size: 30px;
+}
+/* picked in the bar of changes: the frame breathes once */
+.pd-card--flash .pd-card__frame {
+  animation: pd-flash 1.6s ease-out;
+}
+@keyframes pd-flash {
+  0%,
+  45% {
+    box-shadow:
+      0 0 0 6px var(--pd-accent),
+      0 0 0 22px var(--pd-accent-ring);
+  }
+  100% {
+    box-shadow: var(--pd-shadow-card);
+  }
+}
+/* above the screen, next to its code: the version switch and Compare */
+.pd-card__switch {
+  position: absolute;
+  left: 10px;
+  top: -26px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  white-space: nowrap;
+  font-family: var(--pd-font);
+}
+.pd-seg {
+  display: inline-flex;
+  height: 22px;
+  padding: 2px;
+  box-sizing: border-box;
+  gap: 2px;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-accent-soft);
+  border: 1px solid var(--pd-accent-ring);
+}
+.pd-seg button {
+  max-width: 120px;
+  min-width: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--pd-r-xs);
+  background: transparent;
+  color: var(--pd-accent-strong);
+  font: 600 11px / 16px var(--pd-font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.pd-seg button:hover {
+  background: var(--pd-surface);
+}
+.pd-seg button.is-on {
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+}
+.pd-card__switchname {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--pd-accent-strong);
+  font: 600 11px var(--pd-font);
+}
+.pd-card__compare {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border-radius: var(--pd-r-sm);
+  border: 1px solid var(--pd-accent-ring);
+  background: var(--pd-surface);
+  color: var(--pd-accent-strong);
+  font: 600 11px var(--pd-font);
+  text-decoration: none;
+}
+.pd-card__compare:hover {
+  background: var(--pd-accent-soft);
 }
 .pd-card__newer {
   white-space: nowrap;
@@ -171,6 +267,16 @@
 }
 
 /* ---- the dev panel */
+.pd-insp ul.pd-insp__findings {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--pd-ink);
+}
+.pd-insp .pd-insp__findings li::marker {
+  color: var(--pd-accent);
+}
 .pd-insp p.pd-insp__changed {
   margin: 0;
   font-size: 12px;
@@ -191,7 +297,8 @@
 .pd-review__card {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
+  min-height: 620px;
   box-sizing: border-box;
   border-radius: var(--pd-r-lg);
   background: var(--pd-panel);
@@ -258,26 +365,86 @@
   background: var(--pd-accent-soft);
   color: var(--pd-accent-strong);
 }
-.pd-review__stage {
-  flex: 1;
+/* the toolbar: how to compare, which side, how big */
+.pd-review__bar {
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 24px 32px;
-  padding: 24px;
+  gap: 8px 16px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--pd-panel-line);
+}
+.pd-seg--lg {
+  height: 32px;
+}
+.pd-seg--lg button {
+  font-size: 13px;
+  line-height: 24px;
+  padding: 0 14px;
+}
+.pd-review__zoom {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pd-review__zoom button[aria-pressed="true"] {
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+}
+.pd-review__k {
+  min-width: 44px;
+  text-align: center;
+  font: 600 12px var(--pd-font);
+  color: var(--pd-muted);
+}
+/* the stage takes the room that is left: two sides next to each other, or the two on top of each other with one shown */
+.pd-review__stage {
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+  align-items: start;
+  overflow: hidden;
+}
+.pd-review__stage[data-mode="swap"] {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+.pd-review__stage[data-mode="swap"] .pd-review__side {
+  grid-area: 1 / 1;
+}
+.pd-review__side.is-off {
+  visibility: hidden;
+  pointer-events: none;
 }
 .pd-review__side {
   margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
+}
+/* a screen bigger than its room scrolls here; one that is smaller sits in the middle */
+.pd-review__scroll {
+  display: flex;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 3px;
+}
+.pd-review__scroll > * {
+  flex: none;
+  margin: auto;
 }
 .pd-review__cap {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  height: 40px;
   font-size: 13px;
 }
 .pd-review__cap small {
@@ -286,9 +453,6 @@
 }
 .pd-review__side.is-latest .pd-review__cap b {
   color: var(--pd-accent-strong);
-}
-.pd-review__arrow {
-  color: var(--pd-faint);
 }
 .pd-review__frame {
   position: relative;
@@ -300,7 +464,7 @@
 }
 .is-latest .pd-review__frame {
   outline: 2px solid var(--pd-accent);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 .pd-review__frame--new {
   display: flex;
@@ -318,7 +482,10 @@
   font-size: 12px;
 }
 .pd-review__what {
-  max-width: 280px;
+  flex: 1;
+  min-width: 0;
+  max-height: 120px;
+  overflow: auto;
 }
 .pd-review__what h4 {
   margin: 0 0 8px;

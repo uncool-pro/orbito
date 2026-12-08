@@ -1,7 +1,7 @@
 import { orthoPath } from './flowgraph.ts';
 import { targetsOf } from './links.ts';
 import type { Hotspot, LinkMap } from './links.ts';
-import type { Flow, FlowVersion, Screen, Viewport } from './model.ts';
+import type { Flow, Screen, Viewport } from './model.ts';
 
 /**
  * Board geometry, in world units (1 unit = 1 CSS px at zoom 100%).
@@ -18,7 +18,6 @@ export const G = {
   colGap: 140,
   chTop: 120,
   chBottom: 160,
-  versionTop: 100,
   laneGap: 40,
   /** Height a device frame gets on the board; page frames get a fixed width instead. */
   deviceFrameH: 360,
@@ -49,10 +48,9 @@ export type Card = {
   h: number;
   /** Where the scaled screen sits inside the card (world units) and its scale. */
   frame: { x: number; y: number; w: number; h: number; scale: number };
-  version?: { replaces?: string; findings: number[] };
 };
 
-export type EdgeKind = 'next' | 'skip' | 'back' | 'outer';
+export type EdgeKind = 'next' | 'skip' | 'back';
 export type Edge = {
   id: string;
   kind: EdgeKind;
@@ -65,12 +63,10 @@ export type Edge = {
   mid: { x: number; y: number };
 };
 export type Stub = { cardKey: string; x: number; y: number; targets: string[] };
-export type Tie = { id: string; d: string; fromCard: string; toCard: string };
 export type Lane = {
   key: string;
   flowKey: string;
   name: string;
-  version?: FlowVersion;
   y: number;
   h: number;
   w: number;
@@ -81,7 +77,6 @@ export type BoardLayout = {
   cards: Card[];
   edges: Edge[];
   stubs: Stub[];
-  ties: Tie[];
   w: number;
   h: number;
 };
@@ -91,7 +86,6 @@ export type LayoutInput = {
   screens: Map<string, Screen>;
   viewports: Record<string, Viewport>;
   links: LinkMap;
-  showClosedVersions?: boolean;
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -143,22 +137,15 @@ const makeCard = (laneKey: string, idx: number, screen: Screen, vp: Viewport, x:
   };
 };
 
-export const computeLayout = ({
-  flows,
-  screens,
-  viewports,
-  links,
-  showClosedVersions = false,
-}: LayoutInput): BoardLayout => {
+export const computeLayout = ({ flows, screens, viewports, links }: LayoutInput): BoardLayout => {
   const lanes: Lane[] = [];
   const edges: Edge[] = [];
   const stubs: Stub[] = [];
-  const ties: Tie[] = [];
   const vpOf = (s: Screen): Viewport => viewports[s.viewport ?? ''] ?? viewports.mobile ?? Object.values(viewports)[0]!;
   let cursor = 0;
 
-  /** Arrows between the cards of one lane; `outer` = the flow's cards a version lane may point up to. */
-  const wire = (lane: Lane, outer?: Card[]) => {
+  /** Arrows between the cards of one lane. */
+  const wire = (lane: Lane) => {
     const { cards } = lane;
 
     if (!cards.length) return;
@@ -177,7 +164,6 @@ export const computeLayout = ({
         const inLane = cards
           .filter((o) => o.screenId === t)
           .sort((a, b) => (a.idx > c.idx ? 0 : 1) - (b.idx > c.idx ? 0 : 1) || a.idx - b.idx)[0];
-        const up = outer?.find((o) => o.screenId === t);
 
         if (inLane) {
           const arc = { from: c, to: inLane, lo: Math.min(c.idx, inLane.idx), hi: Math.max(c.idx, inLane.idx), label };
@@ -213,30 +199,6 @@ export const computeLayout = ({
             });
           } else if (inLane.idx > c.idx) skips.push(arc);
           else backs.push(arc);
-        } else if (up) {
-          if (c.version?.replaces === t) return; // the original it replaces is already joined by the tie line
-          const x1 = c.x + c.w * 0.85;
-          const x2 = up.x + up.w * 0.85;
-          const y1 = c.y;
-          const y2 = up.y + up.h;
-          const my = (y1 + y2) / 2;
-
-          edges.push({
-            id: `${lane.key}>o${edges.length}`,
-            kind: 'outer',
-            fromCard: c.key,
-            toCard: up.key,
-            from: c.screenId,
-            to: t,
-            label,
-            d: orthoPath([
-              [x1, y1],
-              [x1, my],
-              [x2, my],
-              [x2, y2 + 1],
-            ]),
-            mid: { x: (x1 + x2) / 2, y: my },
-          });
         } else outside.push(t);
       });
       if (outside.length) stubs.push({ cardKey: c.key, x: c.x + c.w - 28, y: c.y + c.h, targets: outside });
@@ -315,93 +277,7 @@ export const computeLayout = ({
 
     lanes.push(lane);
     wire(lane);
-    cursor += lane.h;
-
-    const versions = (flow.versions ?? []).filter((v) => showClosedVersions || v.state === 'open');
-
-    versions.forEach((version) => {
-      const vy = cursor;
-      const laneKey = `${flow.key}/${version.key}`;
-      const slotOf = new Map(cards.map((c) => [c.screenId, c.idx]));
-      const used = new Set<number>();
-      const placed: { s: Screen; slot: number; vs: (typeof version.screens)[number] }[] = [];
-
-      // replacing screens take the column of their original; new screens take the first free column after `after` (or the end)
-      version.screens.forEach((vs) => {
-        const s = screens.get(vs.id);
-        const slot = vs.replaces !== undefined ? slotOf.get(vs.replaces) : undefined;
-
-        if (s && slot !== undefined && !used.has(slot)) {
-          used.add(slot);
-          placed.push({ s, slot, vs });
-        }
-      });
-      version.screens.forEach((vs) => {
-        const s = screens.get(vs.id);
-
-        if (!s || placed.some((p) => p.vs === vs)) return;
-        let slot =
-          vs.after !== undefined && slotOf.has(vs.after)
-            ? slotOf.get(vs.after)! + 1
-            : Math.max(cards.length, ...[...used].map((u) => u + 1));
-
-        while (used.has(slot)) slot++;
-        used.add(slot);
-        placed.push({ s, slot, vs });
-      });
-      placed.sort((a, b) => a.slot - b.slot);
-
-      const colX = (slot: number) => {
-        if (slot < cards.length) return cards[slot]!.x;
-        const last = cards[cards.length - 1];
-        const base = last ? last.x + last.w + G.colGap : G.laneLabelW;
-        const step = (cards[0]?.w ?? cardSize(viewports.mobile ?? Object.values(viewports)[0]!).w) + G.colGap;
-
-        return base + (slot - cards.length) * step;
-      };
-      const vcards = placed.map((p, i) => {
-        const c = makeCard(laneKey, i, p.s, vpOf(p.s), colX(p.slot), vy + G.versionTop);
-
-        c.version = { replaces: p.vs.replaces, findings: p.vs.findings ?? [] };
-
-        return c;
-      });
-      const vh = G.versionTop + Math.max(0, ...vcards.map((c) => c.h)) + G.chBottom;
-      const vlane: Lane = {
-        key: laneKey,
-        flowKey: flow.key,
-        name: version.name,
-        version,
-        y: vy,
-        h: vh,
-        w: Math.max(lane.w, ...vcards.map((c) => c.x + c.w + G.colGap)),
-        cards: vcards,
-      };
-
-      lanes.push(vlane);
-      vcards.forEach((c) => {
-        const orig = c.version?.replaces ? cards.find((o) => o.screenId === c.version!.replaces) : undefined;
-
-        if (orig) {
-          const tx = c.x + c.w * 0.12;
-
-          ties.push({
-            id: `${c.key}^`,
-            fromCard: c.key,
-            toCard: orig.key,
-            d: `M${tx} ${c.y} L${tx} ${orig.y + orig.h + 1}`,
-          });
-        }
-      });
-      wire(vlane, cards);
-      cursor += vh;
-    });
-    // a flow and its versions share one width so they read as one block
-    const block = lanes.filter((l) => l.flowKey === flow.key);
-    const w = Math.max(...block.map((l) => l.w));
-
-    block.forEach((l) => (l.w = w));
-    cursor += G.laneGap;
+    cursor += lane.h + G.laneGap;
   });
 
   const cards = lanes.flatMap((l) => l.cards);
@@ -411,7 +287,6 @@ export const computeLayout = ({
     cards,
     edges,
     stubs,
-    ties,
     w: Math.max(0, ...lanes.map((l) => l.w)),
     h: Math.max(0, cursor - G.laneGap),
   };

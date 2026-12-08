@@ -215,6 +215,36 @@ test('the approved screen is drawn the same in the review of a change as in the 
   expect(await drawn(page, approved)).toEqual(prototype);
 });
 
+test('the approved web screen is drawn the same in the big compare at 100% as in the prototype', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
+  await page.goto('/#/s/admin-catalog');
+  await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
+  const prototype = await drawn(page, '.pd-stage__frame[data-pd-content]');
+
+  await page.goto('/#/review/change%3Adense-catalogue/admin-catalog-v2');
+  await page.getByRole('button', { name: '100%', exact: true }).click();
+  await page.getByRole('button', { name: 'Before', exact: true }).click();
+  const approved = '.pd-review__side:not(.is-latest) [data-pd-content]';
+
+  await expect(page.locator(approved).first()).toBeVisible();
+  // at 100% nothing scales the screen at all; at any zoom the scaling is outside, on the container
+  expect(
+    await page
+      .locator(approved)
+      .first()
+      .evaluate((el) => getComputedStyle(el).transform),
+  ).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  // the prototype scales the screen to fit the window, which leaves a hair of rounding in computed lengths (168.019px, not 168px)
+  const whole = (lines: string[]) =>
+    lines.map((line) => line.replace(/(\d+)\.\d+px/g, '$1px').replace(/0px (\d+px) 0px \1/, '0px $1'));
+
+  expect(whole(await drawn(page, approved))).toEqual(whole(prototype));
+  const { hosts, found } = await reached(page);
+
+  expect(hosts).toBeGreaterThan(0);
+  expect(found).toEqual([]);
+});
+
 test('a screen starts from the same plain text wherever it is shown, never from the panel around it', async ({
   page,
 }) => {
@@ -266,7 +296,7 @@ test('a screen starts from the same plain text wherever it is shown, never from 
 // leaves out the blur behind frosted glass, the costliest thing to draw. Nothing else, nowhere else.
 test.describe('far away, the board leaves out only the blur behind glass', () => {
   const id = 'plant-detail';
-  // the card of the first feature (without the lane of the change, a second feature's card can be in view as well)
+  // the card of the first feature (a second feature lists the screen too, and can be in view as well)
   const host = `[data-card="P1:${id}:1"] [data-pd-content]`;
   // the same lines as `drawn`, without the one property the far board may change
   const withoutBlur = (lines: string[]) =>
@@ -278,6 +308,8 @@ test.describe('far away, the board leaves out only the blur behind glass', () =>
     );
 
   test('from half the real size up, a screen on the board is drawn in full', async ({ page }) => {
+    // the approved screens: on Latest this card shows the screen of a change
+    await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
     await page.goto('/#/board/plants');
     await expect(page.locator(host).first()).toBeVisible();
     await near(page);

@@ -22,7 +22,7 @@ export const decisionOf = (statuses: StatusFile, change: Pick<Change, 'id'>): 'r
  * Latest) the changes of this page, each with a way into its review. Floats over the board; the pointer on it never
  * moves the board.
  */
-export const ChangesBar = ({ page }: { page: Page }) => {
+export const ChangesBar = ({ page, onJump }: { page: Page; onJump?: (change: Change) => void }) => {
   const { project } = useViewer();
   const { changeView, setChangeView } = useShell();
   const statuses = useStatuses();
@@ -66,9 +66,11 @@ export const ChangesBar = ({ page }: { page: Page }) => {
 
             return (
               <li key={c.id} data-change={c.id}>
-                <Icon name="git-branch" size={14} />
-                <b>{c.name}</b>
-                <span className="pd-muted">{t.changeScreens(c.screens.length)}</span>
+                <button type="button" className="pd-changes__jump" title={t.changeShow} onClick={() => onJump?.(c)}>
+                  <Icon name="git-branch" size={14} />
+                  <b>{c.name}</b>
+                  <span className="pd-muted">{t.changeScreens(c.screens.length)}</span>
+                </button>
                 <span className={`pd-changes__state is-${decision}`}>{t.changeStates[decision]}</span>
                 <a className="pd-btn pd-btn--sm" href={reviewHash(c.id)}>
                   {t.changeReview}

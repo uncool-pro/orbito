@@ -66,50 +66,19 @@ describe('computeLayout', () => {
     expect(new Set(ys).size).toBe(2);
   });
 
-  it('puts a replacing version screen under its original and new ones in free columns', () => {
-    const all = new Map([...screens, ['b2', screen('b2')], ['n', screen('n')]]);
-    const l = computeLayout({
-      ...base,
-      screens: all,
-      links: {},
-      flows: [
-        {
-          key: 'F1',
-          name: 'f',
-          screens: ['a', 'b', 'c'],
-          versions: [
-            {
-              key: 'v',
-              name: 'v',
-              state: 'open',
-              screens: [
-                { id: 'b2', replaces: 'b' },
-                { id: 'n', after: 'a' },
-              ],
-            },
-          ],
-        },
-      ],
-    });
-    const at = (key: string) => l.cards.find((c) => c.key.startsWith(key))!;
-
-    expect(at('F1/v:b2').x).toBe(at('F1:b').x);
-    expect(at('F1/v:n').x).toBe(at('F1:c').x); // column after `a` is taken by b2, so the next free one
-    expect(l.ties).toHaveLength(1);
-  });
-
-  it('hides closed versions unless asked', () => {
+  it('draws no lane for a version: a flow is one lane, whatever it declares', () => {
     const flows = [
       {
         key: 'F1',
         name: 'f',
-        screens: ['a'],
-        versions: [{ key: 'v', name: 'v', state: 'merged' as const, screens: [{ id: 'b', replaces: 'a' }] }],
+        screens: ['a', 'b'],
+        versions: [{ key: 'v', name: 'v', state: 'open' as const, screens: [{ id: 'b2', replaces: 'b' }] }],
       },
     ];
+    const l = computeLayout({ ...base, flows, links: {} });
 
-    expect(computeLayout({ ...base, flows, links: {} }).lanes).toHaveLength(1);
-    expect(computeLayout({ ...base, flows, links: {}, showClosedVersions: true }).lanes).toHaveLength(2);
+    expect(l.lanes.map((lane) => lane.key)).toEqual(['F1']);
+    expect(l.cards.map((c) => c.screenId)).toEqual(['a', 'b']);
   });
 
   it('sizes web cards by width and phone cards by height', () => {

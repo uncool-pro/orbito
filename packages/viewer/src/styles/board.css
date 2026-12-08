@@ -26,11 +26,6 @@
   background: var(--pd-field);
   border: 1px solid transparent;
 }
-.pd-lane--version {
-  background: rgba(108, 58, 245, 0.06);
-  border-color: rgba(108, 58, 245, 0.32);
-  border-style: dashed;
-}
 .pd-lane__label {
   position: absolute;
   left: 32px;
@@ -48,12 +43,6 @@
   color: var(--pd-on-accent);
   padding: 4px 10px;
   border-radius: var(--pd-r-sm);
-}
-.pd-lane--version .pd-lane__label {
-  top: 110px;
-}
-.pd-lane--version .pd-lane__label b {
-  background: var(--pd-accent-strong);
 }
 .pd-lane__label span {
   font-size: 24px;
@@ -135,10 +124,6 @@
 .pd-edge--back .pd-edge__line {
   stroke-dasharray: 6 4;
 }
-.pd-edge--outer .pd-edge__line {
-  stroke: var(--pd-tie);
-  stroke-dasharray: 4 3;
-}
 .pd-edge.is-on .pd-edge__line {
   stroke: var(--pd-accent);
   stroke-width: 2;
@@ -148,8 +133,7 @@
 }
 /* the arrowhead: an open chevron, never filled; its stroke is the line's (a marker in user units does not grow with it) */
 .pd-arrow,
-.pd-arrow-hl,
-.pd-arrow-tie {
+.pd-arrow-hl {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -161,16 +145,6 @@
 .pd-arrow-hl {
   stroke: var(--pd-accent);
   stroke-width: 2;
-}
-.pd-arrow-tie {
-  stroke: var(--pd-tie);
-  stroke-width: 1.4;
-}
-.pd-tie {
-  fill: none;
-  stroke: var(--pd-tie);
-  stroke-width: 1.4;
-  stroke-dasharray: 3 4;
 }
 .pd-edge-label text {
   font: 600 13px var(--pd-font);

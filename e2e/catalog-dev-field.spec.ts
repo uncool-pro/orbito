@@ -95,9 +95,7 @@ test.describe('Dev panel', () => {
 });
 
 test.describe('the field behind the screens of a feature on the board', () => {
-  test('is a light, cool grey-violet translucent fill from one token, with no blur; version lanes keep their violet', async ({
-    page,
-  }) => {
+  test('is a light, cool grey-violet translucent fill from one token, with no blur', async ({ page }) => {
     await page.goto('/#/board/plants');
     await expect(page.locator('.pd-lane').first()).toBeVisible();
     const token = await page.evaluate(() =>
@@ -112,15 +110,11 @@ test.describe('the field behind the screens of a feature on the board', () => {
 
           return { background: s.backgroundColor, blur: s.backdropFilter };
         });
-    const field = await look('.pd-lane:not(.pd-lane--version)');
-    const version = await look('.pd-lane--version');
+    const field = await look('.pd-lane');
 
     expect(token).toMatch(/^rgba\(/);
     // the token is what is painted: a plain colour with alpha, never a blur behind it
     expect(field.background.replace(/\s/g, '')).toBe(token.replace(/\s/g, ''));
     expect(field.blur).toBe('none');
-    expect(version.blur).toBe('none');
-    // the version keeps its violet tint, which is not the grey of the field
-    expect(version.background).not.toBe(field.background);
   });
 });

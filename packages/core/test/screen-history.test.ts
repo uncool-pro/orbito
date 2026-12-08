@@ -2,17 +2,20 @@ import { describe, expect, it } from 'vitest';
 
 import {
   approvalTag,
+  changeOfScreen,
   computeLayout,
   BUILT_IN_VIEWPORTS,
   findChange,
   flowsForView,
   isChangeStatusId,
+  linksForView,
   openChanges,
+  placesFor,
   replacedScreenIds,
   screenHistory,
   screenInView,
 } from '../src';
-import type { Flow, FlowVersion, Page, Screen } from '../src';
+import type { Flow, FlowVersion, Hotspot, LinkMap, Page, Screen } from '../src';
 
 /**
  * A project shaped like the real ones: one change is a version with the same key on every flow it touches (also across
@@ -130,24 +133,132 @@ describe('openChanges', () => {
   });
 });
 
-describe('flowsForView', () => {
-  it('Approved shows the flows without any lane of versions', () => {
-    expect(flowsForView(pages[0]!.flows, 'approved').every((f) => f.versions === undefined)).toBe(true);
+describe('flowsForView (a changed screen takes the place of the one it replaces)', () => {
+  const lists = (view: 'approved' | 'latest', choices = {}) =>
+    flowsForView([...pages[0]!.flows, ...pages[1]!.flows], view, pages, choices).map((f) => f.screens);
+
+  it('Approved shows the approved screens only, with no lanes of versions', () => {
+    const flows = flowsForView(pages[0]!.flows, 'approved', pages);
+
+    expect(flows.map((f) => f.screens)).toEqual([
+      ['list', 'detail', 'cart'],
+      ['search', 'detail', 'cart'],
+    ]);
+    expect(flows.every((f) => f.versions === undefined)).toBe(true);
   });
 
-  it('Latest keeps the versions that have screens and drops the records', () => {
-    const [s1] = flowsForView(pages[0]!.flows, 'latest');
+  it('Latest draws the newest version where the approved screen stands, in every flow that lists it', () => {
+    const [s1, s2, a1] = flowsForView([...pages[0]!.flows, ...pages[1]!.flows], 'latest', pages);
 
-    expect(s1!.versions?.map((v) => v.key)).toEqual(['hifi', 'copy']);
+    expect(s1!.screens).toEqual(['list', 'detail-v3', 'cart']);
+    // the new screen joins the flow that declares it, after the screen it says it comes after
+    expect(s2!.screens).toEqual(['search', 'detail-v3', 'coupon', 'cart']);
+    expect(a1!.screens).toEqual(['profile-v3', 'settings-v3']);
+    expect([s1, s2, a1].every((f) => f!.versions === undefined)).toBe(true);
   });
 
-  it('does not change the layout code: Approved has no version lane, Latest has the open ones', () => {
+  it('shows the version a person chose on a card, and the approved one for the approved choice', () => {
+    expect(lists('latest', { detail: 'detail-v4' })[0]).toEqual(['list', 'detail-v4', 'cart']);
+    expect(lists('latest', { detail: 'detail' })[0]).toEqual(['list', 'detail', 'cart']);
+    // a choice that names nothing the screen has counts as no choice
+    expect(lists('latest', { detail: 'ghost' })[0]).toEqual(['list', 'detail-v3', 'cart']);
+    // the choice belongs to the screen, so the other flow that lists it follows
+    expect(lists('latest', { detail: 'detail-v4' })[1]).toEqual(['search', 'detail-v4', 'coupon', 'cart']);
+  });
+
+  it('puts a new screen with no place after the last screen of its flow, and keeps the order of several', () => {
+    const flows = flowsForView(
+      [flow('F', ['a', 'b'], [version('v', 'V', [{ id: 'x' }, { id: 'y', after: 'a' }, { id: 'z', after: 'a' }])])],
+      'latest',
+      [
+        {
+          key: 'p',
+          name: 'P',
+          flows: [
+            flow('F', ['a', 'b'], [version('v', 'V', [{ id: 'x' }, { id: 'y', after: 'a' }, { id: 'z', after: 'a' }])]),
+          ],
+        },
+      ],
+    );
+
+    expect(flows[0]!.screens).toEqual(['a', 'y', 'z', 'b', 'x']);
+  });
+
+  it('draws nothing for closed versions and records', () => {
+    const merged = version('m', 'M', [{ id: 'detail-v9', replaces: 'detail' }], 'merged');
+    const p: Page[] = [{ key: 'p', name: 'P', flows: [flow('F', ['list', 'detail'], [merged])] }];
+
+    expect(flowsForView(p[0]!.flows, 'latest', p)[0]!.screens).toEqual(['list', 'detail']);
+  });
+
+  it('is the layout of one lane per flow in both views, never a lane of a version', () => {
     const screens = new Map(ids.map((id) => [id, screen(id)]));
     const run = (view: 'approved' | 'latest') =>
-      computeLayout({ flows: flowsForView(pages[0]!.flows, view), screens, viewports: BUILT_IN_VIEWPORTS, links: {} });
+      computeLayout({
+        flows: flowsForView(pages[0]!.flows, view, pages),
+        screens,
+        viewports: BUILT_IN_VIEWPORTS,
+        links: {},
+      });
 
     expect(run('approved').lanes.map((l) => l.key)).toEqual(['S1', 'S2']);
-    expect(run('latest').lanes.map((l) => l.key)).toEqual(['S1', 'S1/hifi', 'S1/copy', 'S2', 'S2/hifi']);
+    expect(run('latest').lanes.map((l) => l.key)).toEqual(['S1', 'S2']);
+    // the changed screen has the card of the screen it replaces
+    const at = (view: 'approved' | 'latest', id: string) => run(view).cards.find((c) => c.screenId === id)!;
+
+    expect(at('latest', 'detail-v3').x).toBe(at('approved', 'detail').x);
+    expect(at('latest', 'detail-v3').y).toBe(at('approved', 'detail').y);
+  });
+});
+
+describe('linksForView (links keep working in the place of a changed screen)', () => {
+  const spot = (to: string | null): Hotspot => ({
+    to,
+    label: '',
+    trigger: 'tap',
+    x: 0,
+    y: 0,
+    w: 1,
+    h: 1,
+    belowFold: false,
+  });
+  const links: LinkMap = { list: [spot('detail')], 'detail-v3': [spot('cart'), spot(null)], detail: [spot('cart')] };
+
+  it("leaves the links alone when nothing is drawn in another screen's place", () => {
+    expect(linksForView(links, placesFor(pages, 'approved'))).toBe(links);
+    expect(linksForView(links, placesFor([], 'latest'))).toBe(links);
+  });
+
+  it('leads a link to the screen drawn in the place of its target, and back links stay back links', () => {
+    const out = linksForView(links, placesFor(pages, 'latest'));
+
+    expect(out.list![0]!.to).toBe('detail-v3');
+    expect(out['detail-v3']!.map((h) => h.to)).toEqual(['cart', null]);
+    expect(linksForView(links, placesFor(pages, 'latest', { detail: 'detail' })).list![0]!.to).toBe('detail');
+  });
+
+  it('draws arrows on the board from and to the changed screen', () => {
+    const screens = new Map(ids.map((id) => [id, screen(id)]));
+    const flows = flowsForView(pages[0]!.flows.slice(0, 1), 'latest', pages);
+    const l = computeLayout({
+      flows,
+      screens,
+      viewports: BUILT_IN_VIEWPORTS,
+      links: linksForView(links, placesFor(pages, 'latest')),
+    });
+
+    expect(l.edges.map((e) => [e.from, e.to])).toEqual([
+      ['list', 'detail-v3'],
+      ['detail-v3', 'cart'],
+    ]);
+  });
+});
+
+describe('changeOfScreen', () => {
+  it('finds the change a version or a new screen belongs to, and nothing for an approved screen', () => {
+    expect(changeOfScreen(pages, 'detail-v3')?.change.name).toBe('After the hi-fi audits');
+    expect(changeOfScreen(pages, 'coupon')?.screen).toMatchObject({ after: 'detail' });
+    expect(changeOfScreen(pages, 'detail')).toBeUndefined();
   });
 });
 
@@ -195,6 +306,12 @@ describe('screenInView (the prototype follows the view)', () => {
   it('Latest leads a link to a replaced screen to the first change that replaces it', () => {
     expect(screenInView(pages, 'latest', 'detail')).toBe('detail-v3');
     expect(screenInView(pages, 'latest', 'list')).toBe('list');
+  });
+
+  it('Latest follows the version a person chose on the card', () => {
+    expect(screenInView(pages, 'latest', 'detail', undefined, { detail: 'detail-v4' })).toBe('detail-v4');
+    expect(screenInView(pages, 'latest', 'detail', undefined, { detail: 'detail' })).toBe('detail');
+    expect(screenInView(pages, 'approved', 'detail', undefined, { detail: 'detail-v4' })).toBe('detail');
   });
 
   it('Latest puts a new screen between two screens that follow each other in a flow', () => {

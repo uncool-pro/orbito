@@ -53,16 +53,6 @@ const ViewOptionsPanel = ({ mode }: { mode: Mode }) => {
               </select>
             </label>
           )}
-          {mode === 'board' && (
-            <label className="pd-toggle">
-              <input
-                type="checkbox"
-                checked={options.showClosed}
-                onChange={(e) => setOptions({ showClosed: e.target.checked })}
-              />{' '}
-              {t.versions}
-            </label>
-          )}
           <label className="pd-toggle">
             <input
               type="checkbox"

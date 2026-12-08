@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 
-import type { Flow } from '@uncool-pro/orbito-core';
-
 /**
  * Finding titles of a version's report: the first table whose first column is a number is read as
  * `| # | ... | title | ...` (the column named "finding", "problem" or "title", else the last one).
@@ -35,28 +33,23 @@ export const parseFindings = (md: string): Record<number, string> => {
   return out;
 };
 
-/** Finding titles by version lane key (`<flow>/<version>`), loaded from the reports in dev. */
-export const useFindingTitles = (flows: Flow[]) => {
-  const [titles, setTitles] = useState<Record<string, Record<number, string>>>({});
+/** The finding titles of a change's report, read in dev (a build has no report to read); empty without one. */
+export const useFindingTitles = (report?: string) => {
+  const [titles, setTitles] = useState<Record<number, string>>({});
 
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (!report || !import.meta.env.DEV) return;
     let live = true;
 
-    flows.forEach((f) =>
-      (f.versions ?? []).forEach((v) => {
-        if (!v.report) return;
-        fetch(`/__orbito/file?path=${encodeURIComponent(v.report)}`)
-          .then((r) => (r.ok ? r.text() : ''))
-          .then((md) => live && setTitles((t) => ({ ...t, [`${f.key}/${v.key}`]: parseFindings(md) })))
-          .catch(() => undefined);
-      }),
-    );
+    fetch(`/__orbito/file?path=${encodeURIComponent(report)}`)
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((md) => live && setTitles(parseFindings(md)))
+      .catch(() => undefined);
 
     return () => {
       live = false;
     };
-  }, [flows]);
+  }, [report]);
 
   return titles;
 };

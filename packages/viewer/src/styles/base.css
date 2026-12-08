@@ -43,7 +43,6 @@
   --pd-neg: #c2382a;
   --pd-other: #a4abb8;
   --pd-edge: #6c7486;
-  --pd-tie: #a196c2;
   /* the flows diagram: one colour per feature (line, light fill, light border), and the field the feature sits on */
   --pd-flow-teal: #0b8f8a;
   --pd-flow-teal-soft: #e2f4f2;

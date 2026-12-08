@@ -22,6 +22,17 @@ export default definePage({
           report: 'reviews/2026-10-ux-audit.md',
           screens: [{ id: 'plant-detail-v2', replaces: 'plant-detail', findings: [1, 2] }],
         },
+        // a second change on the same detail screen, so the card shows A, B, C; it also changes the success screen alone
+        {
+          key: 'care-notes',
+          name: 'Care notes first',
+          date: '2026-11-24',
+          state: 'open',
+          screens: [
+            { id: 'plant-detail-v3', replaces: 'plant-detail', note: 'The care notes come right under the photo.' },
+            { id: 'watered-v2', replaces: 'watered', note: 'The success screen ends with one care tip.' },
+          ],
+        },
       ],
     },
     { key: 'P2', name: 'Add a plant', path: 'happy', screens: ['plant-list', 'add-plant', 'plant-list'] },

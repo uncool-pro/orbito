@@ -37,12 +37,14 @@ export const App = () => {
   const t = useT();
   const hash = useHash();
   const route = parseRoute(hash);
-  const { changeView } = useShell();
+  const { changeView, versionChoices } = useShell();
   // The prototype follows the view: in Latest a link to a screen a change replaces (or that a change puts a new screen
   // before) leads to the newer screen. This is navigation, not the link probe: the links stay as they are drawn.
   const requested = route.view === 'screen' ? findScreen(project.screens, route.screen)?.id : undefined;
   const shownBefore = useRef<string | undefined>(undefined);
-  const target = requested ? screenInView(project.pages, changeView, requested, shownBefore.current) : undefined;
+  const target = requested
+    ? screenInView(project.pages, changeView, requested, shownBefore.current, versionChoices)
+    : undefined;
 
   useEffect(() => {
     shownBefore.current = target;
@@ -109,7 +111,8 @@ export const App = () => {
     // a screen of its own, not a panel of the board: no top bar, no drawers, no island; it has its own way back
     return <SatellitesPage id={route.id} />;
   }
-  if (route.view === 'review') return <ReviewPage changeId={route.change} />;
+  if (route.view === 'review')
+    return <ReviewPage key={`${route.change}/${route.screen ?? ''}`} changeId={route.change} screenId={route.screen} />;
   if (route.view === 'screen') {
     const screen = findScreen(project.screens, route.screen);
 

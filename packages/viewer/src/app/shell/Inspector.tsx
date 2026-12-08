@@ -13,6 +13,7 @@ import { canvasHash, canvasOf, screenHash } from '../routes';
 import type { Mode } from '../routes';
 import { FeaturePills } from '../StatusChip';
 import { useCopy } from '../useCopy';
+import { ChangedNote } from './ChangedNote';
 import { DevPanel } from './DevPanel';
 import { useInspectorExtra, useSeat, useShell } from './state';
 
@@ -134,6 +135,7 @@ const ScreenInspector = ({
         {s.title} <small>{s.code}</small>
       </p>
       {!(s.viewports && s.viewports.length > 1) && <p className="pd-insp__size">{sizeOf(t, vp)}</p>}
+      <ChangedNote screen={s.id} />
       {mode !== 'prototype' && (
         <div className="pd-insp__preview" style={{ width: frame.w, height: frame.h }}>
           <LiveScreen screen={s} viewport={vp} card={{ frame }} />

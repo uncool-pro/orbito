@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
-import type { ChangeView, Status } from '@uncool-pro/orbito-core';
+import type { ChangeView, Status, VersionChoices } from '@uncool-pro/orbito-core';
 
 import { recall, remember } from '../../remembered';
 import { useViewer } from '../context';
@@ -13,7 +13,7 @@ import type { Seat, SeatId } from './seats';
  * State shared by the whole app shell, so it survives switching between board, flows and prototype:
  * the selected screen, view options, the active canvas (zoom controls of the island) and panel visibility.
  */
-export type ViewOptions = { statusFilter: Status | ''; showClosed: boolean; wheelZooms: boolean };
+export type ViewOptions = { statusFilter: Status | ''; wheelZooms: boolean };
 
 /** What the island's zoom controls drive: registered by the board or the flows diagram while it is shown. */
 export type CanvasApi = { zoomBy: (factor: number) => void; fit: () => void };
@@ -38,6 +38,9 @@ type Shell = {
   /** Which screens the board and the prototype show: only the approved ones, or those and the changes waiting. Remembered per seat. */
   changeView: ChangeView;
   setChangeView: (view: ChangeView) => void;
+  /** In Latest, the version a person chose on a screen's card, by the approved screen it stands in the place of. Kept for the session; the global switch clears it. */
+  versionChoices: VersionChoices;
+  chooseVersion: (place: string, screen: string) => void;
   /** Width of the right panel while it shows code (the dev seat), dragged at its edge. */
   codeWidth: number;
   setCodeWidth: (w: number) => void;
@@ -66,7 +69,6 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
   const [focusTick, setFocusTick] = useState(0);
   const [options, setOpts] = useState<ViewOptions>(() => ({
     statusFilter: '',
-    showClosed: false,
     wheelZooms: recall('pd.wheelZooms') === '1',
   }));
   const [drawerOpen, setDrawer] = useState(() => !narrow());
@@ -79,6 +81,7 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
     Object.fromEntries(SEATS.map((s) => [s.id, recallChangeView(recall, s)])),
   );
   const changeView = views[seat.id] ?? seat.changes;
+  const [versionChoices, setChoices] = useState<VersionChoices>({});
   const [codeWidth, setWidth] = useState(() => Number(recall('pd.codeWidth')) || 420);
   const [commentsOn, openComments] = useState<string | null>(null);
   const canvas = useRef<CanvasApi | null>(null);
@@ -103,9 +106,15 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
   const setChangeView = useCallback(
     (view: ChangeView) => {
       setViews((v) => ({ ...v, [seat.id]: view }));
+      // the switch for the whole project starts every card from its default again
+      setChoices({});
       remember(changeViewKey(seat), view);
     },
     [seat],
+  );
+  const chooseVersion = useCallback(
+    (place: string, screen: string) => setChoices((c) => ({ ...c, [place]: screen })),
+    [],
   );
   const setCodeWidth = useCallback((w: number) => {
     setWidth(w);
@@ -132,6 +141,8 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
       setSeat,
       changeView,
       setChangeView,
+      versionChoices,
+      chooseVersion,
       codeWidth,
       setCodeWidth,
       commentsOn,
@@ -151,6 +162,8 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
       setSeat,
       changeView,
       setChangeView,
+      versionChoices,
+      chooseVersion,
       codeWidth,
       setCodeWidth,
       commentsOn,

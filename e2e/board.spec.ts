@@ -17,6 +17,9 @@ test.afterAll(() => clearSettings(DEMO));
 
 const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
 
+/** The approved screens: on Latest a card of a screen a change replaces shows the screen of the change (e2e/changes.spec.ts). */
+const approved = (page: Page) => page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
+
 const openBoard = async (page: Page, address = '#/board/plants') => {
   await page.goto(`/${address}`);
   await expect(cardOf(page, 'plant-list')).toBeVisible();
@@ -45,7 +48,7 @@ test.describe('board', () => {
     await cardOf(page, 'plant-list').locator('.pd-card__play').click();
     await expect(page).toHaveURL(/#\/s\/plant-list$/);
     await openBoard(page);
-    const { x, y } = await centre(page, 'plant-detail');
+    const { x, y } = await centre(page, 'plant-detail-v2');
 
     await page.mouse.dblclick(x, y);
     // the board opens on Latest, where the UX audit has a newer detail screen: the prototype follows it (e2e/changes.spec.ts)
@@ -81,12 +84,10 @@ test.describe('board', () => {
     await expect.poll(async () => Math.round((await centre(page, 'plant-list')).y)).toBeLessThan(Math.round(y));
   });
 
-  test('no ways-out stubs under the cards, and the arrows from a version to its original still draw', async ({
-    page,
-  }) => {
+  test('no ways-out stubs under the cards, and no arrows to a lane of versions (there is none)', async ({ page }) => {
     await openBoard(page);
     await expect(page.locator('.pd-stub, [data-stub]')).toHaveCount(0);
-    await expect(page.locator('.pd-edge--outer').first()).toBeAttached();
+    await expect(page.locator('.pd-edge--outer, .pd-tie')).toHaveCount(0);
     await expect(page.locator('.pd-edge').first()).toBeAttached();
   });
 
@@ -138,6 +139,7 @@ test.describe('board', () => {
   test('the comment button above a card opens the comments in a bubble next to it; Esc closes only the bubble', async ({
     page,
   }) => {
+    await approved(page);
     await openBoard(page);
     await cardOf(page, 'plant-detail').locator('.pd-card__comment').click();
     const bubble = page.getByRole('dialog', { name: 'Comments on Detail' });
@@ -155,6 +157,7 @@ test.describe('board', () => {
   });
 
   test('a comment Claude writes into comments/ shows on the board, also after a reload', async ({ page }) => {
+    await approved(page);
     const folder = join(DEMO, 'comments/watered');
     const bubble = page.getByRole('dialog', { name: /^Comments on/ });
 
@@ -315,6 +318,7 @@ test.describe('settings, stages and signed comments', () => {
   test.afterEach(() => writeFileSync(STATUS_FILE, before));
 
   test('your name and role are set in Settings and sign the next comment', async ({ page }) => {
+    await approved(page);
     const folder = join(DEMO, 'comments/watered');
 
     expect(existsSync(folder)).toBe(false);
@@ -346,6 +350,7 @@ test.describe('settings, stages and signed comments', () => {
   });
 
   test('a comment box without a name offers to set it, and keeps it in your settings', async ({ page }) => {
+    await approved(page);
     await page.goto('/#/s/watered');
     await page.locator('.pd-commentstoggle').click();
     const bubble = page.getByRole('dialog', { name: /^Comments on/ });
@@ -398,6 +403,7 @@ test.describe('settings, stages and signed comments', () => {
 
 test.describe('screen details', () => {
   test('a comment is an open change in a file of its own, moved along and removed', async ({ page, request }) => {
+    await approved(page);
     const folder = join(DEMO, 'comments/watered');
     const bubble = page.getByRole('dialog', { name: /^Comments on/ });
     const comment = bubble.locator('.pd-comment', { hasText: 'Say how much water' });

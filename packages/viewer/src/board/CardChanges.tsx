@@ -1,38 +1,106 @@
-import type { ScreenVersion } from '@uncool-pro/orbito-core';
+import type { ChangeScreen, Change, ScreenVersion } from '@uncool-pro/orbito-core';
 
+import { reviewHash } from '../app/routes';
 import { useShell } from '../app/shell/state';
 import { useT } from '../i18n';
+import { useStatuses } from '../status';
+import { decisionOf } from './ChangesBar';
 
 /**
  * What a card says about changes waiting for approval, kept in small parts so that only a card with a change re-renders
- * when the view or the selection changes. The dot is drawn by the card itself (it needs no state).
+ * when the view or the selection changes. All of it is board interface (`data-pd-ui`) around the screen, never in it.
  */
-
-/** In Latest, over the screen's corner: an open change replaces this screen. */
-export const ChangeDot = () => <i className="pd-card__dot" aria-hidden="true" />;
 
 /**
- * The versions of a screen as letters, only when two different changes replace it: A is the approved screen, B and C the
- * changes. A letter selects the screen that holds that version, and the details on the right show it.
+ * Above a screen in Latest, next to its code: which version of the screen is drawn here, and a way to change it. One
+ * change reads `Approved | <the change's name>`; two or more read `Approved | B | C`, with the name of the one shown next
+ * to it and every name in the tooltip of its letter. A click shows that version in this same place; Compare opens the
+ * review of the change on this screen, before and after big enough to read.
  */
-export const VersionLetters = ({ versions }: { versions: ScreenVersion[] }) => {
-  const { select, selected } = useShell();
+export const VersionSwitch = ({
+  place,
+  versions,
+  shown,
+}: {
+  /** The approved screen whose place this is. */
+  place: string;
+  versions: ScreenVersion[];
+  /** The screen drawn now: the approved one or the screen of one of the changes. */
+  shown: string;
+}) => {
+  const { chooseVersion, select, selected } = useShell();
+  const t = useT();
+  const letters = versions.length > 2;
+  const active = versions.find((v) => v.screen === shown) ?? versions[0]!;
+  // with the approved version shown, Compare opens the first change; otherwise the one on the card
+  const compared = active.change ? active : versions.find((v) => v.change);
+
+  return (
+    <div className="pd-card__switch" data-pd-ui>
+      {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}
+      <span className="pd-seg" role="group" aria-label={t.versionShown}>
+        {versions.map((v) => (
+          <button
+            key={v.letter}
+            type="button"
+            aria-pressed={v.screen === shown}
+            className={v.screen === shown ? 'is-on' : ''}
+            title={
+              v.change
+                ? letters
+                  ? t.alternativeTip(v.letter, v.change.name)
+                  : v.change.name
+                : letters
+                  ? t.alternativeApproved
+                  : t.versionApprovedTip
+            }
+            onClick={() => {
+              chooseVersion(place, v.screen);
+              // the details on the right follow the screen that was selected
+              if (selected === shown) select(v.screen);
+            }}
+          >
+            {!v.change ? t.viewApproved : letters ? v.letter : v.change.name}
+          </button>
+        ))}
+      </span>
+      {letters && active.change && <span className="pd-card__switchname">{active.change.name}</span>}
+      {compared?.change && (
+        <a
+          className="pd-card__compare"
+          href={reviewHash(compared.change.id, compared.screen)}
+          title={t.compareTip}
+          data-compare={compared.screen}
+        >
+          {t.compare}
+        </a>
+      )}
+    </div>
+  );
+};
+
+/** On a new screen of a change (no approved screen to put beside it): a way into its review. */
+export const ReviewNew = ({ change, screen }: { change: Change; screen: ChangeScreen }) => {
   const t = useT();
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms
-    <span className="pd-card__letters" data-pd-ui role="group" aria-label={t.changesView}>
-      {versions.map((v) => (
-        <button
-          key={v.letter}
-          type="button"
-          className={selected === v.screen ? 'is-on' : ''}
-          title={v.change ? t.alternativeTip(v.letter, v.change.name) : t.alternativeApproved}
-          onClick={() => select(v.screen, { focus: true })}
-        >
-          {v.letter}
-        </button>
-      ))}
+    <div className="pd-card__switch" data-pd-ui>
+      <a className="pd-card__compare" href={reviewHash(change.id, screen.id)} title={change.name}>
+        {t.changeReview}
+      </a>
+    </div>
+  );
+};
+
+/** On the frame of a screen that belongs to a change: where the change is, in words readable from far away. */
+export const ReviewTag = ({ change, top, left }: { change: Change; top: number; left: number }) => {
+  const statuses = useStatuses();
+  const t = useT();
+  const decision = decisionOf(statuses, change);
+
+  return (
+    <span className={`pd-card__review is-${decision}`} style={{ top, left }} title={change.name}>
+      {t.changeStates[decision]}
     </span>
   );
 };
