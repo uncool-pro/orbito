@@ -18,7 +18,7 @@
  * The flows of one page that share a screen are one feature: each screen is drawn once, the first happy flow is the
  * main path. Flows that share nothing are separate features.
  */
-import { portOn, rectsOverlap, routeOrtho, segmentHitsRect } from './diagram-route.ts';
+import { portOn, rectsOverlap, routeOrtho, segmentHitsRect, UsedSegments } from './diagram-route.ts';
 import type { Obstacle, Pt, Rect, Side } from './diagram-route.ts';
 import { targetsOf } from './links.ts';
 import type { LinkMap } from './links.ts';
@@ -1118,7 +1118,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   // arrows
   const obstacles: Obstacle[] = [...nodeOut.map((n) => ({ id: n.id, r: nodeRect.get(n.id)! })), ...heads];
   const fieldRect = new Map(fieldOut.map((f) => [f.key, { x: f.x, y: f.y, w: f.w, h: f.h } as Rect]));
-  const used = new Set<string>();
+  const used = new UsedSegments();
   const routed: DiagramEdge[] = [];
   type Todo = { e: GEdge; p?: Placement; fromSide?: Side; toSide?: Side; channel?: { lane: number; row: number } };
   const todo: Todo[] = [];
@@ -1337,13 +1337,15 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
       for (const fs of ca)
         for (const ts of cb) {
+          // only a cheaper route than the best so far matters: the search stops once it cannot be one
           const r = routeOrtho({
             from: portOn(a, fs, 0),
             to: portOn(b, ts, 0),
             obstacles,
             ends: [e.from, e.to],
             soft,
-            used: new Set(used),
+            used: used.clone(),
+            limit: best?.cost,
           });
 
           if (r && (!best || r.cost < best.cost)) best = { pts: r.pts, cost: r.cost, fs, ts };
