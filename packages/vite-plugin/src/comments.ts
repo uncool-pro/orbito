@@ -4,17 +4,24 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { byCreated, formatComment, isCommentStatus, isRole, parseComment, ROLES } from '@uncool-pro/orbito-core';
+import {
+  byCreated,
+  formatComment,
+  isCommentStatus,
+  isRole,
+  moveComment,
+  parseComment,
+  ROLES,
+} from '@uncool-pro/orbito-core';
 import type { ScreenComment } from '@uncool-pro/orbito-core';
 
 import { RequestError } from './errors.ts';
-import { inside, readablePath, writablePath } from './files.ts';
+import { hasConflict, inside, readablePath, writablePath } from './files.ts';
 
 export const COMMENTS_PATH = 'comments';
 const MAX = 2000;
 /** A screen id or a comment id used as a folder or file name: letters, digits, `_`, `-` and dots, never starting with a dot, so never `.` or `..`. */
 const ID = /^[\w-][\w.-]*$/;
-const CONFLICT = /^(<{7}|>{7}|={7})( |$)/m;
 
 export type CommentChange = {
   action?: unknown;
@@ -121,7 +128,7 @@ export const changeComments = (
     const before = readFileSync(file, 'utf8');
 
     // a merge conflict in the file: writing would drop one side of it
-    if (CONFLICT.test(before))
+    if (hasConflict(before))
       throw new RequestError(`comments/${screen}/${id}.md has a merge conflict: fix the file, then try again`, 409);
     if (action === 'remove') {
       rmSync(file);
@@ -135,7 +142,12 @@ export const changeComments = (
         throw new RequestError(`comments/${screen}/${id}.md cannot be read: fix the file, then try again`, 409);
       const why = oneLine(note, 300, 'note');
 
-      writeFileSync(file, formatComment({ ...current, status, ...(why ? { note: why } : {}) }));
+      // only the status and the note change; what else is in the file stays as it is
+      const moved = moveComment(before, status, why);
+
+      if (!moved)
+        throw new RequestError(`comments/${screen}/${id}.md cannot be read: fix the file, then try again`, 409);
+      writeFileSync(file, moved);
     }
   } else throw new RequestError('action must be add, status or remove');
 
