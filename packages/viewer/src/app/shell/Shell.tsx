@@ -16,6 +16,7 @@ import { Island } from './Island';
 import { Welcome } from '../Welcome';
 import { CommentBubble } from '../Comments';
 import { Icon } from '../icons';
+import { isHideUiKey, popoverOwnsKeys } from './panels';
 
 type ShellProps = { mode: Mode; page?: Page; flowKey?: string; dsSection?: string; children: ReactNode };
 
@@ -25,8 +26,23 @@ type ShellProps = { mode: Mode; page?: Page; flowKey?: string; dsSection?: strin
  * an inspector on the right (the selected screen, or view options), and an island at the bottom to switch modes and zoom.
  */
 export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) => {
-  const { drawerOpen, inspectorOpen, selected, codeWidth } = useShell();
+  const { drawerOpen, inspectorOpen, selected, codeWidth, toggleBothPanels } = useShell();
   const seat = useSeat();
+
+  // Ctrl+\ (Cmd+\) hides and shows both side panels in the board, the flows and the prototype, like Figma's Show/Hide UI.
+  // Not while typing, and not while a dialog or a menu has the keyboard. No delay, no animation: the classes change at once.
+  useEffect(() => {
+    if (isPage(mode)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isHideUiKey(e) || isTextField(e.target) || popoverOwnsKeys(e.target)) return;
+      e.preventDefault();
+      if (!e.repeat) toggleBothPanels();
+    };
+
+    window.addEventListener('keydown', onKey);
+
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode, toggleBothPanels]);
   // when the seat puts code in the right panel, it is as wide as the person dragged it
   const wide = seat.inspector === 'code' && selected && !isPage(mode);
   const width = wide ? ({ '--pd-insp-w': `${codeWidth}px` } as CSSProperties) : undefined;

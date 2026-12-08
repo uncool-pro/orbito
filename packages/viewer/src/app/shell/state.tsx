@@ -6,6 +6,7 @@ import type { ChangeView, Status } from '@uncool-pro/orbito-core';
 import { recall, remember } from '../../remembered';
 import { useViewer } from '../context';
 import { changeViewKey, recallChangeView } from './changeView';
+import { toggleBoth } from './panels';
 import { availableSeats, recallSeat, SEAT_KEY, SEATS, seatFor } from './seats';
 import type { Seat, SeatId } from './seats';
 
@@ -30,6 +31,8 @@ type Shell = {
   drawerOpen: boolean;
   inspectorOpen: boolean;
   togglePanel: (which: 'drawer' | 'inspector') => void;
+  /** Hide both panels (the ones that are open are remembered), or bring back the ones that were open: Ctrl+\ (Cmd+\), like Figma's Show/Hide UI. */
+  toggleBothPanels: () => void;
   /** The point of view: what fills the drawer, the right panel and the overlays. Remembered on this computer. */
   seat: Seat;
   /** The seats this project offers (the first is always `product`). */
@@ -116,6 +119,22 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
     [],
   );
 
+  // what was open before the key hid both panels, and what is open now (read by the key without waiting for a render)
+  const panels = useRef({ drawer: drawerOpen, inspector: inspectorOpen });
+  const openBefore = useRef({ drawer: true, inspector: true });
+
+  panels.current = { drawer: drawerOpen, inspector: inspectorOpen };
+  // whatever way the panels were last open, by hand or by the key, is what the key brings back
+  if (drawerOpen || inspectorOpen) openBefore.current = panels.current;
+  const toggleBothPanels = useCallback(() => {
+    const next = toggleBoth(panels.current, openBefore.current);
+
+    openBefore.current = next.before;
+    panels.current = next.now;
+    setDrawer(next.now.drawer);
+    setInspector(next.now.inspector);
+  }, []);
+
   const value = useMemo(
     () => ({
       selected,
@@ -127,6 +146,7 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
       drawerOpen,
       inspectorOpen,
       togglePanel,
+      toggleBothPanels,
       seat,
       seats,
       setSeat,
@@ -146,6 +166,7 @@ export const ShellProvider = ({ children }: { children: ReactNode }) => {
       drawerOpen,
       inspectorOpen,
       togglePanel,
+      toggleBothPanels,
       seat,
       seats,
       setSeat,

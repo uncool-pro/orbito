@@ -129,6 +129,7 @@ const en = {
   toCheck: 'To check',
   toggleDrawer: 'Show or hide the left panel',
   toggleInspector: 'Show or hide the inspector',
+  panelsTip: (what: string, mod: string) => `${what} · ${mod}+\\ hides or shows both panels`,
   location: 'Where you are',
   issuesShort: 'to check',
   noResults: 'No screens found',
