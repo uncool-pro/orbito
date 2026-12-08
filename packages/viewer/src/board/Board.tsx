@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { computeLayout, flowStatusId, linkSources, statusOf, STATUSES, targetsOf } from '@uncool-pro/orbito-core';
-import type { Card, Change, Page, Status } from '@uncool-pro/orbito-core';
+import { flowStatusId, layoutBoard, linkSources, statusOf, STATUSES, targetsOf } from '@uncool-pro/orbito-core';
+import type { BoardLayout, Card, Change, Page, Status } from '@uncool-pro/orbito-core';
 
 import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
 
@@ -16,8 +16,11 @@ import { placeWorld } from '../canvas/place';
 import type { Scroller } from '../canvas/controller';
 import { Measure, useMeasureOn } from '../app/Measure';
 import { FeaturePills } from '../app/StatusChip';
+import { Icon } from '../app/icons';
 import { useSettings } from '../settings';
 import { canvasHash, openScreen } from '../app/routes';
+import { Arrow, edgeClass, hueClass } from '../flows/Diagram';
+import { makeMeasure } from '../flows/measure';
 import { BoardCard } from './BoardCard';
 import { ChangesBar } from './ChangesBar';
 import { isFar } from './detail';
@@ -50,8 +53,21 @@ const sizeOf = (el: HTMLElement | null) => ({
   h: el?.clientHeight ?? window.innerHeight,
 });
 
+/**
+ * What the pointer lights up, as classes on the elements themselves (no render, so it answers at once): the arrows it
+ * names get `is-on`, the cards of the screens it names get `is-on`, and the world `has-focus`, which fades the rest.
+ */
+const light = (world: HTMLElement | null, on: { edges: Set<string>; screens: Set<string> } | null) => {
+  if (!world) return;
+  world.classList.toggle('has-focus', !!on);
+  for (const n of world.querySelectorAll<HTMLElement | SVGElement>('[data-edge]'))
+    n.classList.toggle('is-on', !!on && on.edges.has(n.dataset.edge ?? ''));
+  for (const n of world.querySelectorAll<HTMLElement>('[data-card]'))
+    n.classList.toggle('is-on', !!on && on.screens.has(n.dataset.screen ?? ''));
+};
+
 export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
-  const { project, links, sources, screens: byId, nameOf, changes } = useViewer();
+  const { project, links, shared, sources, screens: byId, changes } = useViewer();
   const t = useT();
   const statuses = useStatuses();
   const { team } = useSettings();
@@ -72,17 +88,28 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   // No lanes of versions in either view. Approved: the approved screens. Latest: a changed screen is drawn in the place
   // of the screen it replaces (the version chosen on its card, else the first change's), a new one where its flow says
   const inView = useMemo(() => changes.view(changeView, versionChoices), [changes, changeView, versionChoices]);
-  const flows = useMemo(
-    () => inView.flows(flowKey ? page.flows.filter((f) => f.key === flowKey) : page.flows),
-    [page, flowKey, inView],
-  );
+  const viewPage = useMemo(() => ({ ...page, flows: inView.flows(page.flows) }), [page, inView]);
   // arrows lead to the card that shows the screen they lead to
-  const viewLinks = useMemo(() => (links ? inView.links(links) : links), [links, inView]);
+  const viewLinks = useMemo(() => (links ? inView.links(links) : null), [links, inView]);
   const viewSources = useMemo(() => (viewLinks ? linkSources(viewLinks) : sources), [viewLinks, sources]);
   const measuring = useMeasureOn();
-  const layout = useMemo(
-    () => computeLayout({ flows, screens: byId, viewports: project.viewports, links: viewLinks ?? {} }),
-    [flows, byId, project.viewports, viewLinks],
+  const measure = useMemo(() => makeMeasure(), []);
+  // the board is the flows diagram drawn with live screens: one field per feature, the same engine as the Flows view.
+  // Until the probe has found the links the cards stand in their places without arrows
+  const layout: BoardLayout = useMemo(
+    () =>
+      layoutBoard({
+        pages: project.pages,
+        page: viewPage,
+        flowKey,
+        screens: byId,
+        viewports: project.viewports,
+        defaultViewport: project.config.defaultViewport,
+        links: viewLinks,
+        shared,
+        measure,
+      }),
+    [project, viewPage, flowKey, byId, viewLinks, shared, measure],
   );
 
   const root = useRef<HTMLDivElement>(null);
@@ -96,6 +123,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const layoutRef = useRef(layout);
   const inViewRef = useRef(inView);
   const viewKey = `pd.view.${page.key}.${flowKey ?? '*'}`;
+  /** The camera of the first view, while the person has not moved it (see the effect that fits it again). */
+  const firstView = useRef<Camera | null>(null);
 
   prefsRef.current = { wheelZooms: options.wheelZooms };
   activeRef.current = active;
@@ -178,6 +207,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     });
 
     ctrl.current = controller;
+    firstView.current = null;
     controller.set(controller.camera);
     canvas.current = {
       zoomBy: (f) => {
@@ -215,6 +245,25 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   useLayoutEffect(() => {
     if (ctrl.current) mountVisible(ctrl.current.camera);
   }, [layout, mountVisible]);
+
+  // the first view is fitted to the cards before the probe has found the links; the links place the features (ways
+  // between them decide which stands where), so once they are in the first view is fitted again, unless the person moved
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the links come in; the layout is read from a ref
+  useLayoutEffect(() => {
+    const c = ctrl.current;
+
+    if (!c) return;
+    if (!firstView.current) {
+      firstView.current = readView(viewKey) ? { k: Number.NaN, x: 0, y: 0 } : c.camera;
+
+      return;
+    }
+    const was = firstView.current;
+
+    if (c.camera.k !== was.k || c.camera.x !== was.x || c.camera.y !== was.y) return;
+    c.set(fitWidth());
+    firstView.current = c.camera;
+  }, [links, viewKey, fitWidth]);
 
   // a change picked in the bar over the board: the camera goes to its first changed screen, showing that change's
   // version there (whatever the card showed before), and the card flashes once
@@ -312,10 +361,11 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   // ---- clicks: a click on a screen selects it and shows its details on the right (in the dev seat, its code), the same in
   // every mode; the prototype starts from ▶ above the screen or a double click; a click on the empty board clears the
   // selection; never after a drag
-  /** The screen under the pointer, not the event target: whatever the browser picks as a click's target (a captured
-   * pointer, an overlay), the screen the person clicked is the one under the pointer. */
+  /** What is under the pointer, not the event target: whatever the browser picks as a click's target (a captured
+   * pointer, an overlay), the thing the person clicked is the one under the pointer. */
+  const under = (e: React.MouseEvent) => (document.elementFromPoint(e.clientX, e.clientY) ?? e.target) as Element;
   const cardAt = (e: React.MouseEvent) => {
-    const target = (document.elementFromPoint(e.clientX, e.clientY) ?? e.target) as Element;
+    const target = under(e);
 
     return target.closest('[data-pd-ui]') ? undefined : (target.closest<HTMLElement>('[data-card]') ?? null);
   };
@@ -338,7 +388,17 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
 
       return;
     }
+    // a feature's name, or a card leading to another feature: they open it, unless the pointer dragged the board.
+    // They are part of the board (a drag that starts on them moves it), so the address is followed here
+    const go = under(e).closest<HTMLAnchorElement>('a[data-feature], a[data-exit]');
+
+    if (go) e.preventDefault();
     if (ctrl.current?.consumeDrag()) return;
+    if (go) {
+      window.location.hash = go.getAttribute('href') ?? '';
+
+      return;
+    }
     const card = cardAt(e);
 
     if (card === undefined) return;
@@ -358,34 +418,61 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     if (screen) openScreen(screen);
   };
 
-  // ---- highlight
-  const [hover, setHover] = useState<{ card?: string; edge?: string }>({});
+  // ---- highlight: the screen under the pointer, the screens it leads to and comes from, and the arrows of the feature
+  // that touch it; or the arrow under the pointer and its two ends. Classes on the elements, never a render
+  const lit = useRef<{ edges: Set<string>; screens: Set<string> } | null>(null);
+  const hoverAt = (target: Element) => {
+    const L = layoutRef.current;
+    const edgeId = target.closest<HTMLElement | SVGElement>('[data-edge]')?.dataset.edge;
+    const edge = edgeId ? L.edges.find((x) => x.id === edgeId) : undefined;
+    let next: typeof lit.current = null;
+
+    if (edge) next = { edges: new Set([edge.id]), screens: new Set([edge.from, edge.to]) };
+    else {
+      const screen = target.closest<HTMLElement>('[data-card]')?.dataset.screen;
+
+      if (screen && viewLinks)
+        next = {
+          edges: new Set(L.edges.filter((x) => x.from === screen || x.to === screen).map((x) => x.id)),
+          screens: new Set([screen, ...targetsOf(viewLinks, screen), ...(viewSources.get(screen) ?? [])]),
+        };
+    }
+    const was = lit.current;
+
+    if (
+      was === next ||
+      (was &&
+        next &&
+        was.edges.size === next.edges.size &&
+        [...next.edges].every((x) => was.edges.has(x)) &&
+        was.screens.size === next.screens.size &&
+        [...next.screens].every((x) => was.screens.has(x)))
+    )
+      return;
+    lit.current = next;
+    light(world.current, next);
+  };
+  const unlight = () => {
+    lit.current = null;
+    light(world.current, null);
+  };
+  // a render (a version chosen, the selection) may rewrite a card's classes: the light under the pointer stays on
+  useLayoutEffect(() => {
+    if (lit.current) light(world.current, lit.current);
+  });
+
   const statusFilter = options.statusFilter;
-  const related = useMemo(() => {
-    const edge = hover.edge ? layout.edges.find((e) => e.id === hover.edge) : undefined;
-
-    if (edge) return new Set([edge.from, edge.to]);
-    const card = hover.card ? layout.cards.find((c) => c.key === hover.card) : undefined;
-
-    if (!card || !viewLinks) return null;
-
-    return new Set([card.screenId, ...targetsOf(viewLinks, card.screenId), ...(viewSources.get(card.screenId) ?? [])]);
-  }, [hover, layout, viewLinks, viewSources]);
-  // statuses belong to features (flows); a card takes the status of the flow its lane shows
-  const flowOfLane = useMemo(() => new Map(layout.lanes.map((l) => [l.key, l.flowKey])), [layout.lanes]);
   const flowStatus = useCallback(
-    (flowKey: string) => statusOf(statuses, flowStatusId(page.key, flowKey)),
+    (key: string) => statusOf(statuses, flowStatusId(page.key, key)),
     [statuses, page.key],
   );
+  // statuses belong to features (flows): a card shows when one of the flows it is in has the status asked for
   const cardState = (c: Card): 'idle' | 'hl' | 'dim' => {
-    if (team.workStatus && statusFilter && flowStatus(flowOfLane.get(c.laneKey) ?? c.laneKey).status !== statusFilter)
-      return 'dim';
-    if (related) return related.has(c.screenId) ? 'hl' : 'dim';
+    if (team.workStatus && statusFilter && !c.flows.some((f) => flowStatus(f).status === statusFilter)) return 'dim';
     if (selected) return selected === c.screenId ? 'hl' : 'idle';
 
     return 'idle';
   };
-  const hoveredEdge = hover.edge ? layout.edges.find((e) => e.id === hover.edge) : undefined;
 
   const counts = useMemo(() => {
     const n = new Map<Status, number>();
@@ -434,6 +521,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     return () => setInspectorExtra(null);
   }, [counts, screensCount, links, t, page, flowStatus, team.workStatus]);
 
+  const hueOf = new Map(layout.fields.map((f) => [f.key, f.hue]));
+  const hue = (field: string) => hueOf.get(field) ?? 'teal';
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the board is a canvas the pointer works on; its keys are listened to on the window
     // biome-ignore lint/a11y/useKeyWithClickEvents: the left panel and the search select screens from the keyboard
@@ -442,28 +532,28 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       className="pd-board"
       onClick={onClick}
       onDoubleClick={onDoubleClick}
-      onPointerOver={(e) => {
-        const card = (e.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
-
-        setHover((h) => (h.edge || h.card === card ? h : { card }));
-      }}
-      onPointerLeave={() => setHover({})}
+      onPointerOver={(e) => hoverAt(e.target as Element)}
+      onPointerLeave={unlight}
     >
-      {flows.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
+      {page.flows.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
       {measuring && <Measure host={root} on="board" />}
       <ChangesBar page={page} onJump={jumpToChange} />
 
       <div ref={world} className="pd-world" style={{ width: layout.w, height: layout.h }}>
-        {layout.lanes.map((l) => (
-          <div key={l.key} className="pd-lane" style={{ top: l.y, width: l.w, height: l.h }}>
-            <div className="pd-lane__label">
-              <b>{l.key}</b>
-              <span>{l.name}</span>
-              <small>{t.cards(l.cards.length)}</small>
-              <FeaturePills id={flowStatusId(page.key, l.flowKey)} entry={flowStatus(l.flowKey)} />
-            </div>
-          </div>
+        {layout.fields.map((f) => (
+          <div key={f.key} className="pd-field" style={{ left: f.x, top: f.y, width: f.w, height: f.h }} />
         ))}
+        <svg aria-hidden="true" className="pd-svg" width={layout.w} height={layout.h}>
+          {layout.edges.map((e) => (
+            <Arrow
+              key={e.id}
+              id={e.id}
+              pts={e.pts}
+              dashed={e.dashed}
+              className={`pd-edge ${edgeClass(e, hue(e.field), false)}`}
+            />
+          ))}
+        </svg>
         {layout.cards.map((c) => {
           const s = byId.get(c.screenId)!;
           const place = inView.placeOf(c.screenId);
@@ -485,50 +575,54 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
             />
           );
         })}
-        <svg aria-hidden="true" className="pd-svg" width={layout.w} height={layout.h}>
-          <defs>
-            {/* an open chevron of two strokes, 7 long and 9 wide, the same width and colour as its line; in user units, so a thicker line never swells it */}
-            {['', '-hl'].map((v) => (
-              <marker
-                key={v}
-                id={`pd-arrow${v}`}
-                viewBox="-1.5 -1.5 11 12"
-                refX="7"
-                refY="4.5"
-                markerWidth="11"
-                markerHeight="12"
-                markerUnits="userSpaceOnUse"
-                orient="auto-start-reverse"
-              >
-                <path d="M0 0 L7 4.5 L0 9" className={`pd-arrow${v}`} />
-              </marker>
+        {layout.edges
+          .filter((e) => e.label && e.labelRect)
+          .map((e) => (
+            <span
+              key={`l${e.id}`}
+              className={`pd-dg-label ${edgeClass(e, hue(e.field), false)}`}
+              data-edge={e.id}
+              style={{ left: e.labelRect!.x, top: e.labelRect!.y, width: e.labelRect!.w, height: e.labelRect!.h }}
+            >
+              {e.label}
+            </span>
+          ))}
+        {layout.fields.map((f) => (
+          <div key={`h${f.key}`} className="pd-field__head" style={{ left: f.head.x, top: f.head.y, height: f.head.h }}>
+            <a
+              className="pd-dg-head"
+              style={{ width: f.head.w, height: f.head.h }}
+              href={canvasHash('board', page.key, f.key)}
+              data-feature={f.key}
+              title={t.openFeature}
+            >
+              <i className={hueClass(f.hue)} />
+              <b>{f.name}</b>
+              <span>{f.meta}</span>
+            </a>
+            {f.flows.map((k) => (
+              <FeaturePills key={k} id={flowStatusId(page.key, k)} entry={flowStatus(k)} />
             ))}
-          </defs>
-          {layout.edges.map((e) => {
-            const on = hover.edge === e.id || (!!hover.card && (e.fromCard === hover.card || e.toCard === hover.card));
-            const faded = !!related && !on;
-
-            return (
-              <g key={e.id} className={`pd-edge pd-edge--${e.kind}${on ? ' is-on' : ''}${faded ? ' is-faded' : ''}`}>
-                <path
-                  d={e.d}
-                  className="pd-edge__hit"
-                  onPointerEnter={() => setHover({ edge: e.id })}
-                  onPointerLeave={() => setHover({})}
-                />
-                <path d={e.d} className="pd-edge__line" markerEnd={`url(#pd-arrow${on ? '-hl' : ''})`} />
-              </g>
-            );
-          })}
-          {hoveredEdge && (
-            <g className="pd-edge-label" transform={`translate(${hoveredEdge.mid.x} ${hoveredEdge.mid.y})`}>
-              <text textAnchor="middle" y={-8}>
-                {hoveredEdge.label ? `“${hoveredEdge.label}” → ` : '→ '}
-                {nameOf(hoveredEdge.to)}
-              </text>
-            </g>
-          )}
-        </svg>
+          </div>
+        ))}
+        {layout.exits.map((n) =>
+          n.exit ? (
+            <a
+              key={n.id}
+              className="pd-dg-exit"
+              style={{ left: n.x, top: n.y, width: n.w, height: n.h }}
+              href={canvasHash('board', page.key, n.exit.flowKey)}
+              data-node={n.id}
+              data-exit={n.exit.flowKey}
+            >
+              <span>
+                <small>{t.anotherFeature}</small>
+                <b>{n.label}</b>
+              </span>
+              <Icon name="arrow-up-right" size={16} />
+            </a>
+          ) : null,
+        )}
       </div>
     </div>
   );

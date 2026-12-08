@@ -5,7 +5,7 @@ import { Icon } from '../app/icons';
 import { canvasHash } from '../app/routes';
 import { useT } from '../i18n';
 
-const hueClass = (hue: string) => `pd-dg-hue--${hue}`;
+export const hueClass = (hue: string) => `pd-dg-hue--${hue}`;
 
 /**
  * One arrow, drawn as the diagram's notation says: 1.5 px in the feature's colour, right angles with rounded corners, a

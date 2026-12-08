@@ -1,0 +1,165 @@
+/* The notation of a diagram, shared by the Flows view and the board (which draws the same diagram with live screens):
+   a feature's dark name card, the card leading to another feature, right-angle arrows with a dot at the start and an
+   open chevron at the end, labels as capsules. Colours are the --pd-flow-* tokens; one hue class per feature sets
+   --hue, --hue-soft and --hue-line. Hover is a class: `is-on` on what is lit, `has-focus` on the world fades the rest. */
+.pd-dg-hue--teal {
+  --hue: var(--pd-flow-teal);
+  --hue-soft: var(--pd-flow-teal-soft);
+  --hue-line: var(--pd-flow-teal-line);
+}
+.pd-dg-hue--orange {
+  --hue: var(--pd-flow-orange);
+  --hue-soft: var(--pd-flow-orange-soft);
+  --hue-line: var(--pd-flow-orange-line);
+}
+.pd-dg-hue--mustard {
+  --hue: var(--pd-flow-mustard);
+  --hue-soft: var(--pd-flow-mustard-soft);
+  --hue-line: var(--pd-flow-mustard-line);
+}
+.pd-dg-hue--rose {
+  --hue: var(--pd-flow-rose);
+  --hue-soft: var(--pd-flow-rose-soft);
+  --hue-line: var(--pd-flow-rose-line);
+}
+.pd-dg-hue--blue {
+  --hue: var(--pd-flow-blue);
+  --hue-soft: var(--pd-flow-blue-soft);
+  --hue-line: var(--pd-flow-blue-line);
+}
+.pd-dg-hue--teal.is-error,
+.pd-dg-hue--orange.is-error,
+.pd-dg-hue--mustard.is-error,
+.pd-dg-hue--rose.is-error,
+.pd-dg-hue--blue.is-error {
+  --hue: var(--pd-neg);
+  --hue-soft: var(--pd-danger-soft);
+  --hue-line: var(--pd-flow-error-line);
+}
+.pd-dg-head {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-night);
+  color: var(--pd-night-ink);
+  font: 700 13px var(--pd-font);
+  white-space: nowrap;
+  text-decoration: none;
+}
+a.pd-dg-head {
+  cursor: pointer;
+}
+.pd-dg-head i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--hue);
+}
+.pd-dg-head span {
+  font: 500 11px var(--pd-font);
+  color: var(--pd-night-muted);
+}
+.pd-dg-exit {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-night);
+  color: var(--pd-night-ink);
+  font-family: var(--pd-font);
+  text-align: left;
+  cursor: pointer;
+}
+.pd-dg-exit span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pd-dg-exit small {
+  font: 500 11px var(--pd-font);
+  color: var(--pd-night-muted);
+}
+.pd-dg-exit b {
+  font: 700 13px var(--pd-font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-dg-exit svg {
+  flex: none;
+  color: var(--pd-night-muted);
+}
+.pd-dg-edge {
+  transition: opacity 0.12s;
+}
+.pd-dg-line {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: 1.5;
+}
+.pd-dg-edge.is-dashed .pd-dg-line {
+  stroke-dasharray: 5 3.7;
+}
+.pd-dg-halo {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: 6.5;
+  stroke-opacity: 0;
+  stroke-linecap: round;
+}
+.pd-dg-dot {
+  fill: var(--hue);
+}
+.pd-dg-tip {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pd-dg-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+}
+.pd-dg-edge.is-on .pd-dg-line,
+.pd-dg-edge.is-on .pd-dg-tip {
+  stroke-width: 2;
+}
+.pd-dg-edge.is-on .pd-dg-halo {
+  stroke-opacity: 0.2;
+}
+.has-focus .pd-dg-edge:not(.is-on),
+.has-focus .pd-dg-label:not(.is-on) {
+  opacity: 0.12;
+}
+.pd-dg-label {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--pd-surface);
+  border: 1px solid var(--hue-line);
+  font: 500 12px var(--pd-font);
+  color: var(--pd-ink);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.pd-dg-label.is-off,
+.pd-dg-edge.is-off {
+  opacity: 0.3;
+}
