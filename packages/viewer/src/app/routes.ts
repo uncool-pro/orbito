@@ -92,7 +92,7 @@ export const rememberCanvas = (hash: string) => {
   }
 };
 
-/** Where "back" leads from the catalog, the skills map or a missing screen: the board or diagram the person came from. */
+/** Where "back" leads from the catalog, the satellites, the settings or a missing screen: the board or diagram the person came from. */
 export const lastCanvasHash = () => {
   try {
     return sessionStorage.getItem(LAST_CANVAS) ?? BOARD;
