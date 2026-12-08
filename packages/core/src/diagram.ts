@@ -22,7 +22,7 @@ import { portOn, rectsOverlap, routeOrtho, segmentHitsRect } from './diagram-rou
 import type { Obstacle, Pt, Rect, Side } from './diagram-route.ts';
 import { targetsOf } from './links.ts';
 import type { LinkMap } from './links.ts';
-import type { Flow, StateKind } from './model.ts';
+import type { Flow, Page, StateKind } from './model.ts';
 
 export type { Pt, Rect } from './diagram-route.ts';
 export { chevron, roundedPath } from './diagram-route.ts';
@@ -149,6 +149,30 @@ export type DiagramInput = {
   elsewhere?: (id: string) => boolean;
   /** Width in px of a text at 12 px, for the labels; a rough estimate by default. */
   measure?: (text: string) => number;
+};
+
+/**
+ * The input for the diagram of one page: the one place it is put together, used by the board and by `orbito check flows`,
+ * so they agree on what is a warning. A screen is "elsewhere" when any page of the project shows it, as a step or as a
+ * state: a link to it is then not a missing piece of this page.
+ */
+export const diagramInputFor = (
+  pages: Page[],
+  page: Page,
+  env: Pick<DiagramInput, 'exists' | 'nameOf' | 'links' | 'shared' | 'measure'>,
+): DiagramInput => {
+  const onPages = new Set(
+    pages.flatMap((p) => p.flows.flatMap((f) => [...f.screens, ...(f.states ?? []).map((s) => s.screen)])),
+  );
+
+  return { ...env, flows: page.flows, elsewhere: (id) => onPages.has(id) };
+};
+
+/** The flows of a page with the screens they declare as states taken out of the steps: what the flow graph (dead ends, unreachable screens) reads. */
+export const flowsWithoutStates = (flows: Flow[]): Flow[] => {
+  const states = new Set(flows.flatMap((f) => (f.states ?? []).map((s) => s.screen)));
+
+  return flows.map((f) => ({ ...f, screens: f.screens.filter((id) => !states.has(id)) }));
 };
 
 export type DiagramOptions = {
@@ -286,6 +310,23 @@ const buildStructure = (input: DiagramInput): Structure => {
     const r = find(i);
 
     byRoot.set(r, [...(byRoot.get(r) ?? []), i]);
+  });
+  // a state is not a step in the feature that declares it. Another feature that lists the same screen as a step would
+  // silently lose it, so say so: one screen cannot be a state in one feature and a step in another
+  live.forEach((l, i) => {
+    for (const id of l.flow.screens) {
+      const decl = stateDecls.get(id);
+      const declaredIn = decl ? live.findIndex((x) => x.flow === decl.flow) : -1;
+
+      if (!decl || declaredIn < 0 || find(declaredIn) === find(i)) continue;
+      warnings.push({
+        kind: 'bad-state',
+        severity: 'warning',
+        flow: l.flow.key,
+        screen: id,
+        message: `${l.flow.key}: ${named(id)} is a step here, but ${decl.flow.key} declares it as a state of ${named(decl.of)}, so it is left out of this flow: make it a step in one place only`,
+      });
+    }
   });
   const groups: Group[] = [];
   const owner = new Map<string, number>();
@@ -1030,7 +1071,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   const nodeField = new Map<string, string>();
   const heads: Obstacle[] = [];
 
-  placements.forEach((p, i) => {
+  placements.forEach((p) => {
     const key = p.g.key;
     const hue = FEATURE_HUES[structure.groups.indexOf(p.g) % FEATURE_HUES.length]!;
     const head: Rect = { x: p.ox + PAD, y: p.oy + PAD, w: p.headW, h: HEAD_H };
@@ -1072,7 +1113,6 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
         exit: n.exit,
       });
     }
-    void i;
   });
 
   // arrows
