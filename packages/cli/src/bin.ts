@@ -3,6 +3,7 @@
  * orbito — command line of Orbito.
  *
  *   orbito check ds [--json] [--root <dir>] [--strict] [--verbose]   design-system rules; exit 1 on errors (--strict: also on warnings); --verbose also lists info
+ *   orbito check flows [--json] [--root <dir>]                         flows against the project: screens that are gone, states and hints that point nowhere, and whether the diagram can be read; exit 1 on a warning or a readability issue
  *   orbito export [<screen-id>] [--out <dir>] [--root <dir>]          one screen as a static site (default: site.screen from orbito.config.ts)
  *   orbito models [optimal|high] [--team] [--root <dir>]               show or switch how the agents use models, for you (or --team: the team's default)
  *   orbito update [--pull [--beta | --version <x>]] [--no-install] [--json] [--root <dir>]   refresh the project's Orbito skills, agents and commands (--pull: move Orbito to the newest stable release first; --beta: the newest beta; --version: that release)
@@ -13,6 +14,7 @@ import { resolve } from 'node:path';
 import { analyzeProject } from './analyze.ts';
 import { moveToRelease } from './releases.ts';
 import { exportSite } from './export.ts';
+import { checkProjectFlows } from './flows-check.ts';
 import type { ModelMode } from '@uncool-pro/orbito-core';
 
 import { currentMode, LOCAL_SETTINGS, readProfiles, saveMode, TEAM_SETTINGS } from './models.ts';
@@ -57,6 +59,33 @@ const checkDs = () => {
   const fail = report.counts.error > 0 || (flag('strict') && report.counts.warning > 0);
 
   process.exitCode = fail ? 1 : 0;
+};
+
+const checkFlowsCmd = async () => {
+  try {
+    const report = await checkProjectFlows(resolve(opt('root') ?? process.cwd()));
+
+    if (flag('json'))
+      process.stdout.write(`${JSON.stringify(report, null, 2)}
+`);
+    else {
+      for (const p of report.pages) {
+        for (const w of p.warnings.filter((q) => flag('verbose') || q.severity === 'warning'))
+          console.log(`${w.severity === 'warning' ? paint(33, 'warn ') : paint(36, 'info ')}  ${p.key}  ${w.message}`);
+        for (const i of p.issues) console.log(`${paint(31, 'hard ')}  ${p.key}  ${i.message}`);
+      }
+      const c = report.counts;
+
+      console.log(
+        `
+${report.pages.length} pages · ${paint(33, `${c.warnings} warnings`)}, ${paint(31, `${c.issues} readability issues`)}, ${c.info} info${c.info && !flag('verbose') ? ' (--verbose to list)' : ''}`,
+      );
+    }
+    process.exitCode = report.counts.warnings > 0 || report.counts.issues > 0 ? 1 : 0;
+  } catch (e) {
+    console.error(paint(31, 'check flows failed: ') + (e instanceof Error ? e.message : String(e)));
+    process.exitCode = 1;
+  }
 };
 
 const exportCmd = async (screen: string | undefined) => {
@@ -189,6 +218,7 @@ const [cmd, sub] = args.filter(
 );
 
 if (cmd === 'check' && sub === 'ds') checkDs();
+else if (cmd === 'check' && sub === 'flows') await checkFlowsCmd();
 else if (cmd === 'export') await exportCmd(sub);
 else if (cmd === 'update') updateCmd();
 else if (cmd === 'models') modelsCmd(sub);

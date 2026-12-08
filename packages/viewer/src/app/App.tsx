@@ -4,7 +4,7 @@ import { findScreen } from '@uncool-pro/orbito-core';
 
 import { Board } from '../board/Board';
 import { Catalog } from '../ds/Catalog';
-import { FlowsPage } from '../flows/FeatureMap';
+import { FlowsPage } from '../flows/FlowsView';
 import { SatellitesPage } from '../satellites/SatellitesPage';
 import { useT } from '../i18n';
 import { useViewer } from './context';

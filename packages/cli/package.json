@@ -9,6 +9,7 @@
   "exports": {
     "./analyze": "./src/analyze.ts",
     "./files": "./src/files.ts",
+    "./flows-check": "./src/flows-check.ts",
     "./install": "./src/install.ts",
     "./manifest": "./src/manifest.ts",
     "./shelf": "./src/shelf.ts"

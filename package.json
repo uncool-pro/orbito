@@ -16,6 +16,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check:ds": "npm run check:ds -w demo",
+    "check:flows": "npm run check:flows -w demo",
     "lint": "biome check .",
     "format": "biome format --write ."
   },

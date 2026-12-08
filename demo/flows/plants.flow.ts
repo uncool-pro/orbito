@@ -1,5 +1,8 @@
 import { definePage } from '@uncool-pro/orbito-core';
 
+// The flows of one feature share screens (the list, the detail, the confirmation), so the flows diagram draws them as
+// one feature: P1 is its main path, P2 and P3 leave it and come back, P4 is the error branch. The empty list is a state
+// of the list: declared once, drawn under its step.
 export default definePage({
   key: 'plants',
   name: 'Plants',
@@ -8,7 +11,8 @@ export default definePage({
       key: 'P1',
       name: 'Water a plant',
       path: 'happy',
-      screens: ['plant-list', 'plant-detail', 'watered'],
+      screens: ['plant-list', 'plant-detail', 'watered', 'plant-list-empty'],
+      states: [{ screen: 'plant-list-empty', of: 'plant-list', kind: 'empty' }],
       versions: [
         {
           key: 'ux-audit',

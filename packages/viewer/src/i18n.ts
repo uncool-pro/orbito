@@ -138,7 +138,6 @@ const en = {
     negative: 'Negative path (errors)',
     other: 'Other links',
   } as Record<string, string>,
-  showOther: 'Show other links (tab bar, menus)',
   triggers: { error: 'error', timeout: 'timeout', auto: 'automatically' } as Record<string, string>,
   noFindings: 'No dead ends, every screen can be reached and every flow step has a link.',
   deadEnd: 'dead end: no way forward or back',
@@ -204,12 +203,22 @@ const en = {
   phoneLabel: { small: 'Small · SE', standard: 'Standard', large: 'Large · Pro Max' } as Record<string, string>,
   codeUnavailable: 'The code shows while the board runs on this computer.',
   resizeCode: 'Drag to change the width of the code panel',
-  mapScreens: 'Screens',
-  mapFeatures: 'Features',
-  featureMapNote:
-    'Each box is a feature of this page; an arrow counts the links between two features. The menu most screens repeat is left out. Click a feature to see its screens.',
-  linksCount: (n: number) => (n === 1 ? '1 link' : `${n} links`),
-  menuLeftOut: 'Left out as menu',
+  // the flows diagram
+  diagramShow: 'Show',
+  diagramGroups: { states: 'States', loops: 'Loops', errors: 'Errors', other: 'Other features' } as Record<
+    string,
+    string
+  >,
+  diagramHowToRead: 'How to read',
+  diagramNext: 'Next step in a feature',
+  diagramLeads: 'Leads to another feature',
+  diagramUserDoes: 'What the user does',
+  anotherFeature: 'Another feature',
+  openFeature: 'Open this feature',
+  featuresCount: (n: number) => (n === 1 ? '1 feature' : `${n} features`),
+  diagramChecks: 'Diagram checks',
+  diagramToCheck: (n: number) => `${n} to check`,
+  diagramClear: 'The diagram matches the screens and reads cleanly.',
   // satellites page (#/satellites)
   orbitTitle: 'Your orbit',
   statSatellites: 'satellites',

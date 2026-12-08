@@ -60,16 +60,6 @@ const ViewOptionsPanel = ({ mode }: { mode: Mode }) => {
               {t.versions}
             </label>
           )}
-          {mode === 'flows' && (
-            <label className="pd-toggle">
-              <input
-                type="checkbox"
-                checked={options.showOther}
-                onChange={(e) => setOptions({ showOther: e.target.checked })}
-              />{' '}
-              {t.showOther}
-            </label>
-          )}
           <label className="pd-toggle">
             <input
               type="checkbox"

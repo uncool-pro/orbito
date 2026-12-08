@@ -20,6 +20,12 @@
 import type { ReactNode } from 'react';
 
 const SHAPES = {
+  'arrow-up-right': (
+    <>
+      <path d="M7 7h10v10" />
+      <path d="M7 17 17 7" />
+    </>
+  ),
   check: <path d="M20 6 9 17l-5-5" />,
   'chevron-left': <path d="m15 18-6-6 6-6" />,
   'chevron-right': <path d="m9 18 6-6-6-6" />,
@@ -41,6 +47,7 @@ const SHAPES = {
       <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
     </>
   ),
+  filter: <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />,
   'git-branch': (
     <>
       <line x1="6" x2="6" y1="3" y2="15" />

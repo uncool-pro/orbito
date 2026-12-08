@@ -1,54 +1,101 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { computeFlowGraph, screenName } from '@uncool-pro/orbito-core';
-import type { FlowEdgeKind, FlowNode, Page } from '@uncool-pro/orbito-core';
-import { openScreen } from '../app/routes';
+import { buildDiagram, checkDiagram, computeFlowGraph, SHOW_FEATURE, SHOW_PAGE } from '@uncool-pro/orbito-core';
+import type { DiagramShow, FilterGroup, Page } from '@uncool-pro/orbito-core';
 
 import { useViewer } from '../app/context';
+import { canvasHash, openScreen } from '../app/routes';
 import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
 import { centerOn, fitRect, zoomAt } from '../canvas/camera';
 import { CanvasController } from '../canvas/controller';
 import { placeWorld } from '../canvas/place';
 import { useT } from '../i18n';
-
-const KINDS: FlowEdgeKind[] = ['happy', 'alternative', 'negative', 'other'];
+import { FilterBar, Legend } from './Controls';
+import { DiagramDrawing } from './Diagram';
+import { makeMeasure } from './measure';
 
 /**
- * Flows as a diagram: every screen of a page (or of one flow) as a node, every link found in the screens as an arrow,
- * coloured by the kind of path it belongs to. Generated from the screens, so it is always in sync with the mockups,
- * and it lists what to look at first: dead ends, unreachable screens, flow steps with no link.
+ * The flows view: a page as features laid out like a product designer would draw them (the flows that share screens are
+ * one feature), or one feature in full. The structure comes from the flows files and the links the probe found in the
+ * screens; the engine in `core/src/diagram.ts` lays it out, `checkDiagram` says whether it reads cleanly. It never goes
+ * stale as long as the structure is kept (a screen that is gone, or a link the diagram does not show, is flagged).
  */
-export const FlowsView = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
-  const { project, links, screens: byId, nameOf: name } = useViewer();
+export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
+  const { project, links, shared, screens: byId, nameOf } = useViewer();
   const t = useT();
-  const flow = page.flows.find((f) => f.key === flowKey);
-  const scope = useMemo(() => [...new Set((flow ? [flow] : page.flows).flatMap((f) => f.screens))], [page, flow]);
-  const graph = useMemo(
-    () =>
-      links ? computeFlowGraph({ scope, flows: page.flows, links, screens: byId, viewports: project.viewports }) : null,
-    [links, scope, page, byId, project.viewports],
+  const level = flowKey ? 'feature' : 'page';
+  const [pick, setPick] = useState<Partial<DiagramShow>>({});
+  const show = useMemo<DiagramShow>(
+    () => ({ ...(level === 'page' ? SHOW_PAGE : SHOW_FEATURE), ...pick }),
+    [level, pick],
   );
-  const [hover, setHover] = useState<string | null>(null);
-  // links outside any mapped flow (tab bars, menus) are useful but noisy: hidden until asked for
-  const { options, selected, select, focusTick, canvas } = useShell();
-  const showOther = options.showOther;
-  const wheelRef = useRef(options.wheelZooms);
-
-  wheelRef.current = options.wheelZooms;
+  const measure = useMemo(() => makeMeasure(), []);
+  const { selected, select, focusTick, canvas } = useShell();
   const root = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const ctrl = useRef<CanvasController | null>(null);
+  const sizeRef = useRef({ w: 0, h: 0 });
+  const touched = useRef(false);
+  const wheelRef = useRef(false);
+  const { options } = useShell();
+
+  wheelRef.current = options.wheelZooms;
+
+  const diagram = useMemo(() => {
+    if (!links) return null;
+    const onPages = new Set(project.pages.flatMap((p) => p.flows.flatMap((f) => f.screens)));
+
+    return buildDiagram(
+      {
+        flows: page.flows,
+        links,
+        shared,
+        exists: (id) => byId.has(id),
+        nameOf,
+        elsewhere: (id) => onPages.has(id),
+        measure,
+      },
+      { level, flowKey, show },
+    );
+  }, [links, page, shared, byId, nameOf, project.pages, measure, level, flowKey, show]);
+  const issues = useMemo(() => (diagram ? checkDiagram(diagram) : []), [diagram]);
+  const warnings = useMemo(() => diagram?.warnings.filter((w) => w.severity === 'warning') ?? [], [diagram]);
+  const notes = useMemo(() => diagram?.warnings.filter((w) => w.severity === 'info') ?? [], [diagram]);
+  const problems = warnings.length + issues.length;
+  // dead ends and unreachable screens: the declared states are not steps, so they are left out of the flows the graph reads
+  const flowGraph = useMemo(() => {
+    const states = new Set(page.flows.flatMap((f) => (f.states ?? []).map((s) => s.screen)));
+    const flows = page.flows.map((f) => ({ ...f, screens: f.screens.filter((id) => !states.has(id)) }));
+
+    return links
+      ? computeFlowGraph({
+          scope: [...new Set(flows.filter((f) => !flowKey || f.key === flowKey).flatMap((f) => f.screens))],
+          flows,
+          links,
+          screens: byId,
+          viewports: project.viewports,
+        })
+      : null;
+  }, [links, page, flowKey, byId, project.viewports]);
   const code = useCallback((id: string) => byId.get(id)?.code ?? id, [byId]);
+  const focus = useCallback((id: string) => select(id, { focus: true }), [select]);
+
+  useLayoutEffect(() => {
+    if (diagram) sizeRef.current = { w: diagram.w, h: diagram.h };
+  }, [diagram]);
+
+  // the camera: made once, refitted while the person has not moved the diagram
+  const ready = !!diagram;
 
   useLayoutEffect(() => {
     const el = root.current;
 
-    if (!el || !graph) return;
+    if (!el || !ready) return;
     const fit = () =>
       fitRect(
-        { x: 0, y: 0, w: graph.w, h: graph.h },
+        { x: 0, y: 0, w: sizeRef.current.w, h: sizeRef.current.h },
         { w: el.clientWidth, h: el.clientHeight - 64 },
-        { inset: 8, pad: 48, maxK: 1.6 },
+        { inset: 8, pad: 16, maxK: 1.4 },
       );
     const placer = world.current ? placeWorld(world.current) : null;
     const place = placer?.place ?? (() => undefined);
@@ -71,11 +118,10 @@ export const FlowsView = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       zoomBy: (f) => controller.set(zoomAt(controller.camera, f, el.clientWidth / 2, el.clientHeight / 2)),
       fit: () => controller.set(fit()),
     };
-    // refit while the view changes size (a tab opened in the background has no size yet), until the person moves the diagram
-    let touched = false;
-    const touch = () => (touched = true);
+    touched.current = false;
+    const touch = () => (touched.current = true);
     const ro = new ResizeObserver(() => {
-      if (!touched && el.clientWidth && el.clientHeight) controller.set(fit());
+      if (!touched.current && el.clientWidth && el.clientHeight) controller.set(fit());
     });
 
     ro.observe(el);
@@ -88,66 +134,120 @@ export const FlowsView = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       el.removeEventListener('wheel', touch);
       controller.destroy();
       placer?.release();
+      ctrl.current = null;
       canvas.current = null;
     };
-  }, [graph, canvas]);
+  }, [ready, canvas]);
 
-  const focus = useCallback((id: string) => select(id, { focus: true }), [select]);
+  // the diagram changes size when a filter is toggled: fit again unless the person has moved it
+  useEffect(() => {
+    const el = root.current;
+
+    if (diagram && el && ctrl.current && !touched.current)
+      ctrl.current.set(
+        fitRect(
+          { x: 0, y: 0, w: diagram.w, h: diagram.h },
+          { w: el.clientWidth, h: el.clientHeight - 64 },
+          { inset: 8, pad: 16, maxK: 1.4 },
+        ),
+      );
+  }, [diagram]);
 
   // a step picked in the left panel, the search or the findings: bring it into view
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a focus request moves the camera, a plain selection does not
   useEffect(() => {
-    const n = selected ? graph?.nodes.find((x) => x.id === selected) : undefined;
+    const n = selected ? diagram?.nodes.find((x) => x.screen === selected && x.kind !== 'exit') : undefined;
     const el = root.current;
 
     if (n && el && ctrl.current && focusTick)
       ctrl.current.set(centerOn(ctrl.current.camera, n, { w: el.clientWidth, h: el.clientHeight }, 0.9));
-  }, [focusTick, graph]);
-  const focusId = hover ?? selected;
-  const related = useMemo(() => {
-    if (!focusId || !graph) return null;
-    const s = new Set([focusId]);
+  }, [focusTick, diagram]);
 
-    graph.edges.forEach((e) => {
-      if (e.from === focusId) s.add(e.to);
-      if (e.to === focusId) s.add(e.from);
-    });
+  // hover: the arrow under the pointer (or the arrows of the card under it) thickens, the others fade. Set on the
+  // elements directly, so it answers at once and costs no render
+  const light = useCallback((ids: Set<string> | null) => {
+    const el = world.current;
 
-    return s;
-  }, [focusId, graph]);
-  const nodeState = (n: FlowNode) => (!related ? '' : related.has(n.id) ? ' is-hl' : ' is-dim');
-  const findings = graph ? graph.deadEnds.length + graph.unreachable.length + graph.missingSteps.length : 0;
+    if (!el) return;
+    el.classList.toggle('has-focus', !!ids);
+    for (const n of el.querySelectorAll<HTMLElement | SVGElement>('[data-edge]'))
+      n.classList.toggle('is-on', !!ids && ids.has(n.dataset.edge ?? ''));
+  }, []);
+  const hover = useCallback(
+    (target: Element | null) => {
+      const edge = target?.closest<HTMLElement | SVGElement>('[data-edge]');
+      const node = target?.closest<HTMLElement>('[data-node]');
 
-  // legend and findings live in the inspector while nothing is selected
+      if (edge?.dataset.edge) return light(new Set([edge.dataset.edge]));
+      if (node?.dataset.node && diagram) {
+        const id = node.dataset.node;
+
+        return light(new Set(diagram.edges.filter((e) => e.from === id || e.to === id).map((e) => e.id)));
+      }
+      light(null);
+    },
+    [diagram, light],
+  );
+
+  const toggle = useCallback(
+    (g: FilterGroup) => setPick((p) => ({ ...p, [g]: !{ ...(level === 'page' ? SHOW_PAGE : SHOW_FEATURE), ...p }[g] })),
+    [level],
+  );
+  const open = useCallback(
+    (key: string) => {
+      window.location.hash = canvasHash('flows', page.key, key);
+    },
+    [page.key],
+  );
+
+  const findings = flowGraph
+    ? flowGraph.deadEnds.length + flowGraph.unreachable.length + flowGraph.missingSteps.length
+    : 0;
+
   useEffect(() => {
     setInspectorExtra(
       <section className="pd-insp pd-findings">
-        <h3>{t.legend}</h3>
-        <ul className="pd-legend">
-          {KINDS.map((k) => (
-            <li key={k}>
-              <i className={`pd-legend__line pd-fedge--${k}`} />
-              {t.pathKinds[k]}
-            </li>
-          ))}
-        </ul>
         <h3>
-          {t.findings} {graph && <span className={`pd-count${findings ? '' : ' is-ok'}`}>{findings || '✓'}</span>}
+          {t.diagramChecks} <span className={`pd-count${problems ? '' : ' is-ok'}`}>{problems || '✓'}</span>
         </h3>
-        {graph && findings === 0 && <p className="pd-muted">{t.noFindings}</p>}
-        {graph?.deadEnds.map((id) => (
+        {diagram && problems === 0 && <p className="pd-muted">{t.diagramClear}</p>}
+        {warnings.map((w) => (
+          <button
+            key={`${w.kind}${w.flow}${w.screen}${w.message}`}
+            type="button"
+            className="pd-finding"
+            onClick={() => w.screen && byId.has(w.screen) && focus(w.screen)}
+          >
+            {w.message}
+          </button>
+        ))}
+        {issues.map((i) => (
+          <p key={`${i.kind}${i.ids.join()}`} className="pd-finding">
+            {i.message}
+          </p>
+        ))}
+        {notes.map((w) => (
+          <p key={`${w.kind}${w.screen}${w.message}`} className="pd-muted">
+            {w.message}
+          </p>
+        ))}
+        <h3>
+          {t.findings} {flowGraph && <span className={`pd-count${findings ? '' : ' is-ok'}`}>{findings || '✓'}</span>}
+        </h3>
+        {flowGraph && findings === 0 && <p className="pd-muted">{t.noFindings}</p>}
+        {flowGraph?.deadEnds.map((id) => (
           <button key={`d${id}`} type="button" className="pd-finding" onClick={() => focus(id)}>
             <b>{code(id)}</b> {t.deadEnd}
           </button>
         ))}
-        {graph?.unreachable
-          .filter((id) => !graph.deadEnds.includes(id))
+        {flowGraph?.unreachable
+          .filter((id) => !flowGraph.deadEnds.includes(id))
           .map((id) => (
             <button key={`u${id}`} type="button" className="pd-finding" onClick={() => focus(id)}>
               <b>{code(id)}</b> {t.unreachable}
             </button>
           ))}
-        {graph?.missingSteps.map((m) => (
+        {flowGraph?.missingSteps.map((m) => (
           <button key={`m${m.flow}${m.from}`} type="button" className="pd-finding" onClick={() => focus(m.from)}>
             <b>
               {m.flow}: {code(m.from)} → {code(m.to)}
@@ -160,123 +260,66 @@ export const FlowsView = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     );
 
     return () => setInspectorExtra(null);
-  }, [graph, findings, t, code, focus]);
+  }, [diagram, warnings, notes, issues, problems, flowGraph, findings, t, code, focus, byId]);
+
+  const field = diagram?.fields[0];
+  const title = level === 'page' ? page.name : (field?.name ?? '');
+  const note =
+    level === 'page'
+      ? t.featuresCount(diagram?.fields.length ?? 0)
+      : [field?.flows.join(' · '), field?.meta].filter(Boolean).join(' · ');
+  const focusFlow = level === 'feature' && field && field.flows.length > 1 ? flowKey : undefined;
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the diagram is a canvas the pointer works on; its keys are listened to on the window
     // biome-ignore lint/a11y/useKeyWithClickEvents: the left panel and the search select steps from the keyboard
     <div
       ref={root}
-      className="pd-board pd-flows"
-      onPointerLeave={() => setHover(null)}
+      className="pd-board pd-flows pd-dg"
+      data-diagram={level}
+      data-problems={problems}
+      onPointerOver={(e) => hover(e.target as Element)}
+      onPointerLeave={() => light(null)}
       onClick={(e) => {
         if (ctrl.current?.consumeDrag()) return;
         // the element under the cursor, whatever the browser picked as the click's target (see Board)
         const target = (document.elementFromPoint(e.clientX, e.clientY) ?? e.target) as Element;
-        const box = target.closest<HTMLElement>('[data-step]');
 
-        if (!target.closest('[data-pd-ui]')) select(box?.dataset.step ?? null);
+        if (!target.closest('[data-pd-ui],[data-step],[data-exit],[data-feature]')) select(null);
       }}
     >
-      {!graph ? (
+      {!diagram ? (
         <div className="pd-empty">{t.detecting}</div>
       ) : (
-        <div ref={world} className="pd-world" style={{ width: graph.w, height: graph.h }}>
-          <svg aria-hidden="true" className="pd-svg" width={graph.w} height={graph.h}>
-            <defs>
-              {KINDS.map((k) => (
-                <marker
-                  key={k}
-                  id={`pd-fa-${k}`}
-                  viewBox="0 0 10 10"
-                  refX="9"
-                  refY="5"
-                  markerWidth="7"
-                  markerHeight="7"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M0 0 L10 5 L0 10 z" className={`pd-fa pd-fa--${k}`} />
-                </marker>
-              ))}
-            </defs>
-            {graph.edges
-              .filter((e) => showOther || e.kind !== 'other')
-              .map((e) => {
-                const on = focusId && (e.from === focusId || e.to === focusId);
-
-                return (
-                  <path
-                    key={e.id}
-                    d={e.d}
-                    className={`pd-fedge pd-fedge--${e.kind}${on ? ' is-on' : focusId ? ' is-faded' : ''}`}
-                    markerEnd={`url(#pd-fa-${e.kind})`}
-                  >
-                    <title>{`${name(e.from)} → ${name(e.to)}${e.label ? ` · „${e.label}”` : ''}${e.flows.length ? ` · ${e.flows.join(', ')}` : ''}`}</title>
-                  </path>
-                );
-              })}
-            {graph.edges
-              .filter((e) => e.trigger !== 'tap' && (showOther || e.kind !== 'other'))
-              .map((e) => (
-                <g
-                  key={`l${e.id}`}
-                  className={`pd-flabel pd-flabel--${e.kind}`}
-                  transform={`translate(${e.mid.x} ${e.mid.y})`}
-                >
-                  <text textAnchor="middle" y={-8}>
-                    {t.triggers[e.trigger] ?? e.trigger}: {e.label}
-                  </text>
-                </g>
-              ))}
-            {graph.nodes
-              .filter((n) => n.entry)
-              .map((n) => (
-                <path
-                  key={`sl${n.id}`}
-                  d={`M${n.x - 42} ${n.y + n.h / 2} L${n.x - 1} ${n.y + n.h / 2}`}
-                  className="pd-fedge pd-fedge--happy"
-                  markerEnd="url(#pd-fa-happy)"
-                />
-              ))}
-          </svg>
-          {graph.nodes.map((n) => {
-            const s = byId.get(n.id)!;
-            const warn = graph.deadEnds.includes(n.id) || graph.unreachable.includes(n.id);
-            const exits = graph.exits[n.id] ?? [];
-
-            return (
-              // biome-ignore lint/a11y/noStaticElementInteractions: a double click opens the prototype; the left panel does it from the keyboard
-              <div
-                key={n.id}
-                data-step={n.id}
-                className={`pd-fbox pd-fbox--${n.path}${nodeState(n)}${selected === n.id ? ' is-selected' : ''}${warn ? ' is-warn' : ''}`}
-                style={{ left: n.x, top: n.y, width: n.w, height: n.h }}
-                onPointerEnter={() => setHover(n.id)}
-                onDoubleClick={() => openScreen(n.id)}
+        <>
+          <div ref={world} className="pd-world" style={{ width: diagram.w, height: diagram.h }}>
+            <DiagramDrawing
+              diagram={diagram}
+              selected={selected}
+              focusFlow={focusFlow}
+              onSelect={(id) => select(id)}
+              onOpenScreen={(id) => openScreen(id)}
+              onOpenFeature={open}
+            />
+          </div>
+          <div className="pd-dg-bar" data-pd-ui>
+            <div className="pd-dg-title">
+              <b>{title}</b>
+              <small>{note}</small>
+            </div>
+            <FilterBar show={show} counts={diagram.counts} onToggle={toggle} />
+            {problems > 0 && (
+              <span
+                className="pd-dg-problems"
+                title={[...warnings.map((w) => w.message), ...issues.map((i) => i.message)].join('\n')}
               >
-                <span>{screenName(s)}</span>
-                <b>{code(n.id)}</b>
-                {exits.length > 0 && (
-                  <small className="pd-fbox__exits" title={exits.map((id) => byId.get(id)?.title ?? id).join('\n')}>
-                    → {exits.length === 1 ? name(exits[0]!) : t.exitsCount(exits.length)}
-                  </small>
-                )}
-              </div>
-            );
-          })}
-          {graph.nodes
-            .filter((n) => n.entry)
-            .map((n) => (
-              <div
-                key={`s${n.id}`}
-                className="pd-fstart"
-                style={{ left: n.x - 64, top: n.y + n.h / 2 - 11 }}
-                title={t.start}
-              >
-                <i />
-              </div>
-            ))}
-        </div>
+                {t.diagramToCheck(problems)}
+              </span>
+            )}
+          </div>
+          {level === 'page' && diagram.fields.length > 0 && <Legend />}
+          {diagram.fields.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
+        </>
       )}
     </div>
   );
