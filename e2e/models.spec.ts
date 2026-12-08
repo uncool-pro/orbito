@@ -1,0 +1,263 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+import { clearSettings } from './settings-helpers.ts';
+
+const DEMO = resolve(dirname(fileURLToPath(import.meta.url)), '../demo');
+const MINE = join(DEMO, '.orbito/settings.local.json');
+const TEAM = join(DEMO, '.orbito/settings.json');
+const PERSON = join(DEMO, '.orbito/local/settings.json');
+
+// the tests that choose a mode leave the demo as it was
+test.beforeEach(() => clearSettings(DEMO));
+test.afterAll(() => clearSettings(DEMO));
+
+const mine = () => JSON.parse(readFileSync(MINE, 'utf8')) as { models?: string };
+const capsule = (page: Page) => page.locator('.pd-powercap');
+const power = (page: Page) => capsule(page).getByRole('switch');
+const board = async (page: Page) => {
+  await page.goto('/#/board/plants');
+  await expect(power(page)).toBeVisible();
+};
+
+test.describe('the models power switch', () => {
+  test('sits in one capsule with the link to the satellites, and starts calm on Optimal', async ({ page }) => {
+    await board(page);
+    await expect(capsule(page).getByRole('link', { name: 'Satellites' })).toHaveAttribute('href', '#/satellites');
+    await expect(power(page)).toHaveAttribute('aria-checked', 'false');
+    await expect(capsule(page)).toContainText('Optimal');
+    await expect(capsule(page)).not.toHaveClass(/is-high/);
+    // the old badge is gone: nothing else of the top bar says "Models: ..."
+    await expect(page.getByText('Models: optimal')).toHaveCount(0);
+    await capsule(page).getByRole('link', { name: 'Satellites' }).click();
+    await expect(page).toHaveURL(/#\/satellites$/);
+  });
+
+  test('flips the mode at once and writes only your own file', async ({ page }) => {
+    await board(page);
+    await power(page).click();
+    // the board answers in the same moment, before the file is written
+    await expect(power(page)).toHaveAttribute('aria-checked', 'true', { timeout: 500 });
+    await expect(capsule(page)).toHaveClass(/is-high/);
+    await expect(capsule(page)).toContainText('High');
+    await expect.poll(() => (existsSync(MINE) ? mine().models : undefined)).toBe('high');
+    // neither the team's file nor your name and role file is touched
+    expect(existsSync(TEAM)).toBe(false);
+    expect(existsSync(PERSON)).toBe(false);
+    await power(page).click();
+    await expect(power(page)).toHaveAttribute('aria-checked', 'false', { timeout: 500 });
+    await expect.poll(() => mine().models).toBe('optimal');
+  });
+
+  test('keeps what else is in your file, and the team default stays as it is', async ({ page }) => {
+    writeFileSync(MINE, '{ "models": "optimal", "theme": "dark" }\n');
+    writeFileSync(TEAM, '{ "models": "high" }\n');
+    await board(page);
+    // your own choice wins over the team's default
+    await expect(power(page)).toHaveAttribute('aria-checked', 'false');
+    await power(page).click();
+    await expect.poll(() => mine().models).toBe('high');
+    expect(JSON.parse(readFileSync(MINE, 'utf8'))).toEqual({ models: 'high', theme: 'dark' });
+    expect(JSON.parse(readFileSync(TEAM, 'utf8'))).toEqual({ models: 'high' });
+  });
+
+  test('follows the team default until you choose, and a press then is your own choice', async ({ page }) => {
+    writeFileSync(TEAM, '{ "models": "high" }\n');
+    await board(page);
+    await expect(power(page)).toHaveAttribute('aria-checked', 'true');
+    expect(existsSync(MINE)).toBe(false);
+    await power(page).click();
+    await expect.poll(() => (existsSync(MINE) ? mine().models : undefined)).toBe('optimal');
+    expect(JSON.parse(readFileSync(TEAM, 'utf8'))).toEqual({ models: 'high' });
+  });
+
+  test('takes in a change made elsewhere (orbito models) without a reload', async ({ page }) => {
+    await board(page);
+    await page.evaluate(() => {
+      (window as unknown as { __kept: boolean }).__kept = true;
+    });
+    writeFileSync(MINE, '{ "models": "high" }\n');
+    await expect(power(page)).toHaveAttribute('aria-checked', 'true');
+    expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true);
+  });
+
+  test('says what the mode does, where the choice lives and what a press does, on hover and on focus', async ({
+    page,
+  }) => {
+    await board(page);
+    const tip = page.getByRole('tooltip');
+
+    await expect(tip).toBeHidden();
+    await power(page).hover();
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText('Fewer tokens');
+    await expect(tip).toContainText('Your choice, only on this computer. The team default is Optimal.');
+    await expect(tip).toContainText('Press to switch to High.');
+    await page.mouse.move(5, 400);
+    await expect(tip).toBeHidden();
+    // after a click with the mouse the tooltip does not stay open
+    await power(page).click();
+    await page.mouse.move(5, 400);
+    await expect(tip).toBeHidden();
+    // the keyboard opens it, and Enter flips the switch
+    await capsule(page).getByRole('link', { name: 'Satellites' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(power(page)).toBeFocused();
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText('More care, more tokens');
+    await expect(tip).toContainText('The team default stays Optimal.');
+    await expect(tip).toContainText('Press to switch to Optimal.');
+    await page.keyboard.press('Enter');
+    await expect(power(page)).toHaveAttribute('aria-checked', 'false');
+  });
+
+  test('burns only in High: the glow and the sparks run, and are paused in Optimal', async ({ page }) => {
+    await board(page);
+    // the looping CSS animations of the capsule (a transition that settles in 200 ms is not one of them)
+    const loops = (state: 'running' | 'paused') => () =>
+      page.evaluate(
+        (s) =>
+          document
+            .getAnimations()
+            .filter((a) => a instanceof CSSAnimation && a.effect?.target?.closest('.pd-powercap'))
+            .filter((a) => a.playState === s).length,
+        state,
+      );
+
+    expect(await loops('running')()).toBe(0);
+    expect(await loops('paused')()).toBeGreaterThanOrEqual(6);
+    await power(page).click();
+    await expect.poll(loops('running')).toBeGreaterThanOrEqual(7);
+    // only opacity and transform move (nothing that makes the page lay out or repaint around it)
+    const props = await page.evaluate(() =>
+      [
+        ...new Set(
+          document
+            .getAnimations()
+            .filter((a) => a instanceof CSSAnimation && a.effect?.target?.closest('.pd-powercap'))
+            .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k))),
+        ),
+      ].filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)),
+    );
+
+    expect(props.sort()).toEqual(['opacity', 'transform']);
+    await power(page).click();
+    await expect.poll(loops('running')).toBe(0);
+  });
+
+  test('with reduced motion nothing animates: the glow is still', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await board(page);
+    await power(page).click();
+    await expect(power(page)).toHaveAttribute('aria-checked', 'true');
+    // no animation and no transition of the capsule at all, not even a settling one
+    const moving = await page.evaluate(
+      () => document.getAnimations().filter((a) => a.effect?.target?.closest('.pd-powercap')).length,
+    );
+
+    expect(moving).toBe(0);
+    const glow = page.locator('.pd-powercap .pd-ember__halo--near');
+
+    await expect(glow).toBeVisible();
+    expect(Number(await glow.evaluate((el) => getComputedStyle(el).opacity))).toBeGreaterThan(0.5);
+    await expect(page.locator('.pd-powercap .pd-ember__spark').first()).toBeHidden();
+  });
+
+  test('shows why a press was refused, and the switch jumps back', async ({ page }) => {
+    await page.route('**/__orbito/settings', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 409,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              error:
+                'This file is read-only here. In Docker, add the settings lines to compose.yaml (see UPGRADE_NOTES.md)',
+            }),
+          })
+        : route.fallback(),
+    );
+    await board(page);
+    await power(page).click();
+    await expect(power(page)).toHaveAttribute('aria-checked', 'false');
+    await power(page).hover();
+    await expect(page.getByRole('tooltip')).toContainText('This file is read-only here');
+    expect(existsSync(MINE)).toBe(false);
+  });
+
+  test('fits the top bar of a narrow board', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await board(page);
+    for (const high of [false, true]) {
+      if (high) await power(page).click();
+      const fits = await page.evaluate(() => {
+        const bar = document.querySelector('.pd-top') as HTMLElement;
+        const cap = document.querySelector('.pd-powercap') as HTMLElement;
+        const search = document.querySelector('.pd-search') as HTMLElement;
+        const a = cap.getBoundingClientRect();
+        const s = search.getBoundingClientRect();
+
+        return {
+          overflow: bar.scrollWidth > bar.clientWidth,
+          inside: a.left >= 0 && a.right <= window.innerWidth,
+          apart: a.right <= s.left,
+        };
+      });
+
+      expect(fits).toEqual({ overflow: false, inside: true, apart: true });
+    }
+  });
+});
+
+test.describe('the models card and the settings row', () => {
+  test('the Satellites page has a compact card above the list, with the same switch', async ({ page }) => {
+    await page.goto('/#/satellites');
+    const card = page.locator('.pd-models-card');
+    const sw = card.getByRole('switch');
+
+    await expect(card).toBeVisible();
+    await expect(card).toContainText('Models');
+    await expect(card).toContainText('Fewer tokens');
+    await expect(card).toContainText('More care, more tokens');
+    // one short row of it, not a block that pushes the list down
+    const box = await card.boundingBox();
+
+    expect(box!.height).toBeLessThan(130);
+    expect((await page.locator('.pd-sats__list').boundingBox())!.y).toBeLessThan(450);
+    await expect(sw).toHaveAttribute('aria-checked', 'false');
+    await sw.click();
+    await expect(sw).toHaveAttribute('aria-checked', 'true', { timeout: 500 });
+    await expect.poll(() => (existsSync(MINE) ? mine().models : undefined)).toBe('high');
+    // the glow stays inside the card: its border stays the calm one
+    expect(await card.evaluate((el) => getComputedStyle(el).overflow)).toBe('hidden');
+    // either mode can be pressed too
+    await card.getByRole('button', { name: /^Optimal/ }).click();
+    await expect(sw).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(() => mine().models).toBe('optimal');
+    // what each mode does is one press away
+    await expect(card).not.toContainText('Sonnet with high effort');
+    await card.getByRole('button', { name: /What each mode does/ }).click();
+    await expect(card).toContainText('Sonnet with high effort plays the synthetic personas.');
+    await expect(card).toContainText('one effort step up');
+  });
+
+  test('Settings > Only me has a Models row, and it agrees with the top bar', async ({ page }) => {
+    await page.goto('/#/settings');
+    const row = page.locator('.pd-set__row--models');
+
+    await expect(row).toContainText('Models');
+    await expect(row).toContainText('Optimal: fewer tokens. High: more care, more tokens.');
+    await expect(page.locator('.pd-set__card', { hasText: 'Only me' })).toContainText('.orbito/settings.local.json');
+    await row.getByRole('switch').click();
+    await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'true', { timeout: 500 });
+    await expect(power(page)).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => (existsSync(MINE) ? mine().models : undefined)).toBe('high');
+    expect(existsSync(TEAM)).toBe(false);
+    // the same choice is there on the satellites page
+    await page.goto('/#/satellites');
+    await expect(page.locator('.pd-models-card').getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+  });
+});

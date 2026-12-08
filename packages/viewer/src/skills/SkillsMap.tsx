@@ -4,7 +4,7 @@ import { purposeOf } from '@uncool-pro/orbito-core';
 import type { ProcessInfo, SkillInfo } from '@uncool-pro/orbito-core';
 
 import { OrbitoWordmark } from '../app/Logo';
-import { useViewer } from '../app/context';
+import { useTeamInUse } from '../app/modelMode';
 import { useT } from '../i18n';
 
 /** "ux-designer" → "UX designer", "process-new-product" → "New product". */
@@ -101,7 +101,7 @@ const Process = ({ p, roles }: { p: ProcessInfo; roles: Set<string> }) => {
  * Read from the project's .claude/ folder, so it shows exactly the team this project has.
  */
 export const SkillsMap = () => {
-  const { team } = useViewer();
+  const team = useTeamInUse();
   const t = useT();
   const [open, setOpen] = useState<string | null>(null);
 

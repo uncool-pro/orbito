@@ -13,10 +13,11 @@ export const chooseMode = async (page: Page, mode: 'Product' | 'Dev') => {
   await page.getByRole('menuitemradio', { name: new RegExp(`^${mode}`) }).click();
 };
 
-/** A person's and a team's settings as a project starts: no personal file, no team file. */
+/** A person's and a team's settings as a project starts: no personal file, no team file, no model mode of one's own. */
 export const clearSettings = (project: string) => {
   rmSync(join(project, '.orbito/local'), { recursive: true, force: true });
   rmSync(join(project, '.orbito/settings.json'), { force: true });
+  rmSync(join(project, '.orbito/settings.local.json'), { force: true });
 };
 
 /** Sets a field of the team's or the person's settings through the board's own endpoint. */

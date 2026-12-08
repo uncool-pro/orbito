@@ -50,9 +50,9 @@ npm workspaces; every package runs from its TypeScript sources (Node 22.18+ stri
 
 - **Claude edits a screen:** Vite updates the module; the plugin also rebuilds the project module, because it carries the design-system report.
 - **Someone sets a status or writes a comment on the board:** the board calls `/__orbito/status` or `/__orbito/comments`; the plugin writes one entry (statuses) or one file per comment, and every open board gets the new data without a reload.
-- **Someone changes a setting in Settings:** the board calls `/__orbito/settings` with a scope (`local` for the person, `team` for the project); the plugin writes only that file, through the parser in `core/src/settings.ts`, and open boards get the change without a reload. The personal file is never part of the virtual module, so a build holds no personal data.
+- **Someone changes a setting in Settings:** the board calls `/__orbito/settings` with a scope (`local` for the person, `team` for the project, `models` for the person's own model mode, the older personal file `.orbito/settings.local.json` that `orbito models` writes too); the plugin writes only that file, through the parser in `core/src/settings.ts`, and open boards get the change without a reload. The personal file is never part of the virtual module, so a build holds no personal data.
 - **Claude edits `status.json`, a settings file or a comment file:** the plugin sees the change and pushes it to open boards the same way.
-- **Tokens, fonts, requirements, model settings:** the page reloads; these are read once when the project module is built.
+- **Tokens, fonts, requirements, model profiles:** the page reloads; these are read once when the project module is built. A person's own model mode is not one of them: the switch writes it and the board takes it in place (the team's roles are sent again for the new mode).
 
 ## Changes to approve
 
@@ -63,7 +63,7 @@ Reviewed work is not edited in place: a change sits in an open `version` of a fl
 - **No backend.** The files are the database and git is the history and the sync between people. Nothing to host, nothing to back up, and the agent works on the same files people review.
 - **Links found, not declared.** Declaring arrows separately from the screens would drift; reading them from the rendered screens cannot.
 - **The stable core.** Layout, flows graph, camera and input, link detection, screen frames, the file convention and `orbito update` are what people's projects depend on. They are fixed, not redesigned, and every fix comes with a test that fails without it (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
-- **Two ways to run, one codebase.** From the code, or sealed in a container (`ORBITO_CONTAINER` is the only switch). In the container the project is read-only except statuses, comments, the two settings files and the person's own satellite choice (`.orbito/satellites.local.json`), the project's own `vite.config` is not run, and the page cannot call other sites. See [SECURITY.md](../SECURITY.md) and [DOCKER.md](../DOCKER.md).
+- **Two ways to run, one codebase.** From the code, or sealed in a container (`ORBITO_CONTAINER` is the only switch). In the container the project is read-only except statuses, comments, the settings files and the person's own satellite choice (`.orbito/satellites.local.json`), the project's own `vite.config` is not run, and the page cannot call other sites. See [SECURITY.md](../SECURITY.md) and [DOCKER.md](../DOCKER.md).
 - **Mockups, not production code.** Screens use only the design system; the analyzer enforces it (tokens for every value, no raw interactive elements, atomic levels). The rules are listed in [CLAUDE.md](../CLAUDE.md#design-system-rules-the-tool-enforces).
 
 ## Where to look
