@@ -70,7 +70,7 @@ const Switch = ({
       disabled={disabled}
       onClick={() => onChange(!on)}
     >
-      <span />
+      <span className="pd-switch__knob" />
     </button>
   </div>
 );

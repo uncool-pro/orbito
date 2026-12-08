@@ -634,7 +634,7 @@
   stroke-width: 1.5;
 }
 
-/* the switch of a satellite */
+/* the on/off switch, one for the whole app (a satellite, Settings): a knob that moves inside its track */
 .pd-switch {
   position: relative;
   flex: none;
