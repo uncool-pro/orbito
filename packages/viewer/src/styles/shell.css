@@ -503,7 +503,7 @@
   border-radius: var(--pd-r-md);
   background: transparent;
   color: var(--pd-ink);
-  font: 600 13px var(--pd-font);
+  font: 500 13px var(--pd-font);
   cursor: pointer;
 }
 .pd-island__modebtn:hover {

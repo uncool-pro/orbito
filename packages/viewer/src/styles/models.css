@@ -50,6 +50,7 @@
 .pd-power__active {
   display: inline-grid;
   align-items: center;
+  justify-items: end;
 }
 .pd-power__active > span {
   grid-area: 1 / 1;

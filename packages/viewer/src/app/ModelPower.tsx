@@ -50,6 +50,17 @@ export const PowerSwitch = ({
       onClick={toggle}
     >
       {labels === 'both' && <span className={`pd-power__name${high ? '' : ' is-on'}`}>{name('optimal')}</span>}
+      {labels === 'active' && (
+        // the name first and the switch after it, at the end of the capsule as switches usually are; both names share one
+        // cell, so the capsule never changes width when the mode changes
+        <span className="pd-power__active">
+          {MODES.map((m) => (
+            <span key={m} className={m === mode ? 'is-on' : undefined}>
+              {name(m)}
+            </span>
+          ))}
+        </span>
+      )}
       <span className="pd-power__body">
         <span className="pd-ember" aria-hidden="true">
           <span className="pd-ember__halo pd-ember__halo--wide" />
@@ -67,16 +78,6 @@ export const PowerSwitch = ({
         </span>
       </span>
       {labels === 'both' && <span className={`pd-power__name${high ? ' is-on' : ''}`}>{name('high')}</span>}
-      {labels === 'active' && (
-        // both names share one cell, so the capsule never changes width when the mode changes
-        <span className="pd-power__active">
-          {MODES.map((m) => (
-            <span key={m} className={m === mode ? 'is-on' : undefined}>
-              {name(m)}
-            </span>
-          ))}
-        </span>
-      )}
     </button>
   );
 };

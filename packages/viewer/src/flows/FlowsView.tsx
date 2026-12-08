@@ -11,6 +11,7 @@ import { centerOn, fitRect, zoomAt } from '../canvas/camera';
 import { CanvasController } from '../canvas/controller';
 import { placeWorld } from '../canvas/place';
 import { useT } from '../i18n';
+import { dotStep } from '../board/dots';
 import { FilterBar } from './Controls';
 import { DiagramDrawing } from './Diagram';
 import { makeMeasure } from './measure';
@@ -104,7 +105,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       initial: fit(),
       onChange: (c) => {
         place(c);
-        el.style.backgroundSize = `${24 * c.k}px ${24 * c.k}px`;
+        el.style.backgroundSize = `${dotStep(c.k)}px ${dotStep(c.k)}px`;
         el.style.backgroundPosition = `${c.x}px ${c.y}px`;
         setZoom(c.k);
       },

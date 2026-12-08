@@ -60,11 +60,11 @@ export const VersionSwitch = ({
               if (selected === shown) select(v.screen);
             }}
           >
-            {!v.change ? t.viewApproved : letters ? v.letter : v.change.name}
+            <span className="pd-card__label">{!v.change ? t.viewApproved : letters ? v.letter : v.change.name}</span>
           </button>
         ))}
       </span>
-      {letters && active.change && <span className="pd-card__switchname">{active.change.name}</span>}
+      {letters && active.change && <span className="pd-card__switchname pd-card__label">{active.change.name}</span>}
       {compared?.change && (
         <a
           className="pd-card__compare"
@@ -72,7 +72,7 @@ export const VersionSwitch = ({
           title={t.compareTip}
           data-compare={compared.screen}
         >
-          {t.compare}
+          <span className="pd-card__label">{t.compare}</span>
         </a>
       )}
     </div>
@@ -86,7 +86,7 @@ export const ReviewNew = ({ change, screen }: { change: Change; screen: ChangeSc
   return (
     <div className="pd-card__switch" data-pd-ui>
       <a className="pd-card__compare" href={reviewHash(change.id, screen.id)} title={change.name}>
-        {t.changeReview}
+        <span className="pd-card__label">{t.changeReview}</span>
       </a>
     </div>
   );
@@ -100,7 +100,7 @@ export const ReviewTag = ({ change, top, left }: { change: Change; top: number; 
 
   return (
     <span className={`pd-card__review is-${decision}`} style={{ top, left }} title={change.name}>
-      {t.changeStates[decision]}
+      <span className="pd-card__label">{t.changeStates[decision]}</span>
     </span>
   );
 };

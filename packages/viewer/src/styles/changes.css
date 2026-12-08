@@ -133,24 +133,26 @@
 }
 
 /* ---- on a card */
-/* a screen of a change in Latest: a frame in the accent colour, and its state hanging under the frame, bigger once the
-   board is far away (under half the real size) so that both read at 30% */
+/* a screen of a change in Latest: a thin frame in the accent colour, clear of the screen and following its corners, and
+   its state as a pill of its own under the frame (never touching it); both bigger once the board is far away (under
+   half the real size) so that they read at 30% */
 .pd-card--review .pd-card__frame {
-  outline: 3px solid var(--pd-accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 4px;
 }
 .pd-card__review {
   position: absolute;
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 10px;
-  border-radius: 0 0 var(--pd-r-sm) var(--pd-r-sm);
+  height: 20px;
+  margin-top: 12px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border-radius: 999px;
   background: var(--pd-accent);
   color: var(--pd-on-accent);
-  font: 700 12px var(--pd-font);
-  letter-spacing: 0.02em;
+  font: 600 11px / 1 var(--pd-font);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -161,14 +163,14 @@
   background: var(--pd-warn);
 }
 .pd-world.is-far .pd-card--review .pd-card__frame {
-  outline-width: 10px;
-  outline-offset: 4px;
+  outline-width: 6px;
+  outline-offset: 8px;
 }
 .pd-world.is-far .pd-card__review {
-  height: 52px;
-  padding: 0 22px;
-  margin-top: 6px;
-  font-size: 30px;
+  height: 48px;
+  padding: 0 20px;
+  margin-top: 24px;
+  font-size: 26px;
 }
 /* picked in the bar of changes: the frame breathes once */
 .pd-card--flash .pd-card__frame {
@@ -209,6 +211,9 @@
   border: 1px solid var(--pd-accent-ring);
 }
 .pd-vseg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   max-width: 120px;
   min-width: 20px;
   padding: 0 8px;
@@ -216,9 +221,10 @@
   border-radius: var(--pd-r-xs);
   background: transparent;
   color: var(--pd-accent-strong);
-  font: 600 11px / 16px var(--pd-font);
+  font: 600 11px / 1 var(--pd-font);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 .pd-vseg button:hover {
@@ -227,6 +233,19 @@
 .pd-vseg button.is-on {
   background: var(--pd-accent);
   color: var(--pd-on-accent);
+}
+/* the words in the small pills on a card: the text box is cut to the capitals and the baseline, so the letters sit in
+   the middle of the pill whatever the system font (Segoe UI on Windows draws them low in a plain line box); the padding
+   given back and taken away again keeps descenders from being clipped without changing the size of the pill */
+.pd-card__label {
+  display: block;
+  min-width: 0;
+  padding-block: 3px;
+  margin-block: -3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
 }
 .pd-card__switchname {
   max-width: 140px;

@@ -34,6 +34,7 @@ import { canvasHash, openScreen } from '../app/routes';
 import { BoardCard } from './BoardCard';
 import { ChangesBar } from './ChangesBar';
 import { isFar } from './detail';
+import { dotStep } from './dots';
 import { liveCards, sameKeys } from './live';
 
 const TOOLBAR_INSET = 16;
@@ -180,7 +181,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
           far = !far;
           world.current?.classList.toggle('is-far', far);
         }
-        el.style.backgroundSize = `${24 * c.k}px ${24 * c.k}px`;
+        const step = dotStep(c.k);
+        el.style.backgroundSize = `${step}px ${step}px`;
         el.style.backgroundPosition = `${c.x}px ${c.y}px`;
         setZoom(c.k);
         mountVisible(c);
