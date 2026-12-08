@@ -81,14 +81,24 @@ export const PowerSwitch = ({
   );
 };
 
-/** What a press does, or why it cannot: the lines every switch repeats. */
-const Notes = ({ control }: { control: ModelControl }) => {
+/** Where the choice lives, or why it cannot be made here: the one line under the switch (the tooltip, the card). */
+const useScope = (control: ModelControl): string => {
+  const t = useT();
+
+  if (control.locked === 'env') return t.modelsLockedEnv;
+  if (control.locked === 'readonly') return t.modelsLockedReadOnly;
+
+  return t.modelsChoice(control.mode === control.teamDefault, t.modelModes[control.teamDefault]);
+};
+
+/** Why the switch cannot move (`lock`, where nothing else says it) and why the last press was refused. */
+const Notes = ({ control, lock = true }: { control: ModelControl; lock?: boolean }) => {
   const t = useT();
 
   return (
     <>
-      {control.locked === 'env' && <span className="pd-power__note">{t.modelsLockedEnv}</span>}
-      {control.locked === 'readonly' && <span className="pd-power__note">{t.modelsLockedReadOnly}</span>}
+      {lock && control.locked === 'env' && <span className="pd-power__note">{t.modelsLockedEnv}</span>}
+      {lock && control.locked === 'readonly' && <span className="pd-power__note">{t.modelsLockedReadOnly}</span>}
       {control.error && (
         <span className="pd-power__error" role="alert">
           {t.settingsSaveFailed}: {control.error}
@@ -101,8 +111,9 @@ const Notes = ({ control }: { control: ModelControl }) => {
 /** The tooltip of the capsule: which mode, what it means, where the choice lives and what a press does. */
 const Tip = ({ control, id }: { control: ModelControl; id: string }) => {
   const t = useT();
-  const { mode, teamDefault, locked } = control;
+  const { mode, locked } = control;
   const copy = t.modelCopy[mode];
+  const scope = useScope(control);
 
   return (
     <span id={id} role="tooltip" className="pd-powertip">
@@ -114,14 +125,12 @@ const Tip = ({ control, id }: { control: ModelControl; id: string }) => {
       <span className="pd-powertip__detail">{copy.detail}</span>
       <span className="pd-powertip__scope">
         <Icon name="monitor" size={13} />
-        <span>{t.modelsChoice(mode === teamDefault, t.modelModes[teamDefault])}</span>
+        <span>{scope}</span>
       </span>
-      {locked ? (
-        <Notes control={control} />
-      ) : (
+      {!locked && (
         <span className="pd-powertip__press">{t.modelsPress(t.modelModes[mode === 'high' ? 'optimal' : 'high'])}</span>
       )}
-      {!locked && control.error && <Notes control={control} />}
+      <Notes control={control} lock={false} />
     </span>
   );
 };
@@ -183,7 +192,8 @@ export const ModelsCard = () => {
   const t = useT();
   const control = useModelMode();
   const [open, setOpen] = useState(false);
-  const { mode, teamDefault } = control;
+  const { mode } = control;
+  const scope = useScope(control);
 
   return (
     <section className={`pd-models-card${mode === 'high' ? ' is-high' : ''}`} aria-labelledby="pd-models-title">
@@ -196,7 +206,7 @@ export const ModelsCard = () => {
       <div className="pd-models-card__foot">
         <p>
           <Icon name="monitor" size={13} />
-          {t.modelsChoice(mode === teamDefault, t.modelModes[teamDefault])}
+          {scope}
         </p>
         <button
           type="button"
@@ -220,7 +230,7 @@ export const ModelsCard = () => {
           ))}
         </dl>
       )}
-      <Notes control={control} />
+      <Notes control={control} lock={false} />
     </section>
   );
 };

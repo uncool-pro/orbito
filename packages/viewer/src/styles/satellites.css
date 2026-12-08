@@ -450,10 +450,6 @@
   font: 15px / 1.5 var(--pd-font);
   color: var(--pd-muted);
 }
-.pd-sats__head .pd-sats__models {
-  margin-top: 8px;
-  font-size: 12px;
-}
 .pd-sats__head .pd-btn {
   display: inline-flex;
   align-items: center;

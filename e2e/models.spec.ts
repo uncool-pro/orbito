@@ -19,6 +19,8 @@ test.afterAll(() => clearSettings(DEMO));
 const mine = () => JSON.parse(readFileSync(MINE, 'utf8')) as { models?: string };
 const capsule = (page: Page) => page.locator('.pd-powercap');
 const power = (page: Page) => capsule(page).getByRole('switch');
+// the dev server watches the settings files: let it see a file written by hand before the board opens
+const settle = (page: Page) => page.waitForTimeout(400);
 const board = async (page: Page) => {
   await page.goto('/#/board/plants');
   await expect(power(page)).toBeVisible();
@@ -56,6 +58,7 @@ test.describe('the models power switch', () => {
   test('keeps what else is in your file, and the team default stays as it is', async ({ page }) => {
     writeFileSync(MINE, '{ "models": "optimal", "theme": "dark" }\n');
     writeFileSync(TEAM, '{ "models": "high" }\n');
+    await settle(page);
     await board(page);
     // your own choice wins over the team's default
     await expect(power(page)).toHaveAttribute('aria-checked', 'false');
@@ -67,6 +70,7 @@ test.describe('the models power switch', () => {
 
   test('follows the team default until you choose, and a press then is your own choice', async ({ page }) => {
     writeFileSync(TEAM, '{ "models": "high" }\n');
+    await settle(page);
     await board(page);
     await expect(power(page)).toHaveAttribute('aria-checked', 'true');
     expect(existsSync(MINE)).toBe(false);
@@ -123,7 +127,9 @@ test.describe('the models power switch', () => {
         (s) =>
           document
             .getAnimations()
-            .filter((a) => a instanceof CSSAnimation && a.effect?.target?.closest('.pd-powercap'))
+            .filter(
+              (a) => a instanceof CSSAnimation && (a.effect as KeyframeEffect | null)?.target?.closest('.pd-powercap'),
+            )
             .filter((a) => a.playState === s).length,
         state,
       );
@@ -138,7 +144,9 @@ test.describe('the models power switch', () => {
         ...new Set(
           document
             .getAnimations()
-            .filter((a) => a instanceof CSSAnimation && a.effect?.target?.closest('.pd-powercap'))
+            .filter(
+              (a) => a instanceof CSSAnimation && (a.effect as KeyframeEffect | null)?.target?.closest('.pd-powercap'),
+            )
             .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k))),
         ),
       ].filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)),
@@ -156,7 +164,9 @@ test.describe('the models power switch', () => {
     await expect(power(page)).toHaveAttribute('aria-checked', 'true');
     // no animation and no transition of the capsule at all, not even a settling one
     const moving = await page.evaluate(
-      () => document.getAnimations().filter((a) => a.effect?.target?.closest('.pd-powercap')).length,
+      () =>
+        document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest('.pd-powercap'))
+          .length,
     );
 
     expect(moving).toBe(0);
