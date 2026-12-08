@@ -156,7 +156,7 @@ const expectSameDrawing = (got: string[], want: string[]) => {
   const sides = (value: string) => {
     const parts = value.split(' ');
     if (parts.length < 1 || parts.length > 4 || !parts.every((p) => /^-?[\d.]+px$/.test(p))) return null;
-    const [t, r = t, b = t, l = r] = parts.map((p) => Number.parseFloat(p));
+    const [t = 0, r = t, b = t, l = r] = parts.map((p) => Number.parseFloat(p));
     return [t, r, b, l];
   };
   const same = (a: string, b: string) => {
