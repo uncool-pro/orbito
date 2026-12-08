@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const MANIFEST = '.orbito/managed.json';
-/** What Orbito installed only for this person (from 0.9.71). */
+/** What Orbito installed only for this person (from 0.9.80). */
 export const LOCAL_MANIFEST = '.orbito/managed.local.json';
 export const PROFILES = '.orbito/models.json';
 export const LOCAL_SETTINGS = '.orbito/settings.local.json';
@@ -30,7 +30,7 @@ export type InstalledSatellite = {
 export type Manifest = {
   version: string;
   items: Record<string, string>;
-  /** The satellites on in this project when it was last updated (from 0.9.71). */
+  /** The satellites on in this project when it was last updated (from 0.9.80). */
   satellites?: Record<string, InstalledSatellite>;
   /** Orbito's satellites the team replaced with its own version: by which, and a fingerprint of Orbito's version then. */
   replaced?: Record<string, { by: string; fingerprint: string }>;

@@ -26,6 +26,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { copyTree, safeProjectFile } from './files.ts';
+import { migrationNote, migrationsSince } from './migrations.ts';
 import { isNewerVersion } from './releases.ts';
 import {
   PERSON_SETTINGS_PATH,
@@ -286,6 +287,14 @@ export const installTeam = ({
   const localManifestFile = join(root, LOCAL_MANIFEST);
   // both lists together: an item this person launched is Orbito's here even when the shared list (a colleague's) lacks it
   result.warnings.push(...checkProject(root, toolVersion(tool)));
+  // the migration guides this project needs, from the version that last updated it (read before it is rewritten below)
+  const lastFile = join(root, PROJECT_FILE);
+  const guides = migrationsSince(
+    tool,
+    readProjectVersion(existsSync(lastFile) ? readFileSync(lastFile, 'utf8') : null)?.orbito,
+    toolVersion(tool),
+  );
+  if (guides.length && existsSync(join(root, MANIFEST))) result.warnings.push(migrationNote(guides));
   const teamList = readManifest(manifestFile, MANIFEST);
   const localList = readManifest(localManifestFile, LOCAL_MANIFEST);
   const before = mergeManifests(teamList?.manifest ?? null, localList?.manifest ?? null);
