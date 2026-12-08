@@ -1,7 +1,7 @@
 # Orbito as one sealed image: the engine and its packages live here, never on the person's computer.
 # The project's folders are mounted from outside (see templates/base/compose.yaml). Details: DOCKER.md
 # Debian 13 (trixie) with Node 24 LTS, pinned by digest: the image changes only through a pull request here
-FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4
+FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143
 
 WORKDIR /orbito
 COPY package.json package-lock.json ./
