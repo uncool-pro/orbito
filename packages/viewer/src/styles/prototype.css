@@ -5,7 +5,6 @@
 }
 .pd-stage {
   display: flex;
-  justify-content: center;
   padding: 32px 24px 64px;
 }
 .pd-stage--device .pd-stage__frame {
@@ -36,6 +35,8 @@
 .pd-sizebar {
   position: sticky;
   top: 0;
+  /* and at the left edge, so a screen scrolled sideways (a zoom above Fit) leaves the switch where it is */
+  left: 0;
   z-index: 5;
   display: flex;
   justify-content: flex-end;
@@ -97,6 +98,8 @@
 .pd-stage__frame {
   flex: none;
   isolation: isolate;
+  /* centred while it fits; a screen larger than the area (a zoom above Fit) starts at the edge and scrolls */
+  margin-inline: auto;
 }
 .pd-devpath {
   pointer-events: auto;
@@ -199,4 +202,15 @@
 .pd-commentstoggle .pd-count {
   background: var(--pd-accent-soft);
   color: var(--pd-accent);
+}
+/* Space held: a plate over the stage lets a drag move the screen; the screen under it gets nothing */
+.pd-pan {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  cursor: grab;
+  touch-action: none;
+}
+.pd-pan[data-drag] {
+  cursor: grabbing;
 }

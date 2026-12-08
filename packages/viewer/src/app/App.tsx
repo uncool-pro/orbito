@@ -15,6 +15,7 @@ import { canvasHash, lastCanvasHash, parseRoute, rememberCanvas, SATELLITES_HASH
 import { pageOfScreen, Shell } from './shell/Shell';
 import { useShell } from './shell/state';
 import { ScreenView } from './ScreenView';
+import { resetProtoZoom } from './protoZoom';
 
 const useHash = () => {
   const [hash, setHash] = useState(window.location.hash);
@@ -47,6 +48,13 @@ export const App = () => {
   useEffect(() => {
     shownBefore.current = target;
   }, [target]);
+
+  // the prototype's zoom stays while you click from screen to screen, and is Fit again when you leave it
+  const inPrototype = route.view === 'screen';
+
+  useEffect(() => {
+    if (!inPrototype) resetProtoZoom();
+  }, [inPrototype]);
 
   if (route.view === 'board') {
     const page = project.pages.find((p) => p.key === route.page) ?? project.pages[0];
