@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
 import { clearSettings } from './settings-helpers.ts';
 
 const DEMO = resolve(dirname(fileURLToPath(import.meta.url)), '../demo');
-const MINE = join(DEMO, '.orbito/settings.local.json');
+const MINE = join(DEMO, '.orbito/local/models.json');
 const TEAM = join(DEMO, '.orbito/settings.json');
 const PERSON = join(DEMO, '.orbito/local/settings.json');
 
@@ -272,7 +272,7 @@ test.describe('the models card and the settings row', () => {
 
     await expect(row).toContainText('Models');
     await expect(row).toContainText('Optimal: fewer tokens. High: more care, more tokens.');
-    await expect(page.locator('.pd-set__card', { hasText: 'Only me' })).toContainText('.orbito/settings.local.json');
+    await expect(page.locator('.pd-set__card', { hasText: 'Only me' })).toContainText('Saved in .orbito/local/');
     await row.getByRole('switch').click();
     await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'true', { timeout: 500 });
     await expect(power(page)).toHaveAttribute('aria-checked', 'true');

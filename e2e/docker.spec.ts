@@ -1,6 +1,15 @@
 // The whole road in the container, and what the seal promises. Runs only with a built image: ORBITO_IMAGE=orbito:dev npm run test:e2e
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -209,13 +218,13 @@ test.describe
       expect(me.ok()).toBe(true);
       expect(readFileSync(join(project, '.orbito/local/settings.json'), 'utf8')).toContain('Z kontenera');
       expect(readFileSync(join(project, '.orbito/settings.json'), 'utf8')).toContain('workStatus');
-      // the model mode of the top bar's switch goes to its own mounted file
+      // the model mode of the top bar's switch goes to its own file in the mounted personal folder
       const mode = await request.post(`${BOARD}/__orbito/settings`, {
         data: { scope: 'models', set: { models: 'high' } },
       });
 
       expect(mode.ok()).toBe(true);
-      expect(readFileSync(join(project, '.orbito/settings.local.json'), 'utf8')).toContain('"models": "high"');
+      expect(readFileSync(join(project, '.orbito/local/models.json'), 'utf8')).toContain('"models": "high"');
       // anything but those files is refused, and a request from another site is too
       const other = await request.post(`${BOARD}/__orbito/settings`, {
         data: { scope: '../screens', set: { name: 'x' } },
@@ -228,6 +237,32 @@ test.describe
       });
 
       expect(cross.status()).toBe(403);
+    });
+
+    test("opens on a fresh clone, where the person's folder is not there yet", async ({ page, request }) => {
+      // a teammate's clone: the personal folder is git-ignored, so it never comes with the repository
+      docker(project, 'compose', 'down', '--timeout', '2');
+      rmSync(join(project, '.orbito/local'), { recursive: true, force: true });
+      docker(project, 'compose', 'up', '-d');
+      await expect(async () => {
+        expect((await request.get(BOARD)).ok()).toBe(true);
+      }).toPass({ timeout: 90_000 });
+      await openBoard(page);
+      // Docker made the mounted folder: a folder where a folder belongs, so nothing on the board is broken
+      expect(statSync(join(project, '.orbito/local')).isDirectory()).toBe(true);
+      const save = () =>
+        request.post(`${BOARD}/__orbito/settings`, { data: { scope: 'local', set: { name: 'Klon' } } });
+
+      // on Linux Docker makes a missing folder for root, and the board (the person's user) cannot write into it until
+      // the update gives it back; on Docker Desktop it is the person's at once
+      if (!(await save()).ok()) {
+        docker(project, 'compose', 'run', '--rm', 'admin', 'update');
+        docker(project, 'compose', 'up', '-d', '--force-recreate', 'renderer');
+        await expect(async () => {
+          expect((await save()).ok()).toBe(true);
+        }).toPass({ timeout: 90_000 });
+      }
+      expect(readFileSync(join(project, '.orbito/local/settings.json'), 'utf8')).toContain('Klon');
     });
 
     test('saves a comment into the project and knows the folder on this computer', async ({ request }) => {
@@ -262,6 +297,9 @@ test.describe
       refuses(project, ...inside('ls', '/project/.git'));
       refuses(project, ...inside('touch', '/project/screens/zapis'));
       refuses(project, ...inside('touch', '/project/orbito.config.ts'));
+      // the rest of .orbito stays read-only: only the person's folder and the two committed files are writable
+      refuses(project, ...inside('touch', '/project/.orbito/managed.json'));
+      refuses(project, ...inside('touch', '/project/.orbito/zapis'));
       refuses(project, ...inside('touch', '/orbito/zapis'));
       expect(docker(project, ...inside('id', '-u')).trim()).not.toBe('0');
     });
