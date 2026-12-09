@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -11,6 +13,7 @@ import {
   loadProject,
 } from '../src';
 import type { BoardLayout, Diagram, Flow, Hotspot, LinkMap, Screen } from '../src';
+import { CARD_UI } from '../src/card-ui.ts';
 import { featuresPage } from './synthetic.ts';
 
 const spot = (to: string, y = 100): Hotspot => ({
@@ -183,6 +186,72 @@ describe('layoutBoard: the board is the flows diagram with live screens', () => 
 
     expect(tip(switched).y).toBe(card(switched, 'a').y - 34);
     expect(start(switched).y).toBe(card(switched, 'c').y);
+  });
+
+  it('keeps no room for a version switch or a tag in a feature where no card has one', () => {
+    const flows: Flow[] = [
+      { key: 'F1', name: 'f', screens: ['a', 'b'] },
+      { key: 'F2', name: 'g', screens: ['c'] },
+    ];
+    const page = { key: 'p', name: 'P', flows };
+    const lay = (ui?: (s: string) => { above: boolean; below: boolean }, room?: (s: string) => boolean) =>
+      layoutBoard({ pages: [page], page, screens, viewports: BUILT_IN_VIEWPORTS, links: {}, ui, room });
+    // the room between the name card and a card, and under the card to the edge of its field
+    const above = (l: BoardLayout, id: string) => {
+      const f = l.fields.find((x) => x.key === card(l, id).field)!;
+
+      return card(l, id).y - (f.head.y + f.head.h);
+    };
+    const below = (l: BoardLayout, id: string) => {
+      const f = l.fields.find((x) => x.key === card(l, id).field)!;
+
+      return f.y + f.h - (card(l, id).y + card(l, id).h);
+    };
+    const all = lay();
+    // b of F1 has a change: F1 keeps both bands for both its cards (its row stays level); F2 has none, so no room
+    const one = lay((id) => ({ above: id === 'b', below: id === 'b' }));
+
+    expect(card(one, 'a').y).toBe(card(one, 'b').y);
+    expect(above(one, 'a')).toBe(above(all, 'a'));
+    expect(below(one, 'a')).toBe(below(all, 'a'));
+    expect(above(all, 'c') - above(one, 'c')).toBe(34);
+    expect(below(all, 'c') - below(one, 'c')).toBe(24);
+    expect(checkDiagram(asDiagram(one))).toEqual([]);
+    // in Approved nothing is drawn around b, but its feature keeps the room, so the switch never moves a field
+    const approved = lay(
+      () => ({ above: false, below: false }),
+      (id) => id === 'b',
+    );
+
+    expect(card(approved, 'a').y).toBe(card(one, 'a').y);
+    expect(card(approved, 'c').y).toBe(card(one, 'c').y);
+  });
+
+  it('keeps room for the interface the viewer draws around a card, as big as its CSS says', () => {
+    const css = readFileSync(new URL('../../viewer/src/styles/changes.css', import.meta.url), 'utf8');
+    const rule = (selector: string) =>
+      css.match(new RegExp(`\\n${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`))![1]!;
+    const px = (block: string, prop: string) => Number(block.match(new RegExp(`\\n\\s*${prop}: (-?\\d+)px;`))![1]);
+    const sw = rule('.pd-card__switch');
+    const tag = rule('.pd-card__review');
+
+    expect(-px(sw, 'top')).toBe(CARD_UI.switchTop);
+    expect(px(sw, 'height')).toBe(CARD_UI.switchH);
+    expect(px(tag, 'margin-top')).toBe(CARD_UI.tagGap);
+    expect(px(tag, 'height')).toBe(CARD_UI.tagH);
+    // the switch sits inside the band above a card, the tag inside the band under it
+    const l = layoutBoard({
+      pages: [{ key: 'p', name: 'P', flows: [{ key: 'F1', name: 'f', screens: ['a'] }] }],
+      page: { key: 'p', name: 'P', flows: [{ key: 'F1', name: 'f', screens: ['a'] }] },
+      screens,
+      viewports: BUILT_IN_VIEWPORTS,
+      links: {},
+    });
+    const a = card(l, 'a');
+    const f = l.fields[0]!;
+
+    expect(a.y - CARD_UI.switchTop).toBeGreaterThanOrEqual(f.head.y + f.head.h);
+    expect(a.frame.y + a.frame.h + CARD_UI.tagGap + CARD_UI.tagH).toBeLessThanOrEqual(f.y + f.h);
   });
 
   it('starts an arrow beside the element that triggers it', () => {

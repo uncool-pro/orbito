@@ -189,6 +189,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     },
     [changes, changeView, inView],
   );
+  // a feature a change touches keeps the room for its interface in Approved too: the switch never moves a field
+  const room = useCallback((id: string) => changes.touching(id).length > 0, [changes]);
   // the board is the flows diagram drawn with live screens: one field per feature, the same engine as the Flows view.
   // Until the probe has found the links the cards stand in their places without arrows
   const layout: BoardLayout = useMemo(
@@ -204,8 +206,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
         shared,
         measure,
         ui,
+        room,
       }),
-    [project, viewPage, flowKey, byId, viewLinks, shared, measure, ui],
+    [project, viewPage, flowKey, byId, viewLinks, shared, measure, ui, room],
   );
 
   const root = useRef<HTMLDivElement>(null);
