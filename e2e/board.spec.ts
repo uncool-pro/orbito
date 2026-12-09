@@ -23,6 +23,8 @@ const approved = (page: Page) => page.addInitScript(() => localStorage.setItem('
 const openBoard = async (page: Page, address = '#/board/plants') => {
   await page.goto(`/${address}`);
   await expect(cardOf(page, 'plant-list')).toBeVisible();
+  // the arrows are drawn once the links are known, and the first view is fitted to them: from then on the board stays
+  await expect(page.locator('.pd-edge').first()).toBeAttached();
 };
 
 const centre = async (page: Page, id: string) => {

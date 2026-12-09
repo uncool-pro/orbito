@@ -299,11 +299,21 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     const ro = new ResizeObserver(() => {
       if (el.clientWidth && el.clientHeight) refit();
     });
+    // the person's hand on the board (a press, a wheel, a key) ends it: from then on the view is theirs, even before it moves
+    const own = () => {
+      autoView.current = null;
+    };
 
     ro.observe(el);
+    el.addEventListener('pointerdown', own, true);
+    el.addEventListener('wheel', own, { capture: true, passive: true });
+    window.addEventListener('keydown', own, true);
 
     return () => {
       ro.disconnect();
+      el.removeEventListener('pointerdown', own, true);
+      el.removeEventListener('wheel', own, true);
+      window.removeEventListener('keydown', own, true);
       window.clearTimeout(saveTimer);
       controller.destroy();
       release();

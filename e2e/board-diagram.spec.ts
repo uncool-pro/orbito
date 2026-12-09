@@ -5,6 +5,8 @@ import type { Page } from '@playwright/test';
 // states under their step, alternative and error flows as branches one row lower, ways into another feature as exit
 // cards, arrows that start beside the element that triggers them. The left panel lists the same features.
 
+type Box = { x: number; y: number; width: number; height: number };
+
 const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
 const box = async (page: Page, id: string) => (await cardOf(page, id).boundingBox())!;
 
@@ -39,7 +41,16 @@ test.describe('the board as a diagram', () => {
 
     // "Water from the weekly schedule" leaves the main path and joins it at the detail: below it, not in a row of its own
     expect(branch.y).toBeGreaterThan(main.y + main.height);
-    await expect(page.locator('.pd-field')).toHaveCount(1);
+    // in the field of "Water a plant": one field per happy flow, the alternative and error flows in the one they leave
+    await expect(page.locator('.pd-field')).toHaveCount(2);
+    const fields = await Promise.all(
+      (await page.locator('.pd-field').all()).map(async (f) => (await f.boundingBox())!),
+    );
+    const inside = (r: Box, f: Box) =>
+      r.x >= f.x && r.y >= f.y && r.x + r.width <= f.x + f.width && r.y + r.height <= f.y + f.height;
+    const home = fields.find((f) => inside(main, f))!;
+
+    expect(inside(branch, home)).toBe(true);
     // the main path stays in one row, its title rows on one line
     const row = await Promise.all(['plant-list', 'plant-detail', 'watered'].map((id) => box(page, id)));
 
@@ -98,6 +109,56 @@ test.describe('the board as a diagram', () => {
       const count = await page.locator('.pd-pages__page.is-on .pd-tree__code').textContent();
 
       expect(Number(count)).toBe(fields.length);
+    }
+  });
+
+  test('draws a screen two features pass through once: a small card in the other takes you to it', async ({ page }) => {
+    await approved(page);
+    await open(page, '#/board/plants');
+    // "Add a plant" starts at the list "Water a plant" draws
+    await expect(page.locator('[data-card][data-screen="plant-list"]')).toHaveCount(1);
+    const ref = page.locator('.pd-dg-ref[data-ref="plant-list"]');
+
+    await expect(ref).toBeVisible();
+    await expect(ref).toContainText('List');
+    await expect(ref).toContainText('P1');
+    // its arrow is drawn as if the screen were there
+    await expect(page.locator('[data-edge^="ref:"]').first()).toBeAttached();
+    await ref.click();
+    // selected, as a click on it would
+    await expect(cardOf(page, 'plant-list')).toHaveClass(/pd-card--hl/);
+    const root = (await page.locator('.pd-board').boundingBox())!;
+    const live = await box(page, 'plant-list');
+
+    expect(live.x).toBeGreaterThanOrEqual(root.x);
+    expect(live.x + live.width).toBeLessThanOrEqual(root.x + root.width);
+  });
+
+  test('fits the page into the part of the board no panel, bar or island covers', async ({ page }) => {
+    for (const [address, first] of [
+      ['#/board/plants', 'plant-list'],
+      ['#/board/account', 'schedule'],
+    ] as const) {
+      await open(page, address, first);
+      const check = async () => {
+        const root = (await page.locator('.pd-board').boundingBox())!;
+        const island = (await page.locator('.pd-island').boundingBox())!;
+        const fields = await Promise.all(
+          (await page.locator('.pd-field').all()).map(async (f) => (await f.boundingBox())!),
+        );
+
+        for (const f of fields) {
+          expect(f.x).toBeGreaterThanOrEqual(root.x - 1);
+          expect(f.x + f.width).toBeLessThanOrEqual(root.x + root.width + 1);
+          expect(f.y + f.height).toBeLessThanOrEqual(island.y + 1);
+        }
+      };
+
+      // the first view
+      if (address.endsWith('account')) await check();
+      await page.keyboard.press('Shift+Digit1');
+      await page.waitForTimeout(400);
+      await check();
     }
   });
 });
