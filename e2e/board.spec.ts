@@ -321,10 +321,23 @@ test.describe('prototype', () => {
   });
 
   test('an unknown screen shows a way back instead of an empty page', async ({ page }) => {
+    // the person was on a page's board, then followed an address of a screen the project does not have
+    await page.goto('/#/board/account');
+    await expect(page.locator('[data-pd-card]').first()).toBeVisible();
     await page.goto('/#/s/nope');
-    await expect(page.getByText('nope')).toBeVisible();
-    await page.locator('.pd-doc a').click();
-    await expect(page).toHaveURL(/#\/board/);
+    const missing = page.locator('.pd-missing');
+
+    await expect(missing.getByRole('heading', { name: 'No such screen' })).toBeVisible();
+    await expect(missing).toContainText('“nope”');
+    // inside the shell: the top bar (on the page the person was on) and the island stay
+    await expect(page.locator('.pd-top')).toBeVisible();
+    await expect(page.locator('.pd-crumbs')).toContainText('Schedule & profile');
+    await expect(page.locator('.pd-island')).toBeVisible();
+    // one way back: the board of that page
+    await expect(missing.getByRole('link')).toHaveCount(1);
+    await missing.getByRole('link', { name: 'Back to board' }).click();
+    await expect(page).toHaveURL(/#\/board\/account$/);
+    await expect(page.locator('.pd-missing')).toHaveCount(0);
   });
 });
 

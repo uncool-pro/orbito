@@ -214,3 +214,54 @@
 .pd-pan[data-drag] {
   cursor: grabbing;
 }
+/* an address of a screen the project does not have: a card in the middle of the stage, one way back */
+.pd-missing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 32px 24px 96px;
+  background: var(--pd-bg);
+}
+.pd-missing__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 360px;
+  padding: 32px;
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-lg);
+  background: var(--pd-surface);
+  box-shadow: var(--pd-shadow-card);
+  text-align: center;
+  font-family: var(--pd-font);
+}
+.pd-missing__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 8px;
+  border-radius: var(--pd-r-md);
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent);
+}
+.pd-missing h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--pd-ink);
+}
+.pd-missing p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--pd-muted);
+}
+.pd-missing .pd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}

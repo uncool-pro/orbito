@@ -19,6 +19,7 @@ const en = {
   backToFlows: 'Back to flows',
   resizePages: 'Drag to show more or fewer pages (or use the arrow keys)',
   notFound: 'No such screen',
+  notFoundLead: (id: string) => `This project has no screen called “${id}”. It may have been renamed or removed.`,
   problems: 'Problems in the project',
   note: 'Note',
   findings: 'Findings',

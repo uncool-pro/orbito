@@ -14,6 +14,7 @@ import { canvasHash, lastCanvasHash, parseRoute, rememberCanvas, SATELLITES_HASH
 
 import { pageOfScreen, Shell } from './shell/Shell';
 import { useShell } from './shell/state';
+import { NoSuchScreen } from './NoSuchScreen';
 import { ScreenView } from './ScreenView';
 import { resetProtoZoom } from './protoZoom';
 
@@ -145,14 +146,14 @@ export const App = () => {
       );
     }
 
+    // an address of a screen the project does not have: the shell stays, on the page the person was on
+    const last = parseRoute(lastCanvasHash());
+    const lastPage = 'page' in last ? project.pages.find((p) => p.key === last.page) : undefined;
+
     return (
-      <div className="pd-doc">
-        <h1>{t.notFound}</h1>
-        <p>
-          <code>{route.screen}</code>
-        </p>
-        <a href={lastCanvasHash()}>{t.backToBoard}</a>
-      </div>
+      <Shell mode="prototype" page={lastPage}>
+        <NoSuchScreen id={route.screen} page={lastPage?.key} />
+      </Shell>
     );
   }
 
