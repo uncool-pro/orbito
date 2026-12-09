@@ -753,7 +753,17 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
             <EdgeLabel key={`l${e.id}`} edge={e} className={`pd-dg-label ${edgeClass(e, hue(e.field), false)}`} />
           ))}
         {layout.fields.map((f) => (
-          <div key={`h${f.key}`} className="pd-field__head" style={{ left: f.head.x, top: f.head.y, height: f.head.h }}>
+          <div
+            key={`h${f.key}`}
+            className="pd-field__head"
+            // within its field, the same distance from the right edge as from the left: the pills shrink, never spill
+            style={{
+              left: f.head.x,
+              top: f.head.y,
+              height: f.head.h,
+              maxWidth: f.x + f.w - f.head.x - (f.head.x - f.x),
+            }}
+          >
             <a
               className="pd-dg-head"
               style={{ width: f.head.w, height: f.head.h }}
@@ -765,9 +775,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
               <b>{f.name}</b>
               <span>{f.meta}</span>
             </a>
-            {f.flows.map((k) => (
-              <FeaturePills key={k} id={flowStatusId(page.key, k)} entry={flowStatus(k)} />
-            ))}
+            {/* the feature's own (its main flow's); the flows that branch off it carry theirs in the left panel */}
+            <FeaturePills id={flowStatusId(page.key, f.flows[0]!)} entry={flowStatus(f.flows[0]!)} />
           </div>
         ))}
         {layout.refs.map((n) => (

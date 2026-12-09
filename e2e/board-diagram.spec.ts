@@ -1,9 +1,16 @@
 import { expect, test } from '@playwright/test';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import type { Page } from '@playwright/test';
+
+import { clearSettings, setSettings } from './settings-helpers.ts';
 
 // The board is the flows diagram drawn with live screens (core/src/layout.ts, `layoutBoard`): one field per feature,
 // states under their step, alternative and error flows as branches one row lower, ways into another feature as exit
 // cards, arrows that start beside the element that triggers them. The left panel lists the same features.
+
+const DEMO = resolve(dirname(fileURLToPath(import.meta.url)), '../demo');
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -209,6 +216,32 @@ test.describe('the board as a diagram', () => {
         }
       })
       .toBe(true);
+  });
+
+  test('keeps the status and stage of a feature inside its field, however narrow', async ({ page, request }) => {
+    clearSettings(DEMO);
+    await setSettings(request, 'team', { workStatus: true, handoverStages: true });
+    try {
+      for (const [address, first] of [
+        ['#/board/plants', 'plant-list'],
+        ['#/board/account', 'schedule'],
+      ] as const) {
+        await open(page, address, first);
+        await expect(page.locator('.pd-field__head .pd-handover').first()).toBeVisible();
+        const spill = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>('.pd-field__head')].map((head, i) => {
+            const field = document.querySelectorAll<HTMLElement>('.pd-field')[i]!.getBoundingClientRect();
+            const pills = [...head.querySelectorAll('.pd-status')].map((p) => p.getBoundingClientRect().right);
+
+            return Math.max(0, ...pills) - field.right;
+          }),
+        );
+
+        for (const over of spill) expect(over).toBeLessThanOrEqual(0);
+      }
+    } finally {
+      clearSettings(DEMO);
+    }
   });
 
   test('keeps the ways into another feature quiet until a card, a field name or the arrow itself is pointed at', async ({
