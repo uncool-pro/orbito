@@ -9,7 +9,7 @@ import type { GEdge } from './diagram-structure.ts';
 import type { CrossShown, Placement } from './diagram-arrange.ts';
 import { LANE_BASE, labelW, shownLabel } from './diagram-units.ts';
 import type { Ctx } from './diagram-units.ts';
-import type { DiagramEdge } from './diagram.ts';
+import type { DiagramCards, DiagramEdge, DiagramNode } from './diagram.ts';
 
 /** An arrow to route: its sides when they follow from where its cards stand, or its channel above a row. */
 export type Todo = {
@@ -324,4 +324,39 @@ export const routeEdges = (
   }
 
   return routed;
+};
+
+/**
+ * The last step on a board, once the drawing is in its margin: an arrow that meets a screen's card on its top or bottom,
+ * where the card draws nothing in the room kept for its interface, runs on to the card itself, so it never starts or
+ * ends in that empty room. Exit cards and the small cards of screens drawn elsewhere keep no room.
+ */
+export const ontoCards = (
+  edges: readonly DiagramEdge[],
+  nodes: readonly DiagramNode[],
+  inset: NonNullable<DiagramCards['inset']>,
+): DiagramEdge[] => {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+
+  return edges.map((e) => {
+    if (e.pts.length < 2) return e;
+    const pts = e.pts.map((p) => ({ ...p }));
+    const end = (i: number, j: number, id: string) => {
+      const n = byId.get(id);
+
+      if (!n || n.kind === 'exit' || n.ref) return;
+      const p = pts[i]!;
+      const q = pts[j]!;
+      const room = inset(n.screen);
+
+      if (Math.abs(q.x - p.x) > 0.5) return;
+      if (Math.abs(p.y - n.y) < 0.5 && !room.drawn.above) p.y += room.above;
+      else if (Math.abs(p.y - (n.y + n.h)) < 0.5 && !room.drawn.below) p.y -= room.below;
+    };
+
+    end(0, 1, e.from);
+    end(pts.length - 1, pts.length - 2, e.to);
+
+    return { ...e, pts };
+  });
 };

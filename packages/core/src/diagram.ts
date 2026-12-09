@@ -20,7 +20,7 @@
  */
 import { arrangePage, drawFeatures, metaOf, placeFeature, showFeature } from './diagram-arrange.ts';
 import type { CrossShown } from './diagram-arrange.ts';
-import { planEdges, routeEdges, spreadPorts } from './diagram-edges.ts';
+import { ontoCards, planEdges, routeEdges, spreadPorts } from './diagram-edges.ts';
 import { placeLabels } from './diagram-labels.ts';
 import type { Obstacle, Pt, Rect } from './diagram-route.ts';
 import { buildStructure } from './diagram-structure.ts';
@@ -122,6 +122,13 @@ export type DiagramCards = {
    * starts on the card's edge right beside it. Nothing: the arrow starts where the layout finds room.
    */
   anchor?: (from: string, to: string) => Pt | undefined;
+  /**
+   * Room kept above and below a screen's card for what is drawn around it (the board's version switch above, its tag
+   * below), and whether the card draws it now. The card is laid out with that room, a link's start is measured from the
+   * card itself, and an arrow that meets the card's top or bottom where nothing is drawn runs on to the card, never
+   * ending in the empty room.
+   */
+  inset?: (screen: string) => { above: number; below: number; drawn: { above: boolean; below: boolean } };
   space?: Partial<DiagramSpace>;
   /** `all`: every arrow carries its label, on a page too (the board). By default a page labels only the ways between features. */
   labels?: 'all';
@@ -290,7 +297,25 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     allLabels: cards?.labels === 'all',
   };
   /** The card of a node: its screen's own size, an exit card's, or the level's one size. */
-  const sizeOf = (n: GNode): Size => (n.kind === 'exit' ? c.exit : (cards?.size(n.screen) ?? size));
+  /** A screen's card with the room around it for its interface. */
+  const boxOf = (screen: string): Size => {
+    const s = cards!.size(screen);
+    const room = cards!.inset?.(screen);
+
+    return room ? { w: s.w, h: room.above + s.h + room.below } : s;
+  };
+  const sizeOf = (n: GNode): Size => (n.kind === 'exit' ? c.exit : cards ? boxOf(n.screen) : size);
+  /** Where a link starts in its card, measured from the top of the card's box. */
+  const inset = cards?.inset;
+  const anchor =
+    cards?.anchor &&
+    (inset
+      ? (from: string, to: string): Pt | undefined => {
+          const p = cards.anchor!(from, to);
+
+          return p && { x: p.x, y: p.y + inset(from).above };
+        }
+      : cards.anchor);
   const pick =
     level === 'feature'
       ? (structure.groups.find((g) => g.flows.some((f) => f.key === options.flowKey)) ?? structure.groups[0])
@@ -333,7 +358,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   const fieldRect = new Map(drawn.fields.map((f) => [f.key, { x: f.x, y: f.y, w: f.w, h: f.h } as Rect]));
   const placed = { rect: drawn.rect, field: drawn.field };
   const todo = planEdges(placements, origins, crossShown, placed);
-  const routed = routeEdges(todo, spreadPorts(todo, placed, c), placed, obstacles, fieldRect, c, cards?.anchor);
+  const routed = routeEdges(todo, spreadPorts(todo, placed, c), placed, obstacles, fieldRect, c, anchor);
   const labelled = placeLabels(routed, obstacles, c);
   const edges = routed.map((e) => {
     const r = labelled.get(e);
@@ -347,7 +372,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     h,
     fields: drawn.fields,
     nodes: drawn.nodes,
-    edges,
+    edges: inset ? ontoCards(edges, drawn.nodes, inset) : edges,
     counts,
     screens,
     warnings: [

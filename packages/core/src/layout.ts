@@ -206,38 +206,6 @@ const bandsFor = (b: BoardInput, input: DiagramInput): ((screen: string) => Band
 const trigger = (links: LinkMap | null, from: string, to: string): Hotspot | undefined =>
   [...(links?.[from] ?? [])].filter((h) => h.to === to).sort((a, b) => a.y - b.y || a.x - b.x)[0];
 
-/**
- * An arrow that meets a card on its top or bottom edge, where the card has no interface, is drawn on to the card itself:
- * it never starts or ends in the empty room kept for a version switch or a tag.
- */
-const toTheCard = (
-  e: DiagramEdge,
-  nodes: ReadonlyMap<string, DiagramNode>,
-  ui: BoardInput['ui'],
-  bands: (screen: string) => Bands,
-): DiagramEdge => {
-  if (!ui || e.pts.length < 2) return e;
-  const pts = e.pts.map((p) => ({ ...p }));
-  const end = (i: number, j: number, id: string) => {
-    const n = nodes.get(id);
-
-    if (!n || n.kind === 'exit' || n.ref) return;
-    const p = pts[i]!;
-    const q = pts[j]!;
-    const has = ui(n.screen);
-    const band = bands(n.screen);
-
-    if (Math.abs(q.x - p.x) > 0.5) return;
-    if (Math.abs(p.y - n.y) < 0.5 && !has.above) p.y += band.above;
-    else if (Math.abs(p.y - (n.y + n.h)) < 0.5 && !has.below) p.y -= band.below;
-  };
-
-  end(0, 1, e.from);
-  end(pts.length - 1, pts.length - 2, e.to);
-
-  return { ...e, pts };
-};
-
 /** Lays the board out: every card and arrow of a page (or of one feature), from the structure of its flows. */
 export const layoutBoard = (b: BoardInput): BoardLayout => {
   const vpOf = (s: Screen): Viewport =>
@@ -270,33 +238,22 @@ export const layoutBoard = (b: BoardInput): BoardLayout => {
   // the engine lays out each card with the bands of its interface (see UI_ABOVE)
   const input = inputOf(b);
   const bands = bandsFor(b, input);
-  const boxOf = (id: string) => {
-    const s = sizeOf(id);
-    const band = bands(id);
-
-    return { w: s.w, h: band.above + s.h + band.below };
-  };
-  const anchorInBox = (from: string, to: string): Pt | undefined => {
-    const p = anchor(from, to);
-
-    return p && { x: p.x, y: p.y + bands(from).above };
-  };
+  const ui = b.ui;
   const cards: DiagramCards = {
-    size: boxOf,
+    size: sizeOf,
     exit: EXIT_CARD,
-    anchor: anchorInBox,
+    anchor,
+    // without `ui` every card keeps both bands and an arrow ends where the engine puts it
+    inset: (id) => ({ ...bands(id), drawn: ui ? ui(id) : { above: true, below: true } }),
     space: BOARD_SPACE,
     labels: 'all',
   };
-  const d0 = buildDiagram(input, {
+  const d = buildDiagram(input, {
     level: b.flowKey ? 'feature' : 'page',
     flowKey: b.flowKey,
     show: EVERYTHING,
     cards,
   });
-
-  const nodeOf = new Map(d0.nodes.map((n) => [n.id, n]));
-  const d = { ...d0, edges: d0.edges.map((e) => toTheCard(e, nodeOf, b.ui, bands)) };
 
   return {
     w: d.w,
