@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
 import type React from 'react';
 
-import type { BoardLayout, Card, Change } from '@uncool-pro/orbito-core';
+import type { BoardLayout, Card, Change, ChangesInView } from '@uncool-pro/orbito-core';
 
 import { openScreen } from '../app/routes';
 import { useShell } from '../app/shell/state';
@@ -13,11 +13,14 @@ import { canvasSize } from '../canvas/fit';
 import type { Area } from '../canvas/fit';
 import { isTextField } from '../dom';
 import { outsideScreens } from '../notation/light';
+import { standingFor } from './view';
 
 /** How close the camera comes to a screen it brings into view. */
 const JUMP_MIN_K = 0.7;
-/** How long a card picked in the bar of changes flashes. */
+/** How long a card the camera jumps to flashes. */
 const FLASH_MS = 1800;
+/** The last focus request a board flashed a card for: a board opened later on the same selection does not flash again. */
+let flashedFor = 0;
 
 /**
  * Selection, clicks and keys on the board. A click on a screen selects it and shows its details on the right (in the
@@ -30,27 +33,30 @@ export const useBoardSelection = ({
   ctrl,
   root,
   layout,
-  placeOf,
+  inView,
   setActive,
   bringIntoView,
+  follow,
   fitAll,
 }: {
   ctrl: MutableRefObject<CanvasController | null>;
   root: RefObject<HTMLDivElement | null>;
   layout: BoardLayout;
-  /** The approved screen whose place a card shows, in the view drawn. */
-  placeOf: (screen: string) => string | undefined;
+  /** What the view drawn shows where: the approved screen whose place a card shows, the version shown in a place. */
+  inView: Pick<ChangesInView, 'placeOf' | 'shownIn'>;
   setActive: Dispatch<SetStateAction<string | null>>;
   bringIntoView: (r: Area, minK: number) => void;
+  /** The camera on a screen's card, staying there until the person moves the board. */
+  follow: (screen: string, minK: number) => void;
   fitAll: () => Camera;
 }) => {
   const { selected, select, focusTick, inspectorOpen, togglePanel, commentsOn, openComments, chooseVersion } =
     useShell();
   const layoutRef = useRef(layout);
-  const placeOfRef = useRef(placeOf);
+  const inViewRef = useRef(inView);
 
   layoutRef.current = layout;
-  placeOfRef.current = placeOf;
+  inViewRef.current = inView;
 
   // a change picked in the bar over the board: the camera goes to its first changed screen, showing that change's
   // version there (whatever the card showed before), and the card flashes once
@@ -58,19 +64,22 @@ export const useBoardSelection = ({
   const flashTimer = useRef(0);
   /** The screen of a change the camera goes to once the layout shows it (after a version was chosen on its card). */
   const [landing, setLanding] = useState<string | null>(null);
+  const flashCard = useCallback((key: string) => {
+    setFlash(null);
+    window.clearTimeout(flashTimer.current);
+    // a frame later, so that a second click on the same change flashes again
+    requestAnimationFrame(() => setFlash(key));
+    flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
+  }, []);
   const land = useCallback(
     (card: Card) => {
       if (!ctrl.current) return;
       bringIntoView(card, JUMP_MIN_K);
       select(card.screenId);
       if (!inspectorOpen) togglePanel('inspector');
-      setFlash(null);
-      window.clearTimeout(flashTimer.current);
-      // a frame later, so that a second click on the same change flashes again
-      requestAnimationFrame(() => setFlash(card.key));
-      flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
+      flashCard(card.key);
     },
-    [ctrl, bringIntoView, select, inspectorOpen, togglePanel],
+    [ctrl, bringIntoView, select, inspectorOpen, togglePanel, flashCard],
   );
   const jumpToChange = useCallback(
     (change: Change) => {
@@ -84,7 +93,7 @@ export const useBoardSelection = ({
         // its place shows another version (the approved one, or another change's): show this change's there first
         const place = s.replaces;
 
-        if (place !== undefined && cards.some((c) => placeOfRef.current(c.screenId) === place)) {
+        if (place !== undefined && cards.some((c) => inViewRef.current.placeOf(c.screenId) === place)) {
           chooseVersion(place, s.id);
           setLanding(s.id);
 
@@ -137,12 +146,28 @@ export const useBoardSelection = ({
     );
   }, [selected, setActive]);
 
-  // a screen picked in the left panel or the search: bring its first card into view
+  // a screen picked in the left panel or the search, or opened from the prototype: its first card (the one that stands
+  // for it in this view: a version of a change is drawn in the place of the screen it replaces) selected and in view,
+  // and the camera stays on it until the person moves the board; a new request flashes the card
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a focus request moves the camera, a plain selection does not
   useEffect(() => {
-    const c = selected ? layoutRef.current.cards.find((x) => x.screenId === selected) : undefined;
+    const cards = layoutRef.current.cards;
+    const id = selected
+      ? standingFor(
+          cards.map((c) => c.screenId),
+          selected,
+          inViewRef.current,
+        )
+      : undefined;
+    const card = id === undefined ? undefined : cards.find((c) => c.screenId === id);
 
-    if (c && ctrl.current && focusTick) bringIntoView(c, JUMP_MIN_K);
+    if (!card || !ctrl.current || !focusTick) return;
+    if (card.screenId !== selected) select(card.screenId);
+    follow(card.screenId, JUMP_MIN_K);
+    if (focusTick > flashedFor) {
+      flashedFor = focusTick;
+      flashCard(card.key);
+    }
   }, [focusTick]);
 
   /** What is under the pointer, not the event target: whatever the browser picks as a click's target (a captured

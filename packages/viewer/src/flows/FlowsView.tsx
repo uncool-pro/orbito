@@ -23,6 +23,7 @@ import { dotStep } from '../board/dots';
 import { FilterBar } from './Controls';
 import { indexWorld, light as lightWorld } from '../notation/light';
 import type { Lit } from '../notation/light';
+import { standingFor } from '../board/view';
 import { DiagramDrawing } from './Diagram';
 import { makeMeasure } from './measure';
 
@@ -33,7 +34,7 @@ import { makeMeasure } from './measure';
  * stale as long as the structure is kept (a screen that is gone, or a link the diagram does not show, is flagged).
  */
 export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
-  const { project, links, shared, screens: byId, nameOf } = useViewer();
+  const { project, links, shared, screens: byId, nameOf, changes } = useViewer();
   const t = useT();
   const level = flowKey ? 'feature' : 'page';
   const [pick, setPick] = useState<Partial<DiagramShow>>({});
@@ -42,7 +43,8 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     [level, pick],
   );
   const measure = useMemo(() => makeMeasure(), []);
-  const { selected, select, focusTick, canvas } = useShell();
+  const { selected, select, focusTick, canvas, changeView, versionChoices } = useShell();
+  const inView = useMemo(() => changes.view(changeView, versionChoices), [changes, changeView, versionChoices]);
   const root = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const ctrl = useRef<CanvasController | null>(null);
@@ -154,14 +156,26 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       );
   }, [diagram]);
 
-  // a step picked in the left panel, the search or the findings: bring it into view
+  // a step picked in the left panel, the search or the findings, or opened from the prototype: selected and in view (the
+  // diagram draws the approved screens, so a version of a change lands on the screen it replaces). A jump is the person's
+  // choice of view: the diagram is not fitted again over it
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a focus request moves the camera, a plain selection does not
   useEffect(() => {
-    const n = selected ? diagram?.nodes.find((x) => x.screen === selected && x.kind !== 'exit' && !x.ref) : undefined;
+    const live = diagram?.nodes.filter((x) => x.kind !== 'exit' && !x.ref) ?? [];
+    const id = selected
+      ? standingFor(
+          live.map((x) => x.screen),
+          selected,
+          inView,
+        )
+      : undefined;
+    const n = id === undefined ? undefined : live.find((x) => x.screen === id);
     const el = root.current;
 
-    if (n && el && ctrl.current && focusTick)
-      ctrl.current.set(centerOn(ctrl.current.camera, n, { w: el.clientWidth, h: el.clientHeight }, 0.9));
+    if (!n || !el || !ctrl.current || !focusTick) return;
+    if (n.screen !== selected) select(n.screen);
+    touched.current = true;
+    ctrl.current.set(centerOn(ctrl.current.camera, n, { w: el.clientWidth, h: el.clientHeight }, 0.9));
   }, [focusTick, diagram]);
 
   // hover: the arrow under the pointer (or the arrows of the card under it) thickens, the others fade. Set on the

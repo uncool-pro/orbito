@@ -15,3 +15,19 @@ export const cardUi =
       below: !!entry,
     };
   };
+
+/**
+ * Which of the screens drawn (`drawn`: the screens of the cards on a board, the steps of a diagram) stands for `screen`:
+ * the screen itself; else, for a screen with versions, the one shown in its place (Latest: a change's version) or the
+ * place itself (the approved screen). A prototype or a search can name a version the canvas draws under another id.
+ */
+export const standingFor = (
+  drawn: readonly string[],
+  screen: string,
+  inView: Pick<ChangesInView, 'shownIn' | 'placeOf'>,
+): string | undefined => {
+  const has = new Set(drawn);
+  const place = inView.placeOf(screen);
+
+  return [screen, inView.shownIn(screen), ...(place === undefined ? [] : [place])].find((id) => has.has(id));
+};

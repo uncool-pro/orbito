@@ -76,9 +76,10 @@ export const useBoardCamera = ({
   const [mounted, setMounted] = useState<Set<string>>(() => new Set());
   const mountedRef = useRef(mounted);
   const layoutRef = useRef(layout);
-  /** The camera the board set by itself (the first view), while the person has not moved it: fitted again when the
-   * links come in or the board changes size (a side panel opened or closed). */
-  const autoView = useRef<Camera | null>(null);
+  /** The camera the board set by itself, while the person has not moved it: the first view, or a jump to a screen (`to`).
+   * Set again when the links come in (they place the features, so a card may move) or the board changes size (a side
+   * panel opened or closed): the first view is fitted again, a jump stays on its card. */
+  const autoView = useRef<{ camera: Camera; to?: { screen: string; minK: number } } | null>(null);
 
   prefsRef.current = { wheelZooms };
   layoutRef.current = layout;
@@ -88,20 +89,34 @@ export const useBoardCamera = ({
     () => fitIn({ x: 0, y: 0, w: layoutRef.current.w, h: layoutRef.current.h }, freeArea(root.current), 1),
     [root],
   );
-  /** Fits the first view again, unless the person moved the camera since the board last placed it. */
+  /** The camera on a screen's card, in the middle of the free area, at least at `minK`; none when no card shows it. */
+  const onCard = useCallback(
+    (c: Camera, to: { screen: string; minK: number }) => {
+      const card = layoutRef.current.cards.find((x) => x.screenId === to.screen);
+
+      return card ? centerIn(c, card, freeArea(root.current), to.minK) : undefined;
+    },
+    [root],
+  );
+  /** Places the camera the board chose again (the first view, or the card it jumped to), unless the person moved it since. */
   const refit = useCallback(() => {
     const c = ctrl.current;
     const was = autoView.current;
 
     if (!c || !was) return;
-    if (c.camera.k !== was.k || c.camera.x !== was.x || c.camera.y !== was.y) {
+    const at = was.camera;
+
+    if (c.camera.k !== at.k || c.camera.x !== at.x || c.camera.y !== at.y) {
       autoView.current = null;
 
       return;
     }
-    c.set(fitWidth());
-    autoView.current = c.camera;
-  }, [fitWidth]);
+    const next = was.to ? onCard(c.camera, was.to) : fitWidth();
+
+    if (!next) return;
+    c.set(next);
+    autoView.current = { camera: c.camera, to: was.to };
+  }, [fitWidth, onCard]);
 
   /** Cards near the view get their live screen and keep it until they are a whole view away (see `liveCards`). */
   const mountVisible = useCallback(
@@ -172,7 +187,7 @@ export const useBoardCamera = ({
 
     ctrl.current = controller;
     controller.set(controller.camera);
-    autoView.current = readView(viewKey) ? null : controller.camera;
+    autoView.current = readView(viewKey) ? null : { camera: controller.camera };
     canvas.current = {
       zoomBy: (f) => {
         const { w, h } = canvasSize(root.current);
@@ -230,5 +245,23 @@ export const useBoardCamera = ({
     [root],
   );
 
-  return { ctrl, mounted, fitAll, bringIntoView };
+  /**
+   * A jump to a screen (a pick in the search or the left panel, a screen opened from the prototype): the camera on its
+   * card, and it stays there, like the first view, until the person moves the board, also when the links come in and
+   * the features are placed again.
+   */
+  const follow = useCallback(
+    (screen: string, minK: number) => {
+      const c = ctrl.current;
+      const to = { screen, minK };
+      const next = c && onCard(c.camera, to);
+
+      if (!c || !next) return;
+      c.set(next);
+      autoView.current = { camera: c.camera, to };
+    },
+    [onCard],
+  );
+
+  return { ctrl, mounted, fitAll, bringIntoView, follow };
 };
