@@ -72,7 +72,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const activeRef = useRef(active);
 
   activeRef.current = active;
-  const { ctrl, mounted, fitAll, bringIntoView, follow } = useBoardCamera({
+  const { ctrl, mounted, bringIntoView, follow } = useBoardCamera({
     root,
     world,
     layout,
@@ -83,13 +83,11 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   });
   const { flash, jumpToChange, onClick, onDoubleClick } = useBoardSelection({
     ctrl,
-    root,
     layout,
     inView,
     setActive,
     bringIntoView,
     follow,
-    fitAll,
   });
   // the screen under the pointer, the screens it leads to and comes from, and the arrows of the feature that touch it;
   // or the arrow under the pointer and its two ends

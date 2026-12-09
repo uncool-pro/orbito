@@ -1,16 +1,17 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import type { BoardLayout, LinkMap } from '@uncool-pro/orbito-core';
 
 import { setZoom, useShell } from '../app/shell/state';
-import { visibleWorld, zoomAt } from '../canvas/camera';
+import { visibleWorld, zoomAt, zoomTo } from '../canvas/camera';
 import type { Camera } from '../canvas/camera';
 import { CanvasController } from '../canvas/controller';
 import type { Scroller } from '../canvas/controller';
 import { canvasSize, centerIn, fitIn, freeArea } from '../canvas/fit';
 import type { Area } from '../canvas/fit';
 import { placeWorld } from '../canvas/place';
+import { isTextField } from '../dom';
 import { outsideScreens } from '../notation/light';
 import { farTagScale, isFar } from './detail';
 import { dotStep } from './dots';
@@ -263,5 +264,27 @@ export const useBoardCamera = ({
     [onCard],
   );
 
-  return { ctrl, mounted, fitAll, bringIntoView, follow };
+  // the camera's keys: Shift+1 fits the board, Shift+0 is 100%, + and - zoom at the middle
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (isTextField(e.target)) return;
+      const c = ctrl.current;
+
+      if (!c) return;
+      const { w, h } = canvasSize(root.current);
+
+      if (e.shiftKey && e.code === 'Digit1') c.set(fitAll());
+      else if (e.shiftKey && e.code === 'Digit0') c.set(zoomTo(c.camera, 1, w / 2, h / 2));
+      else if (e.key === '+' || e.key === '=') c.set(zoomAt(c.camera, 1.25, w / 2, h / 2));
+      else if (e.key === '-') c.set(zoomAt(c.camera, 0.8, w / 2, h / 2));
+      else return;
+      e.preventDefault();
+    };
+
+    window.addEventListener('keydown', onKey);
+
+    return () => window.removeEventListener('keydown', onKey);
+  }, [root, fitAll]);
+
+  return { ctrl, mounted, bringIntoView, follow };
 };

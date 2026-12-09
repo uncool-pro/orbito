@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
+import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type React from 'react';
 
 import type { BoardLayout, Card, Change, ChangesInView } from '@uncool-pro/orbito-core';
 
 import { openScreen } from '../app/routes';
 import { useShell } from '../app/shell/state';
-import { zoomAt, zoomTo } from '../canvas/camera';
-import type { Camera } from '../canvas/camera';
 import type { CanvasController } from '../canvas/controller';
-import { canvasSize } from '../canvas/fit';
 import type { Area } from '../canvas/fit';
 import { isTextField } from '../dom';
 import { outsideScreens } from '../notation/light';
@@ -31,16 +28,13 @@ let flashedFor = 0;
  */
 export const useBoardSelection = ({
   ctrl,
-  root,
   layout,
   inView,
   setActive,
   bringIntoView,
   follow,
-  fitAll,
 }: {
   ctrl: MutableRefObject<CanvasController | null>;
-  root: RefObject<HTMLDivElement | null>;
   layout: BoardLayout;
   /** What the view drawn shows where: the approved screen whose place a card shows, the version shown in a place. */
   inView: Pick<ChangesInView, 'placeOf' | 'shownIn'>;
@@ -48,7 +42,6 @@ export const useBoardSelection = ({
   bringIntoView: (r: Area, minK: number) => void;
   /** The camera on a screen's card, staying there until the person moves the board. */
   follow: (screen: string, minK: number) => void;
-  fitAll: () => Camera;
 }) => {
   const { selected, select, focusTick, inspectorOpen, togglePanel, commentsOn, openComments, chooseVersion } =
     useShell();
@@ -114,30 +107,19 @@ export const useBoardSelection = ({
   }, [landing, layout, land]);
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
-  // ---- keyboard
+  // ---- keyboard: Esc leaves the selection and the active screen (the camera's keys are the camera's)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTextField(e.target)) return;
-      const c = ctrl.current;
-
-      if (!c) return;
-      const { w, h } = canvasSize(root.current);
-
-      if (e.key === 'Escape') {
-        setActive(null);
-        select(null);
-      } else if (e.shiftKey && e.code === 'Digit1') c.set(fitAll());
-      else if (e.shiftKey && e.code === 'Digit0') c.set(zoomTo(c.camera, 1, w / 2, h / 2));
-      else if (e.key === '+' || e.key === '=') c.set(zoomAt(c.camera, 1.25, w / 2, h / 2));
-      else if (e.key === '-') c.set(zoomAt(c.camera, 0.8, w / 2, h / 2));
-      else return;
+      if (isTextField(e.target) || !ctrl.current || e.key !== 'Escape') return;
+      setActive(null);
+      select(null);
       e.preventDefault();
     };
 
     window.addEventListener('keydown', onKey);
 
     return () => window.removeEventListener('keydown', onKey);
-  }, [ctrl, root, fitAll, select, setActive]);
+  }, [ctrl, select, setActive]);
 
   // the active (scrollable) card is the clicked one while its screen stays selected; another selection ends it
   useEffect(() => {
