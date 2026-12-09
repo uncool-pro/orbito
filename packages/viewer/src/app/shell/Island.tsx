@@ -6,7 +6,16 @@ import type { Page, Status } from '@uncool-pro/orbito-core';
 
 import { useT } from '../../i18n';
 import { useSettings } from '../../settings';
-import { canvasHash, SATELLITES_HASH, screenHash } from '../routes';
+import {
+  canvasFromScreen,
+  canvasHash,
+  focusOnArrival,
+  lastCanvasHash,
+  parseRoute,
+  SATELLITES_HASH,
+  screenHash,
+} from '../routes';
+import type { Canvas } from '../routes';
 import type { Mode } from '../routes';
 import { useShell, useZoom } from './state';
 import { Icon } from '../icons';
@@ -216,22 +225,31 @@ const ModeMenu = () => {
 };
 
 export const Island = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
-  const { canvas, selected } = useShell();
+  const { canvas, selected, select } = useShell();
   const zoom = useZoom();
   const t = useT();
   const flow = page?.flows.find((f) => f.key === flowKey);
   const firstScreen = selected ?? flow?.screens[0] ?? page?.flows[0]?.screens[0];
   // the view options are the board's and the diagram's; the prototype zooms too (its screen, from the same buttons)
   const canZoom = mode === 'board' || mode === 'flows' || mode === 'prototype';
+  // from the prototype, a canvas opens on the screen shown: its whole page, the screen selected and in view
+  const shown = mode === 'prototype' ? selected : null;
+  const toCanvas = (to: Canvas) =>
+    shown
+      ? {
+          href: canvasFromScreen(to, page, shown, parseRoute(lastCanvasHash())),
+          onClick: () => focusOnArrival(shown, select),
+        }
+      : { href: canvasHash(to, page?.key, flow?.key) };
 
   return (
     <div className="pd-island" data-pd-ui role="toolbar" aria-label={t.views}>
       <ModeMenu />
       <div className="pd-island__modes">
-        <a className={mode === 'board' ? 'is-on' : ''} href={canvasHash('board', page?.key, flow?.key)}>
+        <a className={mode === 'board' ? 'is-on' : ''} {...toCanvas('board')}>
           {t.board}
         </a>
-        <a className={mode === 'flows' ? 'is-on' : ''} href={canvasHash('flows', page?.key, flow?.key)}>
+        <a className={mode === 'flows' ? 'is-on' : ''} {...toCanvas('flows')}>
           {t.flows}
         </a>
         <a className={mode === 'prototype' ? 'is-on' : ''} href={firstScreen ? screenHash(firstScreen) : '#/'}>

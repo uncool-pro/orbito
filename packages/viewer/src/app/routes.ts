@@ -3,6 +3,7 @@
  * Routes: `#/board[/<page>[/<flow>]]`, `#/flows[/<page>[/<flow>]]`, `#/s/<screen id or code>`, `#/review/<change>[/<screen>]`, `#/ds[/<section>]`, `#/satellites[/<id>]` (`#/skills` leads there), `#/settings`.
  * Anything else is the start, which leads to the board.
  */
+import type { Page } from '@uncool-pro/orbito-core';
 import { screenHash } from '@uncool-pro/orbito-runtime';
 
 export { screenHash };
@@ -87,6 +88,35 @@ export const pickScreen = (mode: Mode, id: string, select: (id: string, opts: { 
   if (mode === 'prototype') openScreen(id);
   else select(id, { focus: true });
 };
+
+/** Whether a flow holds a screen: as a step, a state or a screen of one of its changes. */
+const holds = (flow: Page['flows'][number], screen: string) =>
+  flow.screens.includes(screen) ||
+  (flow.states ?? []).some((st) => st.screen === screen) ||
+  (flow.versions ?? []).some((v) => v.screens.some((s) => s.id === screen));
+
+/**
+ * Where Board or Flows leads from a screen in the prototype: the whole page the prototype's breadcrumb shows, so the
+ * screen is there whichever feature draws it. The board of one feature only when the person came from that feature's
+ * board or diagram (`last`, the canvas they last stood on) and its flow holds the screen. The canvas then selects the
+ * screen and brings it into view, as search does (`focusOnArrival`).
+ */
+export const canvasFromScreen = (canvas: Canvas, page: Page | undefined, screen: string, last: Route): string => {
+  if (!page) return canvasHash(canvas);
+  const flow =
+    'page' in last && last.page === page.key && last.flow
+      ? page.flows.find((f) => f.key === last.flow && holds(f, screen))
+      : undefined;
+
+  return canvasHash(canvas, page.key, flow?.key);
+};
+
+/**
+ * A screen to show on the canvas the person is about to open: selected, with the camera asked to bring it into view on
+ * arrival. The same request as a pick in the search or the left panel (`pickScreen`), so there is one way to it.
+ */
+export const focusOnArrival = (screen: string, select: (id: string, opts: { focus: boolean }) => void) =>
+  select(screen, { focus: true });
 
 export const rememberCanvas = (hash: string) => {
   try {

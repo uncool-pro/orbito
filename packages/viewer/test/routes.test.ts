@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { Page } from '@uncool-pro/orbito-core';
+
 import {
+  canvasFromScreen,
   canvasHash,
+  focusOnArrival,
   cameFromSettings,
   canvasOf,
   dsHash,
@@ -166,5 +170,48 @@ describe('the review of a change', () => {
       screen: 'plant-detail-v2',
     });
     expect(parseRoute('#/review/change%3Aux-audit')).toEqual({ view: 'review', change: 'change:ux-audit' });
+  });
+});
+
+describe('from a screen in the prototype to a canvas', () => {
+  const page = {
+    key: 'plants',
+    name: 'Plants',
+    flows: [
+      { key: 'P1', name: 'Water', screens: ['list', 'detail'], states: [{ screen: 'empty', of: 'list' }] },
+      {
+        key: 'P2',
+        name: 'Add',
+        screens: ['list', 'add'],
+        versions: [{ key: 'v', name: 'V', screens: [{ id: 'add-v2', replaces: 'add' }] }],
+      },
+    ],
+  } as unknown as Page;
+
+  it('opens the whole page the breadcrumb shows', () => {
+    expect(canvasFromScreen('board', page, 'detail', parseRoute('#/board'))).toBe('#/board/plants');
+    expect(canvasFromScreen('flows', page, 'detail', parseRoute('#/board/account/A1'))).toBe('#/flows/plants');
+  });
+
+  it('keeps the board of one feature when the person came from it and its flow holds the screen', () => {
+    expect(canvasFromScreen('board', page, 'detail', parseRoute('#/board/plants/P1'))).toBe('#/board/plants/P1');
+    expect(canvasFromScreen('board', page, 'empty', parseRoute('#/flows/plants/P1'))).toBe('#/board/plants/P1');
+    expect(canvasFromScreen('board', page, 'add-v2', parseRoute('#/board/plants/P2'))).toBe('#/board/plants/P2');
+  });
+
+  it('opens the whole page when that feature does not hold the screen', () => {
+    expect(canvasFromScreen('board', page, 'add', parseRoute('#/board/plants/P1'))).toBe('#/board/plants');
+    expect(canvasFromScreen('board', page, 'detail', parseRoute('#/board/plants/P9'))).toBe('#/board/plants');
+  });
+
+  it('leads to the board when the screen is on no page', () => {
+    expect(canvasFromScreen('board', undefined, 'x', parseRoute('#/board'))).toBe('#/board');
+  });
+
+  it('asks the canvas to select the screen and bring it into view, as a pick in the search does', () => {
+    const select = vi.fn();
+
+    focusOnArrival('detail', select);
+    expect(select).toHaveBeenCalledWith('detail', { focus: true });
   });
 });
