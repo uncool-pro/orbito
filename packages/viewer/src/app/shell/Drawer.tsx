@@ -303,7 +303,8 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
             {groups.map((g) => {
               if (g.flows.length === 1) return flowItem(g.flows[0]!, page);
               const id = `feature:${g.key}`;
-              const isOpen = open.has(id) || g.flows.some((f) => f.key === flowKey);
+              // a feature of several flows starts open, its flows in sight; for it, `open` holds it once the person closes it
+              const isOpen = !open.has(id) || g.flows.some((f) => f.key === flowKey);
               const on = g.flows.some((f) => f.key === flowKey);
 
               return (

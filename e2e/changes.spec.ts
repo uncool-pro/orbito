@@ -23,24 +23,24 @@ const place = (page: Page, id: string, flow = 0) =>
 // the demo has changes waiting: the UX audit and "Care notes first" both replace the detail screen of the Plants (so it
 // has A, B and C), "Care notes first" also replaces the success screen alone, and "Denser catalogue" replaces a web screen
 test.describe('changes waiting for approval', () => {
-  test('Latest draws a changed screen in the place of the one it replaces, with no lane of versions; Approved shows the approved ones', async ({
+  test('Latest draws a changed screen in the place of the one it replaces, with no field of versions; Approved shows the approved ones', async ({
     page,
   }) => {
     await board(page);
     await expect(page.getByRole('radio', { name: 'Latest' })).toHaveAttribute('aria-checked', 'true');
-    // one lane per flow, nothing else
-    await expect(page.locator('.pd-lane')).toHaveCount(4);
-    await expect(page.locator('.pd-lane__label b')).toHaveText(['P1', 'P2', 'P3', 'P4']);
+    // one field per feature (the four flows of the Plants share their screens), nothing else
+    await expect(page.locator('.pd-field')).toHaveCount(1);
+    await expect(page.locator('.pd-field__head b')).toHaveText(['Water a plant']);
     await expect(cardOf(page, 'plant-detail-v2')).toBeVisible();
     await expect(page.locator('[data-card][data-screen="plant-detail"]')).toHaveCount(0);
     const latest = await place(page, 'plant-detail-v2');
 
     await page.getByRole('radio', { name: 'Approved' }).click();
-    await expect(page.locator('.pd-lane')).toHaveCount(4);
+    await expect(page.locator('.pd-field')).toHaveCount(1);
     await expect(page.locator('.pd-card--review')).toHaveCount(0);
     await expect(page.locator('.pd-card__switch')).toHaveCount(0);
     await expect(page.locator('.pd-card__newer').first()).toBeVisible();
-    // the same place, in the same flow
+    // the same place, in the same feature
     expect(await place(page, 'plant-detail')).toBe(latest);
 
     await page.reload();

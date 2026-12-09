@@ -94,28 +94,26 @@ test.describe('board', () => {
   test('an arrow ends in an open chevron that keeps its size when the line is highlighted', async ({ page }) => {
     await openBoard(page);
     const edge = page.locator('.pd-edge').first();
-    const line = edge.locator('.pd-edge__line');
-    const head = (id: string) => page.locator(`marker#${id}`);
-    const look = async (id: string) =>
-      head(id)
-        .locator('path')
-        .evaluate((el) => {
-          const c = getComputedStyle(el);
+    const look = () =>
+      edge.evaluate((g) => {
+        const line = getComputedStyle(g.querySelector('.pd-dg-line')!);
+        const tip = g.querySelector<SVGPolylineElement>('.pd-dg-tip')!;
+        const box = tip.getBBox();
+        const t = getComputedStyle(tip);
 
-          return { fill: c.fill, stroke: c.stroke, width: c.strokeWidth };
-        });
-    const before = await line.evaluate((el) => {
-      const c = getComputedStyle(el);
+        return {
+          line: { stroke: line.stroke, width: line.strokeWidth },
+          tip: { stroke: t.stroke, width: t.strokeWidth, fill: t.fill },
+          size: Math.round(Math.max(box.width, box.height) * 10) / 10,
+        };
+      });
+    const before = await look();
 
-      return { stroke: c.stroke, width: c.strokeWidth, marker: c.markerEnd };
-    });
-
-    // the head is drawn in user units, so a thicker line never swells it, and it is never filled
-    await expect(head('pd-arrow')).toHaveAttribute('markerUnits', 'userSpaceOnUse');
-    expect(await look('pd-arrow')).toMatchObject({ fill: 'none', stroke: before.stroke, width: before.width });
-    expect(before.marker).toContain('#pd-arrow');
+    // two strokes, never filled, the colour and width of its line; a dot marks where the arrow starts
+    expect(before.tip).toMatchObject({ fill: 'none', stroke: before.line.stroke, width: before.line.width });
+    await expect(edge.locator('.pd-dg-dot')).toHaveCount(1);
     // hover the arrow itself: a point on the line, in screen pixels
-    const at = await edge.locator('.pd-edge__hit').evaluate((el) => {
+    const at = await edge.locator('.pd-dg-hit').evaluate((el) => {
       const p = el as unknown as SVGGeometryElement;
       const pt = p.getPointAtLength(p.getTotalLength() / 2);
       const m = p.getScreenCTM()!;
@@ -125,15 +123,12 @@ test.describe('board', () => {
 
     await page.mouse.move(at.x, at.y);
     await expect(edge).toHaveClass(/is-on/);
-    const on = await line.evaluate((el) => {
-      const c = getComputedStyle(el);
+    const on = await look();
 
-      return { stroke: c.stroke, width: c.strokeWidth, marker: c.markerEnd };
-    });
-
-    expect(on.width).toBe('2px');
-    expect(on.marker).toContain('#pd-arrow-hl');
-    expect(await look('pd-arrow-hl')).toMatchObject({ fill: 'none', stroke: on.stroke, width: on.width });
+    expect(on.line.width).toBe('2px');
+    // the head follows the line's stroke but keeps its size: it never swells with the line
+    expect(on.tip).toMatchObject({ fill: 'none', stroke: on.line.stroke, width: on.line.width });
+    expect(on.size).toBe(before.size);
   });
 
   test('the comment button above a card opens the comments in a bubble next to it; Esc closes only the bubble', async ({
@@ -231,7 +226,8 @@ test.describe('board', () => {
     page,
   }) => {
     await openBoard(page, '#/board/plants/P1');
-    const feature = page.locator('.pd-tree__flow', { hasText: 'Water a plant' });
+    // the flow's own row (its feature, "Water a plant", has a row of its own above its flows)
+    const feature = page.locator('.pd-tree__flow', { hasText: 'P1' });
 
     await expect(feature).toHaveClass(/is-on/);
     const { x, y } = await centre(page, 'plant-list');

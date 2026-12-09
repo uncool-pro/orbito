@@ -110,7 +110,7 @@ test.describe('Dev panel', () => {
 test.describe('the field behind the screens of a feature on the board', () => {
   test('is a light, cool grey-violet translucent fill from one token, with no blur', async ({ page }) => {
     await page.goto('/#/board/plants');
-    await expect(page.locator('.pd-lane').first()).toBeVisible();
+    await expect(page.locator('.pd-field').first()).toBeVisible();
     const token = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--pd-field').trim(),
     );
@@ -123,7 +123,7 @@ test.describe('the field behind the screens of a feature on the board', () => {
 
           return { background: s.backgroundColor, blur: s.backdropFilter };
         });
-    const field = await look('.pd-lane');
+    const field = await look('.pd-field');
 
     expect(token).toMatch(/^rgba\(/);
     // the token is what is painted: a plain colour with alpha, never a blur behind it
