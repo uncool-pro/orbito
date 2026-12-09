@@ -24,7 +24,7 @@ export const NoSuchScreen = ({ id, page }: { id: string; page?: string }) => {
     <div className="pd-missing" role="status">
       <div className="pd-missing__card">
         <span className="pd-missing__icon" aria-hidden="true">
-          <Icon name="search-x" size={24} />
+          <Icon name="search-x" size={18} />
         </span>
         <h1>{t.notFound}</h1>
         <p>{t.notFoundLead(id)}</p>
