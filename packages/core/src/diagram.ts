@@ -25,6 +25,7 @@ import { placeLabels } from './diagram-labels.ts';
 import type { Obstacle, Pt, Rect } from './diagram-route.ts';
 import { buildStructure } from './diagram-structure.ts';
 import type { GNode } from './diagram-structure.ts';
+import { estimate } from './diagram-units.ts';
 import type { Ctx } from './diagram-units.ts';
 import type { LinkMap } from './links.ts';
 import type { Flow, Page } from './model.ts';
@@ -270,8 +271,6 @@ export type DiagramOptions = {
   /** The cards and their spacing: the Flows view's small cards when left out. */
   cards?: DiagramCards;
 };
-
-const estimate = (text: string) => text.length * 6.4;
 
 /**
  * The diagram of a page or of one feature, in phases with small hand-offs, each a pure function of its own module:

@@ -11,6 +11,11 @@ import { cardsTop, CROSS_LABEL_ROOM, FIELD_GAP, headWidth, labelW, LOOSE_ROWS_GA
 import type { Ctx } from './diagram-units.ts';
 import type { DiagramField, DiagramLevel, DiagramNode, DiagramShow, Size } from './diagram.ts';
 
+// the order arrows are routed in (`GEdge.ord`): a feature's own arrows first (their order in the flows, below 1000),
+// then the ways out to another feature, then the arrows between fields; each block is far above the one before it
+const EXIT_ORD = 1000;
+const CROSS_ORD = 2000;
+
 /** What one feature shows: its cards and arrows that are not hidden, and its arrows into other fields (on a page). */
 export type Shown = { g: Group; nodes: GNode[]; edges: GEdge[]; cross: GEdge[] };
 /** What the "Show" filter counts in one feature, hidden or not, and how many ways it has into other features. */
@@ -97,7 +102,7 @@ export const showFeature = (
         tone: 'normal',
         group: 'other',
         flows: new Set(),
-        ord: 1000 + exitEdges.length,
+        ord: EXIT_ORD + exitEdges.length,
       });
     } else {
       const id = `${x.from}>${x.to}`;
@@ -117,7 +122,7 @@ export const showFeature = (
         tone: 'normal',
         group: 'other',
         flows: new Set(),
-        ord: 2000 + crossEdges.length,
+        ord: CROSS_ORD + crossEdges.length,
       });
     }
   }

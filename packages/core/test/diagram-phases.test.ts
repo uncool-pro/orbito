@@ -6,7 +6,9 @@ import { arrangePage, placeFeature, showFeature } from '../src/diagram-arrange.t
 import { ontoCards, planEdges } from '../src/diagram-edges.ts';
 import { placeLabels } from '../src/diagram-labels.ts';
 import { buildStructure, featuresOf, ownersOf, readFlows, screensOfFlows } from '../src/diagram-structure.ts';
+import { estimate } from '../src/diagram-units.ts';
 import type { Ctx } from '../src/diagram-units.ts';
+import { featuresPage } from './synthetic.ts';
 
 // Each phase of the diagram engine on its own, through its interface: what one phase hands the next. The engine as a
 // whole is tested in diagram.test.ts and layout.test.ts; this file pins the seams between its phases.
@@ -20,7 +22,7 @@ const inputOf = (flows: Flow[], links: LinkMap = {}, gone: string[] = []): Diagr
 const ctx = (level: 'page' | 'feature' = 'page'): Ctx => ({
   level,
   exit: DIAGRAM_CARD[level],
-  measure: (text) => text.length * 6.4,
+  measure: estimate,
   S: DIAGRAM_SPACE,
   allLabels: false,
 });
@@ -79,6 +81,22 @@ describe('the structure phases', () => {
     expect(buy.branches).toEqual([
       expect.objectContaining({ tone: 'error', from: 'item', to: 'cart', ids: ['error'] }),
     ]);
+  });
+});
+
+describe('who draws a screen live', () => {
+  it('is decided once: every live card stands in the feature the owner map names, on a page and on each feature', () => {
+    const page = featuresPage(20);
+
+    for (const prefer of [undefined, ...page.input.flows.map((f) => f.key)]) {
+      const s = buildStructure(page.input, prefer);
+
+      for (const g of s.groups)
+        for (const n of g.nodes.values()) {
+          if (n.ref) expect(s.owner.get(n.screen)).not.toBe(g.index);
+          else expect(s.owner.get(n.screen)).toBe(g.index);
+        }
+    }
   });
 });
 

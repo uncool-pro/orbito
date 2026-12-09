@@ -15,6 +15,9 @@ export type Ctx = {
   allLabels: boolean;
 };
 
+/** The width of a text when the view does not measure it: an average letter of the diagram's type. */
+export const estimate = (text: string) => text.length * 6.4;
+
 /** The top of a field's cards: under its padding and its name card. `top` is the top of the field. */
 export const cardsTop = (top: number, S: DiagramSpace) => top + S.pad + S.headH + S.headGap;
 
@@ -63,8 +66,12 @@ export const shownLabel = (c: Pick<Ctx, 'level' | 'allLabels'>, e: GEdge): strin
   c.level === 'feature' || c.allLabels || e.kind === 'cross' ? e.label : undefined;
 
 // the dark card with a feature's name: its padding, the colour mark and the gaps around it, then the name (bold) and
-// the count (smaller), each measured at the diagram's text size
-const HEAD_LEAD = 12 * 2 + 10 + 8;
+// the count (smaller), each measured at the diagram's text size. The lead is what stands before the text, as
+// `.pd-dg-head` draws it: 12 px of padding on each side, the 10 px colour mark and the 8 px gap after it
+const HEAD_PAD = 12;
+const HEAD_MARK = 10;
+const HEAD_MARK_GAP = 8;
+const HEAD_LEAD = HEAD_PAD * 2 + HEAD_MARK + HEAD_MARK_GAP;
 const HEAD_GAP = 10;
 const HEAD_NAME = 1.12;
 const HEAD_META = 0.95;

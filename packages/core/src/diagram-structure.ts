@@ -550,10 +550,10 @@ export const buildStructure = (input: DiagramInput, prefer?: string): Structure 
     groups.push(built.group);
     warnings.push(...built.warnings);
   }
-  // the screens each feature draws live: every card that is not a small card of another feature's screen
-  const owner = new Map<string, number>();
-
-  for (const g of groups) for (const n of g.nodes.values()) if (!n.ref) owner.set(n.screen, g.index);
+  // who draws a screen live was decided once, by ownersOf (each feature drew it live there and a small card elsewhere);
+  // `owner` is that decision for the screens that are drawn
+  const drawn = new Set(groups.flatMap((g) => [...g.nodes.values()].filter((n) => !n.ref).map((n) => n.screen)));
+  const owner = new Map([...ownerOf].filter(([screen]) => drawn.has(screen)));
   for (const g of groups) {
     const wired = wireFeature(g, live, input, owner, named);
 
