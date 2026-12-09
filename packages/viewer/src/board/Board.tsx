@@ -19,11 +19,11 @@ import { FeaturePills } from '../app/StatusChip';
 import { Icon } from '../app/icons';
 import { useSettings } from '../settings';
 import { canvasHash, openScreen } from '../app/routes';
-import { Arrow, edgeClass, hueClass } from '../flows/Diagram';
+import { Arrow, edgeClass, hueClass, RefCard } from '../flows/Diagram';
 import { makeMeasure } from '../flows/measure';
 import { BoardCard } from './BoardCard';
 import { ChangesBar } from './ChangesBar';
-import { isFar } from './detail';
+import { farTagScale, isFar } from './detail';
 import { dotStep } from './dots';
 import { liveCards, sameKeys } from './live';
 
@@ -52,6 +52,45 @@ const sizeOf = (el: HTMLElement | null) => ({
   w: el?.clientWidth ?? window.innerWidth,
   h: el?.clientHeight ?? window.innerHeight,
 });
+type Area = { x: number; y: number; w: number; h: number };
+/**
+ * The part of the board nothing floats over, in the board's own pixels: under the Approved / Latest bar, above the
+ * island, and clear of a side panel that lies over the board (on a narrow window the panels float over it). Fit, the
+ * first view and the jumps to a screen put what they show here.
+ */
+const freeArea = (el: HTMLElement | null): Area => {
+  const { w, h } = sizeOf(el);
+
+  if (!el) return { x: 0, y: TOOLBAR_INSET, w, h: h - TOOLBAR_INSET };
+  const box = el.getBoundingClientRect();
+  let left = 0;
+  let right = w;
+
+  for (const p of document.querySelectorAll<HTMLElement>('.pd-drawer, .pd-inspector')) {
+    const r = p.getBoundingClientRect();
+
+    if (!r.width || r.bottom <= box.top || r.top >= box.bottom) continue;
+    if (r.left <= box.left + 1 && r.right > box.left) left = Math.max(left, r.right - box.left);
+    else if (r.right >= box.right - 1 && r.left < box.right) right = Math.min(right, r.left - box.left);
+  }
+  const top = topInset(el);
+  const island = document.querySelector('.pd-island')?.getBoundingClientRect();
+  const bottom = island && island.top > box.top + h / 2 && island.top < box.bottom ? island.top - box.top - 8 : h;
+
+  return { x: left, y: top, w: Math.max(1, right - left), h: Math.max(1, bottom - top) };
+};
+/** The rect fitted into the area, at most `maxK`. */
+const fitIn = (r: Area, a: Area, maxK: number): Camera => {
+  const c = fitRect(r, { w: a.w, h: a.h }, { pad: 24, maxK });
+
+  return { k: c.k, x: c.x + a.x, y: c.y + a.y };
+};
+/** The camera with the rect in the middle of the area (at least `minK`). */
+const centerIn = (c: Camera, r: Area, a: Area, minK: number): Camera => {
+  const to = centerOn(c, r, { w: a.w, h: a.h }, minK);
+
+  return { k: to.k, x: to.x + a.x, y: to.y + a.y };
+};
 
 /**
  * What the pointer lights up, as classes on the elements themselves (no render, so it answers at once): the arrows it
@@ -64,6 +103,9 @@ const light = (world: HTMLElement | null, on: { edges: Set<string>; screens: Set
     n.classList.toggle('is-on', !!on && on.edges.has(n.dataset.edge ?? ''));
   for (const n of world.querySelectorAll<HTMLElement>('[data-card]'))
     n.classList.toggle('is-on', !!on && on.screens.has(n.dataset.screen ?? ''));
+  // the small card of a screen another feature draws is lit by its own id, like the ends of its arrows
+  for (const n of world.querySelectorAll<HTMLElement>('[data-ref]'))
+    n.classList.toggle('is-on', !!on && on.screens.has(n.dataset.node ?? ''));
 };
 
 export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
@@ -94,6 +136,19 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const viewSources = useMemo(() => (viewLinks ? linkSources(viewLinks) : sources), [viewLinks, sources]);
   const measuring = useMeasureOn();
   const measure = useMemo(() => makeMeasure(), []);
+  // the interface a card carries around its screen in this view (see BoardCard): an arrow ends on a card without it
+  const ui = useCallback(
+    (id: string) => {
+      const latest = changeView === 'latest';
+      const entry = latest ? changes.of(id) : undefined;
+
+      return {
+        above: (latest && inView.placeOf(id) !== undefined) || (!!entry && !entry.screen.replaces),
+        below: !!entry,
+      };
+    },
+    [changes, changeView, inView],
+  );
   // the board is the flows diagram drawn with live screens: one field per feature, the same engine as the Flows view.
   // Until the probe has found the links the cards stand in their places without arrows
   const layout: BoardLayout = useMemo(
@@ -108,8 +163,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
         links: viewLinks,
         shared,
         measure,
+        ui,
       }),
-    [project, viewPage, flowKey, byId, viewLinks, shared, measure],
+    [project, viewPage, flowKey, byId, viewLinks, shared, measure, ui],
   );
 
   const root = useRef<HTMLDivElement>(null);
@@ -123,32 +179,43 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const layoutRef = useRef(layout);
   const inViewRef = useRef(inView);
   const viewKey = `pd.view.${page.key}.${flowKey ?? '*'}`;
-  /** The camera of the first view, while the person has not moved it (see the effect that fits it again). */
-  const firstView = useRef<Camera | null>(null);
+  /** The camera the board set by itself (the first view), while the person has not moved it: fitted again when the
+   * links come in or the board changes size (a side panel opened or closed). */
+  const autoView = useRef<Camera | null>(null);
 
   prefsRef.current = { wheelZooms: options.wheelZooms };
   activeRef.current = active;
   layoutRef.current = layout;
   inViewRef.current = inView;
 
-  /** First view: the board as wide as the canvas, from the top (fitting a tall board whole makes every screen tiny). */
+  /** First view: the board as wide as the free area, from the top (fitting a tall board whole makes every screen tiny). */
   const fitWidth = useCallback(() => {
-    const { w, h } = sizeOf(root.current);
+    const a = freeArea(root.current);
     const L = layoutRef.current;
-    const k = Math.min(0.9, Math.max(0.2, (w - 48) / Math.max(1, L.w)));
+    const k = Math.min(0.9, Math.max(0.2, (a.w - 48) / Math.max(1, L.w)));
 
-    return L.h * k <= h - 80
-      ? fitRect({ x: 0, y: 0, w: L.w, h: L.h }, { w, h }, { inset: topInset(root.current), maxK: 0.9 })
-      : { k, x: (w - L.w * k) / 2, y: Math.max(24, topInset(root.current)) };
+    return L.h * k <= a.h - 32
+      ? fitIn({ x: 0, y: 0, w: L.w, h: L.h }, a, 0.9)
+      : { k, x: a.x + (a.w - L.w * k) / 2, y: a.y + 8 };
   }, []);
   const fitAll = useCallback(
-    () =>
-      fitRect({ x: 0, y: 0, w: layoutRef.current.w, h: layoutRef.current.h }, sizeOf(root.current), {
-        inset: topInset(root.current),
-        maxK: 1,
-      }),
+    () => fitIn({ x: 0, y: 0, w: layoutRef.current.w, h: layoutRef.current.h }, freeArea(root.current), 1),
     [],
   );
+  /** Fits the first view again, unless the person moved the camera since the board last placed it. */
+  const refit = useCallback(() => {
+    const c = ctrl.current;
+    const was = autoView.current;
+
+    if (!c || !was) return;
+    if (c.camera.k !== was.k || c.camera.x !== was.x || c.camera.y !== was.y) {
+      autoView.current = null;
+
+      return;
+    }
+    c.set(fitWidth());
+    autoView.current = c.camera;
+  }, [fitWidth]);
 
   /** Cards near the view get their live screen and keep it until they are a whole view away (see `liveCards`). */
   const mountVisible = useCallback((c: Camera) => {
@@ -168,6 +235,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     let saveTimer = 0;
     const { place, release } = placeWorld(world.current!);
     let far = false;
+    let tagScale = 0;
     const controller: CanvasController = new CanvasController(el, {
       initial: readView(viewKey) ?? fitWidth(),
       onChange: (c) => {
@@ -176,6 +244,14 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
         if (isFar(c.k, far) !== far) {
           far = !far;
           world.current?.classList.toggle('is-far', far);
+        }
+        // far away, the tag on a changed card keeps about one size on screen: a step at a time, so it costs a style
+        // pass only now and then (like `is-far`), never one per frame
+        const tag = farTagScale(c.k);
+
+        if (tag !== tagScale) {
+          tagScale = tag;
+          world.current?.style.setProperty('--pd-far-k', String(tag));
         }
         const step = dotStep(c.k);
         el.style.backgroundSize = `${step}px ${step}px`;
@@ -207,8 +283,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     });
 
     ctrl.current = controller;
-    firstView.current = null;
     controller.set(controller.camera);
+    autoView.current = readView(viewKey) ? null : controller.camera;
     canvas.current = {
       zoomBy: (f) => {
         const { w, h } = sizeOf(root.current);
@@ -217,28 +293,23 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       },
       fit: () => controller.set(fitAll()),
     };
-    // a board opened in a hidden tab has no size yet: fit once it gets one (unless the user already moved)
-    let ro: ResizeObserver | null = null;
+    // the board changes size (a side panel opens or closes; a board opened in a hidden tab gets its size): the first view
+    // follows, unless the person moved
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth && el.clientHeight) refit();
+    });
 
-    if (!readView(viewKey) && (el.clientWidth === 0 || el.clientHeight === 0)) {
-      ro = new ResizeObserver(() => {
-        if (!el.clientWidth || !el.clientHeight) return;
-        ro?.disconnect();
-        ro = null;
-        if (!controller.consumeDrag()) controller.set(fitWidth());
-      });
-      ro.observe(el);
-    }
+    ro.observe(el);
 
     return () => {
-      ro?.disconnect();
+      ro.disconnect();
       window.clearTimeout(saveTimer);
       controller.destroy();
       release();
       ctrl.current = null;
       canvas.current = null;
     };
-  }, [viewKey, fitAll, fitWidth, mountVisible, canvas]);
+  }, [viewKey, fitAll, fitWidth, refit, mountVisible, canvas]);
 
   // new cards (a version chosen on a card, a new screen) may appear in view: before the next paint, so no card shows its placeholder
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the layout changes; mountVisible reads it from a ref
@@ -250,20 +321,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   // between them decide which stands where), so once they are in the first view is fitted again, unless the person moved
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the links come in; the layout is read from a ref
   useLayoutEffect(() => {
-    const c = ctrl.current;
-
-    if (!c) return;
-    if (!firstView.current) {
-      firstView.current = readView(viewKey) ? { k: Number.NaN, x: 0, y: 0 } : c.camera;
-
-      return;
-    }
-    const was = firstView.current;
-
-    if (c.camera.k !== was.k || c.camera.x !== was.x || c.camera.y !== was.y) return;
-    c.set(fitWidth());
-    firstView.current = c.camera;
-  }, [links, viewKey, fitWidth]);
+    refit();
+  }, [links, refit]);
 
   // a change picked in the bar over the board: the camera goes to its first changed screen, showing that change's
   // version there (whatever the card showed before), and the card flashes once
@@ -274,7 +333,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const land = useCallback(
     (card: Card) => {
       if (!ctrl.current) return;
-      ctrl.current.set(centerOn(ctrl.current.camera, card, sizeOf(root.current), 0.7));
+      ctrl.current.set(centerIn(ctrl.current.camera, card, freeArea(root.current), 0.7));
       select(card.screenId);
       if (!inspectorOpen) togglePanel('inspector');
       setFlash(null);
@@ -355,7 +414,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   useEffect(() => {
     const c = selected ? layoutRef.current.cards.find((x) => x.screenId === selected) : undefined;
 
-    if (c && ctrl.current && focusTick) ctrl.current.set(centerOn(ctrl.current.camera, c, sizeOf(root.current), 0.7));
+    if (c && ctrl.current && focusTick) ctrl.current.set(centerIn(ctrl.current.camera, c, freeArea(root.current), 0.7));
   }, [focusTick]);
 
   // ---- clicks: a click on a screen selects it and shows its details on the right (in the dev seat, its code), the same in
@@ -391,11 +450,23 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     // a feature's name, or a card leading to another feature: they open it, unless the pointer dragged the board.
     // They are part of the board (a drag that starts on them moves it), so the address is followed here
     const go = under(e).closest<HTMLAnchorElement>('a[data-feature], a[data-exit]');
+    // the small card of a screen another feature draws: to the live card, selected
+    const ref = under(e).closest<HTMLElement>('[data-ref]')?.dataset.ref;
 
     if (go) e.preventDefault();
     if (ctrl.current?.consumeDrag()) return;
     if (go) {
       window.location.hash = go.getAttribute('href') ?? '';
+
+      return;
+    }
+    if (ref) {
+      const live = layoutRef.current.cards.find((c) => c.screenId === ref);
+
+      if (live) {
+        setActive(null);
+        land(live);
+      }
 
       return;
     }
@@ -429,7 +500,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
 
     if (edge) next = { edges: new Set([edge.id]), screens: new Set([edge.from, edge.to]) };
     else {
-      const screen = target.closest<HTMLElement>('[data-card]')?.dataset.screen;
+      const screen =
+        target.closest<HTMLElement>('[data-card]')?.dataset.screen ??
+        target.closest<HTMLElement>('[data-ref]')?.dataset.node;
 
       if (screen && viewLinks) {
         const touching = L.edges.filter((x) => x.from === screen || x.to === screen);
@@ -504,16 +577,23 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
         <h4>{t.summary}</h4>
         <p className="pd-muted">{links ? t.featuresSummary(layout.fields.length, screensCount) : t.detecting}</p>
         <ul className="pd-insp__features">
-          {page.flows.map((f) => (
-            <li key={f.key}>
-              <a href={canvasHash('board', page.key, f.key)}>
-                {f.name} <small className="pd-insp__key">{f.key}</small>
-              </a>
-              <span className="pd-insp__pills">
-                <FeaturePills id={flowStatusId(page.key, f.key)} entry={flowStatus(f.key)} />
-              </span>
-            </li>
-          ))}
+          {/* the features as the board draws them (as declared): each with the flows that branch off it */}
+          {layout.fields.flatMap((field) =>
+            field.flows.map((key, i) => {
+              const f = page.flows.find((q) => q.key === key);
+
+              return f ? (
+                <li key={f.key} className={i ? 'is-branch' : undefined}>
+                  <a href={canvasHash('board', page.key, f.key)}>
+                    {f.name} <small className="pd-insp__key">{f.key}</small>
+                  </a>
+                  <span className="pd-insp__pills">
+                    <FeaturePills id={flowStatusId(page.key, f.key)} entry={flowStatus(f.key)} />
+                  </span>
+                </li>
+              ) : null;
+            }),
+          )}
         </ul>
         {team.workStatus && (
           <ul className="pd-insp__counts">
@@ -528,7 +608,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     );
 
     return () => setInspectorExtra(null);
-  }, [counts, screensCount, layout.fields.length, links, t, page, flowStatus, team.workStatus]);
+  }, [counts, screensCount, layout.fields, links, t, page, flowStatus, team.workStatus]);
 
   const hueOf = new Map(layout.fields.map((f) => [f.key, f.hue]));
   const hue = (field: string) => hueOf.get(field) ?? 'teal';
@@ -613,6 +693,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
               <FeaturePills key={k} id={flowStatusId(page.key, k)} entry={flowStatus(k)} />
             ))}
           </div>
+        ))}
+        {layout.refs.map((n) => (
+          <RefCard key={n.id} node={n} hue={hue(n.ref?.field ?? n.field)} />
         ))}
         {layout.exits.map((n) =>
           n.exit ? (

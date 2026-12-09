@@ -1,5 +1,5 @@
 import { chevron, roundedPath } from '@uncool-pro/orbito-core';
-import type { Diagram, DiagramEdge } from '@uncool-pro/orbito-core';
+import type { Diagram, DiagramEdge, DiagramNode } from '@uncool-pro/orbito-core';
 
 import { Icon } from '../app/icons';
 import { canvasHash } from '../app/routes';
@@ -38,6 +38,41 @@ export const Arrow = ({
   );
 };
 
+/**
+ * The small card of a screen another feature draws (`node.ref`): it keeps the screen's place in this feature's row, so
+ * the row and its arrows read as if the screen were there, and says where the live one is (`List · P1`, in that
+ * feature's colour). A click goes to the live card; the view says how.
+ */
+export const RefCard = ({
+  node,
+  hue,
+  onGo,
+  className = '',
+}: {
+  node: DiagramNode;
+  hue: string;
+  onGo?: (screen: string) => void;
+  className?: string;
+}) => {
+  const t = useT();
+
+  return (
+    <button
+      type="button"
+      className={`pd-dg-ref ${hueClass(hue)} ${className}`}
+      style={{ left: node.x, top: node.y, width: node.w, height: node.h }}
+      data-node={node.id}
+      data-ref={node.screen}
+      title={t.drawnIn(node.label, node.ref?.name ?? '')}
+      onClick={onGo && (() => onGo(node.screen))}
+    >
+      <b>{node.label}</b>
+      <small>· {node.ref?.field}</small>
+      <Icon name="arrow-up-right" size={14} />
+    </button>
+  );
+};
+
 export const edgeClass = (e: DiagramEdge, hue: string, off: boolean) =>
   `${hueClass(hue)} is-${e.kind}${e.tone === 'error' ? ' is-error' : ''}${off ? ' is-off' : ''}`;
 
@@ -49,6 +84,7 @@ export const DiagramDrawing = ({
   onSelect,
   onOpenScreen,
   onOpenFeature,
+  onGoTo,
   pageKey,
 }: {
   diagram: Diagram;
@@ -59,6 +95,8 @@ export const DiagramDrawing = ({
   onSelect: (screen: string) => void;
   onOpenScreen: (screen: string) => void;
   onOpenFeature: (flowKey: string) => void;
+  /** A screen another feature draws, from its small card: bring the live one into view. */
+  onGoTo: (screen: string) => void;
   /** The page the diagram shows: the feature heads link to its flows. */
   pageKey: string;
 }) => {
@@ -120,6 +158,16 @@ export const DiagramDrawing = ({
       {diagram.nodes.map((n) => {
         const style = { left: n.x, top: n.y, width: n.w, height: n.h };
 
+        if (n.ref)
+          return (
+            <RefCard
+              key={n.id}
+              node={n}
+              hue={hueOf.get(n.ref.field) ?? 'teal'}
+              onGo={onGoTo}
+              className={fade(n.flows) ? 'is-off' : ''}
+            />
+          );
         if (n.kind === 'exit')
           return (
             <button

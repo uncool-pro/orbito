@@ -99,6 +99,46 @@ a.pd-dg-head {
   flex: none;
   color: var(--pd-night-muted);
 }
+/* the small card of a screen another feature draws: a dashed outline in that feature's colour, its name and key */
+.pd-dg-ref {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px dashed var(--hue);
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-surface);
+  color: var(--pd-ink);
+  font-family: var(--pd-font);
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+.pd-dg-ref b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 13px var(--pd-font);
+}
+.pd-dg-ref small {
+  flex: 1;
+  font: 500 12px var(--pd-font);
+  color: var(--pd-muted);
+  white-space: nowrap;
+}
+.pd-dg-ref svg {
+  flex: none;
+  color: var(--hue);
+}
+.pd-dg-ref:hover {
+  background: var(--hue-soft);
+}
+.pd-dg-ref.is-off {
+  opacity: 0.35;
+}
 .pd-dg-edge {
   transition: opacity 0.12s;
 }

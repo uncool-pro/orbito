@@ -755,6 +755,10 @@
 .pd-insp__features .pd-status {
   flex: none;
 }
+/* a flow that branches off the feature above it */
+.pd-insp__features li.is-branch {
+  padding-left: 14px;
+}
 .pd-insp__features li {
   display: flex;
   flex-wrap: wrap;

@@ -200,7 +200,8 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
     );
   };
 
-  const flowItem = (f: Flow, page: Page) => {
+  /** A flow with its screens and versions; a feature's main flow also lists the flows that branch off it. */
+  const flowItem = (f: Flow, page: Page, branches: Flow[] = []) => {
     const isOpen = open.has(f.key);
     const st = statusOf(statuses, flowStatusId(page.key, f.key)).status;
     const on = flowKey === f.key;
@@ -234,6 +235,11 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
                 </ul>
               </li>
             ))}
+          </ul>
+        )}
+        {branches.length > 0 && (
+          <ul className="pd-tree__level pd-tree__level--nested pd-tree__branches">
+            {branches.map((b) => flowItem(b, page))}
           </ul>
         )}
       </li>
@@ -300,30 +306,14 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
         <nav className="pd-tree" aria-label={t.features}>
           <h4>{t.features}</h4>
           <ul className="pd-tree__level">
+            {/* the features as declared, as the board draws them: each happy flow, with the flows that branch off it */}
             {groups.map((g) => {
-              if (g.flows.length === 1) return flowItem(g.flows[0]!, page);
-              const id = `feature:${g.key}`;
-              // a feature of several flows starts open, its flows in sight; for it, `open` holds it once the person closes it
-              const isOpen = !open.has(id) || g.flows.some((f) => f.key === flowKey);
-              const on = g.flows.some((f) => f.key === flowKey);
+              const main = g.flows.find((f) => f.key === g.key) ?? g.flows[0]!;
 
-              return (
-                <li key={id} className="pd-tree__feature">
-                  <div className="pd-tree__line">
-                    <Chevron open={isOpen} label={isOpen ? t.collapse : t.expand} onClick={() => toggle(id)} />
-                    <a
-                      className="pd-tree__row pd-tree__flow"
-                      href={on ? canvasHash(base, page.key) : canvasHash(base, page.key, g.key)}
-                      title={on ? `${g.name} · ${t.backToPage}` : g.name}
-                    >
-                      <span className="pd-tree__name">{g.name}</span>
-                      <small className="pd-tree__code">{t.flowsCount(g.flows.length)}</small>
-                    </a>
-                  </div>
-                  {isOpen && (
-                    <ul className="pd-tree__level pd-tree__level--nested">{g.flows.map((f) => flowItem(f, page))}</ul>
-                  )}
-                </li>
+              return flowItem(
+                main,
+                page,
+                g.flows.filter((f) => f !== main),
               );
             })}
           </ul>

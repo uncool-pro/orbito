@@ -19,3 +19,9 @@ export const NEAR_FROM = 0.55;
 
 /** Whether the board is far away at zoom `k`, given whether it was a moment ago. */
 export const isFar = (k: number, wasFar: boolean) => k < (wasFar ? NEAR_FROM : FAR_BELOW);
+
+/**
+ * How much bigger the tag on a changed card is drawn at zoom `k`, so that it stays about one size on screen far away:
+ * the inverse of the zoom in half steps, from 1 (half the real size and closer) up to 4.
+ */
+export const farTagScale = (k: number) => Math.min(4, Math.max(1, Math.round(2 / Math.max(k, 0.01)) / 2));

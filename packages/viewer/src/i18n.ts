@@ -143,7 +143,6 @@ const en = {
   claudeRef: (name: string, code: string, file: string) =>
     `Screen "${name}"${code ? ` (${code})` : ''}, file ${file}: `,
   summary: 'This page',
-  flowsCount: (n: number) => (n === 1 ? '1 flow' : `${n} flows`),
   featuresSummary: (f: number, s: number) =>
     `${f === 1 ? '1 feature' : `${f} features`} · ${s === 1 ? '1 screen' : `${s} screens`}`,
   details: 'Details',
@@ -298,6 +297,8 @@ const en = {
   tapCard: 'Tap a card',
   hoverToPlay: 'Hover to play',
   anotherFeature: 'Another feature',
+  /** The small card of a screen another feature draws: where it is, and what a click does. */
+  drawnIn: (screen: string, feature: string) => `${screen} is drawn in ${feature}: click to go to it`,
   openFeature: 'Open this feature',
   diagramChecks: 'Diagram checks',
   diagramToCheck: (n: number) => `${n} to check`,

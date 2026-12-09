@@ -134,8 +134,10 @@
 
 /* ---- on a card */
 /* a screen of a change in Latest: a thin frame in the accent colour, clear of the screen and following its corners, and
-   its state as a pill of its own under the frame (never touching it); both bigger once the board is far away (under
-   half the real size) so that they read at 30% */
+   its state as a pill of its own under the frame (never touching it). Once the board is far away (under half the real
+   size) the frame is thicker and the pill keeps about one size on screen (--pd-far-k, set by the board when it moves a
+   step, capped): it then sits inside the bottom of the frame, growing upwards, so it never reaches what lies under
+   the card (an arrow, the next card); the screens are not read at that distance */
 .pd-card--review .pd-card__frame {
   outline: 2px solid var(--pd-accent);
   outline-offset: 4px;
@@ -167,10 +169,9 @@
   outline-offset: 8px;
 }
 .pd-world.is-far .pd-card__review {
-  height: 48px;
-  padding: 0 20px;
-  margin-top: 24px;
-  font-size: 30px;
+  margin: 0 0 0 10px;
+  transform-origin: left bottom;
+  transform: translateY(calc(-100% - 10px)) scale(min(var(--pd-far-k, 2), var(--pd-tag-cap, 2)));
 }
 /* picked in the bar of changes: the frame breathes once */
 .pd-card--flash .pd-card__frame {

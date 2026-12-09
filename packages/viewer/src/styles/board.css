@@ -241,6 +241,21 @@
 .pd-board--live .pd-dg-label {
   font-size: 15px;
 }
+.pd-board--live .pd-dg-ref {
+  gap: 8px;
+  padding: 0 16px;
+  border-width: 2px;
+  border-radius: var(--pd-r-md);
+}
+.pd-board--live .pd-dg-ref b {
+  font-size: 18px;
+}
+.pd-board--live .pd-dg-ref small {
+  font-size: 15px;
+}
+.pd-world.has-focus .pd-dg-ref:not(.is-on) {
+  opacity: 0.35;
+}
 /* hover answers at once: no fade in or out on the board */
 .pd-board--live .pd-dg-edge,
 .pd-board--live .pd-dg-label {
