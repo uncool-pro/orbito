@@ -210,11 +210,12 @@ export const ignorePersonalFiles = (root: string): { added: string[]; updated: s
   if ('refused' in safe || !what(root, '.gitignore')?.isFile()) return result;
   const text = readFileSync(file, 'utf8');
   const folderLine = text.match(FOLDER_LINE) !== null;
+  // every line Orbito writes is in the file's own line endings (Git for Windows writes CRLF)
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
   let next = text;
 
   if (folderLine) {
-    // the first line for the folder becomes the two lines, in the file's own line endings; any other one goes
-    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    // the first line for the folder becomes the two lines; any other one goes
     let first = true;
 
     next = next.replace(FOLDER_LINE, (_line, end: string) => {
@@ -230,7 +231,13 @@ export const ignorePersonalFiles = (root: string): { added: string[]; updated: s
 
   if (drop) next = next.replace(OLD_IGNORED_LINE, '');
   if (missing.length)
-    next = `${next.replace(/\s*$/, '\n')}\n# personal: each person's own Orbito settings and feedback notes\n${missing.join('\n')}\n`;
+    next = [
+      next.replace(/\s*$/, ''),
+      '',
+      "# personal: each person's own Orbito settings and feedback notes",
+      ...missing,
+      '',
+    ].join(eol);
   if (next === text) return result;
   writeFileSync(file, next);
   if (missing.length) result.added.push(`.gitignore: ${missing.join(', ')}`);

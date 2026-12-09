@@ -705,6 +705,18 @@ describe('orbito update', () => {
     expect(read(join(root, '.gitignore'))).toBe(`*.local.*\n${now}`.replaceAll('\n', '\r\n'));
   });
 
+  it('adds its lines in the line endings of the file (CRLF stays CRLF, LF stays LF)', () => {
+    const block =
+      "\n# personal: each person's own Orbito settings and feedback notes\n.orbito/local/*\n!.orbito/local/.gitignore\nfeedback.md\n";
+
+    put(join(root, '.gitignore'), 'node_modules\r\ndist\r\n');
+    run();
+    expect(read(join(root, '.gitignore'))).toBe(`node_modules\ndist\n${block}`.replaceAll('\n', '\r\n'));
+    put(join(root, '.gitignore'), 'node_modules\ndist');
+    run();
+    expect(read(join(root, '.gitignore'))).toBe(`node_modules\ndist\n${block}`);
+  });
+
   it('turns the line for the whole personal folder into lines for what is in it, where it was', () => {
     put(join(root, '.gitignore'), 'node_modules\r\n# mine\r\n.orbito/local/\r\nfeedback.md\r\n');
     expect(run().updated).toContain(
