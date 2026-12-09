@@ -176,4 +176,62 @@ test.describe('the board as a diagram', () => {
       await check();
     }
   });
+
+  test('keeps the ways into another feature quiet until a card, a field name or the arrow itself is pointed at', async ({
+    page,
+  }) => {
+    await approved(page);
+    await open(page, '#/board/plants');
+    const way = page.locator('g[data-edge="x:plant-list-empty>add-plant"]');
+    const label = page.locator('.pd-dg-label[data-edge="x:plant-list-empty>add-plant"]');
+    const opacity = () => way.evaluate((el) => Number(getComputedStyle(el).opacity));
+    const quiet = async () => {
+      await expect.poll(opacity).toBeLessThan(0.3);
+      await expect(label).toBeHidden();
+    };
+    const full = async () => {
+      await expect.poll(opacity).toBe(1);
+      await expect(label).toBeVisible();
+    };
+    const away = () => page.mouse.move(2, 600);
+
+    await quiet();
+    // the name card of the feature it leads into
+    await page.locator('a[data-feature="P2"]').hover();
+    await full();
+    await away();
+    await quiet();
+    // the card it starts from
+    const from = await box(page, 'plant-list-empty');
+
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await full();
+    await away();
+    await quiet();
+    // the arrow itself
+    await way.locator('.pd-dg-hit').dispatchEvent('pointerover');
+    await full();
+  });
+
+  test('far away, the "In review" tag sits over the status bar of its screen, never over what the screen shows', async ({
+    page,
+  }) => {
+    await open(page, '#/board/plants');
+    await expect(page.locator('.pd-world')).toHaveClass(/is-far/);
+    const card = page.locator('[data-card]:has(.pd-card__review)').first();
+    // both at once, so a camera that moves in between does not matter
+    const [frame, tag] = await card.evaluate((el) =>
+      ['.pd-card__frame', '.pd-card__review'].map((sel) => {
+        const r = el.querySelector(sel)!.getBoundingClientRect();
+
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      }),
+    );
+
+    // its foot within the top 7% of the frame, from the left edge; above that it may reach into the title row
+    expect(tag!.y + tag!.height).toBeLessThanOrEqual(frame!.y + frame!.height * 0.07 + 1);
+    expect(tag!.y + tag!.height).toBeGreaterThan(frame!.y);
+    expect(tag!.x).toBeGreaterThanOrEqual(frame!.x);
+    expect(tag!.x + tag!.width).toBeLessThanOrEqual(frame!.x + frame!.width);
+  });
 });

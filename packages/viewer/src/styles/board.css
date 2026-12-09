@@ -256,6 +256,14 @@
 .pd-world.has-focus .pd-dg-ref:not(.is-on) {
   opacity: 0.35;
 }
+/* ways into another feature are quiet, without their labels, so the features read first: a card, a field's name card or
+   the arrow itself under the pointer brings its own back in full (`is-on`, set by the board's hover) */
+.pd-board--live .pd-world:not(.has-focus) .pd-dg-edge.is-cross:not(.is-on) {
+  opacity: 0.25;
+}
+.pd-board--live .pd-dg-label.is-cross:not(.is-on) {
+  visibility: hidden;
+}
 /* hover answers at once: no fade in or out on the board */
 .pd-board--live .pd-dg-edge,
 .pd-board--live .pd-dg-label {

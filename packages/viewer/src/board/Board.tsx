@@ -509,8 +509,21 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     const edge = edgeId ? L.edges.find((x) => x.id === edgeId) : undefined;
     let next: typeof lit.current = null;
 
+    // the name card of a field: its ways into other features and in from them (quiet until then, see board.css)
+    const field = edge ? undefined : target.closest<HTMLElement>('a[data-feature]')?.dataset.feature;
+
     if (edge) next = { edges: new Set([edge.id]), screens: new Set([edge.from, edge.to]) };
-    else {
+    else if (field) {
+      const fieldOf = new Map<string, string>([
+        ...L.cards.map((c) => [c.screenId, c.field] as const),
+        ...L.refs.map((n) => [n.id, n.field] as const),
+      ]);
+      const ways = L.edges.filter(
+        (x) => x.kind === 'cross' && (fieldOf.get(x.from) === field || fieldOf.get(x.to) === field),
+      );
+
+      next = { edges: new Set(ways.map((x) => x.id)), screens: new Set(ways.flatMap((x) => [x.from, x.to])) };
+    } else {
       const screen =
         target.closest<HTMLElement>('[data-card]')?.dataset.screen ??
         target.closest<HTMLElement>('[data-ref]')?.dataset.node;
