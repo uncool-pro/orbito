@@ -1442,14 +1442,15 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     });
     slots.set(k, used2);
   }
-  const takeSlot = (id: string, side: Side): number => {
+  /** A free point on a side of a card, as near to `near` (an offset from the middle) as it can be. */
+  const takeSlot = (id: string, side: Side, near = 0): number => {
     const k = sideKey(id, side);
     const r = nodeRect.get(id)!;
     const limit = (side === 't' || side === 'b' ? r.w : r.h) / 2 - 14;
     const taken = slots.get(k) ?? [];
 
     for (let i = 0; i < 12; i++) {
-      const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 14;
+      const off = near + (i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 14);
 
       if (Math.abs(off) > limit) continue;
       if (taken.every((t) => Math.abs(t - off) >= 12)) {
@@ -1459,7 +1460,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       }
     }
 
-    return 0;
+    return near;
   };
 
   // the board: an arrow starts on the edge of its card right beside the element that triggers it
@@ -1586,10 +1587,13 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       pts = [pa, { x: pa.x, y }, { x: pb.x, y }, pb];
     } else if (t.fromSide && t.toSide) {
       const off = offsets.get(t) ?? { from: 0, to: 0 };
-      const start = startOffset(e, t.fromSide, off.from);
+      // two cards that lead to each other (a step and its state, both ways): each arrow keeps its own lane, straight
+      // across, rather than both starting beside their elements and sharing a stretch of line
+      const both = todo.some((o) => o.e.from === e.to && o.e.to === e.from && o.fromSide === t.toSide);
+      const start = both ? off.from : startOffset(e, t.fromSide, off.from);
       const r = routeOrtho({
         from: portOn(a, t.fromSide, start),
-        to: portOn(b, t.toSide, endOffset(t, start, off.to)),
+        to: portOn(b, t.toSide, both ? off.from : endOffset(t, start, off.to)),
         obstacles,
         ends: [e.from, e.to],
         soft,
@@ -1624,7 +1628,8 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
         }
       if (best) {
         const fo = startOffset(e, best.fs, Number.NaN);
-        const from = Number.isNaN(fo) ? takeSlot(e.from, best.fs) : fo;
+        // beside its element, but never on the point where another arrow meets the same side
+        const from = takeSlot(e.from, best.fs, Number.isNaN(fo) ? 0 : fo);
         const to = takeSlot(e.to, best.ts);
         const r = routeOrtho({
           from: portOn(a, best.fs, from),
@@ -1664,7 +1669,10 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     routed.push(r);
   }
   // labels once every arrow is drawn: a label then finds a stretch no arrow crosses, a later arrow included
-  for (const r of routed) labelEdge(r);
+  // the arrows with the least room first: a short arrow has few spots, a long one finds another
+  const room = (e: DiagramEdge) => Math.max(0, ...segs(e.pts).map((sg) => sg.len));
+
+  for (const r of [...routed].sort((p, q) => room(p) - room(q))) labelEdge(r);
 
   const maxX = Math.max(0, ...fieldOut.map((f) => f.x + f.w), ...routed.flatMap((e) => e.pts.map((q) => q.x)));
   const maxY = Math.max(0, ...fieldOut.map((f) => f.y + f.h), ...routed.flatMap((e) => e.pts.map((q) => q.y)));

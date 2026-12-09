@@ -246,6 +246,39 @@ describe('layoutBoard: the board is the flows diagram with live screens', () => 
     },
   );
 
+  it('never starts an arrow on the point where another one meets the same side of a card', () => {
+    const l = board(
+      [
+        { key: 'F1', name: 'one', screens: ['a', 'b'], states: [{ screen: 's', of: 'a', kind: 'empty' }] },
+        { key: 'F2', name: 'two', screens: ['c'] },
+      ],
+      // the way out of the state starts at a button in the middle of it, where the arrow from its step comes in
+      { a: [spot('b'), spot('s', 300)], s: [{ ...spot('c', 700), x: 145 }] },
+    );
+    const into = l.edges.find((e) => e.from === 'a' && e.to === 's')!;
+    const out = l.edges.find((e) => e.from === 's' && e.to === 'c')!;
+    const [end, start] = [into.pts.at(-1)!, out.pts[0]!];
+
+    // both on the top of the state's card, a slot apart
+    expect(end.y).toBe(start.y);
+    expect(end.y).toBeLessThanOrEqual(card(l, 's').y);
+    expect(Math.abs(end.x - start.x)).toBeGreaterThanOrEqual(12);
+  });
+
+  it('draws a step and its state that link both ways as two arrows side by side, never one on the other', () => {
+    const l = board(
+      [{ key: 'F1', name: 'one', screens: ['a', 'b'], states: [{ screen: 's', of: 'a', kind: 'empty' }] }],
+      { a: [spot('b'), spot('s', 300)], s: [spot('a', 20)] },
+    );
+    const down = l.edges.find((e) => e.from === 'a' && e.to === 's')!;
+    const up = l.edges.find((e) => e.from === 's' && e.to === 'a')!;
+    const xs = (pts: { x: number }[]) => new Set(pts.map((p) => Math.round(p.x)));
+
+    expect(down && up).toBeTruthy();
+    expect([...xs(down.pts)].some((x) => xs(up.pts).has(x))).toBe(false);
+    expect(checkDiagram(asDiagram(l)).map((i) => i.message)).toEqual([]);
+  });
+
   it('keeps a run of web pages tight when their arrows carry no label', () => {
     const web = new Map(
       ['w1', 'w2', 'w3'].map((id) => [id, { ...screen(id, 'desktop'), title: id }] as [string, Screen]),
