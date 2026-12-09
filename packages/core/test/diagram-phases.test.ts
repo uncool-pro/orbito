@@ -20,10 +20,7 @@ const inputOf = (flows: Flow[], links: LinkMap = {}, gone: string[] = []): Diagr
 };
 const ctx = (level: 'page' | 'feature' = 'page'): Ctx => ({
   level,
-  W: DIAGRAM_CARD[level].w,
-  H: DIAGRAM_CARD[level].h,
   exit: DIAGRAM_CARD[level],
-  show: { states: true, loops: true, errors: true, other: true },
   measure: (text) => text.length * 6.4,
   S: DIAGRAM_SPACE,
   allLabels: false,

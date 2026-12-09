@@ -6,6 +6,7 @@
  */
 import { rectsOverlap } from './diagram-route.ts';
 import type { Rect } from './diagram-route.ts';
+import type { Size } from './diagram.ts';
 import type { Branch, GEdge, GNode, Group } from './diagram-structure.ts';
 import {
   CARD_MARGIN,
@@ -59,6 +60,8 @@ type BranchIds = Omit<Branch, 'ids' | 'from' | 'to'> & { ids: string[]; from?: s
 /** What every phase of one feature's layout reads: the feature, its visible cards and arrows, and its measures. */
 export type FeatureFacts = {
   c: Ctx;
+  /** The cell every card of the feature is placed in: its biggest card. Its width is the unit of every gap. */
+  cell: Size;
   g: Group;
   nodes: GNode[];
   edges: GEdge[];
@@ -75,7 +78,7 @@ export type FeatureFacts = {
   need: (e: GEdge | undefined) => number;
 };
 
-export const featureFacts = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): FeatureFacts => {
+export const featureFacts = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx, cell: Size): FeatureFacts => {
   // the structure names screens; a node is its screen, or the small card of one another feature draws
   const idOf = (screen: string) => g.nodes.get(screen)?.id ?? screen;
   const edgeOf = new Map(edges.map((e) => [`${e.from}\u0000${e.to}`, e]));
@@ -86,6 +89,7 @@ export const featureFacts = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): 
 
   return {
     c,
+    cell,
     g,
     nodes,
     edges,
@@ -100,7 +104,7 @@ export const featureFacts = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): 
     edgeOf: (from, to) => edgeOf.get(`${from}\u0000${to}`),
     statesOf: (id) => stateLists.get(id) ?? [],
     idOf,
-    gap: (k) => k * Math.min(c.W, c.S.unitMax),
+    gap: (k) => k * Math.min(cell.w, c.S.unitMax),
     need: (e) => {
       const w = e ? labelW(c, shownLabel(c, e), e.wait) : 0;
 
@@ -113,7 +117,7 @@ export const featureFacts = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): 
 const statesWidth = (f: FeatureFacts, n: GNode) => {
   const k = Math.min(f.statesOf(n.id).length, f.g.perRow);
 
-  return k ? k * f.c.W + (k - 1) * f.gap(TIGHT) : 0;
+  return k ? k * f.cell.w + (k - 1) * f.gap(TIGHT) : 0;
 };
 
 /** A card next to a branch or a loop: the gaps beside it are roomier. */
@@ -138,7 +142,8 @@ export const settle = (cells: Cells, x: number, w: number, y: number, h: number,
 
 /** The states under a card placed at `r`, side by side, `perRow` a row. */
 export const statesUnder = (f: FeatureFacts, owner: GNode, r: Rect): Placed[] => {
-  const { W, H, S } = f.c;
+  const { w: W, h: H } = f.cell;
+  const { S } = f.c;
 
   return f.statesOf(owner.id).map((s, i) => {
     const col = i % f.g.perRow;
@@ -195,7 +200,7 @@ export const channelsOf = (
 
 /** The x of each step of a row: tight in a plain run, roomier at a branch or a loop, never less than a label plus margins. */
 export const stepsAlong = (f: FeatureFacts, row: GNode[]): Map<string, number> => {
-  const { W } = f.c;
+  const W = f.cell.w;
   const xOf = new Map<string, number>();
   let x = 0;
 
@@ -232,7 +237,8 @@ export const branchesBelow = (
   start: Cells,
   done: ReadonlySet<BranchIds>,
 ): { placed: Placed[]; done: Set<BranchIds>; bottom: number } => {
-  const { W, H, S } = f.c;
+  const { w: W, h: H } = f.cell;
+  const { S } = f.c;
   const band = new Set(row.map((n) => n.id));
   const placedNow: Placed[] = [];
   const doneNow = new Set(done);
@@ -297,7 +303,8 @@ export const branchesBelow = (
 
 /** What has no place after the rows (a branch whose anchor is hidden): below everything else, one under another. */
 export const leftoversBelow = (f: FeatureFacts, start: Cells): Placed[] => {
-  const { W, H, S } = f.c;
+  const { w: W, h: H } = f.cell;
+  const { S } = f.c;
   const out: Placed[] = [];
   let cells = start;
 
@@ -314,7 +321,8 @@ export const leftoversBelow = (f: FeatureFacts, start: Cells): Placed[] => {
 
 /** The ways into other features: a card to the right of the card it leaves from, else below it. */
 export const exitsBeside = (f: FeatureFacts, start: Cells): Placed[] => {
-  const { H, S } = f.c;
+  const { h: H } = f.cell;
+  const { S } = f.c;
   const { w: EW, h: EH } = f.c.exit;
   const out: Placed[] = [];
   let cells = start;
@@ -357,7 +365,7 @@ export const hintsApplied = (
   rects: ReadonlyMap<string, Rect>,
   mainTop: number,
 ): { rects: Map<string, Rect>; blocked: string[] } => {
-  const { W, H } = f.c;
+  const { w: W, h: H } = f.cell;
   const colPitch = W + f.gap(NORMAL);
   const rowPitch = H + HINT_ROW_GAP;
   const out = new Map(rects);
@@ -386,9 +394,10 @@ export const hintsApplied = (
 };
 
 /** One feature laid out in its own coordinates: rows with their channels, states and branches, then the rest. */
-export const layoutFeature = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local => {
-  const f = featureFacts(g, nodes, edges, c);
-  const { H, S } = c;
+export const layoutFeature = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx, cell: Size): Local => {
+  const f = featureFacts(g, nodes, edges, c, cell);
+  const { S } = c;
+  const { w: W, h: H } = cell;
   const lanes = new Map<string, { lane: number; row: number }>();
   const rowTops: number[] = [];
   const lanePitch: number[] = [];
@@ -407,7 +416,7 @@ export const layoutFeature = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx):
     lanePitch[r] = channels.pitch;
     laneOffset[r] = channels.offset;
     const xOf = stepsAlong(f, row);
-    const steps = row.map((n) => ({ id: n.id, r: { x: xOf.get(n.id)!, y, w: c.W, h: H } }));
+    const steps = row.map((n) => ({ id: n.id, r: { x: xOf.get(n.id)!, y, w: W, h: H } }));
 
     cells = withPlaced(cells, steps);
     cells = withPlaced(

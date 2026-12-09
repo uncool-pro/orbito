@@ -169,7 +169,7 @@ export const placeFeature = (
   const { g, nodes, edges } = shown;
   const S = c.S;
   const cell = cellOf(nodes, sizeOf, fallback);
-  const laid = layoutFeature(g, nodes, edges, { ...c, W: cell.w, H: cell.h });
+  const laid = layoutFeature(g, nodes, edges, c, cell);
   const rs = [...laid.rects.values()];
   const minX = Math.min(0, ...rs.map((r) => r.x));
   const minY = Math.min(0, ...rs.map((r) => r.y));

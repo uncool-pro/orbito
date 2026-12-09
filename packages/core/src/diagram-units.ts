@@ -1,24 +1,21 @@
 /**
- * The units every phase of the diagram engine measures in: the context of one layout (the level, the cell a feature's
- * cards are placed in, the spacing), the named distances that do not follow the card width, and the size of a label.
+ * The units every phase of the diagram engine measures in: the context of one layout (the level, the spacing, how
+ * labels are measured), the named distances that do not follow the card width, and the size of a label. The cell a
+ * feature's cards are placed in is the feature's own (its biggest card), handed to its layout with it, never kept here.
  */
-import type { DiagramLevel, DiagramShow, DiagramSpace, Size } from './diagram.ts';
+import type { DiagramLevel, DiagramSpace, Size } from './diagram.ts';
 import type { GEdge } from './diagram-structure.ts';
 
 export type Ctx = {
   level: DiagramLevel;
-  /** The cell every card of a feature is placed in: its biggest card. W is the unit of every gap. */
-  W: number;
-  H: number;
   /** The size of an exit card. */
   exit: Size;
-  show: DiagramShow;
   measure: (text: string) => number;
   S: DiagramSpace;
   allLabels: boolean;
 };
 
-// gaps between cards, as a part of the card width W
+// gaps between cards, as a part of the width of a feature's cell (its biggest card)
 /** States side by side. */
 export const TIGHT = 0.25;
 /** Step to step in a plain run. */

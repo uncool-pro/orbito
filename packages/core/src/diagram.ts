@@ -288,15 +288,11 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   const S: DiagramSpace = { ...DIAGRAM_SPACE, ...cards?.space };
   const c: Ctx = {
     level,
-    W: size.w,
-    H: size.h,
     exit: cards?.exit ?? size,
-    show,
     measure: input.measure ?? estimate,
     S,
     allLabels: cards?.labels === 'all',
   };
-  /** The card of a node: its screen's own size, an exit card's, or the level's one size. */
   /** A screen's card with the room around it for its interface. */
   const boxOf = (screen: string): Size => {
     const s = cards!.size(screen);
@@ -304,6 +300,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
     return room ? { w: s.w, h: room.above + s.h + room.below } : s;
   };
+  /** The card of a node: its screen's own size, an exit card's, or the level's one size. */
   const sizeOf = (n: GNode): Size => (n.kind === 'exit' ? c.exit : cards ? boxOf(n.screen) : size);
   /** Where a link starts in its card, measured from the top of the card's box. */
   const inset = cards?.inset;
