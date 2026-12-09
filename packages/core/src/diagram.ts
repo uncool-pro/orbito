@@ -20,8 +20,12 @@
  */
 import { portOn, rectsOverlap, routeOrtho, segmentHitsRect, UsedSegments } from './diagram-route.ts';
 import type { Obstacle, Pt, Rect, Side } from './diagram-route.ts';
+import { layoutFeature } from './diagram-place.ts';
 import { buildStructure } from './diagram-structure.ts';
 import type { CrossLink, GEdge, GNode, Group } from './diagram-structure.ts';
+import { FIELD_GAP, headWidth, LANE_BASE, labelW, shownLabel } from './diagram-units.ts';
+import type { Ctx } from './diagram-units.ts';
+import type { Local } from './diagram-place.ts';
 import type { LinkMap } from './links.ts';
 import type { Flow, Page } from './model.ts';
 
@@ -122,14 +126,6 @@ export type DiagramCards = {
   /** `all`: every arrow carries its label, on a page too (the board). By default a page labels only the ways between features. */
   labels?: 'all';
 };
-
-const LABEL_MARGIN = 12; // never less than this between a capsule and the card on either side
-const LANE_BASE = 14;
-const LANE_LABELLED = 30;
-const TIGHT = 0.25; // states side by side (× W)
-const NORMAL = 0.75; // step to step in a plain run
-const LOOSE = 1; // next to a branch or a loop
-const FIELD_GAP = 1.5; // between features
 
 export type DiagramWarning = {
   kind: 'missing-screen' | 'bad-state' | 'unknown-hint' | 'blocked-hint' | 'unshown-link' | 'undrawn-link';
@@ -267,285 +263,8 @@ export type DiagramOptions = {
   /** The cards and their spacing: the Flows view's small cards when left out. */
   cards?: DiagramCards;
 };
+
 const estimate = (text: string) => text.length * 6.4;
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Layout of one feature, in its own coordinates
-
-type Ctx = {
-  level: DiagramLevel;
-  /** The cell every card of a feature is placed in: its biggest card. W is the unit of every gap. */
-  W: number;
-  H: number;
-  /** The size of an exit card. */
-  exit: Size;
-  show: DiagramShow;
-  measure: (text: string) => number;
-  S: DiagramSpace;
-  allLabels: boolean;
-};
-
-type Local = {
-  rects: Map<string, Rect>;
-  /** Channel arrows above a row: edge id → lane and the row (index into rowTops). */
-  lanes: Map<string, { lane: number; row: number }>;
-  rowTops: number[];
-  lanePitch: number[];
-  laneOffset: number[];
-  /** Screens whose layout hint was left out: the cell it names would put the card (or its states) over another. */
-  blocked: string[];
-};
-
-/** A label's capsule: its text, its padding, and a clock (an icon of the text's size and a gap) on a way taken by itself. */
-const labelW = (c: Ctx, text: string | undefined, wait?: unknown) =>
-  text ? Math.round(c.measure(text) * c.S.labelText) + Math.round((wait ? 34 : 18) * c.S.labelText) : 0;
-
-/** The label an arrow carries on this level: everything on a feature (or the board), only the ways between features on a page. */
-const shownLabel = (c: Ctx, e: GEdge): string | undefined =>
-  c.level === 'feature' || c.allLabels || e.kind === 'cross' ? e.label : undefined;
-
-const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local => {
-  const { W, H } = c;
-  // the structure names screens; a node is its screen, or the small card of one another feature draws
-  const idOf = (screen: string) => g.nodes.get(screen)?.id ?? screen;
-  const branchesOf = g.branches.map((b) => ({
-    ...b,
-    ids: b.ids.map(idOf),
-    from: b.from === undefined ? undefined : idOf(b.from),
-    to: b.to === undefined ? undefined : idOf(b.to),
-  }));
-  const { w: EW, h: EH } = c.exit;
-  const gap = (k: number) => k * Math.min(W, c.S.unitMax);
-  const visible = new Set(nodes.map((n) => n.id));
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const edgeOf = new Map(edges.map((e) => [`${e.from}\u0000${e.to}`, e]));
-  const rects = new Map<string, Rect>();
-  const placed: { id: string; r: Rect }[] = [];
-  const put = (id: string, r: Rect) => {
-    rects.set(id, r);
-    placed.push({ id, r });
-  };
-  const stateLists = new Map<string, GNode[]>();
-
-  for (const n of nodes)
-    if (n.kind === 'state' && n.of) stateLists.set(idOf(n.of), [...(stateLists.get(idOf(n.of)) ?? []), n]);
-  const statesOf = (id: string) => stateLists.get(id) ?? [];
-  const need = (e: GEdge | undefined) => {
-    const w = e ? labelW(c, shownLabel(c, e), e.wait) : 0;
-
-    return w ? w + 2 * LABEL_MARGIN : 0;
-  };
-  const rows: GNode[][] = [];
-  const steps = nodes.filter((n) => n.step);
-
-  for (let i = 0; i < steps.length; i += g.wrap) rows.push(steps.slice(i, i + g.wrap));
-  const settle = (x: number, w: number, y: number, h: number, vgap: number): number => {
-    let cy = y;
-
-    for (let guard = 0; guard < 400; guard++) {
-      const hit = placed.find((p) => rectsOverlap({ x, y: cy, w, h }, p.r, 14));
-
-      if (!hit) return cy;
-      cy = hit.r.y + hit.r.h + vgap;
-    }
-
-    return cy;
-  };
-  const placeStates = (owner: GNode) => {
-    const list = statesOf(owner.id);
-    const r = rects.get(owner.id)!;
-
-    list.forEach((s, i) => {
-      const col = i % g.perRow;
-      const row = Math.floor(i / g.perRow);
-      const labelled = need(edgeOf.get(`${owner.id}\u0000${s.id}`)) ? c.S.stateGapLabelled : c.S.stateGap;
-      const y = r.y + r.h + labelled + row * (H + c.S.stateGap);
-
-      put(s.id, { x: r.x + col * (W + gap(TIGHT)), y, w: W, h: H });
-    });
-  };
-  const statesWidth = (n: GNode) => {
-    const k = Math.min(statesOf(n.id).length, g.perRow);
-
-    return k ? k * W + (k - 1) * gap(TIGHT) : 0;
-  };
-  const branching = (n: GNode) =>
-    branchesOf.some((b) => (b.from === n.id || b.to === n.id) && b.ids.some((id) => visible.has(id))) ||
-    nodes.some((s) => s.of !== undefined && idOf(s.of) === n.id && s.group === 'loops') ||
-    edges.some((e) => e.kind === 'loop' && (e.from === n.id || e.to === n.id));
-
-  const lanes = new Map<string, { lane: number; row: number }>();
-  const rowTops: number[] = [];
-  const lanePitch: number[] = [];
-  const laneOffset: number[] = [];
-  let bandTop = 0;
-  const xOf = new Map<string, number>();
-  const done = new Set<(typeof branchesOf)[number]>();
-
-  rows.forEach((row, r) => {
-    // arrows that skip or return along this row go in a channel above it
-    const idxs = new Map(row.map((n, i) => [n.id, i]));
-    const channel = edges.filter(
-      (e) => idxs.has(e.from) && idxs.has(e.to) && !(e.kind === 'next' && idxs.get(e.to)! === idxs.get(e.from)! + 1),
-    );
-    const labelled = channel.some((e) => shownLabel(c, e));
-    const pitch = labelled ? LANE_LABELLED : LANE_BASE;
-    const off = labelled ? c.S.laneTopLabelled : c.S.laneTop;
-    const taken: { lo: number; hi: number }[][] = [];
-
-    for (const e of [...channel].sort(
-      (p, q) => Math.abs(idxs.get(p.to)! - idxs.get(p.from)!) - Math.abs(idxs.get(q.to)! - idxs.get(q.from)!),
-    )) {
-      const lo = Math.min(idxs.get(e.from)!, idxs.get(e.to)!);
-      const hi = Math.max(idxs.get(e.from)!, idxs.get(e.to)!);
-      let lane = 0;
-
-      while ((taken[lane] ?? []).some((t) => lo <= t.hi && hi >= t.lo)) lane++;
-      taken[lane] = [...(taken[lane] ?? []), { lo, hi }];
-      lanes.set(e.id, { lane, row: r });
-    }
-    const reserve = channel.length ? off + (taken.length - 1) * pitch + 8 : 0;
-    const y = bandTop + reserve;
-
-    rowTops[r] = y;
-    lanePitch[r] = pitch;
-    laneOffset[r] = off;
-
-    // x of the steps: tight in a plain run, roomier at a branch or a loop, never less than a label plus margins
-    let x = 0;
-
-    row.forEach((n, i) => {
-      xOf.set(n.id, x);
-      put(n.id, { x, y, w: W, h: H });
-      const nxt = row[i + 1];
-
-      if (nxt) {
-        const base = branching(n) || branching(nxt) ? gap(LOOSE) : gap(NORMAL);
-        const g1 = Math.max(base, need(edgeOf.get(`${n.id}\u0000${nxt.id}`)));
-        const extent = Math.max(W, statesWidth(n));
-
-        x += Math.max(W + g1, extent + Math.max(gap(TIGHT), g1 * 0.5 + 8));
-      }
-    });
-    row.forEach((n) => placeStates(n));
-    let bottom = Math.max(...placed.filter((p) => p.r.y >= y - 1).map((p) => p.r.y + p.r.h), y + H);
-
-    // branches that leave from (or rejoin at) a step of this row, or of a branch already placed in it
-    const band = new Set(row.map((n) => n.id));
-
-    for (let progress = true; progress; ) {
-      progress = false;
-      for (const b of branchesOf) {
-        if (done.has(b)) continue;
-        const anchor = b.from ?? b.to;
-
-        if (!anchor || !band.has(anchor)) continue;
-        done.add(b);
-        progress = true;
-        const ids = b.ids.filter((id) => visible.has(id));
-
-        if (!ids.length) continue;
-        const widths = ids.map((_, k) =>
-          k < ids.length - 1 ? W + Math.max(gap(NORMAL), need(edgeOf.get(`${ids[k]}\u0000${ids[k + 1]}`))) : W,
-        );
-        const total = widths.reduce((acc, w) => acc + w, 0);
-        const ar = rects.get(anchor)!;
-        // leaving: starts under the step; only rejoining: ends under it
-        const free = statesWidth(byId.get(anchor)!);
-        const startX = b.from ? ar.x : ar.x - (total - W);
-        const vgap = c.S.bandGap;
-        const baseY = y + H + vgap;
-        // the first column of this row where the branch fits on the first line below it: under its step, else under the next steps
-        const cols = [
-          startX,
-          ...row.map((n) => xOf.get(n.id)!).filter((x) => x > startX),
-          ...row
-            .map((n) => xOf.get(n.id)!)
-            .filter((x) => x < startX)
-            .reverse(),
-        ];
-        const free2 = cols.find((x) => !placed.some((p) => rectsOverlap({ x, y: baseY, w: total, h: H }, p.r, 14)));
-        const sx = b.from && free ? startX : (free2 ?? startX);
-        const top = settle(sx, total, baseY, H, vgap);
-        let bx = sx;
-
-        ids.forEach((id, k) => {
-          put(id, { x: bx, y: top, w: W, h: H });
-          band.add(id);
-          bx += widths[k]!;
-        });
-        ids.forEach((id) => placeStates(byId.get(id)!));
-        bottom = Math.max(bottom, ...placed.filter((p) => p.r.y >= top - 1).map((p) => p.r.y + p.r.h));
-      }
-    }
-    bandTop = bottom + c.S.bandGap;
-  });
-  // steps are always there, so the rows cover them; the rest (a branch whose anchor is not a step of a row) goes below
-  // anything still without a place (a branch whose anchor is hidden) goes below everything else
-  for (const n of nodes.filter((q) => q.kind !== 'exit' && !rects.has(q.id))) {
-    const y = settle(0, W, Math.max(0, ...placed.map((p) => p.r.y + p.r.h)) + c.S.bandGap, H, c.S.bandGap);
-
-    put(n.id, { x: 0, y, w: W, h: H });
-  }
-  // ways into other features: a card to the right of the last step of its row, or below its source
-  for (const n of nodes.filter((q) => q.kind === 'exit')) {
-    const src = rects.get(n.from!);
-
-    if (!src) continue;
-    const e = edgeOf.get(`${n.from}\u0000${n.id}`);
-    const lw = need(e);
-    const rightX = src.x + src.w + Math.max(gap(LOOSE), lw);
-    const clearRight =
-      !placed.some((p) => p.id !== n.from && rectsOverlap({ x: rightX, y: src.y, w: EW, h: EH }, p.r, 14)) &&
-      !placed.some(
-        (p) => p.id !== n.from && Math.abs(p.r.y - src.y) < H && p.r.x > src.x + src.w - 1 && p.r.x < rightX + EW,
-      );
-
-    if (clearRight) put(n.id, { x: rightX, y: src.y, w: EW, h: EH });
-    else {
-      const vgap = Math.max(c.S.stateGap, lw ? c.S.stateGapLabelled : 0);
-      const y = settle(src.x, EW, src.y + src.h + vgap, EH, vgap);
-
-      put(n.id, { x: src.x, y, w: EW, h: EH });
-    }
-  }
-  // hints: put a screen at a cell of the grid, its states with it. A cell that would put them over another card is left
-  // out (and reported), never drawn on top of it
-  const colPitch = W + gap(NORMAL);
-  const rowPitch = H + 40;
-  const mainTop = rowTops[0] ?? 0;
-  const blocked: string[] = [];
-
-  for (const [screen, cell] of Object.entries(g.place)) {
-    const id = idOf(screen);
-    const r = rects.get(id);
-
-    if (!r) continue;
-    const dx = (cell.col !== undefined ? cell.col * colPitch : r.x) - r.x;
-    const dy = (cell.row !== undefined ? mainTop + cell.row * rowPitch : r.y) - r.y;
-    const moving = new Set([id, ...statesOf(id).map((s) => s.id)].filter((x) => rects.has(x)));
-    const moved = [...moving].map((x) => {
-      const q = rects.get(x)!;
-
-      return [x, { ...q, x: q.x + dx, y: q.y + dy }] as const;
-    });
-    const over = moved.some(([, q]) => [...rects].some(([o, p]) => !moving.has(o) && rectsOverlap(q, p, 14)));
-
-    if (over) blocked.push(screen);
-    else for (const [x, q] of moved) rects.set(x, q);
-  }
-
-  return { rects, lanes, rowTops, lanePitch, laneOffset, blocked };
-};
-
-// ---------------------------------------------------------------------------------------------------------------------
-// The whole diagram: features placed on the page, arrows routed
-
-const headWidth = (c: Ctx, name: string, meta: string) => {
-  const k = c.S.headText;
-
-  return Math.round((12 * 2 + 10 + 8 + c.measure(name) * 1.12 + 10 + c.measure(meta) * 0.95) * k);
-};
 
 const countOf = (g: Group) => {
   const states = [...g.nodes.values()].filter((n) => n.group === 'states').length;
@@ -717,7 +436,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   // each feature on its own
   const placements: Placement[] = prepared.map(({ g, nodes, edges }) => {
     const cell = cellOf(nodes);
-    const local = layoutGroup(g, nodes, edges, { ...c, W: cell.w, H: cell.h });
+    const local = layoutFeature(g, nodes, edges, { ...c, W: cell.w, H: cell.h });
     const rs = [...local.rects.values()];
     const minX = Math.min(0, ...rs.map((r) => r.x));
     const minY = Math.min(0, ...rs.map((r) => r.y));
