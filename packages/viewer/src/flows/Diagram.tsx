@@ -1,105 +1,23 @@
-import { chevron, roundedPath } from '@uncool-pro/orbito-core';
-import type { Diagram, DiagramEdge, DiagramNode } from '@uncool-pro/orbito-core';
+import type { Diagram, DiagramEdge } from '@uncool-pro/orbito-core';
 
-import { Icon } from '../app/icons';
 import { canvasHash } from '../app/routes';
 import { useT } from '../i18n';
-
-export const hueClass = (hue: string) => `pd-dg-hue--${hue}`;
-
-/**
- * One arrow, drawn as the diagram's notation says: 1.5 px in the feature's colour, right angles with rounded corners, a
- * dot at the start, an open chevron at the end (fixed size, never scaled with the line). The wide transparent path is
- * the hit area, so a thin line is easy to point at. Hover and fading are classes the view sets directly.
- */
-export const Arrow = ({
-  pts,
-  dashed = false,
-  id,
-  className = '',
-}: {
-  pts: { x: number; y: number }[];
-  dashed?: boolean;
-  id?: string;
-  className?: string;
-}) => {
-  const d = roundedPath(pts, 10);
-  const [armA, tip, armB] = chevron(pts);
-  const first = pts[0]!;
-
-  return (
-    <g className={`pd-dg-edge${dashed ? ' is-dashed' : ''} ${className}`} data-pd-edge={id}>
-      <path className="pd-dg-halo" d={d} />
-      <path className="pd-dg-line" d={d} />
-      <circle className="pd-dg-dot" cx={first.x} cy={first.y} r={4} />
-      <polyline className="pd-dg-tip" points={`${armA.x},${armA.y} ${tip.x},${tip.y} ${armB.x},${armB.y}`} />
-      {id && <path className="pd-dg-hit" d={d} />}
-    </g>
-  );
-};
+import {
+  Arrows,
+  edgeClass,
+  ExitCard,
+  FeatureHead,
+  Fields,
+  hueClass,
+  huesOf,
+  Labels,
+  RefCard,
+} from '../notation/Notation';
 
 /**
- * The small card of a screen another feature draws (`node.ref`): it keeps the screen's place in this feature's row, so
- * the row and its arrows read as if the screen were there, and says where the live one is (`List · P1`, in that
- * feature's colour). A click goes to the live card; the view says how.
+ * The Flows view's drawing of a laid-out diagram, in the notation the board shares (`notation/Notation.tsx`): each card a
+ * box with the screen's name. Presentation only.
  */
-export const RefCard = ({
-  node,
-  hue,
-  onGo,
-  className = '',
-}: {
-  node: DiagramNode;
-  hue: string;
-  onGo?: (screen: string) => void;
-  className?: string;
-}) => {
-  const t = useT();
-
-  return (
-    <button
-      type="button"
-      className={`pd-dg-ref ${hueClass(hue)} ${className}`}
-      style={{ left: node.x, top: node.y, width: node.w, height: node.h }}
-      data-pd-node={node.id}
-      data-pd-ref={node.screen}
-      title={t.drawnIn(node.label, node.ref?.name ?? '')}
-      onClick={onGo && (() => onGo(node.screen))}
-    >
-      <b>{node.label}</b>
-      <small>· {node.ref?.field}</small>
-      <Icon name="arrow-up-right" size={14} />
-    </button>
-  );
-};
-
-export const edgeClass = (e: DiagramEdge, hue: string, off: boolean) =>
-  `${hueClass(hue)} is-${e.kind}${e.tone === 'error' ? ' is-error' : ''}${off ? ' is-off' : ''}`;
-
-/**
- * An arrow's label: a capsule with its text, a clock first on a way the screen takes by itself, and the whole text as
- * its tooltip when it is shortened. The board and the Flows view both draw it.
- */
-export const EdgeLabel = ({ edge, className }: { edge: DiagramEdge; className: string }) => {
-  const t = useT();
-  const r = edge.labelRect!;
-  const wait = edge.wait ? t.byItself(edge.wait.after ? Math.round(edge.wait.after / 100) / 10 : undefined) : undefined;
-  const title = [wait, edge.title].filter(Boolean).join(': ') || undefined;
-
-  return (
-    <span
-      className={className}
-      data-pd-edge={edge.id}
-      title={title}
-      style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
-    >
-      {edge.wait && <Icon name="clock" size={12} />}
-      {edge.label}
-    </span>
-  );
-};
-
-/** The cards, the field behind them, the arrows and their labels, from a laid-out diagram. Presentation only. */
 export const DiagramDrawing = ({
   diagram,
   selected,
@@ -124,99 +42,45 @@ export const DiagramDrawing = ({
   pageKey: string;
 }) => {
   const t = useT();
-  const hueOf = new Map(diagram.fields.map((f) => [f.key, f.hue]));
+  const hue = huesOf(diagram.fields);
   const fade = (flows: string[]) => !!focusFlow && flows.length > 0 && !flows.includes(focusFlow);
+  const edgeOf = (e: DiagramEdge) => edgeClass(e, hue(e.field), fade(e.flows));
+  const page = diagram.level === 'page';
 
   return (
     <>
+      <Fields fields={diagram.fields} classOf={(f) => `pd-dg-field ${hueClass(f.hue)}`} />
+      <Arrows w={diagram.w} h={diagram.h} edges={diagram.edges} classOf={edgeOf} />
       {diagram.fields.map((f) => (
-        <div
-          key={f.key}
-          className={`pd-dg-field ${hueClass(f.hue)}`}
-          style={{ left: f.x, top: f.y, width: f.w, height: f.h }}
+        <FeatureHead
+          key={`h${f.key}`}
+          field={f}
+          // on a page a feature's name opens its own diagram; there it only names it
+          href={page ? canvasHash('flows', pageKey, f.key) : undefined}
+          title={page ? t.openFeature : undefined}
+          onOpen={onOpenFeature}
         />
       ))}
-      <svg aria-hidden="true" className="pd-svg" width={diagram.w} height={diagram.h}>
-        {diagram.edges.map((e) => (
-          <Arrow
-            key={e.id}
-            id={e.id}
-            pts={e.pts}
-            dashed={e.dashed}
-            className={edgeClass(e, hueOf.get(e.field) ?? 'teal', fade(e.flows))}
-          />
-        ))}
-      </svg>
-      {diagram.fields.map((f) =>
-        diagram.level === 'page' ? (
-          <a
-            key={`h${f.key}`}
-            className="pd-dg-head"
-            style={{ left: f.head.x, top: f.head.y, width: f.head.w, height: f.head.h }}
-            href={canvasHash('flows', pageKey, f.key)}
-            data-pd-feature={f.key}
-            title={t.openFeature}
-            onClick={(ev) => {
-              ev.preventDefault();
-              onOpenFeature(f.key);
-            }}
-          >
-            <i className={hueClass(f.hue)} />
-            <b>{f.name}</b>
-            <span>{f.meta}</span>
-          </a>
-        ) : (
-          <div
-            key={`h${f.key}`}
-            className="pd-dg-head"
-            style={{ left: f.head.x, top: f.head.y, width: f.head.w, height: f.head.h }}
-            data-pd-feature={f.key}
-          >
-            <i className={hueClass(f.hue)} />
-            <b>{f.name}</b>
-            <span>{f.meta}</span>
-          </div>
-        ),
-      )}
       {diagram.nodes.map((n) => {
-        const style = { left: n.x, top: n.y, width: n.w, height: n.h };
-
         if (n.ref)
           return (
             <RefCard
               key={n.id}
               node={n}
-              hue={hueOf.get(n.ref.field) ?? 'teal'}
+              hue={hue(n.ref.field)}
               onGo={onGoTo}
               className={fade(n.flows) ? 'is-off' : ''}
             />
           );
-        if (n.kind === 'exit')
-          return (
-            <button
-              key={n.id}
-              type="button"
-              className="pd-dg-exit"
-              style={style}
-              data-pd-node={n.id}
-              data-pd-exit={n.exit?.flowKey}
-              onClick={() => n.exit && onOpenFeature(n.exit.flowKey)}
-            >
-              <span>
-                <small>{t.anotherFeature}</small>
-                <b>{n.label}</b>
-              </span>
-              <Icon name="arrow-up-right" size={14} />
-            </button>
-          );
+        if (n.kind === 'exit') return <ExitCard key={n.id} node={n} onOpen={onOpenFeature} />;
 
         return (
           // biome-ignore lint/a11y/noStaticElementInteractions: a double click opens the prototype; the left panel does it from the keyboard
           // biome-ignore lint/a11y/useKeyWithClickEvents: selecting a screen from the keyboard is the left panel's job
           <div
             key={n.id}
-            className={`pd-dg-card ${hueClass(hueOf.get(n.field) ?? 'teal')} is-${n.kind}${n.tone === 'error' ? ' is-error' : ''}${selected === n.screen ? ' is-selected' : ''}${fade(n.flows) ? ' is-off' : ''}`}
-            style={style}
+            className={`pd-dg-card ${hueClass(hue(n.field))} is-${n.kind}${n.tone === 'error' ? ' is-error' : ''}${selected === n.screen ? ' is-selected' : ''}${fade(n.flows) ? ' is-off' : ''}`}
+            style={{ left: n.x, top: n.y, width: n.w, height: n.h }}
             data-step={n.screen}
             data-pd-node={n.id}
             title={n.label}
@@ -228,15 +92,7 @@ export const DiagramDrawing = ({
           </div>
         );
       })}
-      {diagram.edges
-        .filter((e) => e.label && e.labelRect)
-        .map((e) => (
-          <EdgeLabel
-            key={`l${e.id}`}
-            edge={e}
-            className={`pd-dg-label ${edgeClass(e, hueOf.get(e.field) ?? 'teal', fade(e.flows))}`}
-          />
-        ))}
+      <Labels edges={diagram.edges} classOf={edgeOf} />
     </>
   );
 };

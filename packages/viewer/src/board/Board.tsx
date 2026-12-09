@@ -19,7 +19,7 @@ import { FeaturePills } from '../app/StatusChip';
 import { Icon } from '../app/icons';
 import { useSettings } from '../settings';
 import { canvasHash, openScreen } from '../app/routes';
-import { Arrow, EdgeLabel, edgeClass, hueClass, RefCard } from '../flows/Diagram';
+import { Arrow, EdgeLabel, edgeClass, hueClass, RefCard } from '../notation/Notation';
 import { makeMeasure } from '../flows/measure';
 import { BoardCard } from './BoardCard';
 import { ChangesBar } from './ChangesBar';

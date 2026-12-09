@@ -21,6 +21,8 @@ import { placeWorld } from '../canvas/place';
 import { useT } from '../i18n';
 import { dotStep } from '../board/dots';
 import { FilterBar } from './Controls';
+import { indexWorld, light as lightWorld } from '../notation/light';
+import type { Lit } from '../notation/light';
 import { DiagramDrawing } from './Diagram';
 import { makeMeasure } from './measure';
 
@@ -163,14 +165,17 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
   }, [focusTick, diagram]);
 
   // hover: the arrow under the pointer (or the arrows of the card under it) thickens, the others fade. Set on the
-  // elements directly, so it answers at once and costs no render
+  // elements directly (`notation/light.ts`, as on the board), so it answers at once and costs no render. Every hover
+  // lights again: a render may have rewritten an arrow's classes
+  const lit = useRef<Lit | null>(null);
   const light = useCallback((ids: Set<string> | null) => {
     const el = world.current;
 
     if (!el) return;
-    el.classList.toggle('has-focus', !!ids);
-    for (const n of el.querySelectorAll<HTMLElement | SVGElement>('[data-pd-edge]'))
-      n.classList.toggle('is-on', !!ids && ids.has(n.dataset.pdEdge ?? ''));
+    const next = ids && { edges: ids, screens: new Set<string>() };
+
+    lightWorld(el, indexWorld(el), lit.current, next);
+    lit.current = next;
   }, []);
   const hover = useCallback(
     (target: Element | null) => {

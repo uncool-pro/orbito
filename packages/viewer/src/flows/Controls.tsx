@@ -4,7 +4,7 @@ import type { DiagramShow, FilterGroup } from '@uncool-pro/orbito-core';
 
 import { Icon } from '../app/icons';
 import { useT } from '../i18n';
-import { Arrow } from './Diagram';
+import { Arrow } from '../notation/Notation';
 
 const GROUPS: FilterGroup[] = ['states', 'loops', 'errors', 'other'];
 
