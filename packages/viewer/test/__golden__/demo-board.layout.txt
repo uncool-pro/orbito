@@ -1,0 +1,105 @@
+board approved account: 2640x1612
+  field A1 120 120 627x664 name 168 168 277x56
+  field A2 1026 120 607.5x606 name 1074 168 277x56
+  field A3 1912.5 120 607.5x606 name 1960.5 168 287x56
+  field A4 1912.5 886 607.5x606 name 1960.5 934 356x56
+  step A1:schedule 168 286 186x426 screen 178 342 166x360 x0.43
+  step A1:plant-detail 513 286 186x426 screen 523 342 166x360 x0.43
+  step A2:profile 1074 252 186x426 screen 1084 308 166x360 x0.43
+  step A2:reminders 1399.5 252 186x426 screen 1409.5 308 166x360 x0.43
+  step A3:rooms 1960.5 252 186x426 screen 1970.5 308 166x360 x0.43
+  step A3:room-detail 2286 252 186x426 screen 2296 308 166x360 x0.43
+  step A4:sitter-invite 1960.5 1018 186x426 screen 1970.5 1074 166x360 x0.43
+  step A4:sitter-sent 2286 1018 186x426 screen 2296 1074 166x360 x0.43
+  next schedule>plant-detail: 354,453.81 513,453.81 | "Water Monstera" 366 439.81 135x28
+  next profile>reminders: 1260,459.38 1399.5,459.38 | "Reminders" 1282.25 445.38 95x28
+  next rooms>room-detail: 2146.5,394.32 2286,394.32 | "Living room" 2160.75 380.32 111x28
+  next sitter-invite>sitter-sent: 2146.5,1406.7 2286,1406.7 | "Send invite" 2160.75 1392.7 111x28
+  dashed cross x:schedule>profile: 354,676.41 501,676.41 501,748 1167,748 1167,678 | "Profile" 794.5 734 79x28
+  dashed cross x:profile>rooms: 1181.18,678 1181.18,690 1773,690 1773,465 1960.5,465 | "Rooms" 1268.04 676 63x28
+  dashed cross x:sitter-sent>profile: 2379.18,1018 2379.18,748 1153,748 1153,678 | "Back to profile" 1694.59 734 143x28
+  dashed cross x:profile>sitter-invite: 1195.18,678 1195.18,1002 2053.5,1002 2053.5,1018 | "Plant sitter" 1564.84 988 119x28
+  dashed cross x:profile>schedule: 1074,541.27 711,541.27 711,236 261,236 261,286 | "Watering history" 817 527.27 151x28
+
+board approved admin: 1496x863
+  field W1 120 120 1256x623 name 168 168 346x56
+  step W1:admin-dashboard 168 330 460x341 screen 178 386 440x275 x0.31
+  step W1:admin-catalog 868 330 460x341 screen 878 386 440x275 x0.31
+  next admin-dashboard>admin-catalog: 628,409.49 868,409.49 | "Open plant catalogue" 656.5 395.49 183x28
+  loop admin-catalog>admin-dashboard: 917.11,330 917.11,260 398,260 398,330 | "Dashboard" 610.06 246 95x28
+
+board approved plants: 2324x1532
+  field P1 120 120 1095x1292 name 168 168 277x56
+  field P2 1494 120 654x650 name 1542 168 249x56
+  step P1:plant-list 168 330 186x426 screen 178 386 166x360 x0.43
+  step P1:plant-detail 609 330 186x426 screen 619 386 166x360 x0.43
+  step P1:watered 981 330 186x426 screen 991 386 166x360 x0.43
+  step P1:schedule 609 914 186x426 screen 619 970 166x360 x0.43
+  step P1:plant-offline 981 914 186x426 screen 991 970 166x360 x0.43
+  state P1:plant-list-empty 168 870 186x426 screen 178 926 166x360 x0.43
+  step P2:add-plant 1914 296 186x426 screen 1924 352 166x360 x0.43
+  ref ref:P2:plant-list -> P1 1542 473 186x72
+  next plant-list>plant-detail: 354,498.61 609,498.61 | "Monstera, Living room, Wa…" 366 484.61 231x28
+  next ref:P2:plant-list>add-plant: 1728,509 1914,509 | "Add plant" 1773.5 495 95x28
+  next plant-detail>watered: 795,718.7 981,718.7 | "Water now" 803.5 686.7 95x28
+  loop add-plant>ref:P2:plant-list: 2007.18,296 2007.18,260 1635,260 1635,473 | "Save plant" 1769.59 246 103x28
+  branch schedule>plant-detail: 702.18,914 702.18,808 702,808 702,756 | "Water Monstera" 559.18 830 135x28
+  error plant-detail>plant-offline: 716.18,756 716.18,846 1088,846 1088,914 | "error: Watering failed: n…" 786.59 832 231x28
+  error plant-offline>watered: 1113.2,914 1113.2,808 1074,808 1074,756 | "Try again" 1121.2 830 95x28
+  state plant-list>plant-list-empty: 261,756 261,870
+  loop watered>plant-list: 1074.18,330 1074.18,260 261,260 261,330 | "4 s · Back to the list" 558.09 246 219x28
+  dashed cross x:plant-detail>add-plant: 795,718.7 969,718.7 969,792 2007,792 2007,722 | "Edit" 906 741.35 55x28
+  dashed cross x:plant-list-empty>add-plant: 275.18,870 275.18,792 2021,792 2021,722 | "Add the first plant" 2029 743 175x28
+
+board latest account: 2640x1612
+  field A1 120 120 627x664 name 168 168 277x56
+  field A2 1026 120 607.5x606 name 1074 168 277x56
+  field A3 1912.5 120 607.5x606 name 1960.5 168 287x56
+  field A4 1912.5 886 607.5x606 name 1960.5 934 356x56
+  step A1:schedule 168 286 186x426 screen 178 342 166x360 x0.43
+  step A1:plant-detail-v2 513 286 186x426 screen 523 342 166x360 x0.43
+  step A2:profile 1074 252 186x426 screen 1084 308 166x360 x0.43
+  step A2:reminders 1399.5 252 186x426 screen 1409.5 308 166x360 x0.43
+  step A3:rooms 1960.5 252 186x426 screen 1970.5 308 166x360 x0.43
+  step A3:room-detail 2286 252 186x426 screen 2296 308 166x360 x0.43
+  step A4:sitter-invite 1960.5 1018 186x426 screen 1970.5 1074 166x360 x0.43
+  step A4:sitter-sent 2286 1018 186x426 screen 2296 1074 166x360 x0.43
+  next schedule>plant-detail-v2: 354,453.81 513,453.81 | "Water Monstera" 366 439.81 135x28
+  next profile>reminders: 1260,459.38 1399.5,459.38 | "Reminders" 1282.25 445.38 95x28
+  next rooms>room-detail: 2146.5,394.32 2286,394.32 | "Living room" 2160.75 380.32 111x28
+  next sitter-invite>sitter-sent: 2146.5,1406.7 2286,1406.7 | "Send invite" 2160.75 1392.7 111x28
+  dashed cross x:schedule>profile: 354,676.41 501,676.41 501,748 1167,748 1167,678 | "Profile" 794.5 734 79x28
+  dashed cross x:profile>rooms: 1181.18,678 1181.18,690 1773,690 1773,465 1960.5,465 | "Rooms" 1268.04 676 63x28
+  dashed cross x:sitter-sent>profile: 2379.18,1018 2379.18,748 1153,748 1153,678 | "Back to profile" 1694.59 734 143x28
+  dashed cross x:profile>sitter-invite: 1195.18,678 1195.18,1002 2053.5,1002 2053.5,1018 | "Plant sitter" 1564.84 988 119x28
+  dashed cross x:profile>schedule: 1074,541.27 711,541.27 711,236 261,236 261,286 | "Watering history" 817 527.27 151x28
+
+board latest admin: 1496x863
+  field W1 120 120 1256x623 name 168 168 346x56
+  step W1:admin-dashboard 168 330 460x341 screen 178 386 440x275 x0.31
+  step W1:admin-catalog-v2 868 330 460x341 screen 878 386 440x275 x0.31
+  next admin-dashboard>admin-catalog-v2: 628,409.49 868,409.49 | "Open plant catalogue" 656.5 395.49 183x28
+  loop admin-catalog-v2>admin-dashboard: 917.11,296 917.11,260 398,260 398,330 | "Dashboard" 610.06 246 95x28
+
+board latest plants: 2268x1532
+  field P1 120 120 1095x1292 name 168 168 277x56
+  field P2 1494 120 654x650 name 1542 168 249x56
+  step P1:plant-list 168 330 186x426 screen 178 386 166x360 x0.43
+  step P1:plant-detail-v2 609 330 186x426 screen 619 386 166x360 x0.43
+  step P1:watered-v2 981 330 186x426 screen 991 386 166x360 x0.43
+  step P1:schedule 609 914 186x426 screen 619 970 166x360 x0.43
+  step P1:plant-offline 981 914 186x426 screen 991 970 166x360 x0.43
+  state P1:plant-list-empty 168 870 186x426 screen 178 926 166x360 x0.43
+  step P2:add-plant 1914 296 186x426 screen 1924 352 166x360 x0.43
+  ref ref:P2:plant-list -> P1 1542 473 186x72
+  next plant-list>plant-detail-v2: 354,498.61 609,498.61 | "Monstera, Living room, Wa…" 366 484.61 231x28
+  next ref:P2:plant-list>add-plant: 1728,509 1914,509 | "Add plant" 1745.6 495 95x28
+  next plant-detail-v2>watered-v2: 795,718.7 981,718.7 | "Mark as watered" 816.5 704.7 143x28
+  loop add-plant>ref:P2:plant-list: 2007.18,296 2007.18,260 1635,260 1635,473 | "Save plant" 1769.59 246 103x28
+  branch schedule>plant-detail-v2: 702.18,914 702.18,808 702,808 702,780 | "Water Monstera" 559.18 830 135x28
+  error plant-detail-v2>plant-offline: 716,780 716,846 1088,846 1088,914
+  error plant-offline>watered-v2: 1113.2,914 1113.2,808 1074,808 1074,780 | "Try again" 1121.2 830 95x28
+  state plant-list>plant-list-empty: 261,756 261,870
+  loop watered-v2>plant-list: 1074.18,296 1074.18,260 261,260 261,330 | "4 s · Back to the list" 558.09 246 219x28
+  dashed cross x:plant-detail-v2>add-plant: 761.06,296 761.06,284 1852.5,284 1852.5,523 1914,523 | "Edit" 1279.28 270 55x28
+  dashed cross x:plant-list-empty>add-plant: 275.18,870 275.18,792 2007,792 2007,722 | "Add the first plant" 1313.36 778 175x28

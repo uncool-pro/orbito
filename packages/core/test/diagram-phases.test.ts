@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildDiagram, DIAGRAM_CARD, DIAGRAM_SPACE, SHOW_FEATURE } from '../src';
+import { DIAGRAM_CARD, DIAGRAM_SPACE, SHOW_FEATURE } from '../src';
 import type { DiagramEdge, DiagramInput, DiagramNode, Flow, LinkMap } from '../src';
 import { arrangePage, placeFeature, showFeature } from '../src/diagram-arrange.ts';
 import { ontoCards, planEdges } from '../src/diagram-edges.ts';
 import { placeLabels } from '../src/diagram-labels.ts';
 import { buildStructure, featuresOf, ownersOf, readFlows, screensOfFlows } from '../src/diagram-structure.ts';
 import type { Ctx } from '../src/diagram-units.ts';
-import { featuresPage } from './synthetic.ts';
 
 // Each phase of the diagram engine on its own, through its interface: what one phase hands the next. The engine as a
 // whole is tested in diagram.test.ts and layout.test.ts; this file pins the seams between its phases.
@@ -250,12 +249,5 @@ describe('the last phase on a board', () => {
   });
 });
 
-describe('the phases together', () => {
-  it('give the same diagram as the engine, every time', () => {
-    const page = featuresPage(20);
-    const a = buildDiagram(page.input, { level: 'page' });
-    const b = buildDiagram(page.input, { level: 'page' });
-
-    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-  });
-});
+// The phases together, the whole engine, are pinned by packages/viewer/test/layout-golden.test.ts: every field, card and
+// arrow of the demo and of the synthetic pages, under every Show filter.

@@ -1,0 +1,117 @@
+flows: 1632x1080
+  field H0 48 48 1536x696 name 68 68 156x40
+  field O0 48 808 1366x224 name 68 828 164x40
+  step search-0 68 150 136x42
+  step results-0 340 150 136x42
+  step detail-0 612 150 136x42
+  step seats-0 884 150 136x42
+  step extras-0 1156 150 136x42
+  step passengers-0 1428 150 136x42
+  step pay-0 68 514 136x42
+  step confirmation-0 340 514 136x42
+  step saved-0 68 248 136x42
+  step passengers-saved-0 612 248 136x42
+  step deals-0 1156 248 136x42
+  step calendar-0 340 318 136x42
+  step baggage-0 1428 248 136x42
+  step declined-0 68 682 136x42
+  step offline-0 340 416 136x42
+  step expired-0 1428 346 136x42
+  state results-empty-0 340 220 136x42
+  state seats-full-0 884 220 136x42
+  state pay-pending-0 68 584 136x42
+  ref ref:O0:confirmation-0 -> H0 68 888 136x42
+  step bookings-0 306 888 136x42
+  step booking-0 544 888 136x42
+  step cancel-0 782 888 136x42
+  step cancelled-0 1020 970 136x42
+  step help 1258 888 136x42
+  next search-0>results-0: 204,171 340,171
+  next ref:O0:confirmation-0>bookings-0: 204,909 306,909
+  next results-0>detail-0: 476,171 612,171
+  next bookings-0>booking-0: 442,909 544,909
+  next detail-0>seats-0: 748,171 884,171
+  next booking-0>cancel-0: 680,909 782,909
+  next seats-0>extras-0: 1020,171 1156,171
+  next cancel-0>cancelled-0: 918,909 969,909 969,991 1020,991
+  next extras-0>passengers-0: 1292,171 1428,171
+  next cancelled-0>help: 1156,991 1207,991 1207,909 1258,909
+  next passengers-0>pay-0: 1428,171 1304,171 1304,502 226,502 226,535 204,535
+  next pay-0>confirmation-0: 204,535 340,535
+  branch search-0>saved-0: 136,192 136,248
+  branch saved-0>detail-0: 204,269 328,269 328,204 566,204 566,171 612,171
+  branch detail-0>passengers-saved-0: 680,192 680,248
+  branch passengers-saved-0>pay-0: 612,269 488,269 488,502 226,502 226,535 204,535
+  branch deals-0>detail-0: 1156,269 1032,269 1032,204 770,204 770,171 748,171
+  branch results-0>calendar-0: 354,192 354,208 328,208 328,302 354,302 354,318
+  loop calendar-0>results-0: 462,318 462,274 488,274 488,208 462,208 462,192
+  branch extras-0>baggage-0: 1292,171 1406,171 1406,269 1428,269
+  loop baggage-0>extras-0: 1428,269 1355,269 1355,171 1292,171
+  error pay-0>declined-0: 82,556 82,572 56,572 56,654 82,654 82,682
+  error declined-0>pay-0: 190,682 190,638 216,638 216,572 190,572 190,556
+  error results-0>offline-0: 426,192 426,208 488,208 488,400 408,400 408,416
+  error passengers-0>expired-0: 1496,192 1496,236 1416,236 1416,320 1496,320 1496,346
+  error expired-0>search-0: 1428,367 488,367 488,204 226,204 226,171 204,171
+  state results-0>results-empty-0: 462,192 462,204 408,204 408,220
+  state seats-0>seats-full-0: 952,192 952,220
+  state pay-0>pay-pending-0: 190,556 190,568 136,568 136,584
+  loop results-0>search-0: 408,150 408,136 136,136 136,150
+
+board: 4339.67x5596
+  field H0 163.67 120 4056x4124 name 211.67 168 216x56
+  field O0 163.67 4404 1980.5x1072 name 211.67 4452 227x56
+  step H0:search-0 211.67 330 186x426 screen 221.67 386 166x360 x0.43
+  step H0:results-0 911.67 330 186x426 screen 921.67 386 166x360 x0.43
+  step H0:detail-0 1611.67 330 460x341 screen 1621.67 386 440x275 x0.31
+  step H0:seats-0 2311.67 330 186x426 screen 2321.67 386 166x360 x0.43
+  step H0:extras-0 3011.67 330 186x426 screen 3021.67 386 166x360 x0.43
+  step H0:passengers-0 3711.67 330 186x426 screen 3721.67 386 166x360 x0.43
+  step H0:pay-0 211.67 2622 186x426 screen 221.67 2678 166x360 x0.43
+  step H0:confirmation-0 911.67 2622 186x426 screen 921.67 2678 166x360 x0.43
+  step H0:saved-0 211.67 914 186x426 screen 221.67 970 166x360 x0.43
+  step H0:passengers-saved-0 1611.67 914 186x426 screen 1621.67 970 166x360 x0.43
+  step H0:deals-0 3011.67 914 186x426 screen 3021.67 970 166x360 x0.43
+  step H0:calendar-0 911.67 1454 186x426 screen 921.67 1510 166x360 x0.43
+  step H0:baggage-0 3711.67 914 186x426 screen 3721.67 970 166x360 x0.43
+  step H0:declined-0 211.67 3746 186x426 screen 221.67 3802 166x360 x0.43
+  step H0:offline-0 911.67 2038 186x426 screen 921.67 2094 166x360 x0.43
+  step H0:expired-0 3711.67 1498 186x426 screen 3721.67 1554 166x360 x0.43
+  state H0:results-empty-0 911.67 870 186x426 screen 921.67 926 166x360 x0.43
+  state H0:seats-full-0 2311.67 870 186x426 screen 2321.67 926 166x360 x0.43
+  state H0:pay-pending-0 211.67 3162 186x426 screen 221.67 3218 166x360 x0.43
+  step O0:bookings-0 537.17 4536 186x426 screen 547.17 4592 166x360 x0.43
+  step O0:booking-0 882.17 4536 186x426 screen 892.17 4592 166x360 x0.43
+  step O0:cancel-0 1259.17 4536 186x426 screen 1269.17 4592 166x360 x0.43
+  step O0:cancelled-0 1584.67 5002 186x426 screen 1594.67 5058 166x360 x0.43
+  step O0:help 1910.17 4536 186x426 screen 1920.17 4592 166x360 x0.43
+  ref ref:O0:confirmation-0 -> H0 211.67 4713 186x72
+  next search-0>results-0: 397.67,394.53 911.67,394.53 | "Next 0" 619.17 380.53 71x28
+  next ref:O0:confirmation-0>bookings-0: 397.67,4749 537.17,4749 | "My bookings" 411.92 4735 111x28
+  next results-0>detail-0: 1097.67,394.53 1611.67,394.53 | "Next 1" 1319.17 380.53 71x28
+  next bookings-0>booking-0: 723.17,4598 882.17,4598 | "Open a booking" 735.17 4584 135x28
+  next detail-0>seats-0: 2071.67,392.11 2311.67,392.11 | "Next 2" 2156.17 378.11 71x28
+  next booking-0>cancel-0: 1068.17,4598 1259.17,4598 | "Cancel the booking" 1080.17 4584 167x28
+  next seats-0>extras-0: 2497.67,394.53 3011.67,394.53 | "Next 3" 2719.17 380.53 71x28
+  next cancel-0>cancelled-0: 1290.5,4962 1290.5,4974 1677.67,4974 1677.67,5002 | "Yes, cancel" 1486.66 4960 111x28
+  next extras-0>passengers-0: 3197.67,394.53 3711.67,394.53 | "Next 4" 3419.17 380.53 71x28
+  next cancelled-0>help: 1770.67,5064 2003.17,5064 2003.17,4962 | "Get help" 1843.42 5050 87x28
+  next passengers-0>pay-0: 3743,756 3743,824 409.67,824 409.67,2538 304.67,2538 304.67,2622 | "Next 5" 2040.84 810 71x28
+  next pay-0>confirmation-0: 397.67,2686.53 911.67,2686.53 | "Next 6" 619.17 2672.53 71x28
+  branch search-0>saved-0: 243,756 243,846 304.67,846 304.67,914 | "Use a saved profile" 60 799 175x28
+  branch saved-0>detail-0: 318.67,914 318.67,792 1586.17,792 1586.17,509.5 1611.67,509.5
+  branch detail-0>passengers-saved-0: 1841.67,671 1841.67,846 1704.67,846 1704.67,914
+  branch passengers-saved-0>pay-0: 1704.67,1340 1704.67,2538 318.67,2538 318.67,2622
+  branch deals-0>detail-0: 3104.67,914 3104.67,792 2095.92,792 2095.92,509.5 2071.67,509.5
+  branch results-0>calendar-0: 925.67,756 925.67,824 899.67,824 899.67,1392 925.67,1392 925.67,1454 | "Change the dates" 740.67 1094 151x28
+  loop calendar-0>results-0: 1083.67,1454 1083.67,1332 1109.67,1332 1109.67,808 1083.67,808 1083.67,756
+  branch extras-0>baggage-0: 3043,756 3043,846 3804.67,846 3804.67,914 | "Add baggage" 3368.34 832 111x28
+  loop baggage-0>extras-0: 3818.67,914 3818.67,808 3104.67,808 3104.67,756
+  error pay-0>declined-0: 225.67,3048 225.67,3116 199.67,3116 199.67,3662 225.67,3662 225.67,3746 | "Card declined" 162.17 3673 127x28
+  error declined-0>pay-0: 374.17,3746 374.17,3624 409.67,3624 409.67,3100 374.17,3100 374.17,3048
+  error results-0>offline-0: 1031.01,756 1031.01,824 1109.67,824 1109.67,1976 1004.67,1976 1004.67,2038
+  error passengers-0>expired-0: 3804.67,756 3804.67,868 3909.67,868 3909.67,1430 3804.67,1430 3804.67,1498
+  error expired-0>search-0: 3818.67,1498 3818.67,1376 409.67,1376 409.67,808 318.67,808 318.67,756
+  state results-0>results-empty-0: 1083.67,756 1083.67,808 1004.67,808 1004.67,870
+  state seats-0>seats-full-0: 2404.67,780 2404.67,836
+  state pay-0>pay-pending-0: 383.67,3048 383.67,3100 304.67,3100 304.67,3162
+  loop results-0>search-0: 943,330 943,260 304.67,260 304.67,330 | "New search" 572.34 246 103x28
