@@ -1,8 +1,8 @@
 import { definePage } from '@uncool-pro/orbito-core';
 
-// The flows of one feature share screens (the list, the detail, the confirmation), so the flows diagram draws them as
-// one feature: P1 is its main path, P2 and P3 leave it and come back, P4 is the error branch. The empty list is a state
-// of the list: declared once, drawn under its step.
+// Two features, one per happy flow: P1 (watering) and P2 (adding a plant). P3 leaves P1 and comes back, P4 is its error
+// branch, so both are drawn in P1. P2 starts at the list P1 already draws: the list is live in P1, and P2 shows a small
+// card for it in its place. The empty list is a state of the list: declared once, drawn under its step.
 export default definePage({
   key: 'plants',
   name: 'Plants',
