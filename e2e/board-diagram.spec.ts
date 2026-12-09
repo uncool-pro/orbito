@@ -43,14 +43,29 @@ test.describe('the board as a diagram', () => {
     expect(branch.y).toBeGreaterThan(main.y + main.height);
     // in the field of "Water a plant": one field per happy flow, the alternative and error flows in the one they leave
     await expect(page.locator('.pd-field')).toHaveCount(2);
-    const fields = await Promise.all(
-      (await page.locator('.pd-field').all()).map(async (f) => (await f.boundingBox())!),
-    );
+    // in the board's own coordinates, so a camera that moves meanwhile does not matter
+    const world = (sel: string) =>
+      page.locator(sel).evaluateAll((els) =>
+        els.map((el) => {
+          const st = (el as HTMLElement).style;
+
+          return {
+            x: parseFloat(st.left),
+            y: parseFloat(st.top),
+            width: parseFloat(st.width),
+            height: parseFloat(st.height),
+          };
+        }),
+      );
+    const fields = await world('.pd-field');
+    const [m] = await world('[data-card][data-screen="plant-detail"]');
+    const [b] = await world('[data-card][data-screen="schedule"]');
     const inside = (r: Box, f: Box) =>
       r.x >= f.x && r.y >= f.y && r.x + r.width <= f.x + f.width && r.y + r.height <= f.y + f.height;
-    const home = fields.find((f) => inside(main, f))!;
+    const home = fields.find((f) => inside(m!, f));
 
-    expect(inside(branch, home)).toBe(true);
+    expect(home).toBeTruthy();
+    expect(inside(b!, home!)).toBe(true);
     // the main path stays in one row, its title rows on one line
     const row = await Promise.all(['plant-list', 'plant-detail', 'watered'].map((id) => box(page, id)));
 

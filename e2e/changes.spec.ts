@@ -28,15 +28,15 @@ test.describe('changes waiting for approval', () => {
   }) => {
     await board(page);
     await expect(page.getByRole('radio', { name: 'Latest' })).toHaveAttribute('aria-checked', 'true');
-    // one field per feature (the four flows of the Plants share their screens), nothing else
-    await expect(page.locator('.pd-field')).toHaveCount(1);
-    await expect(page.locator('.pd-field__head b')).toHaveText(['Water a plant']);
+    // one field per feature (a happy flow, with the flows that branch off it), no field of versions
+    await expect(page.locator('.pd-field')).toHaveCount(2);
+    await expect(page.locator('.pd-field__head b')).toHaveText(['Water a plant', 'Add a plant']);
     await expect(cardOf(page, 'plant-detail-v2')).toBeVisible();
     await expect(page.locator('[data-card][data-screen="plant-detail"]')).toHaveCount(0);
     const latest = await place(page, 'plant-detail-v2');
 
     await page.getByRole('radio', { name: 'Approved' }).click();
-    await expect(page.locator('.pd-field')).toHaveCount(1);
+    await expect(page.locator('.pd-field')).toHaveCount(2);
     await expect(page.locator('.pd-card--review')).toHaveCount(0);
     await expect(page.locator('.pd-card__switch')).toHaveCount(0);
     await expect(page.locator('.pd-card__newer').first()).toBeVisible();
