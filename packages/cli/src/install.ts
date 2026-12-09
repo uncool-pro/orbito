@@ -26,7 +26,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-import { copyTree, safeProjectFile } from './files.ts';
+import { clearFolderInPlace, copyTree, safeProjectFile } from './files.ts';
 import { migrationNote, migrationsSince } from './migrations.ts';
 import { isNewerVersion } from './releases.ts';
 import {
@@ -394,6 +394,11 @@ export const installTeam = ({
 
   result.updated.push(...personalMove.moved);
   result.warnings.push(...personalMove.warnings);
+  // an empty folder Docker left where a file mounted on its own belongs, in a container or not (the board's hint for a
+  // folder in a file's place sends people to the update)
+  for (const file of MOUNTED_FILES)
+    if (clearFolderInPlace(root, file) === 'removed')
+      result.updated.push(`${file}: the empty folder in the file's place removed`);
   const rel = (p: string) =>
     p
       .slice(root.length + 1)

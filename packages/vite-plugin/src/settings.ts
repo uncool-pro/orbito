@@ -18,6 +18,7 @@ import {
   parsePersonSettings,
   parseTeamSettings,
   PERSON_SETTINGS_PATH,
+  PERSONAL_SATELLITES,
   modeInUse,
   setModelMode,
   STATUS_PATH,
@@ -56,9 +57,10 @@ const readRaw = (file: string | undefined): unknown => {
 
 /**
  * The files the board writes that a container mounts on their own: where one is missing, Docker makes a folder in its
- * place. A person's files are not among them: their folder is mounted as a folder, which Docker simply creates.
+ * place. A person's files are mounted as a folder now, but a compose from before 0.9.80 mounted each on its own, so a
+ * folder may still stand where one belongs: they stay on the list until 1.0 (`orbito update` removes an empty one).
  */
-const MOUNTED = [TEAM_SETTINGS_PATH, STATUS_PATH];
+const MOUNTED = [TEAM_SETTINGS_PATH, STATUS_PATH, PERSON_SETTINGS_PATH, MODEL_SETTINGS_PATH, PERSONAL_SATELLITES];
 
 /**
  * A problem for the board for each of those files that is a folder (Docker makes one at a single-file mount whose file did

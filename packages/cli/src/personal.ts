@@ -27,9 +27,14 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import { MODEL_SETTINGS_PATH, PERSONAL_FOLDER, PERSONAL_SATELLITES } from '@uncool-pro/orbito-core';
+import {
+  MODEL_SETTINGS_PATH,
+  PERSON_SETTINGS_PATH,
+  PERSONAL_FOLDER,
+  PERSONAL_SATELLITES,
+} from '@uncool-pro/orbito-core';
 
-import { readJsonForWrite, safeProjectFile } from './files.ts';
+import { clearFolderInPlace, readJsonForWrite, safeProjectFile } from './files.ts';
 import type { JsonForWrite } from './files.ts';
 
 /**
@@ -91,10 +96,25 @@ export type PersonalMove = { moved: string[]; warnings: string[] };
  * Moves each old personal file to its new place, for `orbito update`. The new file wins: when both exist the old one is
  * left as it is, with a warning. Never through a link (at either place, a broken one too: warned and left). An empty
  * folder at the old place (Docker made it at the old single-file mount) is removed; one with files in it is left. The
- * content is copied as it is, byte for byte, then the old file removed.
+ * content is copied as it is, byte for byte, then the old file removed. First, an empty folder at a personal file's new
+ * place (a compose from before 0.9.80 mounted `.orbito/local/settings.json` on its own) is removed the same way, so the
+ * board can write the file there again.
  */
 export const movePersonalFiles = (root: string): PersonalMove => {
   const result: PersonalMove = { moved: [], warnings: [] };
+
+  for (const rel of [PERSON_SETTINGS_PATH, MODEL_SETTINGS_PATH, PERSONAL_SATELLITES]) {
+    const cleared = clearFolderInPlace(root, rel);
+
+    if (cleared === 'removed')
+      result.moved.push(
+        `${rel}: the empty folder in the file's place removed (the board writes the file when it saves)`,
+      );
+    if (cleared === 'not-empty')
+      result.warnings.push(
+        `${rel} is a folder with files in it, where Orbito keeps a file: move what you need out of it, delete it, then run the update again`,
+      );
+  }
 
   for (const [rel, legacy] of Object.entries(LEGACY_PERSONAL_FILES)) {
     const old = what(root, legacy);

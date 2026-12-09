@@ -11,6 +11,7 @@ import {
   readFileSync,
   readlinkSync,
   realpathSync,
+  rmdirSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -194,9 +195,32 @@ export const readJsonForWrite = (root: string, rel: string): JsonForWrite => {
   return { file: safe.file, raw: read.state === 'ok' ? read.raw : {}, exists: read.state === 'ok' };
 };
 
-/** The plain fix for a folder standing where a file belongs. */
+/** The plain fix for a folder standing where a file belongs: true for every such file, in a container or not. */
 export const notAFileHint = (shown: string): string =>
-  `${shown} is a folder, not a file (Docker makes a folder when a file it mounts is not there yet). Stop the board, delete that empty folder, run \`orbito update\` (it creates the file) and start the board again`;
+  `${shown} is a folder, not a file (Docker makes a folder when a file it mounts is not there yet). Stop the board, run \`orbito update\` (it removes the folder when it is empty; one with files in it you move away yourself) and start the board again`;
+
+/**
+ * An empty folder where a project file belongs (Docker made it at a single-file mount whose file was missing), for the
+ * update: removed. Never one with something in it (`not-empty`: the person's), never recursively and never through a
+ * link (a link anywhere on the way, or at the place itself, is left alone). `undefined` when no folder is there.
+ */
+export const clearFolderInPlace = (root: string, rel: string): 'removed' | 'not-empty' | undefined => {
+  const safe = safeProjectFile(root, rel);
+
+  if ('refused' in safe) return undefined;
+  let entry: ReturnType<typeof lstatSync>;
+
+  try {
+    entry = lstatSync(safe.file, { throwIfNoEntry: false });
+  } catch {
+    return undefined;
+  }
+  if (!entry?.isDirectory()) return undefined;
+  if (readdirSync(safe.file).length) return 'not-empty';
+  rmdirSync(safe.file);
+
+  return 'removed';
+};
 
 /** Which of these project files is a folder, or something else that is not a regular file? */
 export const notFiles = (root: string, rels: readonly string[]): string[] =>

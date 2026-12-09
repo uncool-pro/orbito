@@ -194,6 +194,44 @@ describe('the update moves the old files into the folder', () => {
   });
 });
 
+describe('a folder Docker made where a personal file belongs now', () => {
+  it('is removed by the update when it is empty, and a folder with files in it is left with a note', () => {
+    mkdirSync(join(root, PERSON_SETTINGS_PATH), { recursive: true });
+    mkdirSync(join(root, MODEL_SETTINGS_PATH), { recursive: true });
+    put(`${PERSONAL_SATELLITES}/keep.txt`, 'mine');
+
+    const { moved, warnings } = movePersonalFiles(root);
+
+    expect(there(PERSON_SETTINGS_PATH)).toBe(false);
+    expect(there(MODEL_SETTINGS_PATH)).toBe(false);
+    expect(there(PERSONAL_FOLDER)).toBe(true);
+    expect(moved).toEqual([
+      `${PERSON_SETTINGS_PATH}: the empty folder in the file's place removed (the board writes the file when it saves)`,
+      `${MODEL_SETTINGS_PATH}: the empty folder in the file's place removed (the board writes the file when it saves)`,
+    ]);
+    expect(read(`${PERSONAL_SATELLITES}/keep.txt`)).toBe('mine');
+    expect(warnings).toEqual([
+      `${PERSONAL_SATELLITES} is a folder with files in it, where Orbito keeps a file: move what you need out of it, delete it, then run the update again`,
+    ]);
+  });
+
+  it('is never removed through a link, at its place or on the way to it', () => {
+    const outside = join(base, 'outside');
+
+    mkdirSync(join(outside, 'settings.json'), { recursive: true });
+    mkdirSync(join(base, 'empty'));
+    symlinkSync(outside, join(root, PERSONAL_FOLDER), 'junction');
+
+    expect(movePersonalFiles(root).moved).toEqual([]);
+    expect(existsSync(join(outside, 'settings.json'))).toBe(true);
+    rmSync(join(root, PERSONAL_FOLDER));
+    mkdirSync(join(root, PERSONAL_FOLDER));
+    symlinkSync(join(base, 'empty'), join(root, MODEL_SETTINGS_PATH), 'junction');
+    expect(movePersonalFiles(root).moved).toEqual([]);
+    expect(existsSync(join(base, 'empty'))).toBe(true);
+  });
+});
+
 describe('a project in a container', () => {
   it('gets the personal folder with only its own .gitignore, and no personal file of the old kind', () => {
     ensureMountedFiles(root);

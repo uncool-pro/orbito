@@ -147,6 +147,20 @@ describe('orbito update', () => {
     );
   });
 
+  it('removes an empty folder Docker left where a file belongs, outside a container too, as the board says', () => {
+    mkdirSync(join(root, '.orbito/settings.json'), { recursive: true });
+    mkdirSync(join(root, '.orbito/local/settings.json'), { recursive: true });
+    put(join(root, '.orbito/status.json/keep.txt'), 'mine');
+
+    const r = run();
+
+    expect(existsSync(join(root, '.orbito/settings.json'))).toBe(false);
+    expect(existsSync(join(root, '.orbito/local/settings.json'))).toBe(false);
+    expect(read(join(root, '.orbito/status.json/keep.txt'))).toBe('mine');
+    expect(r.updated).toContain(".orbito/settings.json: the empty folder in the file's place removed");
+    expect(r.updated.join()).toMatch(/\.orbito\/local\/settings\.json: the empty folder/);
+  });
+
   it('writes which Orbito left the project, and writes it again on every update', () => {
     run();
     expect(JSON.parse(read(join(root, '.orbito/project.json')))).toEqual({ schema: 1, orbito: '0.9.4', format: 1 });

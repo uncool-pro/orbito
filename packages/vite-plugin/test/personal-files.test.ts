@@ -53,13 +53,20 @@ describe('a folder where a file belongs (Docker makes one at a single-file mount
     expect(readStatus(root)).toEqual({});
   });
 
-  it('is a problem on the board for each file still mounted on its own, saying what to do', () => {
+  it('is a problem on the board for each of them, saying what to do', () => {
     const problems = mountProblems(root);
 
-    // the person's files are in a folder mounted as a folder: Docker never puts a folder in their place
-    expect(problems.map((p) => p.file).sort()).toEqual(['.orbito/settings.json', '.orbito/status.json']);
+    // the person's files too: a compose from before 0.9.80 mounted each on its own, so Docker may have made a folder
+    // there on a clone that ran it before the update
+    expect(problems.map((p) => p.file).sort()).toEqual([
+      '.orbito/local/models.json',
+      '.orbito/local/satellites.json',
+      '.orbito/local/settings.json',
+      '.orbito/settings.json',
+      '.orbito/status.json',
+    ]);
     expect(problems[0]).toMatchObject({ level: 'warning' });
-    expect(problems[0]?.message).toMatch(/is a folder, not a file.*delete that empty folder.*orbito update/);
+    expect(problems[0]?.message).toMatch(/is a folder, not a file.*orbito update.*removes the folder when it is empty/);
   });
 
   it.each(['team', 'local', 'models'] as const)('refuses to save the %s scope, with a 409 and the fix', (scope) => {
@@ -91,7 +98,7 @@ describe('a folder where a file belongs (Docker makes one at a single-file mount
       mountProblems(root)
         .map((p) => p.file)
         .sort(),
-    ).toEqual(['.orbito/status.json']);
+    ).toEqual(['.orbito/local/satellites.json', '.orbito/status.json']);
   });
 });
 
