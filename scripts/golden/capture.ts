@@ -500,7 +500,9 @@ const compare = async (was: string) => {
     );
   }
   console.log(
-    differ ? `${differ} differ, ${same} the same` : `all ${same} the same as ${was} (${viewsCompared} views, within ${TOLERANCE} px)`,
+    differ
+      ? `${differ} differ, ${same} the same`
+      : `all ${same} the same as ${was} (${viewsCompared} views, within ${TOLERANCE} px)`,
   );
   if (differ) process.exitCode = 1;
 };
