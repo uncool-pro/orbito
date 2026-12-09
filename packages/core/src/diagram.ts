@@ -1511,7 +1511,14 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       !placedLabels.some((q) => rectsOverlap(r, q, 3)) &&
       !obstacles.some((o) => rectsOverlap(r, o.r, 2)) &&
       !routed.some((o) => o !== e && segs(o.pts).some((sg) => segmentHitsRect(sg.a, sg.b, r)));
-    const pick = options2.find(clear) ?? options2[0];
+    // no clear spot: the one that covers the least (a card worst, then another label, then an arrow)
+    const cost = (r: Rect) =>
+      obstacles.filter((o) => rectsOverlap(r, o.r, 2)).length * 4 +
+      placedLabels.filter((q) => rectsOverlap(r, q, 3)).length * 3 +
+      routed.filter((o) => o !== e && segs(o.pts).some((sg) => segmentHitsRect(sg.a, sg.b, r))).length;
+    const pick =
+      options2.find(clear) ??
+      options2.slice(0, 80).reduce<Rect | undefined>((best, r) => (!best || cost(r) < cost(best) ? r : best), undefined);
 
     if (pick) {
       e.labelRect = pick;
@@ -1619,8 +1626,9 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
     if (!r) continue;
     routed.push(r);
-    labelEdge(r);
   }
+  // labels once every arrow is drawn: a label then finds a stretch no arrow crosses, a later arrow included
+  for (const r of routed) labelEdge(r);
 
   const maxX = Math.max(0, ...fieldOut.map((f) => f.x + f.w), ...routed.flatMap((e) => e.pts.map((q) => q.x)));
   const maxY = Math.max(0, ...fieldOut.map((f) => f.y + f.h), ...routed.flatMap((e) => e.pts.map((q) => q.y)));
