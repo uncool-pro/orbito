@@ -72,6 +72,13 @@ export type DiagramSpace = {
   fieldGap: number;
   /** How wide a row of features that lead nowhere grows before the next one starts. */
   rowWidth: number;
+  /**
+   * The widest the page may be for its height: features that lead into each other stand in columns, left to right, and
+   * the columns wrap into rows past this proportion (width over height), as text wraps.
+   */
+  aspect: number;
+  /** The most a card's width counts as the unit of the gaps: wide cards (a web page) still sit close in a plain run. */
+  unitMax: number;
   /** A label's capsule: its height and the size of its text, as a multiple of the diagram's (12 px). */
   labelH: number;
   labelText: number;
@@ -90,6 +97,8 @@ export const DIAGRAM_SPACE: DiagramSpace = {
   laneTopLabelled: 22,
   fieldGap: 64,
   rowWidth: 1300,
+  aspect: 1.6,
+  unitMax: Number.POSITIVE_INFINITY,
   labelH: 22,
   labelText: 1,
 };
@@ -713,7 +722,7 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
     to: b.to === undefined ? undefined : idOf(b.to),
   }));
   const { w: EW, h: EH } = c.exit;
-  const gap = (k: number) => k * W;
+  const gap = (k: number) => k * Math.min(W, c.S.unitMax);
   const visible = new Set(nodes.map((n) => n.id));
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const edgeOf = new Map(edges.map((e) => [`${e.from}\u0000${e.to}`, e]));
@@ -1169,29 +1178,73 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     const linked = new Set(crossShown.flatMap((x) => [x.from, x.to]));
     const maxLabel = Math.max(0, ...crossShown.map((x) => labelW(c, x.e.label)));
     // the unit is the widest card on the page
-    const unit = Math.max(...placements.map((p) => p.cell.w));
+    const unit = Math.min(S.unitMax, Math.max(...placements.map((p) => p.cell.w)));
     const gapX = Math.max(FIELD_GAP * unit, maxLabel + 56);
     const gapY = S.fieldGap;
     const cols = new Map<number, Placement[]>();
 
     for (const p of placements)
       if (linked.has(p.g.index)) cols.set(rank.get(p.g.index) ?? 0, [...(cols.get(rank.get(p.g.index) ?? 0) ?? []), p]);
-    let x = S.out;
+    const columns = [...cols.keys()].sort((a, b) => a - b).map((r) => cols.get(r)!);
+    const colW = columns.map((col) => Math.max(...col.map((p) => p.w)));
+    const colH = columns.map((col) => col.reduce((acc, p) => acc + p.h, 0) + (col.length - 1) * gapY);
+    // the columns in rows: the fewest rows that keep the page within its proportion (else the closest to it)
+    const split = (n: number): number[][] => {
+      const total = colW.reduce((acc, w) => acc + w, 0) + (colW.length - 1) * gapX;
+      const target = total / n;
+      const rows: number[][] = [[]];
+      let width = 0;
+
+      colW.forEach((w, i) => {
+        const row = rows.at(-1)!;
+
+        if (row.length && width + gapX + w > target + 1 && rows.length < n) {
+          rows.push([i]);
+          width = w;
+        } else {
+          row.push(i);
+          width += (row.length > 1 ? gapX : 0) + w;
+        }
+      });
+
+      return rows;
+    };
+    const shape = (rows: number[][]) => {
+      const w = Math.max(...rows.map((r) => r.reduce((acc, i) => acc + colW[i]!, 0) + (r.length - 1) * gapX));
+      const h = rows.reduce((acc, r) => acc + Math.max(...r.map((i) => colH[i]!)), 0) + (rows.length - 1) * gapY;
+
+      return w / Math.max(1, h);
+    };
+    let rows = split(1);
+
+    for (let n = 2; n <= columns.length && shape(rows) > S.aspect; n++) {
+      const next = split(n);
+
+      if (Math.abs(shape(next) - S.aspect) < Math.abs(shape(rows) - S.aspect)) rows = next;
+    }
+    let y0 = S.out;
+    let gridW = S.out;
     let gridH = 0;
 
-    for (const r of [...cols.keys()].sort((a, b) => a - b)) {
-      const col = cols.get(r)!;
-      let y = S.out;
+    for (const row of columns.length ? rows : []) {
+      let x = S.out;
+      let rowBottom = y0;
 
-      for (const p of col) {
-        p.ox = x;
-        p.oy = y;
-        y += p.h + gapY;
+      for (const i of row) {
+        let y = y0;
+
+        for (const p of columns[i]!) {
+          p.ox = x;
+          p.oy = y;
+          y += p.h + gapY;
+        }
+        rowBottom = Math.max(rowBottom, y - gapY);
+        x += colW[i]! + gapX;
       }
-      gridH = Math.max(gridH, y - gapY);
-      x += Math.max(...col.map((p) => p.w)) + gapX;
+      gridW = Math.max(gridW, x - gapX);
+      gridH = rowBottom;
+      y0 = rowBottom + gapY;
     }
-    const gridW = x > S.out ? x - gapX : S.out;
     const loose = placements.filter((p) => !linked.has(p.g.index));
     const target = Math.max(S.rowWidth, gridW - S.out);
     let lx = S.out;

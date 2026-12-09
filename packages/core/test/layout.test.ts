@@ -242,6 +242,33 @@ describe('layoutBoard: the board is the flows diagram with live screens', () => 
     expect(checkDiagram(asDiagram(l)).filter((i) => i.kind === 'overlap' || i.kind === 'crossing')).toEqual([]);
   });
 
+  it('keeps a run of web pages tight when their arrows carry no label', () => {
+    const web = new Map(
+      ['w1', 'w2', 'w3'].map((id) => [id, { ...screen(id, 'desktop'), title: id }] as [string, Screen]),
+    );
+    const l = board([{ key: 'F1', name: 'f', screens: ['w1', 'w2', 'w3'] }], null, undefined, web);
+    const [p, q] = [card(l, 'w1'), card(l, 'w2')];
+
+    // the gap counts a web page as a phone and a bit (240), not as its whole width (460)
+    expect(q.x - (p.x + p.w)).toBeLessThanOrEqual(240 * 0.75 + 1);
+  });
+
+  it('wraps features that lead into each other into rows, so a page stays about as wide as a screen', () => {
+    const keys = ['a', 'b', 'c', 'd', 'e', 's'];
+    // a chain: each feature leads into the next, so each stands in a column of its own
+    const flows: Flow[] = keys.map((id, i) => ({ key: `F${i}`, name: id, screens: [id] }));
+    const links: LinkMap = Object.fromEntries(keys.slice(0, -1).map((id, i) => [id, [spot(keys[i + 1]!)]]));
+    const l = board(flows, links);
+
+    expect(new Set(l.fields.map((f) => f.y)).size).toBeGreaterThan(1);
+    expect(l.w / l.h).toBeLessThan(2.4);
+    // and in reading order: the first feature of the second row comes after the last of the first
+    const rows = [...new Set(l.fields.map((f) => f.y))].sort((m, n) => m - n);
+    const first = l.fields.filter((f) => f.y === rows[0]);
+
+    expect(first.map((f) => f.key)).toEqual(flows.slice(0, first.length).map((f) => f.key));
+  });
+
   it('sizes web cards by width and phone cards by height', () => {
     expect(cardSize(BUILT_IN_VIEWPORTS.mobile).frameH).toBe(G.deviceFrameH);
     expect(cardSize(BUILT_IN_VIEWPORTS.desktop).frameW).toBe(G.pageFrameW);

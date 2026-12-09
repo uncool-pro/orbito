@@ -67,6 +67,8 @@ const BOARD_SPACE: Partial<DiagramSpace> = {
   laneTopLabelled: 36,
   fieldGap: 160,
   rowWidth: 4000,
+  // a web page counts as a little more than a phone in the gaps, so a run of web pages stays tight
+  unitMax: 240,
   labelH: 28,
   labelText: 15 / 12,
 };
