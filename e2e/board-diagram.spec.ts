@@ -177,6 +177,40 @@ test.describe('the board as a diagram', () => {
     }
   });
 
+  test('the first view follows the panels: hidden with Ctrl+backslash, the page fits the wider board', async ({
+    page,
+  }) => {
+    await open(page, '#/board/plants');
+    const centred = async () => {
+      const root = (await page.locator('.pd-board').boundingBox())!;
+      const fields = await Promise.all(
+        (await page.locator('.pd-field').all()).map(async (f) => (await f.boundingBox())!),
+      );
+      const left = Math.min(...fields.map((f) => f.x));
+      const right = Math.max(...fields.map((f) => f.x + f.width));
+
+      expect(left).toBeGreaterThanOrEqual(root.x - 1);
+      expect(right).toBeLessThanOrEqual(root.x + root.width + 1);
+      // in the middle of the board, as a fitted view is
+      expect(Math.abs((left + right) / 2 - (root.x + root.width / 2))).toBeLessThan(40);
+    };
+
+    await centred();
+    await page.keyboard.press('Control+Backslash');
+    await expect(page.locator('.pd-shell')).toHaveClass(/no-drawer/);
+    await expect
+      .poll(async () => {
+        try {
+          await centred();
+
+          return true;
+        } catch {
+          return false;
+        }
+      })
+      .toBe(true);
+  });
+
   test('keeps the ways into another feature quiet until a card, a field name or the arrow itself is pointed at', async ({
     page,
   }) => {

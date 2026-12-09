@@ -339,7 +339,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     const ro = new ResizeObserver(() => {
       if (el.clientWidth && el.clientHeight) refit();
     });
-    // the person's hand on the board (a press, a wheel, a key) ends it: from then on the view is theirs, even before it moves
+    // the person's hand on the board (a press, a drag, a wheel) ends it: from then on the view is theirs, even before it
+    // moves. A key does not: the board's own keys move the camera (which ends it too), and any other key (hiding the
+    // panels, typing in the search) leaves the first view to follow the board's new size
     const own = () => {
       autoView.current = null;
     };
@@ -347,13 +349,11 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     ro.observe(el);
     el.addEventListener('pointerdown', own, true);
     el.addEventListener('wheel', own, { capture: true, passive: true });
-    window.addEventListener('keydown', own, true);
 
     return () => {
       ro.disconnect();
       el.removeEventListener('pointerdown', own, true);
       el.removeEventListener('wheel', own, true);
-      window.removeEventListener('keydown', own, true);
       window.clearTimeout(saveTimer);
       controller.destroy();
       release();
