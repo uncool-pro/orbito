@@ -8,10 +8,10 @@ import { outsideScreens, useLight } from '../notation/light';
 import type { Lit } from '../notation/light';
 
 /** What the pointer is over on the board: an arrow or its label, a feature's name card, a screen or a small card. */
-export type Pointed = { edge?: string; field?: string; screen?: string };
+type Pointed = { edge?: string; field?: string; screen?: string };
 
 /** The board's own element under the pointer, read from the edge of a screen outwards (never inside one). */
-export const pointedAt = (target: Element): Pointed => {
+const pointedAt = (target: Element): Pointed => {
   const mine = outsideScreens(target);
 
   return {

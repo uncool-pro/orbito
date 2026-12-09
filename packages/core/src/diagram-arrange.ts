@@ -14,7 +14,7 @@ import type { DiagramField, DiagramLevel, DiagramNode, DiagramShow, Size } from 
 /** What one feature shows: its cards and arrows that are not hidden, and its arrows into other fields (on a page). */
 export type Shown = { g: Group; nodes: GNode[]; edges: GEdge[]; cross: GEdge[] };
 /** What the "Show" filter counts in one feature, hidden or not, and how many ways it has into other features. */
-export type Tally = { states: number; loops: number; errors: number; other: number; screens: number };
+type Tally = { states: number; loops: number; errors: number; other: number; screens: number };
 
 /** What a feature has, whatever is hidden: its states, loops, errors and the screens it draws live. */
 export const countOf = (g: Group) => {
@@ -148,7 +148,7 @@ export type Placement = Shown & {
  * The cell the cards of one feature are placed in: its biggest card, so every gap is measured in the same unit. The small
  * cards of screens drawn elsewhere do not set it, unless the feature has nothing else.
  */
-export const cellOf = (nodes: GNode[], sizeOf: (n: GNode) => Size, fallback: Size): Size => {
+const cellOf = (nodes: GNode[], sizeOf: (n: GNode) => Size, fallback: Size): Size => {
   const cards = nodes.filter((n) => n.kind !== 'exit');
   const own = cards.filter((n) => !n.ref);
   const sizes = (own.length ? own : cards).map(sizeOf);

@@ -5,7 +5,7 @@ import type { Camera } from './camera';
 export type Area = { x: number; y: number; w: number; h: number };
 
 /** Room at the top when nothing floats there. */
-export const TOOLBAR_INSET = 16;
+const TOOLBAR_INSET = 16;
 
 /** The size of a canvas on screen (the window's, before the canvas is in the page). */
 export const canvasSize = (el: HTMLElement | null) => ({

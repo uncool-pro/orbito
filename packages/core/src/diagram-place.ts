@@ -35,14 +35,14 @@ export type Local = {
 };
 
 /** A card and where it is. */
-export type Placed = { id: string; r: Rect };
+type Placed = { id: string; r: Rect };
 /** The cards placed so far, in the order they were placed: what a phase reads and never changes. */
 export type Cells = { readonly rects: ReadonlyMap<string, Rect>; readonly placed: readonly Placed[] };
 
 const EMPTY: Cells = { rects: new Map(), placed: [] };
 
 /** The cells with more cards placed (a card placed again moves). */
-export const withPlaced = (cells: Cells, more: readonly Placed[]): Cells => {
+const withPlaced = (cells: Cells, more: readonly Placed[]): Cells => {
   if (!more.length) return cells;
   const rects = new Map(cells.rects);
 
@@ -55,7 +55,7 @@ export const withPlaced = (cells: Cells, more: readonly Placed[]): Cells => {
 type BranchIds = Omit<Branch, 'ids' | 'from' | 'to'> & { ids: string[]; from?: string; to?: string };
 
 /** What every phase of one feature's layout reads: the feature, its visible cards and arrows, and its measures. */
-export type FeatureFacts = {
+type FeatureFacts = {
   c: Ctx;
   /** The cell every card of the feature is placed in: its biggest card. Its width is the unit of every gap. */
   cell: Size;
@@ -75,7 +75,7 @@ export type FeatureFacts = {
   need: (e: GEdge | undefined) => number;
 };
 
-export const featureFacts = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx, cell: Size): FeatureFacts => {
+const featureFacts = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx, cell: Size): FeatureFacts => {
   // the structure names screens; a node is its screen, or the small card of one another feature draws
   const idOf = (screen: string) => g.nodes.get(screen)?.id ?? screen;
   const edgeOf = new Map(edges.map((e) => [`${e.from}\u0000${e.to}`, e]));
@@ -138,7 +138,7 @@ export const settle = (cells: Cells, x: number, w: number, y: number, h: number,
 };
 
 /** The states under a card placed at `r`, side by side, `perRow` a row. */
-export const statesUnder = (f: FeatureFacts, owner: GNode, r: Rect): Placed[] => {
+const statesUnder = (f: FeatureFacts, owner: GNode, r: Rect): Placed[] => {
   const { w: W, h: H } = f.cell;
   const { S } = f.c;
 
@@ -153,7 +153,7 @@ export const statesUnder = (f: FeatureFacts, owner: GNode, r: Rect): Placed[] =>
 };
 
 /** The main path in rows of `wrap` steps. */
-export const rowsOf = (f: FeatureFacts): GNode[][] => {
+const rowsOf = (f: FeatureFacts): GNode[][] => {
   const rows: GNode[][] = [];
   const steps = f.nodes.filter((n) => n.step);
 
@@ -166,7 +166,7 @@ export const rowsOf = (f: FeatureFacts): GNode[][] => {
  * The arrows that skip or return along a row go in channels above it: each in the lowest lane its span leaves free, the
  * shortest first. Says how much room the channels take above the row, and how far apart their lanes are.
  */
-export const channelsOf = (
+const channelsOf = (
   f: FeatureFacts,
   row: GNode[],
 ): { lanes: Map<string, number>; reserve: number; pitch: number; offset: number } => {
@@ -196,7 +196,7 @@ export const channelsOf = (
 };
 
 /** The x of each step of a row: tight in a plain run, roomier at a branch or a loop, never less than a label plus margins. */
-export const stepsAlong = (f: FeatureFacts, row: GNode[]): Map<string, number> => {
+const stepsAlong = (f: FeatureFacts, row: GNode[]): Map<string, number> => {
   const W = f.cell.w;
   const xOf = new Map<string, number>();
   let x = 0;
@@ -226,7 +226,7 @@ const bottomFrom = (cells: Cells, y: number, floor: number) =>
  * row: under the step they leave from, else in the first column of the row where they fit. `done` are the branches
  * placed already (in earlier rows); the ones placed here are added to it in the answer.
  */
-export const branchesBelow = (
+const branchesBelow = (
   f: FeatureFacts,
   row: GNode[],
   y: number,
@@ -299,7 +299,7 @@ export const branchesBelow = (
 };
 
 /** What has no place after the rows (a branch whose anchor is hidden): below everything else, one under another. */
-export const leftoversBelow = (f: FeatureFacts, start: Cells): Placed[] => {
+const leftoversBelow = (f: FeatureFacts, start: Cells): Placed[] => {
   const { w: W, h: H } = f.cell;
   const { S } = f.c;
   const out: Placed[] = [];
@@ -317,7 +317,7 @@ export const leftoversBelow = (f: FeatureFacts, start: Cells): Placed[] => {
 };
 
 /** The ways into other features: a card to the right of the card it leaves from, else below it. */
-export const exitsBeside = (f: FeatureFacts, start: Cells): Placed[] => {
+const exitsBeside = (f: FeatureFacts, start: Cells): Placed[] => {
   const { h: H } = f.cell;
   const { S } = f.c;
   const { w: EW, h: EH } = f.c.exit;
@@ -357,7 +357,7 @@ export const exitsBeside = (f: FeatureFacts, start: Cells): Placed[] => {
  * The layout hints: a screen at a cell of the grid (columns a card and a plain gap apart, rows from the top of the main
  * path), its states with it. A cell that would put them over another card is left out (`blocked`), never drawn on top.
  */
-export const hintsApplied = (
+const hintsApplied = (
   f: FeatureFacts,
   rects: ReadonlyMap<string, Rect>,
   mainTop: number,

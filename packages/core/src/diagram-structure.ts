@@ -9,7 +9,7 @@ import type { Flow, StateKind } from './model.ts';
 import type { DiagramEdgeKind, DiagramInput, DiagramWarning, FilterGroup } from './diagram.ts';
 
 /** A label is cut to this many characters (with an ellipsis); the whole of it is the arrow's `title`. */
-export const MAX_LABEL = 26;
+const MAX_LABEL = 26;
 
 export type GNode = {
   id: string;
@@ -48,7 +48,7 @@ export type GEdge = {
 export type Branch = { flow: Flow; ids: string[]; from?: string; to?: string; tone: 'normal' | 'error' };
 export type CrossLink = { from: string; to: string; label?: Label; target: number };
 /** What an arrow says: the text drawn (shortened past MAX_LABEL), the whole of it, and the wait of a way taken by itself. */
-export type Label = { text: string; full?: string; wait?: { after?: number } };
+type Label = { text: string; full?: string; wait?: { after?: number } };
 /** A feature: a happy flow with the flows that branch off it, its cards and its arrows. */
 export type Group = {
   index: number;
@@ -73,9 +73,9 @@ export type Structure = {
 };
 
 /** A flow with the screens it has as steps: screens that are gone and screens declared as states are left out. */
-export type LiveFlow = { flow: Flow; seq: string[] };
+type LiveFlow = { flow: Flow; seq: string[] };
 /** A screen declared as a state: the step it belongs to, its kind and the flow that declares it. */
-export type StateDecl = { of: string; kind: StateKind; flow: Flow };
+type StateDecl = { of: string; kind: StateKind; flow: Flow };
 
 const clip = (s: string) => (s.length > MAX_LABEL ? `${s.slice(0, MAX_LABEL - 1)}…` : s);
 
@@ -184,7 +184,7 @@ export const featuresOf = (live: readonly LiveFlow[], screens: readonly string[]
 };
 
 /** The main path of a feature: its happy flow, else its first flow. */
-export const mainFlowOf = (live: readonly LiveFlow[], members: readonly number[]): Flow =>
+const mainFlowOf = (live: readonly LiveFlow[], members: readonly number[]): Flow =>
   live[members.find((i) => isHappy(live[i]!.flow)) ?? members[0]!]!.flow;
 
 /**
@@ -219,7 +219,7 @@ export const ownersOf = (
  * A state is not a step in the feature that declares it. Another feature that lists the same screen as a step would
  * silently lose it, so say so: one screen cannot be a state in one feature and a step in another.
  */
-export const stateConflicts = (
+const stateConflicts = (
   live: readonly LiveFlow[],
   lists: readonly number[][],
   states: ReadonlyMap<string, StateDecl>,
@@ -254,7 +254,7 @@ export const stateConflicts = (
  * One feature's cards: the main path, the branches the other flows add, the declared states, and the order of every card
  * (for telling a way back from a way on). A screen another feature owns is a small card (`ref`) in its place.
  */
-export const buildFeature = (
+const buildFeature = (
   index: number,
   members: readonly number[],
   live: readonly LiveFlow[],
@@ -420,7 +420,7 @@ export const buildFeature = (
  * features (`cross`), and the states that link back to their step (`loops`: they are drawn as loops). Never changes the
  * feature it is given.
  */
-export const wireFeature = (
+const wireFeature = (
   g: Group,
   live: readonly LiveFlow[],
   input: Pick<DiagramInput, 'links' | 'shared' | 'elsewhere' | 'exists'>,

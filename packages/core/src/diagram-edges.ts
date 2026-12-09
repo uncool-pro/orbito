@@ -12,7 +12,7 @@ import type { Ctx } from './diagram-units.ts';
 import type { DiagramCards, DiagramEdge, DiagramNode } from './diagram.ts';
 
 /** An arrow to route: its sides when they follow from where its cards stand, or the y of its channel above a row. */
-export type Todo = {
+type Todo = {
   e: GEdge;
   fromSide?: Side;
   toSide?: Side;
@@ -23,7 +23,7 @@ export type Todo = {
 export type Cards = { rect: ReadonlyMap<string, Rect>; field: ReadonlyMap<string, string> };
 
 /** The point an arrow starts from, from the top left of its card: beside the element that triggers it (the board). */
-export type Anchor = (from: string, to: string) => Pt | undefined;
+type Anchor = (from: string, to: string) => Pt | undefined;
 
 // ports on a side of a card
 /** Never closer than this to a corner of a card. */
@@ -90,9 +90,9 @@ export const planEdges = (
 const sideKey = (id: string, side: Side) => `${id}|${side}`;
 
 /** The arrows that meet one side of one card, with the place of the card at their other end. */
-export type SideUse = Map<string, { t: Todo; end: 'from' | 'to'; other: number }[]>;
+type SideUse = Map<string, { t: Todo; end: 'from' | 'to'; other: number }[]>;
 /** Where each arrow meets its two sides, as an offset from the middle of the side. */
-export type Ports = { offsets: Map<Todo, { from: number; to: number }>; fixed: SideUse; slots: Map<string, number[]> };
+type Ports = { offsets: Map<Todo, { from: number; to: number }>; fixed: SideUse; slots: Map<string, number[]> };
 
 /**
  * The ports of the arrows whose sides are known: the arrows that share a side of a card are spread along it, in the

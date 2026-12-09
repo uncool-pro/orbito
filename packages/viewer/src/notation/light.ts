@@ -10,7 +10,7 @@ import type { RefObject } from 'react';
 /** What the pointer lights: arrows by id, and screens (a live card by its screen, a small card by its own id). */
 export type Lit = { edges: Set<string>; screens: Set<string> };
 /** The diagram's own elements in the world, by what lights them. */
-export type WorldIndex = { edges: Map<string, Element[]>; screens: Map<string, Element[]> };
+type WorldIndex = { edges: Map<string, Element[]>; screens: Map<string, Element[]> };
 
 const EMPTY_INDEX: WorldIndex = { edges: new Map(), screens: new Map() };
 
@@ -57,7 +57,7 @@ export const light = (world: HTMLElement | null, index: WorldIndex, was: Lit | n
 };
 
 /** The same light: nothing to touch. */
-export const sameLit = (was: Lit | null, next: Lit | null) =>
+const sameLit = (was: Lit | null, next: Lit | null) =>
   was === next ||
   (!!was &&
     !!next &&
