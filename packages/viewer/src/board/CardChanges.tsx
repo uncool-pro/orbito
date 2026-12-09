@@ -98,12 +98,15 @@ export const ReviewTag = ({
   top,
   left,
   room,
+  frameH,
 }: {
   change: Change;
   top: number;
   left: number;
   /** The width of the frame: far away the tag grows inside it, never wider. */
   room: number;
+  /** The height of the frame: far away the tag moves to its top, over the status bar. */
+  frameH: number;
 }) => {
   const { changes } = useViewer();
   const statuses = useStatuses();
@@ -112,7 +115,7 @@ export const ReviewTag = ({
   const label = t.changeStates[decision];
   // how much it may grow: the frame's width less a margin on each side, over its own width (11 px type, a rough measure)
   const cap = Math.max(1, (room - 20) / (label.length * 6.6 + 18));
-  const style = { top, left, '--pd-tag-cap': cap.toFixed(2) } as React.CSSProperties;
+  const style = { top, left, '--pd-tag-cap': cap.toFixed(2), '--pd-frame-h': `${frameH}px` } as React.CSSProperties;
 
   return (
     <span className={`pd-card__review is-${decision}`} style={style} title={change.name}>

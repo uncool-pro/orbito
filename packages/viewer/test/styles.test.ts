@@ -170,6 +170,7 @@ describe('design-system ratchets', () => {
     '--pd-insp-w': 'the width of the right panel, set inline in app/shell/Shell.tsx',
     '--pd-far-k': 'how much bigger the tag on a changed card is far away, set on the world in board/Board.tsx',
     '--pd-tag-cap': 'how far that tag may grow inside its frame, set inline in board/CardChanges.tsx',
+    '--pd-frame-h': 'the height of the frame of that tag, set inline in board/CardChanges.tsx',
   };
 
   it('uses only tokens that base.css defines', () => {
