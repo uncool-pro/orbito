@@ -19,7 +19,7 @@ import { FeaturePills } from '../app/StatusChip';
 import { Icon } from '../app/icons';
 import { useSettings } from '../settings';
 import { canvasHash, openScreen } from '../app/routes';
-import { Arrow, edgeClass, hueClass, RefCard } from '../flows/Diagram';
+import { Arrow, EdgeLabel, edgeClass, hueClass, RefCard } from '../flows/Diagram';
 import { makeMeasure } from '../flows/measure';
 import { BoardCard } from './BoardCard';
 import { ChangesBar } from './ChangesBar';
@@ -192,7 +192,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const fitWidth = useCallback(() => {
     const a = freeArea(root.current);
     const L = layoutRef.current;
-    const k = Math.min(0.9, Math.max(0.2, (a.w - 48) / Math.max(1, L.w)));
+    // never wider than the area: a first view cut on both sides hides where the page starts
+    const k = Math.min(0.9, Math.max(0.05, (a.w - 48) / Math.max(1, L.w)));
 
     return L.h * k <= a.h - 32
       ? fitIn({ x: 0, y: 0, w: L.w, h: L.h }, a, 0.9)
@@ -667,14 +668,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
         {layout.edges
           .filter((e) => e.label && e.labelRect)
           .map((e) => (
-            <span
-              key={`l${e.id}`}
-              className={`pd-dg-label ${edgeClass(e, hue(e.field), false)}`}
-              data-edge={e.id}
-              style={{ left: e.labelRect!.x, top: e.labelRect!.y, width: e.labelRect!.w, height: e.labelRect!.h }}
-            >
-              {e.label}
-            </span>
+            <EdgeLabel key={`l${e.id}`} edge={e} className={`pd-dg-label ${edgeClass(e, hue(e.field), false)}`} />
           ))}
         {layout.fields.map((f) => (
           <div key={`h${f.key}`} className="pd-field__head" style={{ left: f.head.x, top: f.head.y, height: f.head.h }}>

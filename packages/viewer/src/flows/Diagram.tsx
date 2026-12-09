@@ -76,6 +76,29 @@ export const RefCard = ({
 export const edgeClass = (e: DiagramEdge, hue: string, off: boolean) =>
   `${hueClass(hue)} is-${e.kind}${e.tone === 'error' ? ' is-error' : ''}${off ? ' is-off' : ''}`;
 
+/**
+ * An arrow's label: a capsule with its text, a clock first on a way the screen takes by itself, and the whole text as
+ * its tooltip when it is shortened. The board and the Flows view both draw it.
+ */
+export const EdgeLabel = ({ edge, className }: { edge: DiagramEdge; className: string }) => {
+  const t = useT();
+  const r = edge.labelRect!;
+  const wait = edge.wait ? t.byItself(edge.wait.after ? Math.round(edge.wait.after / 100) / 10 : undefined) : undefined;
+  const title = [wait, edge.title].filter(Boolean).join(': ') || undefined;
+
+  return (
+    <span
+      className={className}
+      data-edge={edge.id}
+      title={title}
+      style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+    >
+      {edge.wait && <Icon name="clock" size={12} />}
+      {edge.label}
+    </span>
+  );
+};
+
 /** The cards, the field behind them, the arrows and their labels, from a laid-out diagram. Presentation only. */
 export const DiagramDrawing = ({
   diagram,
@@ -208,14 +231,11 @@ export const DiagramDrawing = ({
       {diagram.edges
         .filter((e) => e.label && e.labelRect)
         .map((e) => (
-          <span
+          <EdgeLabel
             key={`l${e.id}`}
+            edge={e}
             className={`pd-dg-label ${edgeClass(e, hueOf.get(e.field) ?? 'teal', fade(e.flows))}`}
-            data-edge={e.id}
-            style={{ left: e.labelRect!.x, top: e.labelRect!.y, width: e.labelRect!.w, height: e.labelRect!.h }}
-          >
-            {e.label}
-          </span>
+          />
         ))}
     </>
   );

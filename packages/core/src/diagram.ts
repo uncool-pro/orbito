@@ -196,6 +196,13 @@ export type DiagramEdge = {
   pts: Pt[];
   label?: string;
   labelRect?: Rect;
+  /** The whole label, when the one drawn is shortened. */
+  title?: string;
+  /**
+   * A way the screen takes by itself (a `<Transition on="auto">`): drawn with a clock, the label starting with the wait
+   * when the screen gives one (`after`, in ms).
+   */
+  wait?: { after?: number };
   group?: FilterGroup;
   flows: string[];
 };
@@ -290,6 +297,8 @@ type GEdge = {
   target: string;
   kind: DiagramEdgeKind;
   label?: string;
+  full?: string;
+  wait?: { after?: number };
   dashed: boolean;
   tone: 'normal' | 'error';
   group?: FilterGroup;
@@ -297,7 +306,9 @@ type GEdge = {
   ord: number;
 };
 type Branch = { flow: Flow; ids: string[]; from?: string; to?: string; tone: 'normal' | 'error' };
-type CrossLink = { from: string; to: string; label?: string; target: number };
+type CrossLink = { from: string; to: string; label?: Label; target: number };
+/** What an arrow says: the text drawn (shortened past MAX_LABEL), the whole of it, and the wait of a way taken by itself. */
+type Label = { text: string; full?: string; wait?: { after?: number } };
 type Group = {
   index: number;
   key: string;
@@ -317,17 +328,31 @@ type Group = {
 const estimate = (text: string) => text.length * 6.4;
 const clip = (s: string) => (s.length > MAX_LABEL ? `${s.slice(0, MAX_LABEL - 1)}…` : s);
 
-/** What the first element that links from `a` to `b` says, with what triggers it when it is not a tap. */
-const labelOf = (links: LinkMap | null, a: string, b: string): string | undefined => {
+const seconds = (ms: number) => `${Math.round(ms / 100) / 10} s`;
+
+/**
+ * What the first element that links from `a` to `b` says, with what triggers it when it is not a tap. A way the screen
+ * takes by itself after a moment (`auto`) is not named by its trigger: it is drawn with a clock and starts with the
+ * wait (`4 s · Back to the list`).
+ */
+const labelOf = (links: LinkMap | null, a: string, b: string): Label | undefined => {
   const hits = [...(links?.[a] ?? [])].filter((h) => h.to === b).sort((p, q) => p.y - q.y || p.x - q.x);
   const hit = hits.find((h) => h.label) ?? hits[0];
 
   if (!hit) return undefined;
-  const text = hit.label?.trim();
+  const text = hit.label?.trim() ?? '';
+  const wait = hit.trigger === 'auto' ? { after: hit.after } : undefined;
+  const said = wait
+    ? [hit.after ? seconds(hit.after) : '', text].filter(Boolean).join(' · ')
+    : hit.trigger !== 'tap'
+      ? text
+        ? `${hit.trigger}: ${text}`
+        : hit.trigger
+      : text;
 
-  if (hit.trigger !== 'tap') return clip(text ? `${hit.trigger}: ${text}` : hit.trigger);
+  if (!said && !wait) return undefined;
 
-  return text ? clip(text) : undefined;
+  return { text: clip(said || '…'), full: said.length > MAX_LABEL ? said : undefined, wait };
 };
 
 type Structure = { groups: Group[]; owner: Map<string, number>; warnings: DiagramWarning[] };
@@ -582,7 +607,7 @@ const buildStructure = (input: DiagramInput, prefer?: string): Structure => {
   for (const g of groups) {
     let ord = 0;
     const seen = new Map<string, GEdge>();
-    const add = (from: string, to: string, flow: Flow | undefined, label?: string, fromLink = false) => {
+    const add = (from: string, to: string, flow: Flow | undefined, label?: Label, fromLink = false) => {
       if (from === to) return;
       const a = g.nodes.get(from);
       const b = g.nodes.get(to);
@@ -593,7 +618,7 @@ const buildStructure = (input: DiagramInput, prefer?: string): Structure => {
 
       if (hit) {
         if (flow) hit.flows.add(flow.key);
-        if (!hit.label && label) hit.label = label;
+        if (!hit.label && label) Object.assign(hit, { label: label.text, full: label.full, wait: label.wait });
 
         return;
       }
@@ -621,7 +646,9 @@ const buildStructure = (input: DiagramInput, prefer?: string): Structure => {
         to: b.id,
         target: to,
         kind,
-        label,
+        label: label?.text,
+        full: label?.full,
+        wait: label?.wait,
         dashed: false,
         tone: kind === 'error' ? 'error' : 'normal',
         group: kind === 'loop' ? 'loops' : kind === 'error' ? 'errors' : undefined,
@@ -704,8 +731,9 @@ type Local = {
   laneOffset: number[];
 };
 
-const labelW = (c: Ctx, text: string | undefined) =>
-  text ? Math.round(c.measure(text) * c.S.labelText) + Math.round(18 * c.S.labelText) : 0;
+/** A label's capsule: its text, its padding, and a clock (an icon of the text's size and a gap) on a way taken by itself. */
+const labelW = (c: Ctx, text: string | undefined, wait?: unknown) =>
+  text ? Math.round(c.measure(text) * c.S.labelText) + Math.round((wait ? 34 : 18) * c.S.labelText) : 0;
 
 /** The label an arrow carries on this level: everything on a feature (or the board), only the ways between features on a page. */
 const shownLabel = (c: Ctx, e: GEdge): string | undefined =>
@@ -738,7 +766,7 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
     if (n.kind === 'state' && n.of) stateLists.set(idOf(n.of), [...(stateLists.get(idOf(n.of)) ?? []), n]);
   const statesOf = (id: string) => stateLists.get(id) ?? [];
   const need = (e: GEdge | undefined) => {
-    const w = e ? labelW(c, shownLabel(c, e)) : 0;
+    const w = e ? labelW(c, shownLabel(c, e), e.wait) : 0;
 
     return w ? w + 2 * LABEL_MARGIN : 0;
   };
@@ -1050,7 +1078,9 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
           to: id,
           target: x.to,
           kind: 'exit',
-          label: x.label,
+          label: x.label?.text,
+          full: x.label?.full,
+          wait: x.label?.wait,
           dashed: true,
           tone: 'normal',
           group: 'other',
@@ -1068,7 +1098,9 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
           to: x.to,
           target: x.to,
           kind: 'cross',
-          label: x.label,
+          label: x.label?.text,
+          full: x.label?.full,
+          wait: x.label?.wait,
           dashed: true,
           tone: 'normal',
           group: 'other',
@@ -1176,7 +1208,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
     placements.forEach((p) => depth(p.g.index));
     const linked = new Set(crossShown.flatMap((x) => [x.from, x.to]));
-    const maxLabel = Math.max(0, ...crossShown.map((x) => labelW(c, x.e.label)));
+    const maxLabel = Math.max(0, ...crossShown.map((x) => labelW(c, x.e.label, x.e.wait)));
     // the unit is the widest card on the page
     const unit = Math.min(S.unitMax, Math.max(...placements.map((p) => p.cell.w)));
     const gapX = Math.max(FIELD_GAP * unit, maxLabel + 56);
@@ -1393,7 +1425,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     const [id, side] = k.split('|') as [string, Side];
     const r = nodeRect.get(id)!;
     const len = side === 't' || side === 'b' ? r.w : r.h;
-    const lw = Math.max(0, ...list.map((q) => labelW(c, q.t.e.label)));
+    const lw = Math.max(0, ...list.map((q) => labelW(c, q.t.e.label, q.t.e.wait)));
     const want = list.length > 1 && lw ? Math.max(28, lw + 12) : 14;
     const spacing = list.length > 1 ? Math.min(want, (len - 28) / (list.length - 1)) : 0;
     const sorted = [...list].sort((p, q) => p.other - q.other || p.t.e.ord - q.t.e.ord);
@@ -1458,7 +1490,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     pts.slice(1).map((q, i) => ({ a: pts[i]!, b: q, len: Math.abs(q.x - pts[i]!.x) + Math.abs(q.y - pts[i]!.y) }));
   const labelEdge = (e: DiagramEdge) => {
     if (!e.label) return;
-    const w = labelW(c, e.label);
+    const w = labelW(c, e.label, e.wait);
     const options2: Rect[] = [];
     const ordered = [...segs(e.pts)].sort((p, q) => q.len - p.len);
 
@@ -1518,7 +1550,9 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       routed.filter((o) => o !== e && segs(o.pts).some((sg) => segmentHitsRect(sg.a, sg.b, r))).length;
     const pick =
       options2.find(clear) ??
-      options2.slice(0, 80).reduce<Rect | undefined>((best, r) => (!best || cost(r) < cost(best) ? r : best), undefined);
+      options2
+        .slice(0, 80)
+        .reduce<Rect | undefined>((best, r) => (!best || cost(r) < cost(best) ? r : best), undefined);
 
     if (pick) {
       e.labelRect = pick;
@@ -1616,6 +1650,8 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       tone: e.tone,
       pts,
       label: shownLabel(c, e),
+      ...(shownLabel(c, e) && e.full ? { title: e.full } : {}),
+      ...(shownLabel(c, e) && e.wait ? { wait: e.wait } : {}),
       group: e.group,
       flows: [...e.flows],
     };

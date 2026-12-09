@@ -26,7 +26,7 @@ export default function WateredV2() {
         </ActionBar>
       }
     >
-      <Transition to="plant-list" on="auto" after={4000} label="Back to the list after 4 s" />
+      <Transition to="plant-list" on="auto" after={4000} label="Back to the list" />
       <ColourHero
         look={monstera.look}
         name={monstera.name}

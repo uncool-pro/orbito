@@ -199,6 +199,17 @@ a.pd-dg-head {
   pointer-events: none;
   transition: opacity 0.12s;
 }
+/* a shortened label, or one taken by itself, answers the pointer with its whole text */
+.pd-dg-label[title] {
+  pointer-events: auto;
+}
+/* a way the screen takes by itself: a clock of the text's size before the label */
+.pd-dg-label svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.33em;
+}
 .pd-dg-label.is-off,
 .pd-dg-edge.is-off {
   opacity: 0.3;

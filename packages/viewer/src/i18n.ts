@@ -299,6 +299,9 @@ const en = {
   anotherFeature: 'Another feature',
   /** The small card of a screen another feature draws: where it is, and what a click does. */
   drawnIn: (screen: string, feature: string) => `${screen} is drawn in ${feature}: click to go to it`,
+  /** The tooltip of an arrow the screen takes by itself (`<Transition on="auto">`). */
+  byItself: (seconds?: number) =>
+    seconds ? `Goes on by itself after ${seconds} s` : 'Goes on by itself after a moment',
   openFeature: 'Open this feature',
   diagramChecks: 'Diagram checks',
   diagramToCheck: (n: number) => `${n} to check`,

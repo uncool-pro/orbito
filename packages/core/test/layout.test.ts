@@ -228,20 +228,23 @@ describe('layoutBoard: the board is the flows diagram with live screens', () => 
     expect(l.cards.map((c) => c.screenId)).toEqual(['a', 'b']);
   });
 
-  it.each([20, 60])('lays out a page of %i screens that reads: no card on a card, no arrow through one, no label on anything', (n) => {
-    const big = featuresPage(n);
-    const all = new Map(
-      [...new Set(big.input.flows.flatMap((f) => [...f.screens, ...(f.states ?? []).map((s) => s.screen)]))].map(
-        (id) => [id, screen(id)],
-      ),
-    );
-    const l = board(big.input.flows, big.input.links, undefined, all);
+  it.each([20, 60])(
+    'lays out a page of %i screens that reads: no card on a card, no arrow through one, no label on anything',
+    (n) => {
+      const big = featuresPage(n);
+      const all = new Map(
+        [...new Set(big.input.flows.flatMap((f) => [...f.screens, ...(f.states ?? []).map((s) => s.screen)]))].map(
+          (id) => [id, screen(id)],
+        ),
+      );
+      const l = board(big.input.flows, big.input.links, undefined, all);
 
-    expect(l.cards.length).toBeGreaterThanOrEqual(n);
-    for (let i = 0; i < l.cards.length; i++)
-      for (let j = i + 1; j < l.cards.length; j++) expect(overlap(l.cards[i]!, l.cards[j]!)).toBe(false);
-    expect(checkDiagram(asDiagram(l)).map((i) => i.message)).toEqual([]);
-  });
+      expect(l.cards.length).toBeGreaterThanOrEqual(n);
+      for (let i = 0; i < l.cards.length; i++)
+        for (let j = i + 1; j < l.cards.length; j++) expect(overlap(l.cards[i]!, l.cards[j]!)).toBe(false);
+      expect(checkDiagram(asDiagram(l)).map((i) => i.message)).toEqual([]);
+    },
+  );
 
   it('keeps a run of web pages tight when their arrows carry no label', () => {
     const web = new Map(
