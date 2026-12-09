@@ -92,21 +92,61 @@ const centerIn = (c: Camera, r: Area, a: Area, minK: number): Camera => {
   return { k: to.k, x: to.x + a.x, y: to.y + a.y };
 };
 
+/** What the pointer lights: arrows by id, and screens (a live card by its screen, a small card by its own id). */
+type Lit = { edges: Set<string>; screens: Set<string> };
+/** Orbito's own elements on the board, by what lights them. */
+type WorldIndex = { edges: Map<string, Element[]>; screens: Map<string, Element[]> };
+
 /**
- * What the pointer lights up, as classes on the elements themselves (no render, so it answers at once): the arrows it
- * names get `is-on`, the cards of the screens it names get `is-on`, and the world `has-focus`, which fades the rest.
+ * The board's own elements, read from the world's direct children and its arrow layer only: never from inside a screen
+ * (`[data-pd-content]`), where a project's own `data-*` attributes and classes are the project's. Built once per render.
  */
-const light = (world: HTMLElement | null, on: { edges: Set<string>; screens: Set<string> } | null) => {
-  if (!world) return;
-  world.classList.toggle('has-focus', !!on);
-  for (const n of world.querySelectorAll<HTMLElement | SVGElement>('[data-edge]'))
-    n.classList.toggle('is-on', !!on && on.edges.has(n.dataset.edge ?? ''));
-  for (const n of world.querySelectorAll<HTMLElement>('[data-card]'))
-    n.classList.toggle('is-on', !!on && on.screens.has(n.dataset.screen ?? ''));
-  // the small card of a screen another feature draws is lit by its own id, like the ends of its arrows
-  for (const n of world.querySelectorAll<HTMLElement>('[data-ref]'))
-    n.classList.toggle('is-on', !!on && on.screens.has(n.dataset.node ?? ''));
+const indexWorld = (world: HTMLElement): WorldIndex => {
+  const index: WorldIndex = { edges: new Map(), screens: new Map() };
+  const add = (map: Map<string, Element[]>, key: string | undefined, el: Element) => {
+    if (key) map.set(key, [...(map.get(key) ?? []), el]);
+  };
+
+  for (const el of world.children) {
+    const data = (el as HTMLElement).dataset;
+
+    if (el.classList.contains('pd-svg'))
+      for (const g of el.children) add(index.edges, (g as SVGElement).dataset.pdEdge, g);
+    else if (data.pdEdge) add(index.edges, data.pdEdge, el);
+    else if (data.pdCard) add(index.screens, data.screen, el);
+    // the small card of a screen another feature draws is lit by its own id, like the ends of its arrows
+    else if (data.pdRef) add(index.screens, data.pdNode, el);
+  }
+
+  return index;
 };
+
+/**
+ * What the pointer lights up, as classes on the elements themselves (no render, so it answers at once): the arrows and
+ * cards it names get `is-on`, and the world `has-focus`, which fades the rest. Only what changes between the two lights
+ * is touched.
+ */
+const light = (world: HTMLElement | null, index: WorldIndex, was: Lit | null, next: Lit | null) => {
+  if (!world) return;
+  const of = (l: Lit | null) =>
+    l
+      ? [
+          ...[...l.edges].flatMap((id) => index.edges.get(id) ?? []),
+          ...[...l.screens].flatMap((id) => index.screens.get(id) ?? []),
+        ]
+      : [];
+  const on = new Set(of(next));
+
+  world.classList.toggle('has-focus', !!next);
+  for (const el of of(was)) if (!on.has(el)) el.classList.remove('is-on');
+  for (const el of on) el.classList.add('is-on');
+};
+
+/**
+ * Where to look for the board's own element under the pointer: from the edge of a screen outwards, never inside it, so a
+ * project's own element with the same attribute is never taken for Orbito's.
+ */
+const outsideScreens = (target: Element) => target.closest('[data-pd-content]') ?? target;
 
 export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const { project, links, shared, sources, screens: byId, changes } = useViewer();
@@ -270,9 +310,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       },
       scrollerAt: (target): Scroller | null => {
         const key = activeRef.current;
-        const cardEl = target.closest<HTMLElement>('[data-card]');
+        const cardEl = outsideScreens(target).closest<HTMLElement>('[data-pd-card]');
 
-        if (!key || cardEl?.dataset.card !== key) return null;
+        if (!key || cardEl?.dataset.pdCard !== key) return null;
         const card = layoutRef.current.cards.find((c) => c.key === key);
         const candidates = [...cardEl.querySelectorAll<HTMLElement>('[data-pd-scroll]')];
         const sc = candidates.find((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1);
@@ -437,7 +477,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const cardAt = (e: React.MouseEvent) => {
     const target = under(e);
 
-    return target.closest('[data-pd-ui]') ? undefined : (target.closest<HTMLElement>('[data-card]') ?? null);
+    return target.closest('[data-pd-ui]')
+      ? undefined
+      : (outsideScreens(target).closest<HTMLElement>('[data-pd-card]') ?? null);
   };
   const screenAt = (e: React.MouseEvent) => {
     const card = cardAt(e);
@@ -460,9 +502,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     }
     // a feature's name, or a card leading to another feature: they open it, unless the pointer dragged the board.
     // They are part of the board (a drag that starts on them moves it), so the address is followed here
-    const go = under(e).closest<HTMLAnchorElement>('a[data-feature], a[data-exit]');
+    const go = outsideScreens(under(e)).closest<HTMLAnchorElement>('a[data-pd-feature], a[data-pd-exit]');
     // the small card of a screen another feature draws: to the live card, selected
-    const ref = under(e).closest<HTMLElement>('[data-ref]')?.dataset.ref;
+    const ref = outsideScreens(under(e)).closest<HTMLElement>('[data-pd-ref]')?.dataset.pdRef;
 
     if (go) e.preventDefault();
     if (ctrl.current?.consumeDrag()) return;
@@ -486,7 +528,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     if (card === undefined) return;
     if (card?.dataset.screen) {
       // the clicked screen becomes the active one: the wheel scrolls it until Esc or a click on the empty board
-      setActive(card.dataset.card ?? null);
+      setActive(card.dataset.pdCard ?? null);
       showDetails(card.dataset.screen);
 
       return;
@@ -502,15 +544,17 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
 
   // ---- highlight: the screen under the pointer, the screens it leads to and comes from, and the arrows of the feature
   // that touch it; or the arrow under the pointer and its two ends. Classes on the elements, never a render
-  const lit = useRef<{ edges: Set<string>; screens: Set<string> } | null>(null);
+  const lit = useRef<Lit | null>(null);
+  const worldIndex = useRef<WorldIndex>({ edges: new Map(), screens: new Map() });
   const hoverAt = (target: Element) => {
     const L = layoutRef.current;
-    const edgeId = target.closest<HTMLElement | SVGElement>('[data-edge]')?.dataset.edge;
+    const mine = outsideScreens(target);
+    const edgeId = mine.closest<HTMLElement | SVGElement>('[data-pd-edge]')?.dataset.pdEdge;
     const edge = edgeId ? L.edges.find((x) => x.id === edgeId) : undefined;
     let next: typeof lit.current = null;
 
     // the name card of a field: its ways into other features and in from them (quiet until then, see board.css)
-    const field = edge ? undefined : target.closest<HTMLElement>('a[data-feature]')?.dataset.feature;
+    const field = edge ? undefined : mine.closest<HTMLElement>('a[data-pd-feature]')?.dataset.pdFeature;
 
     if (edge) next = { edges: new Set([edge.id]), screens: new Set([edge.from, edge.to]) };
     else if (field) {
@@ -522,22 +566,34 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
         (x) => x.kind === 'cross' && (fieldOf.get(x.from) === field || fieldOf.get(x.to) === field),
       );
 
-      next = { edges: new Set(ways.map((x) => x.id)), screens: new Set(ways.flatMap((x) => [x.from, x.to])) };
+      // the whole field, and where its ways lead
+      const own = [
+        ...L.cards.filter((c) => c.field === field).map((c) => c.screenId),
+        ...L.refs.filter((n) => n.field === field).map((n) => n.id),
+      ];
+
+      next = {
+        edges: new Set(ways.map((x) => x.id)),
+        screens: new Set([...own, ...ways.flatMap((x) => [x.from, x.to])]),
+      };
     } else {
       const screen =
-        target.closest<HTMLElement>('[data-card]')?.dataset.screen ??
-        target.closest<HTMLElement>('[data-ref]')?.dataset.node;
+        mine.closest<HTMLElement>('[data-pd-card]')?.dataset.screen ??
+        mine.closest<HTMLElement>('[data-pd-ref]')?.dataset.pdNode;
 
       if (screen && viewLinks) {
-        const touching = L.edges.filter((x) => x.from === screen || x.to === screen);
+        // one screen, wherever it stands: its live card and the small cards that stand for it in other features
+        const of = L.refs.find((n) => n.id === screen)?.screen ?? screen;
+        const ids = new Set([of, ...L.refs.filter((n) => n.screen === of).map((n) => n.id)]);
+        const touching = L.edges.filter((x) => ids.has(x.from) || ids.has(x.to));
 
         // the screens it links to and from, and the ends of its arrows (a state hangs under its step without a link)
         next = {
           edges: new Set(touching.map((x) => x.id)),
           screens: new Set([
-            screen,
-            ...targetsOf(viewLinks, screen),
-            ...(viewSources.get(screen) ?? []),
+            ...ids,
+            ...targetsOf(viewLinks, of),
+            ...(viewSources.get(of) ?? []),
             ...touching.flatMap((x) => [x.from, x.to]),
           ]),
         };
@@ -556,15 +612,18 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     )
       return;
     lit.current = next;
-    light(world.current, next);
+    light(world.current, worldIndex.current, was, next);
   };
   const unlight = () => {
+    light(world.current, worldIndex.current, lit.current, null);
     lit.current = null;
-    light(world.current, null);
   };
-  // a render (a version chosen, the selection) may rewrite a card's classes: the light under the pointer stays on
+  // after a render: the index of the board's own elements again (a card may be a new element), and the light under the
+  // pointer back on (a render may rewrite a card's classes)
   useLayoutEffect(() => {
-    if (lit.current) light(world.current, lit.current);
+    if (!world.current) return;
+    worldIndex.current = indexWorld(world.current);
+    if (lit.current) light(world.current, worldIndex.current, null, lit.current);
   });
 
   const statusFilter = options.statusFilter;
@@ -699,7 +758,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
               className="pd-dg-head"
               style={{ width: f.head.w, height: f.head.h }}
               href={canvasHash('board', page.key, f.key)}
-              data-feature={f.key}
+              data-pd-feature={f.key}
               title={t.openFeature}
             >
               <i className={hueClass(f.hue)} />
@@ -721,8 +780,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
               className="pd-dg-exit"
               style={{ left: n.x, top: n.y, width: n.w, height: n.h }}
               href={canvasHash('board', page.key, n.exit.flowKey)}
-              data-node={n.id}
-              data-exit={n.exit.flowKey}
+              data-pd-node={n.id}
+              data-pd-exit={n.exit.flowKey}
             >
               <span>
                 <small>{t.anotherFeature}</small>

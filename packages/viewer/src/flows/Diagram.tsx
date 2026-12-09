@@ -28,7 +28,7 @@ export const Arrow = ({
   const first = pts[0]!;
 
   return (
-    <g className={`pd-dg-edge${dashed ? ' is-dashed' : ''} ${className}`} data-edge={id}>
+    <g className={`pd-dg-edge${dashed ? ' is-dashed' : ''} ${className}`} data-pd-edge={id}>
       <path className="pd-dg-halo" d={d} />
       <path className="pd-dg-line" d={d} />
       <circle className="pd-dg-dot" cx={first.x} cy={first.y} r={4} />
@@ -61,8 +61,8 @@ export const RefCard = ({
       type="button"
       className={`pd-dg-ref ${hueClass(hue)} ${className}`}
       style={{ left: node.x, top: node.y, width: node.w, height: node.h }}
-      data-node={node.id}
-      data-ref={node.screen}
+      data-pd-node={node.id}
+      data-pd-ref={node.screen}
       title={t.drawnIn(node.label, node.ref?.name ?? '')}
       onClick={onGo && (() => onGo(node.screen))}
     >
@@ -89,7 +89,7 @@ export const EdgeLabel = ({ edge, className }: { edge: DiagramEdge; className: s
   return (
     <span
       className={className}
-      data-edge={edge.id}
+      data-pd-edge={edge.id}
       title={title}
       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
     >
@@ -154,7 +154,7 @@ export const DiagramDrawing = ({
             className="pd-dg-head"
             style={{ left: f.head.x, top: f.head.y, width: f.head.w, height: f.head.h }}
             href={canvasHash('flows', pageKey, f.key)}
-            data-feature={f.key}
+            data-pd-feature={f.key}
             title={t.openFeature}
             onClick={(ev) => {
               ev.preventDefault();
@@ -170,7 +170,7 @@ export const DiagramDrawing = ({
             key={`h${f.key}`}
             className="pd-dg-head"
             style={{ left: f.head.x, top: f.head.y, width: f.head.w, height: f.head.h }}
-            data-feature={f.key}
+            data-pd-feature={f.key}
           >
             <i className={hueClass(f.hue)} />
             <b>{f.name}</b>
@@ -198,8 +198,8 @@ export const DiagramDrawing = ({
               type="button"
               className="pd-dg-exit"
               style={style}
-              data-node={n.id}
-              data-exit={n.exit?.flowKey}
+              data-pd-node={n.id}
+              data-pd-exit={n.exit?.flowKey}
               onClick={() => n.exit && onOpenFeature(n.exit.flowKey)}
             >
               <span>
@@ -218,7 +218,7 @@ export const DiagramDrawing = ({
             className={`pd-dg-card ${hueClass(hueOf.get(n.field) ?? 'teal')} is-${n.kind}${n.tone === 'error' ? ' is-error' : ''}${selected === n.screen ? ' is-selected' : ''}${fade(n.flows) ? ' is-off' : ''}`}
             style={style}
             data-step={n.screen}
-            data-node={n.id}
+            data-pd-node={n.id}
             title={n.label}
             onClick={() => onSelect(n.screen)}
             onDoubleClick={() => onOpenScreen(n.screen)}

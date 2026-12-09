@@ -15,7 +15,7 @@ const STATUS_FILE = join(DEMO, '.orbito/status.json');
 test.beforeEach(() => clearSettings(DEMO));
 test.afterAll(() => clearSettings(DEMO));
 
-const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
+const cardOf = (page: Page, id: string) => page.locator(`[data-pd-card][data-screen="${id}"]`).first();
 
 /** The approved screens: on Latest a card of a screen a change replaces shows the screen of the change (e2e/changes.spec.ts). */
 const approved = (page: Page) => page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
@@ -579,7 +579,7 @@ test.describe('the flows diagram', () => {
     await expect(card).toBeVisible();
     await card.hover();
     await expect(focus).toHaveCount(1);
-    await expect(page.locator('[data-edge].is-on').first()).toBeAttached();
+    await expect(page.locator('[data-pd-edge].is-on').first()).toBeAttached();
     await page.mouse.move(2, 2);
     await expect(focus).toHaveCount(0);
   });
@@ -787,7 +787,7 @@ test.describe('a narrow board', () => {
     expect(island.x + island.width).toBeLessThanOrEqual(main.x + main.width);
     // the camera starts under the Approved / Latest bar and its list of changes
     const bar = await page.locator('.pd-changes').boundingBox();
-    const card = await page.locator('[data-card]').first().boundingBox();
+    const card = await page.locator('[data-pd-card]').first().boundingBox();
 
     expect(bar && card).toBeTruthy();
     if (bar && card) expect(card.y).toBeGreaterThan(bar.y + bar.height);

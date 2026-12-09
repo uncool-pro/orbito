@@ -53,7 +53,7 @@ test('a feature head in the flows diagram links to its own flow, as the page and
   await open(page, '/#/flows/plants');
   const head = page.locator('a.pd-dg-head').first();
   const href = await head.getAttribute('href');
-  const key = await head.getAttribute('data-feature');
+  const key = await head.getAttribute('data-pd-feature');
 
   expect(href).toBe(`#/flows/plants/${key}`);
   await head.click();

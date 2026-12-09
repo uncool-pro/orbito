@@ -19,7 +19,7 @@ const statuses = (): Record<string, { status?: string; note?: string }> | undefi
     return undefined;
   }
 };
-const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
+const cardOf = (page: Page, id: string) => page.locator(`[data-pd-card][data-screen="${id}"]`).first();
 const board = async (page: Page) => {
   await page.goto('/#/board/plants');
   await expect(cardOf(page, 'plant-list')).toBeVisible();
@@ -27,7 +27,7 @@ const board = async (page: Page) => {
 /** Where a card sits in the world (its own style: it does not move with the camera). */
 const place = (page: Page, id: string, flow = 0) =>
   page
-    .locator(`[data-card][data-screen="${id}"]`)
+    .locator(`[data-pd-card][data-screen="${id}"]`)
     .nth(flow)
     .evaluate((el) => `${(el as HTMLElement).style.left},${(el as HTMLElement).style.top}`);
 
@@ -43,7 +43,7 @@ test.describe('changes waiting for approval', () => {
     await expect(page.locator('.pd-field')).toHaveCount(2);
     await expect(page.locator('.pd-field__head b')).toHaveText(['Water a plant', 'Add a plant']);
     await expect(cardOf(page, 'plant-detail-v2')).toBeVisible();
-    await expect(page.locator('[data-card][data-screen="plant-detail"]')).toHaveCount(0);
+    await expect(page.locator('[data-pd-card][data-screen="plant-detail"]')).toHaveCount(0);
     const latest = await place(page, 'plant-detail-v2');
 
     await page.getByRole('radio', { name: 'Approved' }).click();
@@ -130,7 +130,7 @@ test.describe('changes waiting for approval', () => {
 
     await detail.locator('.pd-vseg button').nth(2).click();
     await expect(cardOf(page, 'plant-detail-v3')).toBeVisible();
-    await expect(page.locator('[data-card][data-screen="plant-detail-v2"]')).toHaveCount(0);
+    await expect(page.locator('[data-pd-card][data-screen="plant-detail-v2"]')).toHaveCount(0);
     expect(await place(page, 'plant-detail-v3')).toBe(before);
     await expect(cardOf(page, 'plant-detail-v3').locator('.pd-card__switchname')).toHaveText('Care notes first');
     await cardOf(page, 'plant-detail-v3').locator('.pd-vseg button').first().click();
@@ -138,7 +138,7 @@ test.describe('changes waiting for approval', () => {
     await expect(cardOf(page, 'plant-detail')).not.toHaveClass(/pd-card--review/);
     expect(await place(page, 'plant-detail')).toBe(before);
     // the choice belongs to the screen: the other flows that list it follow
-    await expect(page.locator('[data-card][data-screen="plant-detail-v2"]')).toHaveCount(0);
+    await expect(page.locator('[data-pd-card][data-screen="plant-detail-v2"]')).toHaveCount(0);
 
     // the switch for the whole project starts every card from its default again
     await page.getByRole('radio', { name: 'Approved' }).click();
@@ -177,7 +177,7 @@ test.describe('changes waiting for approval', () => {
     expect(box && box.y >= 0 && box.y + box.height <= win.height && box.x >= 0 && box.x + box.width <= win.width).toBe(
       true,
     );
-    await expect(page.locator('[data-card][data-screen="plant-detail-v2"]')).toHaveCount(0);
+    await expect(page.locator('[data-pd-card][data-screen="plant-detail-v2"]')).toHaveCount(0);
     // the details on the right are about that screen, and name that change
     await expect(page.locator('.pd-insp__head')).toContainText('Detail');
     await expect(page.locator('.pd-insp__change[data-change="change:care-notes"]')).toBeVisible();
@@ -193,7 +193,7 @@ test.describe('changes waiting for approval', () => {
     const card = cardOf(page, 'plant-detail-v2');
 
     await expect(card).toHaveClass(/pd-card--flash/);
-    await expect(page.locator('[data-card][data-screen="plant-detail-v3"]')).toHaveCount(0);
+    await expect(page.locator('[data-pd-card][data-screen="plant-detail-v3"]')).toHaveCount(0);
     await expect(card.locator('.pd-vseg button').nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.pd-insp__change[data-change="change:ux-audit"]')).toBeVisible();
   });
@@ -332,7 +332,7 @@ test.describe('a change that names a missing screen', () => {
   test('Latest keeps the approved screen, and the review shows the problem and lets you go on', async ({ page }) => {
     await board(page);
     await expect(cardOf(page, 'watered')).toBeVisible();
-    await expect(page.locator('[data-card][data-screen="watered-v2"]')).toHaveCount(0);
+    await expect(page.locator('[data-pd-card][data-screen="watered-v2"]')).toHaveCount(0);
     // its version is not offered on the card either
     await expect(cardOf(page, 'watered').locator('.pd-card__switch')).toHaveCount(0);
 

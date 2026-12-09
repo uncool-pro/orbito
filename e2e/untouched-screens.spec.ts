@@ -100,7 +100,7 @@ const near = async (page: Page) => {
 test.describe('Orbito never restyles a screen', () => {
   test('on the board and in the screen details', async ({ page }) => {
     await page.goto('/#/board/plants');
-    const card = page.locator('[data-card][data-screen="plant-list"]').first();
+    const card = page.locator('[data-pd-card][data-screen="plant-list"]').first();
 
     await expect(card.locator('[data-pd-content]')).toBeVisible();
     await card.click();
@@ -110,6 +110,55 @@ test.describe('Orbito never restyles a screen', () => {
 
     expect(hosts).toBeGreaterThan(1);
     expect(found).toEqual([]);
+  });
+
+  test('a screen of its own data-card, data-edge and data-ref keeps its classes, and a click on it selects the screen', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
+    await page.goto('/#/board/plants');
+    const card = (id: string) => page.locator(`[data-pd-card][data-screen="${id}"]`).first();
+
+    await expect(card('plant-list').locator('[data-pd-content]')).toBeVisible();
+    await expect(page.locator('.pd-edge').first()).toBeAttached();
+    // what a project may well have: a selectable card of its design system, its own references, a chart's edges
+    await card('plant-list')
+      .locator('[data-pd-content]')
+      .evaluate((content) => {
+        const own = (attrs: Record<string, string>, cls: string) => {
+          const el = document.createElement('div');
+
+          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+          el.className = cls;
+          el.style.cssText = 'position:absolute;inset:0;z-index:5';
+          content.appendChild(el);
+        };
+
+        // named like the board's own: a card of a screen the hover lights, an arrow, a small card
+        own({ 'data-card': '', 'data-screen': 'plant-detail', 'data-edge': 'plant-list>plant-detail' }, 'mine-a');
+        own({ 'data-card': '', 'data-screen': 'nothing', 'data-ref': 'hero', 'data-node': 'hero' }, 'mine-b is-on');
+      });
+    const classes = () =>
+      card('plant-list')
+        .locator('[data-pd-content] .mine-a, [data-pd-content] .mine-b')
+        .evaluateAll((els) => els.map((el) => el.className));
+    const plain = ['mine-a', 'mine-b is-on'];
+
+    // the pointer over another screen, then over this one: the board lights its own cards and arrows, nothing inside
+    const other = (await card('plant-detail').boundingBox())!;
+
+    await page.mouse.move(other.x + other.width / 2, other.y + other.height / 2);
+    await expect(card('plant-detail')).toHaveClass(/is-on/);
+    expect(await classes()).toEqual(plain);
+    const box = (await card('plant-list').boundingBox())!;
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(card('plant-list')).toHaveClass(/is-on/);
+    expect(await classes()).toEqual(plain);
+    // a click inside selects the screen, as anywhere on a screen
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(card('plant-list')).toHaveClass(/pd-card--hl/);
+    expect(await classes()).toEqual(plain);
   });
 
   test('in the prototype', async ({ page }) => {
@@ -231,7 +280,7 @@ test('a screen is drawn the same on the board, in the screen details and in the 
 
   expect(prototype.some((line) => line.includes('blur('))).toBe(true);
   await page.goto('/#/board/plants');
-  const card = page.locator(`[data-card][data-screen="${id}"]`).first();
+  const card = page.locator(`[data-pd-card][data-screen="${id}"]`).first();
 
   await expect(card.locator('[data-pd-content]')).toBeVisible();
   await card.click();
@@ -239,7 +288,7 @@ test('a screen is drawn the same on the board, in the screen details and in the 
   // the details always show a screen in full; the board does from half the real size up
   expect(await drawn(page, '.pd-insp__preview [data-pd-content]')).toEqual(prototype);
   await near(page);
-  expect(await drawn(page, `[data-card][data-screen="${id}"] [data-pd-content]`)).toEqual(prototype);
+  expect(await drawn(page, `[data-pd-card][data-screen="${id}"] [data-pd-content]`)).toEqual(prototype);
 });
 
 test('the approved screen is drawn the same in the review of a change as in the prototype', async ({ page }) => {
@@ -318,10 +367,10 @@ test('a screen starts from the same plain text wherever it is shown, never from 
   const prototype = await inherited('.pd-stage__frame[data-pd-content]');
 
   await page.goto('/#/board/plants');
-  const card = page.locator('[data-card][data-screen="plant-list"]').first();
+  const card = page.locator('[data-pd-card][data-screen="plant-list"]').first();
 
   await expect(card.locator('[data-pd-content]')).toBeVisible();
-  expect(await inherited('[data-card] [data-pd-content]')).toBe(prototype);
+  expect(await inherited('[data-pd-card] [data-pd-content]')).toBe(prototype);
   await card.click();
   await expect(page.locator('.pd-insp__preview [data-pd-content]')).toBeVisible();
   expect(await inherited('.pd-insp__preview [data-pd-content]')).toBe(prototype);
@@ -335,7 +384,7 @@ test('a screen starts from the same plain text wherever it is shown, never from 
 test.describe('far away, the board leaves out only the blur behind glass', () => {
   const id = 'plant-detail';
   // its card: one per screen, in the field of its feature
-  const host = `[data-card][data-screen="${id}"] [data-pd-content]`;
+  const host = `[data-pd-card][data-screen="${id}"] [data-pd-content]`;
   // the same lines as `drawn`, without the one property the far board may change
   const withoutBlur = (lines: string[]) =>
     lines.map((line) =>

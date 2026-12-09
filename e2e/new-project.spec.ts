@@ -94,7 +94,7 @@ test.describe
 
       expect(on.ok()).toBe(true);
       await page.goto(`http://localhost:${PORT}/#/board`);
-      await expect(page.locator('[data-card]').first()).toBeVisible();
+      await expect(page.locator('[data-pd-card]').first()).toBeVisible();
       await expect(page.locator('.pd-crumbs')).toContainText('Mój produkt');
       const status = page.getByLabel('Status', { exact: true }).first();
 

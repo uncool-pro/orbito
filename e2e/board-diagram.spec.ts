@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 
 type Box = { x: number; y: number; width: number; height: number };
 
-const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
+const cardOf = (page: Page, id: string) => page.locator(`[data-pd-card][data-screen="${id}"]`).first();
 const box = async (page: Page, id: string) => (await cardOf(page, id).boundingBox())!;
 
 /** The approved screens, so the ids are the demo's plain ones. */
@@ -58,8 +58,8 @@ test.describe('the board as a diagram', () => {
         }),
       );
     const fields = await world('.pd-field');
-    const [m] = await world('[data-card][data-screen="plant-detail"]');
-    const [b] = await world('[data-card][data-screen="schedule"]');
+    const [m] = await world('[data-pd-card][data-screen="plant-detail"]');
+    const [b] = await world('[data-pd-card][data-screen="schedule"]');
     const inside = (r: Box, f: Box) =>
       r.x >= f.x && r.y >= f.y && r.x + r.width <= f.x + f.width && r.y + r.height <= f.y + f.height;
     const home = fields.find((f) => inside(m!, f));
@@ -77,7 +77,7 @@ test.describe('the board as a diagram', () => {
     const exit = page.locator('.pd-dg-exit').first();
 
     await expect(exit).toBeVisible();
-    const to = await exit.getAttribute('data-exit');
+    const to = await exit.getAttribute('data-pd-exit');
 
     expect(to).toBeTruthy();
     await exit.click();
@@ -98,7 +98,7 @@ test.describe('the board as a diagram', () => {
       }),
     );
     const trigger = triggers.sort((a, b) => a.top - b.top)[0]!;
-    const dot = (await page.locator('[data-edge="plant-list>plant-detail"] .pd-dg-dot').boundingBox())!;
+    const dot = (await page.locator('[data-pd-edge="plant-list>plant-detail"] .pd-dg-dot').boundingBox())!;
     const frame = (await card.locator('.pd-card__frame').boundingBox())!;
     const y = dot.y + dot.height / 2;
 
@@ -131,14 +131,14 @@ test.describe('the board as a diagram', () => {
     await approved(page);
     await open(page, '#/board/plants');
     // "Add a plant" starts at the list "Water a plant" draws
-    await expect(page.locator('[data-card][data-screen="plant-list"]')).toHaveCount(1);
-    const ref = page.locator('.pd-dg-ref[data-ref="plant-list"]');
+    await expect(page.locator('[data-pd-card][data-screen="plant-list"]')).toHaveCount(1);
+    const ref = page.locator('.pd-dg-ref[data-pd-ref="plant-list"]');
 
     await expect(ref).toBeVisible();
     await expect(ref).toContainText('List');
     await expect(ref).toContainText('P1');
     // its arrow is drawn as if the screen were there
-    await expect(page.locator('[data-edge^="ref:"]').first()).toBeAttached();
+    await expect(page.locator('[data-pd-edge^="ref:"]').first()).toBeAttached();
     await ref.click();
     // selected, as a click on it would
     await expect(cardOf(page, 'plant-list')).toHaveClass(/pd-card--hl/);
@@ -182,8 +182,8 @@ test.describe('the board as a diagram', () => {
   }) => {
     await approved(page);
     await open(page, '#/board/plants');
-    const way = page.locator('g[data-edge="x:plant-list-empty>add-plant"]');
-    const label = page.locator('.pd-dg-label[data-edge="x:plant-list-empty>add-plant"]');
+    const way = page.locator('g[data-pd-edge="x:plant-list-empty>add-plant"]');
+    const label = page.locator('.pd-dg-label[data-pd-edge="x:plant-list-empty>add-plant"]');
     const opacity = () => way.evaluate((el) => Number(getComputedStyle(el).opacity));
     const quiet = async () => {
       await expect.poll(opacity).toBeLessThan(0.3);
@@ -197,7 +197,7 @@ test.describe('the board as a diagram', () => {
 
     await quiet();
     // the name card of the feature it leads into
-    await page.locator('a[data-feature="P2"]').hover();
+    await page.locator('a[data-pd-feature="P2"]').hover();
     await full();
     await away();
     await quiet();
@@ -218,7 +218,7 @@ test.describe('the board as a diagram', () => {
   }) => {
     await open(page, '#/board/plants');
     await expect(page.locator('.pd-world')).toHaveClass(/is-far/);
-    const card = page.locator('[data-card]:has(.pd-card__review)').first();
+    const card = page.locator('[data-pd-card]:has(.pd-card__review)').first();
     // both at once, so a camera that moves in between does not matter
     const [frame, tag] = await card.evaluate((el) =>
       ['.pd-card__frame', '.pd-card__review'].map((sel) => {

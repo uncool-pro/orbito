@@ -127,7 +127,7 @@ export const Measure = ({ host, on }: { host: RefObject<HTMLElement | null>; on:
 
     if (!el || on !== 'board') return;
     const at = (x: number, y: number) => {
-      const card = document.elementFromPoint(x, y)?.closest('[data-card]');
+      const card = document.elementFromPoint(x, y)?.closest('[data-pd-card]');
       const screen = card?.querySelector('.pd-card__inner');
 
       setHovered(screen ? deepestAt(screen, x, y) : null);

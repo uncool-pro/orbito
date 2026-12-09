@@ -169,17 +169,17 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
 
     if (!el) return;
     el.classList.toggle('has-focus', !!ids);
-    for (const n of el.querySelectorAll<HTMLElement | SVGElement>('[data-edge]'))
-      n.classList.toggle('is-on', !!ids && ids.has(n.dataset.edge ?? ''));
+    for (const n of el.querySelectorAll<HTMLElement | SVGElement>('[data-pd-edge]'))
+      n.classList.toggle('is-on', !!ids && ids.has(n.dataset.pdEdge ?? ''));
   }, []);
   const hover = useCallback(
     (target: Element | null) => {
-      const edge = target?.closest<HTMLElement | SVGElement>('[data-edge]');
-      const node = target?.closest<HTMLElement>('[data-node]');
+      const edge = target?.closest<HTMLElement | SVGElement>('[data-pd-edge]');
+      const node = target?.closest<HTMLElement>('[data-pd-node]');
 
-      if (edge?.dataset.edge) return light(new Set([edge.dataset.edge]));
-      if (node?.dataset.node && diagram) {
-        const id = node.dataset.node;
+      if (edge?.dataset.pdEdge) return light(new Set([edge.dataset.pdEdge]));
+      if (node?.dataset.pdNode && diagram) {
+        const id = node.dataset.pdNode;
 
         return light(new Set(diagram.edges.filter((e) => e.from === id || e.to === id).map((e) => e.id)));
       }
@@ -288,7 +288,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
         // the element under the cursor, whatever the browser picked as the click's target (see Board)
         const target = (document.elementFromPoint(e.clientX, e.clientY) ?? e.target) as Element;
 
-        if (!target.closest('[data-pd-ui],[data-step],[data-exit],[data-feature],[data-ref]')) select(null);
+        if (!target.closest('[data-pd-ui],[data-step],[data-pd-exit],[data-pd-feature],[data-pd-ref]')) select(null);
       }}
     >
       {!diagram ? (

@@ -73,7 +73,7 @@ export const BoardCard = memo(
     return (
       <div
         className={`pd-card pd-card--${state}${active ? ' pd-card--active' : ''}${inReview ? ' pd-card--review' : ''}${flash ? ' pd-card--flash' : ''}`}
-        data-card={card.key}
+        data-pd-card={card.key}
         data-screen={card.screenId}
         style={{ left: card.x, top: card.y, width: card.w, height: card.h }}
       >

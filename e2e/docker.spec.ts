@@ -42,7 +42,7 @@ const openBoard = async (page: Page) => {
     if (attempt === 1) await page.goto(`${BOARD}/#/board`);
     else await page.reload();
     try {
-      await expect(page.locator('[data-card]').first()).toBeVisible({ timeout: 45_000 });
+      await expect(page.locator('[data-pd-card]').first()).toBeVisible({ timeout: 45_000 });
 
       return;
     } catch (e) {
@@ -160,7 +160,7 @@ test.describe
         if (attempt === 1) await page.goto(`${BOARD}/#/board`);
         else await page.reload();
         try {
-          await expect(page.locator('[data-card]').first()).toBeVisible({ timeout: 45_000 });
+          await expect(page.locator('[data-pd-card]').first()).toBeVisible({ timeout: 45_000 });
           break;
         } catch (e) {
           // GitHub's Linux machines sometimes lose the first load (Chrome drops requests when Docker adds a network
@@ -191,7 +191,9 @@ test.describe
 
       expect(title).toBeTruthy();
       writeFileSync(file, before.replace(`title: '${title}'`, "title: 'Zmiana z zewnątrz'"));
-      await expect(page.locator('.pd-tree, [data-card]').filter({ hasText: 'Zmiana z zewnątrz' }).first()).toBeVisible({
+      await expect(
+        page.locator('.pd-tree, [data-pd-card]').filter({ hasText: 'Zmiana z zewnątrz' }).first(),
+      ).toBeVisible({
         timeout: 30_000,
       });
       writeFileSync(file, before);

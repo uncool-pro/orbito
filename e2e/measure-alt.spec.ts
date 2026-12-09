@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 
 import { chooseMode } from './settings-helpers.ts';
 
-const cardOf = (page: Page, id: string) => page.locator(`[data-card][data-screen="${id}"]`).first();
+const cardOf = (page: Page, id: string) => page.locator(`[data-pd-card][data-screen="${id}"]`).first();
 
 const openBoard = async (page: Page) => {
   await page.goto('/#/board/plants');
