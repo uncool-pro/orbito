@@ -112,7 +112,7 @@ test.describe('Orbito never restyles a screen', () => {
     expect(found).toEqual([]);
   });
 
-  test('a screen of its own data-card, data-edge and data-ref keeps its classes, and a click on it selects the screen', async ({
+  test('a screen of its own data-card, data-edge, data-ref and data-pd-comment keeps its classes, and a click on it selects the screen', async ({
     page,
   }) => {
     await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
@@ -137,12 +137,15 @@ test.describe('Orbito never restyles a screen', () => {
         // named like the board's own: a card of a screen the hover lights, an arrow, a small card
         own({ 'data-card': '', 'data-screen': 'plant-detail', 'data-edge': 'plant-list>plant-detail' }, 'mine-a');
         own({ 'data-card': '', 'data-screen': 'nothing', 'data-ref': 'hero', 'data-node': 'hero' }, 'mine-b is-on');
+        // and the board's comment button: a click on it must not open another screen's comments (the screen is inert on
+        // the board, and the board reads its own elements from the edge of a screen outwards, so this holds twice)
+        own({ 'data-pd-comment': 'plant-detail' }, 'mine-c');
       });
     const classes = () =>
       card('plant-list')
-        .locator('[data-pd-content] .mine-a, [data-pd-content] .mine-b')
+        .locator('[data-pd-content] .mine-a, [data-pd-content] .mine-b, [data-pd-content] .mine-c')
         .evaluateAll((els) => els.map((el) => el.className));
-    const plain = ['mine-a', 'mine-b is-on'];
+    const plain = ['mine-a', 'mine-b is-on', 'mine-c'];
 
     // the pointer over another screen, then over this one: the board lights its own cards and arrows, nothing inside
     const other = (await card('plant-detail').boundingBox())!;
@@ -158,6 +161,7 @@ test.describe('Orbito never restyles a screen', () => {
     // a click inside selects the screen, as anywhere on a screen
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(card('plant-list')).toHaveClass(/pd-card--hl/);
+    await expect(page.locator('.pd-bubble')).toHaveCount(0);
     expect(await classes()).toEqual(plain);
   });
 

@@ -167,8 +167,9 @@ export const useBoardSelection = ({
     if (!inspectorOpen) togglePanel('inspector');
   };
   const onClick = (e: React.MouseEvent) => {
-    // the comment button above a card: the bubble with the screen's comments, next to it (a second click closes it)
-    const comment = (e.target as Element).closest<HTMLElement>('[data-pd-comment]')?.dataset.pdComment;
+    // the comment button above a card: the bubble with the screen's comments, next to it (a second click closes it). Read
+    // from the edge of a screen outwards, like every lookup here: an element of the project's own named like it is not it
+    const comment = outsideScreens(e.target as Element).closest<HTMLElement>('[data-pd-comment]')?.dataset.pdComment;
 
     if (comment) {
       select(comment);
