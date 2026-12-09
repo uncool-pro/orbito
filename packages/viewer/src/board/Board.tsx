@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { flowStatusId, layoutBoard, linkSources, statusOf, STATUSES } from '@uncool-pro/orbito-core';
 import type { BoardLayout, Card, Page, Status } from '@uncool-pro/orbito-core';
@@ -14,6 +14,7 @@ import { useSettings } from '../settings';
 import { canvasHash } from '../app/routes';
 import { makeMeasure } from '../flows/measure';
 import { BoardCard } from './BoardCard';
+import { useCardFocus } from './cardFocus';
 import { BoardOver, BoardUnder } from './BoardDrawing';
 import { ChangesBar } from './ChangesBar';
 import { useBoardHover } from './hover';
@@ -68,11 +69,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
 
   const root = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<string | null>(null);
-  const activeRef = useRef(active);
-
-  activeRef.current = active;
-  const { ctrl, mounted, bringIntoView, follow } = useBoardCamera({
+  // the active card and the flashing one: owned by useCardFocus, read by the camera and the drawing, set by the selection
+  const { active, activeRef, setActive, flash, flashCard } = useCardFocus(layout.cards);
+  const { mounted, camera } = useBoardCamera({
     root,
     world,
     layout,
@@ -81,13 +80,12 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     active: activeRef,
     wheelZooms: options.wheelZooms,
   });
-  const { flash, jumpToChange, onClick, onDoubleClick } = useBoardSelection({
-    ctrl,
+  const { jumpToChange, onClick, onDoubleClick } = useBoardSelection({
+    camera,
     layout,
     inView,
     setActive,
-    bringIntoView,
-    follow,
+    flashCard,
   });
   // the screen under the pointer, the screens it leads to and comes from, and the arrows of the feature that touch it;
   // or the arrow under the pointer and its two ends

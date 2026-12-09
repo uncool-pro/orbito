@@ -1,21 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type React from 'react';
 
 import type { BoardLayout, Card, Change, ChangesInView } from '@uncool-pro/orbito-core';
 
 import { openScreen } from '../app/routes';
 import { useShell } from '../app/shell/state';
-import type { CanvasController } from '../canvas/controller';
-import type { Area } from '../canvas/fit';
 import { isTextField } from '../dom';
 import { outsideScreens } from '../notation/light';
+import type { BoardCamera } from './useBoardCamera';
 import { standingFor } from './view';
 
 /** How close the camera comes to a screen it brings into view. */
 const JUMP_MIN_K = 0.7;
-/** How long a card the camera jumps to flashes. */
-const FLASH_MS = 1800;
 /** The last focus request a board flashed a card for: a board opened later on the same selection does not flash again. */
 let flashedFor = 0;
 
@@ -27,22 +23,21 @@ let flashedFor = 0;
  * picked in the bar over the board takes the camera to its first changed screen, which flashes once.
  */
 export const useBoardSelection = ({
-  ctrl,
+  camera,
   layout,
   inView,
   setActive,
-  bringIntoView,
-  follow,
+  flashCard,
 }: {
-  ctrl: MutableRefObject<CanvasController | null>;
+  /** What the selection asks of the camera. */
+  camera: BoardCamera;
   layout: BoardLayout;
   /** What the view drawn shows where: the approved screen whose place a card shows, the version shown in a place. */
   inView: Pick<ChangesInView, 'placeOf' | 'shownIn'>;
-  setActive: Dispatch<SetStateAction<string | null>>;
-  bringIntoView: (r: Area, minK: number) => void;
-  /** The camera on a screen's card, staying there until the person moves the board. */
-  follow: (screen: string, minK: number) => void;
+  setActive: (key: string | null) => void;
+  flashCard: (key: string) => void;
 }) => {
+  const { bringIntoView, follow } = camera;
   const { selected, select, focusTick, inspectorOpen, togglePanel, commentsOn, openComments, chooseVersion } =
     useShell();
   const layoutRef = useRef(layout);
@@ -53,26 +48,17 @@ export const useBoardSelection = ({
 
   // a change picked in the bar over the board: the camera goes to its first changed screen, showing that change's
   // version there (whatever the card showed before), and the card flashes once
-  const [flash, setFlash] = useState<string | null>(null);
-  const flashTimer = useRef(0);
   /** The screen of a change the camera goes to once the layout shows it (after a version was chosen on its card). */
   const [landing, setLanding] = useState<string | null>(null);
-  const flashCard = useCallback((key: string) => {
-    setFlash(null);
-    window.clearTimeout(flashTimer.current);
-    // a frame later, so that a second click on the same change flashes again
-    requestAnimationFrame(() => setFlash(key));
-    flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
-  }, []);
   const land = useCallback(
     (card: Card) => {
-      if (!ctrl.current) return;
+      if (!camera.ready()) return;
       bringIntoView(card, JUMP_MIN_K);
       select(card.screenId);
       if (!inspectorOpen) togglePanel('inspector');
       flashCard(card.key);
     },
-    [ctrl, bringIntoView, select, inspectorOpen, togglePanel, flashCard],
+    [camera, bringIntoView, select, inspectorOpen, togglePanel, flashCard],
   );
   const jumpToChange = useCallback(
     (change: Change) => {
@@ -105,12 +91,11 @@ export const useBoardSelection = ({
     setLanding(null);
     land(card);
   }, [landing, layout, land]);
-  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
   // ---- keyboard: Esc leaves the selection and the active screen (the camera's keys are the camera's)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTextField(e.target) || !ctrl.current || e.key !== 'Escape') return;
+      if (isTextField(e.target) || !camera.ready() || e.key !== 'Escape') return;
       setActive(null);
       select(null);
       e.preventDefault();
@@ -119,14 +104,7 @@ export const useBoardSelection = ({
     window.addEventListener('keydown', onKey);
 
     return () => window.removeEventListener('keydown', onKey);
-  }, [ctrl, select, setActive]);
-
-  // the active (scrollable) card is the clicked one while its screen stays selected; another selection ends it
-  useEffect(() => {
-    setActive((a) =>
-      a && selected && layoutRef.current.cards.find((c) => c.key === a)?.screenId === selected ? a : null,
-    );
-  }, [selected, setActive]);
+  }, [camera, select, setActive]);
 
   // a screen picked in the left panel or the search, or opened from the prototype: its first card (the one that stands
   // for it in this view: a version of a change is drawn in the place of the screen it replaces) selected and in view,
@@ -143,7 +121,7 @@ export const useBoardSelection = ({
       : undefined;
     const card = id === undefined ? undefined : cards.find((c) => c.screenId === id);
 
-    if (!card || !ctrl.current || !focusTick) return;
+    if (!card || !camera.ready() || !focusTick) return;
     if (card.screenId !== selected) select(card.screenId);
     follow(card.screenId, JUMP_MIN_K);
     if (focusTick > flashedFor) {
@@ -184,7 +162,7 @@ export const useBoardSelection = ({
     const ref = outsideScreens(under(e)).closest<HTMLElement>('[data-pd-ref]')?.dataset.pdRef;
 
     if (go) e.preventDefault();
-    if (ctrl.current?.consumeDrag()) return;
+    if (camera.consumeDrag()) return;
     if (go) {
       window.location.hash = go.getAttribute('href') ?? '';
 
@@ -220,5 +198,5 @@ export const useBoardSelection = ({
     if (screen) openScreen(screen);
   };
 
-  return { flash, jumpToChange, onClick, onDoubleClick };
+  return { jumpToChange, onClick, onDoubleClick };
 };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import type { BoardLayout, LinkMap } from '@uncool-pro/orbito-core';
@@ -34,6 +34,18 @@ const readView = (key: string): Camera | null => {
   } catch {
     return null;
   }
+};
+
+/** What the rest of the board asks of the camera; the controller itself never leaves the camera hook. */
+export type BoardCamera = {
+  /** Whether the camera is in place (the board is mounted). */
+  ready: () => boolean;
+  /** Whether the press that ends now dragged the board (then it is not a click). */
+  consumeDrag: () => boolean;
+  /** A rect (a card) in the middle of the free area, at least at `minK`. */
+  bringIntoView: (r: Area, minK: number) => void;
+  /** The camera on a screen's card, staying there until the person moves the board. */
+  follow: (screen: string, minK: number) => void;
 };
 
 /** The first view: the board as wide as the free area, from the top (fitting a tall board whole makes every screen tiny). */
@@ -286,5 +298,15 @@ export const useBoardCamera = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [root, fitAll]);
 
-  return { ctrl, mounted, bringIntoView, follow };
+  const camera = useMemo(
+    (): BoardCamera => ({
+      ready: () => !!ctrl.current,
+      consumeDrag: () => !!ctrl.current?.consumeDrag(),
+      bringIntoView,
+      follow,
+    }),
+    [bringIntoView, follow],
+  );
+
+  return { mounted, camera };
 };
