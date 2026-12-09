@@ -1,6 +1,13 @@
 // Ctrl+\ (Cmd+\ on a Mac) hides and shows both side panels, like Figma's Show/Hide UI.
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+
+import { clearSettings } from './settings-helpers.ts';
+
+const DEMO = resolve(dirname(fileURLToPath(import.meta.url)), '../demo');
 
 const shell = (page: Page) => page.locator('.pd-shell');
 const both = async (page: Page, open: boolean) => {
@@ -80,6 +87,14 @@ test.describe('Ctrl + backslash hides and shows both panels', () => {
   });
 
   test('not while the welcome dialog is open', async ({ page }) => {
+    // the dialog is for someone with no name saved: a test before this one may have saved one, so start as a newcomer
+    clearSettings(DEMO);
+    await expect
+      .poll(
+        async () =>
+          ((await (await page.request.get('/__orbito/settings')).json()) as { local?: { name?: string } }).local?.name,
+      )
+      .toBeUndefined();
     await page.addInitScript(() => localStorage.removeItem('pd.welcomed'));
     await open(page, '/#/board/plants');
     await expect(page.getByRole('dialog')).toBeVisible();
