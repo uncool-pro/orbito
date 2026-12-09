@@ -48,16 +48,27 @@ export const BoardOver = memo(
       <>
         <Labels edges={layout.edges} classOf={(e) => edgeClass(e, hue(e.field), false)} />
         {layout.fields.map((f) => (
-          <FeatureHead
+          // the name card in a row with the feature's pills, within its field: the same distance from the right edge as
+          // from the left, so the pills shrink, never spill
+          <div
             key={`h${f.key}`}
-            field={f}
-            live
-            href={canvasHash('board', pageKey, f.key)}
-            title={t.openFeature}
+            className="pd-field__head"
+            style={{
+              left: f.head.x,
+              top: f.head.y,
+              height: f.head.h,
+              maxWidth: f.x + f.w - f.head.x - (f.head.x - f.x),
+            }}
           >
+            <FeatureHead
+              field={f}
+              href={canvasHash('board', pageKey, f.key)}
+              title={t.openFeature}
+              style={{ width: f.head.w, height: f.head.h }}
+            />
             {/* the feature's own (its main flow's); the flows that branch off it carry theirs in the left panel */}
             <FeaturePills id={flowStatusId(pageKey, f.flows[0]!)} entry={flowStatus(f.flows[0]!)} />
-          </FeatureHead>
+          </div>
         ))}
         {layout.refs.map((n) => (
           <RefCard key={n.id} node={n} hue={hue(n.ref?.field ?? n.field)} />

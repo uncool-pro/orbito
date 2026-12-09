@@ -21,11 +21,21 @@ import { placeWorld } from '../canvas/place';
 import { useT } from '../i18n';
 import { dotStep } from '../board/dots';
 import { FilterBar } from './Controls';
-import { indexWorld, light as lightWorld } from '../notation/light';
-import type { Lit } from '../notation/light';
+import { useLight } from '../notation/light';
 import { standingFor } from '../board/view';
 import { DiagramDrawing } from './Diagram';
 import { makeMeasure } from './measure';
+
+// the camera of the Flows view
+/** The Show bar over the diagram: the fit leaves its height free. */
+const FLOWS_BAR = 64;
+/** Room at the top of the fitted diagram, and around it. */
+const FLOWS_INSET = 8;
+const FLOWS_PAD = 16;
+/** A small diagram is fitted no closer than this. */
+const FLOWS_MAX_K = 1.4;
+/** A jump to a step comes at least this close. */
+const FLOWS_JUMP_K = 0.9;
 
 /**
  * The flows view: a page as features laid out like a product designer would draw them (the flows that share screens are
@@ -89,17 +99,22 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
 
   // the camera: made once, refitted while the person has not moved the diagram
   const ready = !!diagram;
+  /** The whole diagram in the view, under the Show bar (`FLOWS_BAR`), never closer than `FLOWS_MAX_K`. */
+  const fitFlows = useCallback(
+    (el: HTMLElement, size: { w: number; h: number }) =>
+      fitRect(
+        { x: 0, y: 0, w: size.w, h: size.h },
+        { w: el.clientWidth, h: el.clientHeight - FLOWS_BAR },
+        { inset: FLOWS_INSET, pad: FLOWS_PAD, maxK: FLOWS_MAX_K },
+      ),
+    [],
+  );
 
   useLayoutEffect(() => {
     const el = root.current;
 
     if (!el || !ready) return;
-    const fit = () =>
-      fitRect(
-        { x: 0, y: 0, w: sizeRef.current.w, h: sizeRef.current.h },
-        { w: el.clientWidth, h: el.clientHeight - 64 },
-        { inset: 8, pad: 16, maxK: 1.4 },
-      );
+    const fit = () => fitFlows(el, sizeRef.current);
     const placer = world.current ? placeWorld(world.current) : null;
     const place = placer?.place ?? (() => undefined);
     const controller = new CanvasController(el, {
@@ -140,21 +155,14 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       ctrl.current = null;
       canvas.current = null;
     };
-  }, [ready, canvas]);
+  }, [ready, canvas, fitFlows]);
 
   // the diagram changes size when a filter is toggled: fit again unless the person has moved it
   useEffect(() => {
     const el = root.current;
 
-    if (diagram && el && ctrl.current && !touched.current)
-      ctrl.current.set(
-        fitRect(
-          { x: 0, y: 0, w: diagram.w, h: diagram.h },
-          { w: el.clientWidth, h: el.clientHeight - 64 },
-          { inset: 8, pad: 16, maxK: 1.4 },
-        ),
-      );
-  }, [diagram]);
+    if (diagram && el && ctrl.current && !touched.current) ctrl.current.set(fitFlows(el, diagram));
+  }, [diagram, fitFlows]);
 
   // a step picked in the left panel, the search or the findings, or opened from the prototype: selected and in view (the
   // diagram draws the approved screens, so a version of a change lands on the screen it replaces). A jump is the person's
@@ -175,22 +183,17 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     if (!n || !el || !ctrl.current || !focusTick) return;
     if (n.screen !== selected) select(n.screen);
     touched.current = true;
-    ctrl.current.set(centerOn(ctrl.current.camera, n, { w: el.clientWidth, h: el.clientHeight }, 0.9));
+    ctrl.current.set(centerOn(ctrl.current.camera, n, { w: el.clientWidth, h: el.clientHeight }, FLOWS_JUMP_K));
   }, [focusTick, diagram]);
 
   // hover: the arrow under the pointer (or the arrows of the card under it) thickens, the others fade. Set on the
   // elements directly (`notation/light.ts`, as on the board), so it answers at once and costs no render. Every hover
-  // lights again: a render may have rewritten an arrow's classes
-  const lit = useRef<Lit | null>(null);
-  const light = useCallback((ids: Set<string> | null) => {
-    const el = world.current;
-
-    if (!el) return;
-    const next = ids && { edges: ids, screens: new Set<string>() };
-
-    lightWorld(el, indexWorld(el), lit.current, next);
-    lit.current = next;
-  }, []);
+  // lights again, and a render leaves the light until the pointer moves (`'wait'`)
+  const { show: showLight } = useLight(world, { afterRender: 'wait' });
+  const light = useCallback(
+    (ids: Set<string> | null) => showLight(ids && { edges: ids, screens: new Set<string>() }),
+    [showLight],
+  );
   const hover = useCallback(
     (target: Element | null) => {
       const edge = target?.closest<HTMLElement | SVGElement>('[data-pd-edge]');

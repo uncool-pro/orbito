@@ -72,7 +72,7 @@ export const DiagramDrawing = ({
               className={fade(n.flows) ? 'is-off' : ''}
             />
           );
-        if (n.kind === 'exit') return <ExitCard key={n.id} node={n} onOpen={onOpenFeature} />;
+        if (n.kind === 'exit') return <ExitCard key={n.id} node={n} onOpen={onOpenFeature} icon={14} />;
 
         return (
           // biome-ignore lint/a11y/noStaticElementInteractions: a double click opens the prototype; the left panel does it from the keyboard

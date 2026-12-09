@@ -1,9 +1,13 @@
 import { chevron, roundedPath } from '@uncool-pro/orbito-core';
 import type { DiagramEdge, DiagramField, DiagramNode } from '@uncool-pro/orbito-core';
-import type { ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 
 import { Icon } from '../app/icons';
 import { useT } from '../i18n';
+
+/** The radius of an arrow's corners, and of the dot it starts with, in the world's units. */
+const ARROW_CORNER = 10;
+const ARROW_DOT = 4;
 
 /**
  * The notation of a diagram, drawn once for the two views that show one: the Flows view (each card a name box) and the
@@ -58,7 +62,7 @@ export const Arrow = ({
   id?: string;
   className?: string;
 }) => {
-  const d = roundedPath(pts, 10);
+  const d = roundedPath(pts, ARROW_CORNER);
   const [armA, tip, armB] = chevron(pts);
   const first = pts[0]!;
 
@@ -66,7 +70,7 @@ export const Arrow = ({
     <g className={`pd-dg-edge${dashed ? ' is-dashed' : ''} ${className}`} data-pd-edge={id}>
       <path className="pd-dg-halo" d={d} />
       <path className="pd-dg-line" d={d} />
-      <circle className="pd-dg-dot" cx={first.x} cy={first.y} r={4} />
+      <circle className="pd-dg-dot" cx={first.x} cy={first.y} r={ARROW_DOT} />
       <polyline className="pd-dg-tip" points={`${armA.x},${armA.y} ${tip.x},${tip.y} ${armB.x},${armB.y}`} />
       {id && <path className="pd-dg-hit" d={d} />}
     </g>
@@ -135,83 +139,61 @@ const HeadText = ({ field }: { field: DiagramField }) => (
 );
 
 /**
- * The dark card with a feature's name and how much it holds. A link opens the feature (`href`, followed by `onOpen` when
- * the view handles it); without one it only names it. On the board (`live`) it stands in a row with what `children`
- * puts beside it (the feature's pills), within its field.
+ * The dark card with a feature's name and how much it holds. With an address (`href`) it is a link that opens the
+ * feature (followed by `onOpen` when the view handles the click itself); without one it only names it. It stands where
+ * the layout put it, unless the view places it (`style`: the board puts it in a row with the feature's pills).
  */
 export const FeatureHead = ({
   field: f,
   href,
   onOpen,
   title,
-  live = false,
-  children,
+  style = { left: f.head.x, top: f.head.y, width: f.head.w, height: f.head.h },
 }: {
   field: DiagramField;
   href?: string;
   onOpen?: (key: string) => void;
   title?: string;
-  live?: boolean;
-  children?: ReactNode;
+  style?: CSSProperties;
 }) =>
-  live ? (
-    <div
-      className="pd-field__head"
-      // within its field, the same distance from the right edge as from the left: the pills shrink, never spill
-      style={{
-        left: f.head.x,
-        top: f.head.y,
-        height: f.head.h,
-        maxWidth: f.x + f.w - f.head.x - (f.head.x - f.x),
-      }}
-    >
-      <a
-        className="pd-dg-head"
-        style={{ width: f.head.w, height: f.head.h }}
-        href={href}
-        data-pd-feature={f.key}
-        title={title}
-      >
-        <HeadText field={f} />
-      </a>
-      {children}
-    </div>
-  ) : href ? (
+  href ? (
     <a
       className="pd-dg-head"
-      style={{ left: f.head.x, top: f.head.y, width: f.head.w, height: f.head.h }}
+      style={style}
       href={href}
       data-pd-feature={f.key}
       title={title}
-      onClick={(ev) => {
-        ev.preventDefault();
-        onOpen?.(f.key);
-      }}
+      onClick={
+        onOpen &&
+        ((ev) => {
+          ev.preventDefault();
+          onOpen(f.key);
+        })
+      }
     >
       <HeadText field={f} />
     </a>
   ) : (
-    <div
-      className="pd-dg-head"
-      style={{ left: f.head.x, top: f.head.y, width: f.head.w, height: f.head.h }}
-      data-pd-feature={f.key}
-    >
+    <div className="pd-dg-head" style={style} data-pd-feature={f.key}>
       <HeadText field={f} />
     </div>
   );
 
 /**
- * A card that leads into another feature: on the board a link to that feature's board (the board follows it on a click,
- * so a drag that starts on it still moves the board), in the Flows view a button that opens it.
+ * A card that leads into another feature. With an address (`href`) a link to it (the board follows it on a click, so a
+ * drag that starts on it still moves the board); else a button that asks the view to open it (`onOpen`). `icon` is
+ * the size of its arrow, the view's to choose.
  */
 export const ExitCard = ({
   node: n,
   href,
   onOpen,
+  icon = 16,
 }: {
   node: DiagramNode;
   href?: string;
   onOpen?: (flowKey: string) => void;
+  icon?: number;
 }) => {
   const t = useT();
   const text = (
@@ -230,7 +212,7 @@ export const ExitCard = ({
       data-pd-exit={n.exit?.flowKey}
     >
       {text}
-      <Icon name="arrow-up-right" size={16} />
+      <Icon name="arrow-up-right" size={icon} />
     </a>
   ) : (
     <button
@@ -242,7 +224,7 @@ export const ExitCard = ({
       onClick={() => n.exit && onOpen?.(n.exit.flowKey)}
     >
       {text}
-      <Icon name="arrow-up-right" size={14} />
+      <Icon name="arrow-up-right" size={icon} />
     </button>
   );
 };

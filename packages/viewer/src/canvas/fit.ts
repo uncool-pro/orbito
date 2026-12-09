@@ -6,6 +6,13 @@ export type Area = { x: number; y: number; w: number; h: number };
 
 /** Room at the top when nothing floats there. */
 const TOOLBAR_INSET = 16;
+/** Room under the Approved / Latest bar, and over the island. */
+const BAR_GAP = 12;
+const ISLAND_GAP = 8;
+/** Room around what Fit puts in the area. */
+const FIT_PAD = 24;
+/** How far a side panel may be off the board's edge and still count as lying over it (sub-pixel layout). */
+const EDGE_SLACK = 1;
 
 /** The size of a canvas on screen (the window's, before the canvas is in the page). */
 export const canvasSize = (el: HTMLElement | null) => ({
@@ -17,7 +24,7 @@ export const canvasSize = (el: HTMLElement | null) => ({
 const topInset = (el: HTMLElement | null) => {
   const bar = el?.querySelector<HTMLElement>('.pd-changes');
 
-  return bar ? bar.offsetTop + bar.offsetHeight + 12 : TOOLBAR_INSET;
+  return bar ? bar.offsetTop + bar.offsetHeight + BAR_GAP : TOOLBAR_INSET;
 };
 
 /**
@@ -37,19 +44,20 @@ export const freeArea = (el: HTMLElement | null): Area => {
     const r = p.getBoundingClientRect();
 
     if (!r.width || r.bottom <= box.top || r.top >= box.bottom) continue;
-    if (r.left <= box.left + 1 && r.right > box.left) left = Math.max(left, r.right - box.left);
-    else if (r.right >= box.right - 1 && r.left < box.right) right = Math.min(right, r.left - box.left);
+    if (r.left <= box.left + EDGE_SLACK && r.right > box.left) left = Math.max(left, r.right - box.left);
+    else if (r.right >= box.right - EDGE_SLACK && r.left < box.right) right = Math.min(right, r.left - box.left);
   }
   const top = topInset(el);
   const island = document.querySelector('.pd-island')?.getBoundingClientRect();
-  const bottom = island && island.top > box.top + h / 2 && island.top < box.bottom ? island.top - box.top - 8 : h;
+  const bottom =
+    island && island.top > box.top + h / 2 && island.top < box.bottom ? island.top - box.top - ISLAND_GAP : h;
 
   return { x: left, y: top, w: Math.max(1, right - left), h: Math.max(1, bottom - top) };
 };
 
 /** The rect fitted into the area, at most `maxK`. */
 export const fitIn = (r: Area, a: Area, maxK: number): Camera => {
-  const c = fitRect(r, { w: a.w, h: a.h }, { pad: 24, maxK });
+  const c = fitRect(r, { w: a.w, h: a.h }, { pad: FIT_PAD, maxK });
 
   return { k: c.k, x: c.x + a.x, y: c.y + a.y };
 };

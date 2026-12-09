@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
 /**
@@ -73,27 +73,35 @@ const sameLit = (was: Lit | null, next: Lit | null) =>
 export const outsideScreens = (target: Element) => target.closest('[data-pd-content]') ?? target;
 
 /**
- * The light of one world: `show(next)` lights what `next` names (or nothing), touching only what changes. After every
- * render the index of the world's elements is built again (a card may be a new element) and the light put back on (a
- * render may rewrite a card's classes).
+ * The light of one world: `show(next)` lights what `next` names (or nothing). After every render the index of the
+ * world's elements is built again (a card may be a new element). What happens to the light then is the view's rule
+ * (`afterRender`): the board puts it back on at once (`'relight'`: a render may rewrite a card's classes, and the
+ * light must follow a still pointer), and `show` touches only what changes; the Flows view leaves it until the pointer
+ * moves (`'wait'`), and every `show` lights again in full, so the next hover puts back what a render wiped.
  */
-export const useLight = (world: RefObject<HTMLElement | null>) => {
+export const useLight = (
+  world: RefObject<HTMLElement | null>,
+  { afterRender = 'relight' }: { afterRender?: 'relight' | 'wait' } = {},
+) => {
   const lit = useRef<Lit | null>(null);
   const index = useRef<WorldIndex>(EMPTY_INDEX);
 
   useLayoutEffect(() => {
     if (!world.current) return;
     index.current = indexWorld(world.current);
-    if (lit.current) light(world.current, index.current, null, lit.current);
+    if (afterRender === 'relight' && lit.current) light(world.current, index.current, null, lit.current);
   });
 
-  return {
-    show: (next: Lit | null) => {
+  const show = useCallback(
+    (next: Lit | null) => {
       const was = lit.current;
 
-      if (sameLit(was, next)) return;
+      if (afterRender === 'relight' && sameLit(was, next)) return;
       lit.current = next;
       light(world.current, index.current, was, next);
     },
-  };
+    [world, afterRender],
+  );
+
+  return { show };
 };

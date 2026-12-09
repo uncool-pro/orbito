@@ -25,6 +25,10 @@ const FIRST_MIN_K = 0.05;
 const FIRST_SIDES = 48;
 const FIRST_FOOT = 32;
 const FIRST_TOP = 8;
+/** The camera is remembered in this tab once it has stood still this long. */
+const SAVE_AFTER_MS = 250;
+/** One press of + or - zooms by this much at the middle of the board. */
+const ZOOM_STEP = 1.25;
 
 const readView = (key: string): Camera | null => {
   try {
@@ -181,7 +185,7 @@ export const useBoardCamera = ({
           } catch {
             /* storage unavailable */
           }
-        }, 250);
+        }, SAVE_AFTER_MS);
       },
       scrollerAt: (target): Scroller | null => {
         const key = active.current;
@@ -287,8 +291,8 @@ export const useBoardCamera = ({
 
       if (e.shiftKey && e.code === 'Digit1') c.set(fitAll());
       else if (e.shiftKey && e.code === 'Digit0') c.set(zoomTo(c.camera, 1, w / 2, h / 2));
-      else if (e.key === '+' || e.key === '=') c.set(zoomAt(c.camera, 1.25, w / 2, h / 2));
-      else if (e.key === '-') c.set(zoomAt(c.camera, 0.8, w / 2, h / 2));
+      else if (e.key === '+' || e.key === '=') c.set(zoomAt(c.camera, ZOOM_STEP, w / 2, h / 2));
+      else if (e.key === '-') c.set(zoomAt(c.camera, 1 / ZOOM_STEP, w / 2, h / 2));
       else return;
       e.preventDefault();
     };
