@@ -7,9 +7,14 @@
 
 # Orbito
 
-Orbito turns Claude Code into a product designer's agent. Its skills are a product design process written down step by step — stories from your requirements, information architecture, flows, mockups, look & feel, design system, audits — and the mockups are code from the start. You describe the idea and make the decisions; the agent builds clickable mockups and keeps flows, screens and stories consistent (your requirements stay in your tracker). You see it all on one board.
+Orbito turns Claude Code into an agent for your product trio: the product manager, the UX designer and the UI designer. Its skills are a product design process written down step by step — stories from your requirements, information architecture, flows, mockups, look & feel, design system, audits — and the mockups are code from the start. You describe the idea and make the decisions; the agent builds clickable mockups and keeps flows, screens and stories consistent (your requirements stay in your tracker). The whole trio sees it on one board.
 
 > **Beta 0.9** — free and open source (MIT). It works, it still has rough edges, and it grows week by week: see [CHANGELOG.md](CHANGELOG.md).
+
+## Who it's for
+- **Product managers, product owners and business analysts** start from the requirements. Tell your AI agent what a feature must do: it writes the user stories and draws the first clickable screens. You check the flow on the board, then hand it to your designer with the open questions attached.
+- **UX designers** take the flows and screens from there: information architecture, states, edge cases, audits. The board shows what changed and what waits for approval.
+- **UI designers** own the look and the design system. Screens are built from the design system, and Orbito checks that they are, so a change to a component shows on every screen that uses it.
 
 ## Get started
 You need [Claude Code](https://claude.com/claude-code) (a paid Claude plan). Everything runs on your computer. Orbito runs in one of two ways, with the same project files:
