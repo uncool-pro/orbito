@@ -74,6 +74,10 @@ test.describe('changes waiting for approval', () => {
   });
 
   test('the arrows keep working: they lead to and from the changed screen', async ({ page }) => {
+    // a slow computer: the pointer is on the card before the links of the screens are known, and the light follows them
+    const cdp = await page.context().newCDPSession(page);
+
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
     await board(page);
     const card = cardOf(page, 'plant-detail-v2').locator('.pd-card__frame');
 

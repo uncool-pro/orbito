@@ -549,7 +549,10 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   // that touch it; or the arrow under the pointer and its two ends. Classes on the elements, never a render
   const lit = useRef<Lit | null>(null);
   const worldIndex = useRef<WorldIndex>({ edges: new Map(), screens: new Map() });
+  // what the pointer is over, so a render (the links of the screens come in a moment after the cards) can work the light out again
+  const pointed = useRef<Element | null>(null);
   const hoverAt = (target: Element) => {
+    pointed.current = target;
     const L = layoutRef.current;
     const mine = outsideScreens(target);
     const edgeId = mine.closest<HTMLElement | SVGElement>('[data-pd-edge]')?.dataset.pdEdge;
@@ -618,6 +621,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     light(world.current, worldIndex.current, was, next);
   };
   const unlight = () => {
+    pointed.current = null;
     light(world.current, worldIndex.current, lit.current, null);
     lit.current = null;
   };
@@ -627,6 +631,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     if (!world.current) return;
     worldIndex.current = indexWorld(world.current);
     if (lit.current) light(world.current, worldIndex.current, null, lit.current);
+    // the layout or the links may have changed under a still pointer: what it is over may now touch other arrows
+    if (pointed.current?.isConnected) hoverAt(pointed.current);
   });
 
   const statusFilter = options.statusFilter;
