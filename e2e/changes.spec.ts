@@ -23,6 +23,23 @@ const cardOf = (page: Page, id: string) => page.locator(`[data-pd-card][data-scr
 const board = async (page: Page) => {
   await page.goto('/#/board/plants');
   await expect(cardOf(page, 'plant-list')).toBeVisible();
+  // the links of the screens come in a moment after the cards and the layout follows them: wait until it stands still
+  await expect(page.locator('.pd-edge').first()).toBeAttached();
+  let last = '';
+
+  await expect
+    .poll(
+      async () => {
+        const now = await place(page, 'plant-list');
+        const still = now === last;
+
+        last = now;
+
+        return still;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
 };
 /** Where a card sits in the world (its own style: it does not move with the camera). */
 const place = (page: Page, id: string, flow = 0) =>
