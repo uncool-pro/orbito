@@ -176,7 +176,13 @@ export const readJsonState = (file: string): JsonState => {
 
 /** A JSON file a writer is about to change: where it is and what it holds (`{}` when it is not there yet), or why it may not be written. */
 export type JsonForWrite =
-  | { file: string; raw: unknown; exists: boolean }
+  | {
+      file: string;
+      raw: unknown;
+      exists: boolean;
+      /** A person's file read from its place before 0.9.80 (`readPersonalForWrite`): the new one is still to be written. */
+      fromOldPlace?: boolean;
+    }
   | { refused: 'outside' | 'link' | 'not-a-file' | 'unreadable'; file: string };
 
 /**

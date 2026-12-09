@@ -64,7 +64,7 @@ describe('which seats a project offers', () => {
     expect(ids(project({ personal: { off: ['dev'] } }))).toEqual(['product']);
   });
 
-  it('offers dev to a person who launched it for themselves (satellites.local.json)', () => {
+  it('offers dev to a person who launched it for themselves (.orbito/local/satellites.json)', () => {
     expect(ids(project({ choice: { satellites: [] }, personal: { satellites: ['dev'] } }))).toEqual(['product', 'dev']);
   });
 

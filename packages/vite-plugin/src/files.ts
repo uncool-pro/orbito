@@ -55,7 +55,10 @@ export const readablePath = (root: string, rel: string): string | undefined => {
  * person's file in a project not updated yet starts from its old place and is written only to the new one
  * (`readPersonalForWrite`); a refusal then names the old file.
  */
-export const readForWrite = (root: string, rel: string): { file: string; raw: unknown; exists: boolean } => {
+export const readForWrite = (
+  root: string,
+  rel: string,
+): { file: string; raw: unknown; exists: boolean; fromOldPlace?: boolean } => {
   // a link or a path outside the project throws here, with the message for it
   writablePath(root, rel);
   const read = readPersonalForWrite(root, rel);

@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -21,7 +22,7 @@ import {
   PERSONAL_SATELLITES,
 } from '@uncool-pro/orbito-core';
 
-import { ensureMountedFiles } from '../src/install.ts';
+import { ensureMountedFiles, toolVersion } from '../src/install.ts';
 import {
   ensurePersonalFolder,
   LEGACY_PERSONAL_FILES,
@@ -64,6 +65,14 @@ describe("where a person's files live", () => {
       [PERSONAL_SATELLITES]: OLD_SATELLITES,
     });
   });
+
+  it('read from there only until 1.0 (COMPATIBILITY.md): this fails once Orbito is 1.0 and the old places are still read', () => {
+    const version = toolVersion(fileURLToPath(new URL('../../..', import.meta.url)));
+    const major = Number(version.split('.')[0]);
+
+    if (major >= 1) expect(Object.keys(LEGACY_PERSONAL_FILES)).toEqual([]);
+    else expect(major).toBe(0);
+  });
 });
 
 describe('reading a personal file in a project not updated yet', () => {
@@ -96,6 +105,7 @@ describe('reading a personal file in a project not updated yet', () => {
       file: join(root, MODEL_SETTINGS_PATH),
       raw: { models: 'high', theme: 'dark' },
       exists: false,
+      fromOldPlace: true,
     });
     put(OLD_MODELS, '<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> x\n');
     expect(readPersonalForWrite(root, MODEL_SETTINGS_PATH)).toEqual({

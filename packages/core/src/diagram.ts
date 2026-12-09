@@ -1586,10 +1586,8 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     if (!a || !b) return undefined;
     const fa = nodeField.get(e.from)!;
     const fb = nodeField.get(e.to)!;
-    const soft = [
-      ...[...fieldRect].filter(([k]) => k !== fa && k !== fb).map(([, r]) => ({ r, weight: 3 })),
-      ...placedLabels.map((r) => ({ r, weight: 20 })),
-    ];
+    // other fields cost a little to cross (labels are placed once every arrow is routed, so they are not here)
+    const soft = [...fieldRect].filter(([k]) => k !== fa && k !== fb).map(([, r]) => ({ r, weight: 3 }));
     let pts: Pt[] | undefined;
 
     if (t.channel) {

@@ -9,7 +9,6 @@ import { dirname, resolve } from 'node:path';
 
 import { PERSONAL_SATELLITES, resolveSatellites } from '@uncool-pro/orbito-core';
 import type { SatellitePersonal, SatelliteResolved, SatelliteView } from '@uncool-pro/orbito-core';
-import { personalSource } from '@uncool-pro/orbito-cli/personal';
 import { readChoice, readPersonal, readSatellites } from '@uncool-pro/orbito-cli/shelf';
 
 import { RequestError } from './errors.ts';
@@ -42,9 +41,8 @@ export const launchSatellite = (root: string, tool: string, { id, on }: LaunchCh
   // the folder and the file are the project's own, also once links are followed (a broken link included): nothing is
   // written through a link out
   // (a folder where the file belongs, or one that cannot be read, is refused too: 409)
-  const { file, raw } = readForWrite(root, PERSONAL_SATELLITES);
-  // the file is still in its old place: the new one must be written even when it says nothing, or the old one counts
-  const fromOldPlace = personalSource(root, PERSONAL_SATELLITES) !== PERSONAL_SATELLITES;
+  // the file still in its old place: the new one must be written even when it says nothing, or the old one counts
+  const { file, raw, fromOldPlace = false } = readForWrite(root, PERSONAL_SATELLITES);
   const folder = dirname(file);
   const { personal, warnings } = readPersonal(root);
 

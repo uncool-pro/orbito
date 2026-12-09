@@ -24,7 +24,7 @@ import type { HotPayload, Plugin, ViteDevServer } from 'vite';
 
 import { analyzeProject } from '@uncool-pro/orbito-cli/analyze';
 import { toolVersion } from '@uncool-pro/orbito-cli/install';
-import { LEGACY_PERSONAL_FILES } from '@uncool-pro/orbito-cli/personal';
+import { personalPlaces } from '@uncool-pro/orbito-cli/personal';
 import {
   checkProjectVersion,
   MODEL_SETTINGS_PATH,
@@ -57,13 +57,12 @@ const SETTINGS_FILES = ['.orbito/models.json'];
 /** The team's and the person's choice of satellites (in a project not updated yet, also the old place), and what was installed: a change reloads the board. */
 const SATELLITE_FILES = [
   '.orbito/satellites.json',
-  PERSONAL_SATELLITES,
-  LEGACY_PERSONAL_FILES[PERSONAL_SATELLITES] as string,
+  ...personalPlaces(PERSONAL_SATELLITES),
   '.orbito/managed.json',
   '.orbito/managed.local.json',
 ];
 /** The person's model mode, also in its old place in a project not updated yet: it is pushed to the open board. */
-const MODEL_FILES = [MODEL_SETTINGS_PATH, LEGACY_PERSONAL_FILES[MODEL_SETTINGS_PATH] as string];
+const MODEL_FILES = personalPlaces(MODEL_SETTINGS_PATH);
 // the tool's packages: linked from outside the project (file: dependencies), the dev server must be allowed to serve them
 const PACKAGES_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // the version of the Orbito running this server, for comparing with the one that last updated the project

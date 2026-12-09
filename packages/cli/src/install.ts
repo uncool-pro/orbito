@@ -262,7 +262,7 @@ export type InstallResult = {
   incoming: string[];
   /** The satellites on in the project after this update. */
   satellites: string[];
-  /** Of those, the ones on only because of this person's `.orbito/satellites.local.json`. */
+  /** Of those, the ones on only because of this person's own file (`PERSONAL_SATELLITES`). */
   personal: string[];
   /**
    * Orbito's satellites the team replaced with its own version: Orbito's is not installed, the team's works in its

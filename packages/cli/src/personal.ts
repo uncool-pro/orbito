@@ -46,6 +46,13 @@ export const LEGACY_PERSONAL_FILES: Readonly<Record<string, string>> = {
   [PERSONAL_SATELLITES]: '.orbito/satellites.local.json',
 };
 
+/** Every place a personal file may be read from, the new one first: what a watcher of that file watches. */
+export const personalPlaces = (rel: string): string[] => {
+  const legacy = LEGACY_PERSONAL_FILES[rel];
+
+  return legacy ? [rel, legacy] : [rel];
+};
+
 /** What is at a project path, without following a link; `undefined` when nothing is (or a part of the way is missing). */
 const what = (root: string, rel: string) => {
   try {
@@ -86,7 +93,7 @@ export const readPersonalForWrite = (root: string, rel: string): JsonForWrite =>
 
   if ('refused' in target) return { refused: target.refused, file: resolve(root, rel) };
 
-  return { file: target.file, raw: old.raw, exists: false };
+  return { file: target.file, raw: old.raw, exists: false, fromOldPlace: true };
 };
 
 /** What the update did with the old personal files: each move, and what it left for the person. */
