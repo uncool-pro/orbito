@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { boardFeatures, BUILT_IN_VIEWPORTS, cardSize, checkDiagram, G, layoutBoard, loadProject } from '../src';
+import {
+  boardFeatures,
+  BUILT_IN_VIEWPORTS,
+  buildDiagram,
+  cardSize,
+  checkDiagram,
+  G,
+  layoutBoard,
+  loadProject,
+} from '../src';
 import type { BoardLayout, Diagram, Flow, Hotspot, LinkMap, Screen } from '../src';
 import { featuresPage } from './synthetic.ts';
 
@@ -277,6 +286,23 @@ describe('layoutBoard: the board is the flows diagram with live screens', () => 
     expect(down && up).toBeTruthy();
     expect([...xs(down.pts)].some((x) => xs(up.pts).has(x))).toBe(false);
     expect(checkDiagram(asDiagram(l)).map((i) => i.message)).toEqual([]);
+    // nothing before the margin: a view that fits 0 to w would cut it
+    for (const e of l.edges) {
+      for (const p of e.pts) expect(Math.min(p.x, p.y)).toBeGreaterThanOrEqual(0);
+      if (e.labelRect) expect(Math.min(e.labelRect.x, e.labelRect.y)).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('draws nothing before the margin, an arrow routed round the outside and its label included', () => {
+    const d = buildDiagram(featuresPage(60).input, {
+      level: 'page',
+      show: { states: true, loops: true, errors: true, other: true },
+    });
+
+    for (const e of d.edges) {
+      for (const p of e.pts) expect(Math.min(p.x, p.y)).toBeGreaterThanOrEqual(0);
+      if (e.labelRect) expect(Math.min(e.labelRect.x, e.labelRect.y)).toBeGreaterThanOrEqual(0);
+    }
   });
 
   it('keeps a run of web pages tight when their arrows carry no label', () => {

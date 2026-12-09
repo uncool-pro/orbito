@@ -1674,8 +1674,50 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
   for (const r of [...routed].sort((p, q) => room(p) - room(q))) labelEdge(r);
 
-  const maxX = Math.max(0, ...fieldOut.map((f) => f.x + f.w), ...routed.flatMap((e) => e.pts.map((q) => q.x)));
-  const maxY = Math.max(0, ...fieldOut.map((f) => f.y + f.h), ...routed.flatMap((e) => e.pts.map((q) => q.y)));
+  // an arrow routed round the outside, or a label set beside it, may reach past the top or the left: the whole drawing
+  // moves so that nothing starts before the margin (a view fits 0 to w, and would cut it)
+  const labels = routed.flatMap((e) => (e.labelRect ? [e.labelRect] : []));
+  const minX = Math.min(
+    ...fieldOut.map((f) => f.x),
+    ...routed.flatMap((e) => e.pts.map((q) => q.x)),
+    ...labels.map((r) => r.x),
+  );
+  const minY = Math.min(
+    ...fieldOut.map((f) => f.y),
+    ...routed.flatMap((e) => e.pts.map((q) => q.y)),
+    ...labels.map((r) => r.y),
+  );
+  const dx = Number.isFinite(minX) ? Math.max(0, S.out / 2 - minX) : 0;
+  const dy = Number.isFinite(minY) ? Math.max(0, S.out / 2 - minY) : 0;
+
+  if (dx || dy) {
+    const move = (r: { x: number; y: number }) => {
+      r.x += dx;
+      r.y += dy;
+    };
+
+    for (const f of fieldOut) {
+      move(f);
+      move(f.head);
+    }
+    for (const n of nodeOut) move(n);
+    for (const e of routed) {
+      e.pts = e.pts.map((q) => ({ x: q.x + dx, y: q.y + dy }));
+      if (e.labelRect) move(e.labelRect);
+    }
+  }
+  const maxX = Math.max(
+    0,
+    ...fieldOut.map((f) => f.x + f.w),
+    ...routed.flatMap((e) => e.pts.map((q) => q.x)),
+    ...labels.map((r) => r.x + r.w),
+  );
+  const maxY = Math.max(
+    0,
+    ...fieldOut.map((f) => f.y + f.h),
+    ...routed.flatMap((e) => e.pts.map((q) => q.y)),
+    ...labels.map((r) => r.y + r.h),
+  );
 
   return {
     w: maxX + S.out,
@@ -1690,6 +1732,6 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   };
 };
 
-/** The features of a page as the diagram groups them: the flows that share a screen are one feature. */
+/** The features of a page as the diagram groups them: one per happy flow, with the flows that branch off it. */
 export const diagramFeatures = (input: DiagramInput): { key: string; name: string; flows: string[] }[] =>
   buildStructure(input).groups.map((g) => ({ key: g.key, name: g.name, flows: g.flows.map((f) => f.key) }));
