@@ -21,7 +21,17 @@ const writeMine = (text: string) => {
   mkdirSync(dirname(MINE), { recursive: true });
   writeFileSync(MINE, text);
 };
-const mine = () => JSON.parse(readFileSync(MINE, 'utf8')) as { models?: string };
+/**
+ * The person's model mode as the file says it. The board writes the file while a test polls it: a file not there yet,
+ * or caught half written, reads as no mode, and the poll asks again until it parses.
+ */
+const mine = (): { models?: string } => {
+  try {
+    return JSON.parse(readFileSync(MINE, 'utf8')) as { models?: string };
+  } catch {
+    return {};
+  }
+};
 const capsule = (page: Page) => page.locator('.pd-powercap');
 const power = (page: Page) => capsule(page).getByRole('switch');
 // a file written by hand: wait until the dev server answers with what was written (no fixed wait), then open the board

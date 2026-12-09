@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { DS_LEVELS, flowStatusId, screenName, statusOf } from '@uncool-pro/orbito-core';
-import type { Page } from '@uncool-pro/orbito-core';
+import { boardFeatures, DS_LEVELS, flowStatusId, screenName, statusOf } from '@uncool-pro/orbito-core';
+import type { Flow, Page } from '@uncool-pro/orbito-core';
 
 import { useT } from '../../i18n';
 import { recall, remember } from '../../remembered';
@@ -89,7 +89,8 @@ const BranchIcon = () => <Icon name="git-branch" size={14} className="pd-tree__i
  * the features of the page you are on, each opening into its screens. Every row has the same shape: a chevron (or its
  * space), the name first, the code small and grey after it. A feature shows its path as the line of the flows legend and
  * its status as the only dot. A page's name shows the whole page; a feature shows only that feature, and a second click
- * on it the whole page again.
+ * on it the whole page again. The features are the board's: flows that share a screen are one feature, its flows nested
+ * under its name (`boardFeatures`, the same grouping that draws one field per feature).
  */
 /** One page row (32 px) and the 1 px between rows. */
 const PAGE_ROW = 33;
@@ -117,8 +118,8 @@ const usePagesHeight = (count: number) => {
 };
 
 const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
-  const { project, screens: byId } = useViewer();
-  const { selected, select } = useShell();
+  const { project, screens: byId, changes } = useViewer();
+  const { selected, select, changeView, versionChoices } = useShell();
   const statuses = useStatuses();
   const { team } = useSettings();
   const t = useT();
@@ -133,6 +134,34 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
     : project.pages.length;
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(flowKey ? [flowKey] : page?.flows.slice(0, 2).map((f) => f.key)),
+  );
+  // the features as the board draws them, in the view it shows (a changed screen stands in the place of the one it replaces)
+  const inView = useMemo(() => changes.view(changeView, versionChoices), [changes, changeView, versionChoices]);
+  const featuresOf = useCallback(
+    (p: Page) =>
+      boardFeatures({
+        pages: project.pages,
+        page: { ...p, flows: inView.flows(p.flows) },
+        screens: byId,
+        viewports: project.viewports,
+        links: null,
+      }),
+    [project, inView, byId],
+  );
+  const groups = useMemo(() => {
+    if (!page) return [];
+    const byKey = new Map(page.flows.map((f) => [f.key, f]));
+    const out = featuresOf(page).map((g) => ({ ...g, flows: g.flows.flatMap((k) => byKey.get(k) ?? []) }));
+    const placed = new Set(out.flatMap((g) => g.flows.map((f) => f.key)));
+
+    // a flow with no screen left still has its row, as its own feature
+    for (const f of page.flows) if (!placed.has(f.key)) out.push({ key: f.key, name: f.name, flows: [f] });
+
+    return out;
+  }, [page, featuresOf]);
+  const featureCount = useMemo(
+    () => new Map(project.pages.map((p) => [p.key, featuresOf(p).length])),
+    [project, featuresOf],
   );
   const toggle = (key: string) =>
     setOpen((o) => (o.has(key) ? new Set([...o].filter((k) => k !== key)) : new Set([...o, key])));
@@ -171,6 +200,52 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
     );
   };
 
+  /** A flow with its screens and versions; a feature's main flow also lists the flows that branch off it. */
+  const flowItem = (f: Flow, page: Page, branches: Flow[] = []) => {
+    const isOpen = open.has(f.key);
+    const st = statusOf(statuses, flowStatusId(page.key, f.key)).status;
+    const on = flowKey === f.key;
+
+    return (
+      <li key={f.key}>
+        <div className="pd-tree__line">
+          <Chevron open={isOpen} label={isOpen ? t.collapse : t.expand} onClick={() => toggle(f.key)} />
+          <a
+            className={`pd-tree__row pd-tree__flow${on && !selectedShown ? ' is-on' : ''}`}
+            href={on ? canvasHash(base, page.key) : canvasHash(base, page.key, f.key)}
+            title={on ? `${f.name} · ${t.backToPage}` : f.name}
+          >
+            <span className="pd-tree__name">{f.name}</span>
+            <small className="pd-tree__code">{f.key}</small>
+            {team.workStatus && st && <i className={`pd-dot pd-status--${st}`} title={t.statusLabels[st]} />}
+          </a>
+        </div>
+        {isOpen && (
+          <ul className="pd-tree__level pd-tree__level--nested">
+            {f.screens.map((id, i) => row(id, `${f.key}${i}`))}
+            {(f.versions ?? []).map((v) => (
+              <li key={v.key} className="pd-tree__version">
+                <div className="pd-tree__row pd-tree__vlabel">
+                  <BranchIcon />
+                  <span className="pd-tree__name">{v.name}</span>
+                  <small className="pd-tree__state">{v.state}</small>
+                </div>
+                <ul className="pd-tree__level pd-tree__level--nested">
+                  {v.screens.map((vs) => row(vs.id, `${f.key}/${v.key}`))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+        {branches.length > 0 && (
+          <ul className="pd-tree__level pd-tree__level--nested pd-tree__branches">
+            {branches.map((b) => flowItem(b, page))}
+          </ul>
+        )}
+      </li>
+    );
+  };
+
   return (
     <>
       <nav className="pd-pages" aria-label={t.pages}>
@@ -191,7 +266,7 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
                   aria-current={current ? 'page' : undefined}
                 >
                   <span className="pd-tree__name">{p.name}</span>
-                  <small className="pd-tree__code">{p.flows.length}</small>
+                  <small className="pd-tree__code">{featureCount.get(p.key) ?? p.flows.length}</small>
                 </a>
               </li>
             );
@@ -231,43 +306,14 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
         <nav className="pd-tree" aria-label={t.features}>
           <h4>{t.features}</h4>
           <ul className="pd-tree__level">
-            {page.flows.map((f) => {
-              const isOpen = open.has(f.key);
-              const st = statusOf(statuses, flowStatusId(page.key, f.key)).status;
-              const on = flowKey === f.key;
+            {/* the features as declared, as the board draws them: each happy flow, with the flows that branch off it */}
+            {groups.map((g) => {
+              const main = g.flows.find((f) => f.key === g.key) ?? g.flows[0]!;
 
-              return (
-                <li key={f.key}>
-                  <div className="pd-tree__line">
-                    <Chevron open={isOpen} label={isOpen ? t.collapse : t.expand} onClick={() => toggle(f.key)} />
-                    <a
-                      className={`pd-tree__row pd-tree__flow${on && !selectedShown ? ' is-on' : ''}`}
-                      href={on ? canvasHash(base, page.key) : canvasHash(base, page.key, f.key)}
-                      title={on ? `${f.name} · ${t.backToPage}` : f.name}
-                    >
-                      <span className="pd-tree__name">{f.name}</span>
-                      <small className="pd-tree__code">{f.key}</small>
-                      {team.workStatus && st && <i className={`pd-dot pd-status--${st}`} title={t.statusLabels[st]} />}
-                    </a>
-                  </div>
-                  {isOpen && (
-                    <ul className="pd-tree__level pd-tree__level--nested">
-                      {f.screens.map((id, i) => row(id, `${f.key}${i}`))}
-                      {(f.versions ?? []).map((v) => (
-                        <li key={v.key} className="pd-tree__version">
-                          <div className="pd-tree__row pd-tree__vlabel">
-                            <BranchIcon />
-                            <span className="pd-tree__name">{v.name}</span>
-                            <small className="pd-tree__state">{v.state}</small>
-                          </div>
-                          <ul className="pd-tree__level pd-tree__level--nested">
-                            {v.screens.map((vs) => row(vs.id, `${f.key}/${v.key}`))}
-                          </ul>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
+              return flowItem(
+                main,
+                page,
+                g.flows.filter((f) => f !== main),
               );
             })}
           </ul>

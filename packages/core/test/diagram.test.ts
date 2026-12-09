@@ -208,6 +208,31 @@ describe('flows that share screens are one feature', () => {
   });
 });
 
+describe('what an arrow says', () => {
+  const flows: Flow[] = [{ key: 'A', name: 'Water', screens: ['list', 'detail', 'done'] }];
+
+  it('draws a way the screen takes by itself with its wait, not with the word "auto"', () => {
+    const links: LinkMap = {
+      list: [link('detail', 'Open')],
+      detail: [link('done', 'Mark as watered')],
+      done: [{ ...link('list', 'Back to the list'), trigger: 'auto', after: 4000 }],
+    };
+    const loop = edge(feature(flows, links), 'done', 'list');
+
+    expect(loop?.label).toBe('4 s · Back to the list');
+    expect(loop?.wait).toEqual({ after: 4000 });
+    expect(edge(feature(flows, links), 'list', 'detail')?.wait).toBeUndefined();
+  });
+
+  it('keeps the whole text of a shortened label', () => {
+    const long = 'Water every plant in the living room';
+    const e = edge(feature(flows, { list: [link('detail', long)] }), 'list', 'detail');
+
+    expect(e?.label).toMatch(/…$/);
+    expect(e?.title).toBe(long);
+  });
+});
+
 describe('loops', () => {
   const flows: Flow[] = [{ key: 'A', name: 'Water', screens: ['list', 'detail', 'done'] }];
   const links: LinkMap = { done: [link('list', 'Back to the list')] };

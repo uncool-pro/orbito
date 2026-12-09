@@ -131,7 +131,13 @@ export const BoardCard = memo(
           )}
         </div>
         {inReview && (
-          <ReviewTag change={inReview.change} top={card.frame.y - card.y + card.frame.h} left={card.frame.x - card.x} />
+          <ReviewTag
+            change={inReview.change}
+            top={card.frame.y - card.y + card.frame.h}
+            left={card.frame.x - card.x}
+            room={card.frame.w}
+            frameH={card.frame.h}
+          />
         )}
       </div>
     );

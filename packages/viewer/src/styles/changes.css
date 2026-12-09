@@ -134,8 +134,11 @@
 
 /* ---- on a card */
 /* a screen of a change in Latest: a thin frame in the accent colour, clear of the screen and following its corners, and
-   its state as a pill of its own under the frame (never touching it); both bigger once the board is far away (under
-   half the real size) so that they read at 30% */
+   its state as a pill of its own under the frame (never touching it). Once the board is far away (under half the real
+   size) the pill keeps about one size on screen (--pd-far-k, set by the board when it moves a step, capped) and moves
+   to the top of the frame, left, over the status bar (the "9:41" of a phone, the top bar of a web page): the band of a
+   screen that says least. Its foot stays on that band (6% of the frame) and it grows upwards, into the title row at
+   most, never down into what the screen shows nor under the card, where the arrows run */
 .pd-card--review .pd-card__frame {
   outline: 2px solid var(--pd-accent);
   outline-offset: 4px;
@@ -167,10 +170,10 @@
   outline-offset: 8px;
 }
 .pd-world.is-far .pd-card__review {
-  height: 48px;
-  padding: 0 20px;
-  margin-top: 24px;
-  font-size: 30px;
+  margin: 0 0 0 8px;
+  transform-origin: left bottom;
+  transform: translateY(calc(var(--pd-frame-h, 0px) * -0.94 - 100%))
+    scale(min(var(--pd-far-k, 2), var(--pd-tag-cap, 2)));
 }
 /* picked in the bar of changes: the frame breathes once */
 .pd-card--flash .pd-card__frame {

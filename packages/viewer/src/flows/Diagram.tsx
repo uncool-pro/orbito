@@ -1,11 +1,11 @@
 import { chevron, roundedPath } from '@uncool-pro/orbito-core';
-import type { Diagram, DiagramEdge } from '@uncool-pro/orbito-core';
+import type { Diagram, DiagramEdge, DiagramNode } from '@uncool-pro/orbito-core';
 
 import { Icon } from '../app/icons';
 import { canvasHash } from '../app/routes';
 import { useT } from '../i18n';
 
-const hueClass = (hue: string) => `pd-dg-hue--${hue}`;
+export const hueClass = (hue: string) => `pd-dg-hue--${hue}`;
 
 /**
  * One arrow, drawn as the diagram's notation says: 1.5 px in the feature's colour, right angles with rounded corners, a
@@ -38,8 +38,66 @@ export const Arrow = ({
   );
 };
 
+/**
+ * The small card of a screen another feature draws (`node.ref`): it keeps the screen's place in this feature's row, so
+ * the row and its arrows read as if the screen were there, and says where the live one is (`List · P1`, in that
+ * feature's colour). A click goes to the live card; the view says how.
+ */
+export const RefCard = ({
+  node,
+  hue,
+  onGo,
+  className = '',
+}: {
+  node: DiagramNode;
+  hue: string;
+  onGo?: (screen: string) => void;
+  className?: string;
+}) => {
+  const t = useT();
+
+  return (
+    <button
+      type="button"
+      className={`pd-dg-ref ${hueClass(hue)} ${className}`}
+      style={{ left: node.x, top: node.y, width: node.w, height: node.h }}
+      data-node={node.id}
+      data-ref={node.screen}
+      title={t.drawnIn(node.label, node.ref?.name ?? '')}
+      onClick={onGo && (() => onGo(node.screen))}
+    >
+      <b>{node.label}</b>
+      <small>· {node.ref?.field}</small>
+      <Icon name="arrow-up-right" size={14} />
+    </button>
+  );
+};
+
 export const edgeClass = (e: DiagramEdge, hue: string, off: boolean) =>
   `${hueClass(hue)} is-${e.kind}${e.tone === 'error' ? ' is-error' : ''}${off ? ' is-off' : ''}`;
+
+/**
+ * An arrow's label: a capsule with its text, a clock first on a way the screen takes by itself, and the whole text as
+ * its tooltip when it is shortened. The board and the Flows view both draw it.
+ */
+export const EdgeLabel = ({ edge, className }: { edge: DiagramEdge; className: string }) => {
+  const t = useT();
+  const r = edge.labelRect!;
+  const wait = edge.wait ? t.byItself(edge.wait.after ? Math.round(edge.wait.after / 100) / 10 : undefined) : undefined;
+  const title = [wait, edge.title].filter(Boolean).join(': ') || undefined;
+
+  return (
+    <span
+      className={className}
+      data-edge={edge.id}
+      title={title}
+      style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+    >
+      {edge.wait && <Icon name="clock" size={12} />}
+      {edge.label}
+    </span>
+  );
+};
 
 /** The cards, the field behind them, the arrows and their labels, from a laid-out diagram. Presentation only. */
 export const DiagramDrawing = ({
@@ -49,6 +107,7 @@ export const DiagramDrawing = ({
   onSelect,
   onOpenScreen,
   onOpenFeature,
+  onGoTo,
   pageKey,
 }: {
   diagram: Diagram;
@@ -59,6 +118,8 @@ export const DiagramDrawing = ({
   onSelect: (screen: string) => void;
   onOpenScreen: (screen: string) => void;
   onOpenFeature: (flowKey: string) => void;
+  /** A screen another feature draws, from its small card: bring the live one into view. */
+  onGoTo: (screen: string) => void;
   /** The page the diagram shows: the feature heads link to its flows. */
   pageKey: string;
 }) => {
@@ -120,6 +181,16 @@ export const DiagramDrawing = ({
       {diagram.nodes.map((n) => {
         const style = { left: n.x, top: n.y, width: n.w, height: n.h };
 
+        if (n.ref)
+          return (
+            <RefCard
+              key={n.id}
+              node={n}
+              hue={hueOf.get(n.ref.field) ?? 'teal'}
+              onGo={onGoTo}
+              className={fade(n.flows) ? 'is-off' : ''}
+            />
+          );
         if (n.kind === 'exit')
           return (
             <button
@@ -160,14 +231,11 @@ export const DiagramDrawing = ({
       {diagram.edges
         .filter((e) => e.label && e.labelRect)
         .map((e) => (
-          <span
+          <EdgeLabel
             key={`l${e.id}`}
+            edge={e}
             className={`pd-dg-label ${edgeClass(e, hueOf.get(e.field) ?? 'teal', fade(e.flows))}`}
-            data-edge={e.id}
-            style={{ left: e.labelRect!.x, top: e.labelRect!.y, width: e.labelRect!.w, height: e.labelRect!.h }}
-          >
-            {e.label}
-          </span>
+          />
         ))}
     </>
   );

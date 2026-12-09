@@ -334,8 +334,8 @@ test('a screen starts from the same plain text wherever it is shown, never from 
 // leaves out the blur behind frosted glass, the costliest thing to draw. Nothing else, nowhere else.
 test.describe('far away, the board leaves out only the blur behind glass', () => {
   const id = 'plant-detail';
-  // the card of the first feature (a second feature lists the screen too, and can be in view as well)
-  const host = `[data-card="P1:${id}:1"] [data-pd-content]`;
+  // its card: one per screen, in the field of its feature
+  const host = `[data-card][data-screen="${id}"] [data-pd-content]`;
   // the same lines as `drawn`, without the one property the far board may change
   const withoutBlur = (lines: string[]) =>
     lines.map((line) =>

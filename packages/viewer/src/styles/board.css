@@ -1,4 +1,5 @@
-/* The board: lanes, screen cards, arrows. */
+/* The board: the flows diagram drawn with live screens. A field per feature with its dark name card, the screen cards,
+   and the arrows and their labels in the notation of diagram.css, made bigger here for a board seen from further away. */
 .pd-board {
   position: absolute;
   inset: 0;
@@ -18,41 +19,6 @@
   left: 0;
   top: 0;
   transform-origin: 0 0;
-}
-.pd-lane {
-  position: absolute;
-  left: 0;
-  border-radius: 24px;
-  background: var(--pd-field);
-  border: 1px solid transparent;
-}
-.pd-lane__label {
-  position: absolute;
-  left: 32px;
-  top: 132px;
-  width: 210px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.pd-lane__label b {
-  align-self: flex-start;
-  font-size: 15px;
-  letter-spacing: 0.03em;
-  background: var(--pd-accent);
-  color: var(--pd-on-accent);
-  padding: 4px 10px;
-  border-radius: var(--pd-r-sm);
-}
-.pd-lane__label span {
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-.pd-lane__label small {
-  font-size: 13px;
-  color: var(--pd-muted);
 }
 .pd-card--hl {
   border-color: var(--pd-accent);
@@ -109,51 +75,6 @@
   overflow: visible;
   pointer-events: none;
 }
-.pd-edge__hit {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 16;
-  pointer-events: stroke;
-  cursor: help;
-}
-.pd-edge__line {
-  fill: none;
-  stroke: var(--pd-edge);
-  stroke-width: 1.6;
-}
-.pd-edge--back .pd-edge__line {
-  stroke-dasharray: 6 4;
-}
-.pd-edge.is-on .pd-edge__line {
-  stroke: var(--pd-accent);
-  stroke-width: 2;
-}
-.pd-edge.is-faded {
-  opacity: 0.12;
-}
-/* the arrowhead: an open chevron, never filled; its stroke is the line's (a marker in user units does not grow with it) */
-.pd-arrow,
-.pd-arrow-hl {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.pd-arrow {
-  stroke: var(--pd-edge);
-  stroke-width: 1.6;
-}
-.pd-arrow-hl {
-  stroke: var(--pd-accent);
-  stroke-width: 2;
-}
-.pd-edge-label text {
-  font: 600 13px var(--pd-font);
-  fill: var(--pd-ink);
-  paint-order: stroke;
-  stroke: var(--pd-surface);
-  stroke-width: 5px;
-  stroke-linejoin: round;
-}
 .pd-card {
   position: absolute;
   box-sizing: border-box;
@@ -188,11 +109,6 @@
 }
 .pd-card--dim .pd-card__name {
   color: var(--pd-muted);
-}
-.pd-lane__label .pd-status {
-  align-self: flex-start;
-  font-size: 13px;
-  padding: 5px 10px;
 }
 /* caption above a screen: room for names of up to ~6 words. The code sits small above, the name below it, right over the
    screen, up to two lines (the full title on hover) */
@@ -275,4 +191,90 @@
 .pd-card__play:hover,
 .pd-card__comment:hover {
   background: var(--pd-accent-soft);
+}
+/* a feature: the field behind its screens, a plain translucent colour (never a blur) */
+.pd-field {
+  position: absolute;
+  border-radius: 24px;
+  background: var(--pd-field);
+}
+/* its name, as in the diagram, with the work status and the handover stage of its flows beside it */
+.pd-field__head {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.pd-field__head .pd-status {
+  font-size: 13px;
+  padding: 5px 10px;
+}
+.pd-board--live .pd-dg-head {
+  position: relative;
+  flex: none;
+  gap: 10px;
+  padding: 0 16px;
+  border-radius: var(--pd-r-md);
+  font-size: 18px;
+}
+.pd-board--live .pd-dg-head i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+.pd-board--live .pd-dg-head span {
+  font-size: 15px;
+}
+.pd-board--live .pd-dg-exit {
+  gap: 10px;
+  padding: 0 16px;
+  border-radius: var(--pd-r-md);
+  text-decoration: none;
+}
+.pd-board--live .pd-dg-exit small {
+  font-size: 13px;
+}
+.pd-board--live .pd-dg-exit b {
+  font-size: 18px;
+}
+.pd-board--live .pd-dg-label {
+  font-size: 15px;
+}
+.pd-board--live .pd-dg-ref {
+  gap: 8px;
+  padding: 0 16px;
+  border-width: 2px;
+  border-radius: var(--pd-r-md);
+}
+.pd-board--live .pd-dg-ref b {
+  font-size: 18px;
+}
+.pd-board--live .pd-dg-ref small {
+  font-size: 15px;
+}
+.pd-world.has-focus .pd-dg-ref:not(.is-on) {
+  opacity: 0.35;
+}
+/* ways into another feature are quiet, without their labels, so the features read first: a card, a field's name card or
+   the arrow itself under the pointer brings its own back in full (`is-on`, set by the board's hover) */
+.pd-board--live .pd-world:not(.has-focus) .pd-dg-edge.is-cross:not(.is-on) {
+  opacity: 0.25;
+}
+.pd-board--live .pd-dg-label.is-cross:not(.is-on) {
+  visibility: hidden;
+}
+/* hover answers at once: no fade in or out on the board */
+.pd-board--live .pd-dg-edge,
+.pd-board--live .pd-dg-label {
+  transition: none;
+}
+.pd-world.has-focus .pd-card:not(.is-on) {
+  opacity: 0.35;
+}
+.pd-world.has-focus .pd-card.is-on .pd-card__frame {
+  box-shadow:
+    0 0 0 1px var(--pd-accent),
+    0 0 0 4px var(--pd-accent-soft),
+    var(--pd-shadow-card);
 }

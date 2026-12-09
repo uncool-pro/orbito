@@ -155,7 +155,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
   // a step picked in the left panel, the search or the findings: bring it into view
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a focus request moves the camera, a plain selection does not
   useEffect(() => {
-    const n = selected ? diagram?.nodes.find((x) => x.screen === selected && x.kind !== 'exit') : undefined;
+    const n = selected ? diagram?.nodes.find((x) => x.screen === selected && x.kind !== 'exit' && !x.ref) : undefined;
     const el = root.current;
 
     if (n && el && ctrl.current && focusTick)
@@ -288,7 +288,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
         // the element under the cursor, whatever the browser picked as the click's target (see Board)
         const target = (document.elementFromPoint(e.clientX, e.clientY) ?? e.target) as Element;
 
-        if (!target.closest('[data-pd-ui],[data-step],[data-exit],[data-feature]')) select(null);
+        if (!target.closest('[data-pd-ui],[data-step],[data-exit],[data-feature],[data-ref]')) select(null);
       }}
     >
       {!diagram ? (
@@ -303,6 +303,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
               onSelect={(id) => select(id)}
               onOpenScreen={(id) => openScreen(id)}
               onOpenFeature={open}
+              onGoTo={(id) => select(id, { focus: true })}
               pageKey={page.key}
             />
           </div>

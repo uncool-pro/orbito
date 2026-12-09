@@ -18,7 +18,7 @@
  * The flows of one page that share a screen are one feature: each screen is drawn once, the first happy flow is the
  * main path. Flows that share nothing are separate features.
  */
-import { portOn, rectsOverlap, routeOrtho, segmentHitsRect } from './diagram-route.ts';
+import { portOn, rectsOverlap, routeOrtho, segmentHitsRect, UsedSegments } from './diagram-route.ts';
 import type { Obstacle, Pt, Rect, Side } from './diagram-route.ts';
 import { targetsOf } from './links.ts';
 import type { LinkMap } from './links.ts';
@@ -43,13 +43,85 @@ export type DiagramLevel = 'page' | 'feature';
 /** Card size per level: the card width W is the unit every gap is measured in. */
 export const DIAGRAM_CARD = { page: { w: 136, h: 42 }, feature: { w: 156, h: 46 } } as const;
 
-const OUT = 48; // room around the whole diagram for arrows that go round it
-const PAD = 20; // inside a field
-const HEAD_H = 40; // the dark card with the feature's name
-const HEAD_GAP = 20;
-const STATE_GAP = 28; // a step and the state under it: about one line of title apart
-const BAND_GAP = 56; // between the bands of a wrapped path, and above a branch row
-const LABEL_H = 22;
+export type Size = { w: number; h: number };
+
+/**
+ * The distances that do not follow the card width, in px: around the diagram, inside a field, between rows. The Flows
+ * view uses `DIAGRAM_SPACE`; the board, whose cards are live screens with their own interface above and below them,
+ * passes roomier ones.
+ */
+export type DiagramSpace = {
+  /** Room around the whole diagram for arrows that go round it. */
+  out: number;
+  /** Inside a field, around its cards. */
+  pad: number;
+  /** The dark card with the feature's name, and the room under it. */
+  headH: number;
+  headGap: number;
+  /** The size of the head's text, as a multiple of the diagram's (13 px). */
+  headText: number;
+  /** A step and the state under it (about one line of title apart), and the same with a label on the arrow between. */
+  stateGap: number;
+  stateGapLabelled: number;
+  /** Between the bands of a wrapped path, and above a branch row. */
+  bandGap: number;
+  /** From the top of a row to the first channel above it, without and with labels on the channel's arrows. */
+  laneTop: number;
+  laneTopLabelled: number;
+  /** Between fields one above the other on a page. */
+  fieldGap: number;
+  /** How wide a row of features that lead nowhere grows before the next one starts. */
+  rowWidth: number;
+  /**
+   * The widest the page may be for its height: features that lead into each other stand in columns, left to right, and
+   * the columns wrap into rows past this proportion (width over height), as text wraps.
+   */
+  aspect: number;
+  /** The most a card's width counts as the unit of the gaps: wide cards (a web page) still sit close in a plain run. */
+  unitMax: number;
+  /** A label's capsule: its height and the size of its text, as a multiple of the diagram's (12 px). */
+  labelH: number;
+  labelText: number;
+};
+
+export const DIAGRAM_SPACE: DiagramSpace = {
+  out: 48,
+  pad: 20,
+  headH: 40,
+  headGap: 20,
+  headText: 1,
+  stateGap: 28,
+  stateGapLabelled: 54,
+  bandGap: 56,
+  laneTop: 14,
+  laneTopLabelled: 22,
+  fieldGap: 64,
+  rowWidth: 1300,
+  aspect: 1.6,
+  unitMax: Number.POSITIVE_INFINITY,
+  labelH: 22,
+  labelText: 1,
+};
+
+/**
+ * What the cards are. By default the Flows view's small named cards, one size per level. The board passes its live
+ * screens: each screen's own size (a phone and a web page differ), where in a screen each link starts, and its spacing.
+ */
+export type DiagramCards = {
+  /** The size of a screen's card. */
+  size: (screen: string) => Size;
+  /** The size of a card that leads into another feature. */
+  exit: Size;
+  /**
+   * Where the link from `from` to `to` starts in the card of `from`, from the card's top-left corner: an arrow then
+   * starts on the card's edge right beside it. Nothing: the arrow starts where the layout finds room.
+   */
+  anchor?: (from: string, to: string) => Pt | undefined;
+  space?: Partial<DiagramSpace>;
+  /** `all`: every arrow carries its label, on a page too (the board). By default a page labels only the ways between features. */
+  labels?: 'all';
+};
+
 const LABEL_MARGIN = 12; // never less than this between a capsule and the card on either side
 const LANE_BASE = 14;
 const LANE_LABELLED = 30;
@@ -103,6 +175,11 @@ export type DiagramNode = {
   flows: string[];
   /** For an exit card: the feature it leads to (open it with its `flowKey`). */
   exit?: { flowKey: string; name: string };
+  /**
+   * A screen another feature draws: this feature passes through it, so it keeps its place in the row (with its arrows),
+   * but as a small card that points to the live one. `field` is the key of the feature that draws it.
+   */
+  ref?: { field: string; name: string };
 };
 
 export type DiagramEdgeKind = 'next' | 'state' | 'branch' | 'error' | 'loop' | 'cross' | 'exit';
@@ -119,6 +196,13 @@ export type DiagramEdge = {
   pts: Pt[];
   label?: string;
   labelRect?: Rect;
+  /** The whole label, when the one drawn is shortened. */
+  title?: string;
+  /**
+   * A way the screen takes by itself (a `<Transition on="auto">`): drawn with a clock, the label starting with the wait
+   * when the screen gives one (`after`, in ms).
+   */
+  wait?: { after?: number };
   group?: FilterGroup;
   flows: string[];
 };
@@ -157,7 +241,7 @@ export type DiagramInput = {
  * state: a link to it is then not a missing piece of this page.
  */
 export const diagramInputFor = (
-  pages: Page[],
+  pages: readonly Page[],
   page: Page,
   env: Pick<DiagramInput, 'exists' | 'nameOf' | 'links' | 'shared' | 'measure'>,
 ): DiagramInput => {
@@ -180,6 +264,8 @@ export type DiagramOptions = {
   /** For `feature`: a flow of the feature to draw (any of its flows). Defaults to the first feature. */
   flowKey?: string;
   show?: Partial<DiagramShow>;
+  /** The cards and their spacing: the Flows view's small cards when left out. */
+  cards?: DiagramCards;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -198,6 +284,8 @@ type GNode = {
   of?: string;
   branch?: Branch;
   exit?: { flowKey: string; name: string };
+  /** A screen another feature draws (its key and name): a small card in its place. */
+  ref?: { key: string; name: string };
   from?: string;
   order: number;
 };
@@ -205,8 +293,12 @@ type GEdge = {
   id: string;
   from: string;
   to: string;
+  /** The screen the link leads to: `to`, or for an exit card the screen of the other feature. */
+  target: string;
   kind: DiagramEdgeKind;
   label?: string;
+  full?: string;
+  wait?: { after?: number };
   dashed: boolean;
   tone: 'normal' | 'error';
   group?: FilterGroup;
@@ -214,7 +306,9 @@ type GEdge = {
   ord: number;
 };
 type Branch = { flow: Flow; ids: string[]; from?: string; to?: string; tone: 'normal' | 'error' };
-type CrossLink = { from: string; to: string; label?: string; target: number };
+type CrossLink = { from: string; to: string; label?: Label; target: number };
+/** What an arrow says: the text drawn (shortened past MAX_LABEL), the whole of it, and the wait of a way taken by itself. */
+type Label = { text: string; full?: string; wait?: { after?: number } };
 type Group = {
   index: number;
   key: string;
@@ -234,22 +328,37 @@ type Group = {
 const estimate = (text: string) => text.length * 6.4;
 const clip = (s: string) => (s.length > MAX_LABEL ? `${s.slice(0, MAX_LABEL - 1)}…` : s);
 
-/** What the first element that links from `a` to `b` says, with what triggers it when it is not a tap. */
-const labelOf = (links: LinkMap | null, a: string, b: string): string | undefined => {
+const seconds = (ms: number) => `${Math.round(ms / 100) / 10} s`;
+
+/**
+ * What the first element that links from `a` to `b` says, with what triggers it when it is not a tap. A way the screen
+ * takes by itself after a moment (`auto`) is not named by its trigger: it is drawn with a clock and starts with the
+ * wait (`4 s · Back to the list`).
+ */
+const labelOf = (links: LinkMap | null, a: string, b: string): Label | undefined => {
   const hits = [...(links?.[a] ?? [])].filter((h) => h.to === b).sort((p, q) => p.y - q.y || p.x - q.x);
   const hit = hits.find((h) => h.label) ?? hits[0];
 
   if (!hit) return undefined;
-  const text = hit.label?.trim();
+  const text = hit.label?.trim() ?? '';
+  const wait = hit.trigger === 'auto' ? { after: hit.after } : undefined;
+  const said = wait
+    ? [hit.after ? seconds(hit.after) : '', text].filter(Boolean).join(' · ')
+    : hit.trigger !== 'tap'
+      ? text
+        ? `${hit.trigger}: ${text}`
+        : hit.trigger
+      : text;
 
-  if (hit.trigger !== 'tap') return clip(text ? `${hit.trigger}: ${text}` : hit.trigger);
+  if (!said && !wait) return undefined;
 
-  return text ? clip(text) : undefined;
+  return { text: clip(said || '…'), full: said.length > MAX_LABEL ? said : undefined, wait };
 };
 
 type Structure = { groups: Group[]; owner: Map<string, number>; warnings: DiagramWarning[] };
 
-const buildStructure = (input: DiagramInput): Structure => {
+/** `prefer`: a flow of the feature drawn on its own diagram, whose screens are then live there. */
+const buildStructure = (input: DiagramInput, prefer?: string): Structure => {
   /** A screen as people call it, with its id for Claude: `List (plant-list)`. */
   const named = (id: string) => {
     const name = input.nameOf(id);
@@ -284,33 +393,43 @@ const buildStructure = (input: DiagramInput): Structure => {
     seq: f.screens.filter((id) => alive(id, f, 'the step') && !stateDecls.has(id)),
   }));
 
-  // flows that share a screen are one feature
-  const parent = live.map((_, i) => i);
-  const find = (i: number): number => {
-    if (parent[i] === i) return i;
-    const root = find(parent[i]!);
-
-    parent[i] = root;
-
-    return root;
-  };
-  const firstWith = new Map<string, number>();
+  // one feature per happy flow, as the person declared it; an alternative or negative flow joins the feature it first
+  // shares a screen with (a branch of it), and one that shares none is a feature of its own
+  const isHappy = (f: Flow) => (f.path ?? 'happy') === 'happy';
+  const statesOfFlow = (f: Flow) => [...stateDecls].filter(([, d]) => d.flow === f).map(([id]) => id);
+  const screensOf = (i: number) => [...live[i]!.seq, ...statesOfFlow(live[i]!.flow)];
+  const lists: number[][] = [];
 
   live.forEach((l, i) => {
-    for (const id of [...l.seq, ...[...stateDecls].filter(([, d]) => d.flow === l.flow).map(([s]) => s)]) {
-      const at = firstWith.get(id);
+    if (isHappy(l.flow)) lists.push([i]);
+  });
+  live.forEach((l, i) => {
+    if (isHappy(l.flow)) return;
+    let k = -1;
 
-      if (at === undefined) firstWith.set(id, i);
-      else parent[find(i)] = find(at);
+    for (const id of screensOf(i)) {
+      k = lists.findIndex((m) => m.some((j) => screensOf(j).includes(id)));
+      if (k >= 0) break;
     }
+    if (k < 0) lists.push([i]);
+    else lists[k]!.push(i);
   });
-  const byRoot = new Map<number, number[]>();
+  // in page order: the order of each feature's first flow
+  lists.sort((p, q) => Math.min(...p) - Math.min(...q));
+  const featureOf = new Map<number, number>();
 
-  live.forEach((_, i) => {
-    const r = find(i);
-
-    byRoot.set(r, [...(byRoot.get(r) ?? []), i]);
+  lists.forEach((m, k) => {
+    for (const i of m) featureOf.set(i, k);
   });
+  const mainOf = (k: number) => live[lists[k]!.find((i) => isHappy(live[i]!.flow)) ?? lists[k]![0]!]!.flow;
+  // a screen is a live card once: in the first feature (page order; the drawn one first on a feature's own diagram)
+  // that has it as a step or a state; another feature that passes through it shows a small card in its place
+  const drawn = prefer ? lists.findIndex((m) => m.some((i) => live[i]!.flow.key === prefer)) : -1;
+  const priority = [...(drawn >= 0 ? [drawn] : []), ...lists.map((_, k) => k).filter((k) => k !== drawn)];
+  const ownerOf = new Map<string, number>();
+
+  for (const k of priority)
+    for (const i of lists[k]!) for (const id of screensOf(i)) if (!ownerOf.has(id)) ownerOf.set(id, k);
   // a state is not a step in the feature that declares it. Another feature that lists the same screen as a step would
   // silently lose it, so say so: one screen cannot be a state in one feature and a step in another
   live.forEach((l, i) => {
@@ -318,7 +437,7 @@ const buildStructure = (input: DiagramInput): Structure => {
       const decl = stateDecls.get(id);
       const declaredIn = decl ? live.findIndex((x) => x.flow === decl.flow) : -1;
 
-      if (!decl || declaredIn < 0 || find(declaredIn) === find(i)) continue;
+      if (!decl || declaredIn < 0 || featureOf.get(declaredIn) === featureOf.get(i)) continue;
       warnings.push({
         kind: 'bad-state',
         severity: 'warning',
@@ -331,9 +450,10 @@ const buildStructure = (input: DiagramInput): Structure => {
   const groups: Group[] = [];
   const owner = new Map<string, number>();
 
-  for (const members of [...byRoot.values()].sort((a, b) => a[0]! - b[0]!)) {
+  for (const members of lists) {
     const fl = members.map((i) => live[i]!);
-    const mainLive = fl.find((l) => (l.flow.path ?? 'happy') === 'happy') ?? fl[0]!;
+    const mainFlow = mainOf(groups.length);
+    const mainLive = fl.find((l) => l.flow === mainFlow)!;
     const g: Group = {
       index: groups.length,
       key: mainLive.flow.key,
@@ -353,8 +473,11 @@ const buildStructure = (input: DiagramInput): Structure => {
       let n = g.nodes.get(screen);
 
       if (!n) {
+        const o = ownerOf.get(screen);
+        const elsewhere = o !== undefined && o !== g.index ? mainOf(o) : undefined;
+
         n = {
-          id: screen,
+          id: elsewhere ? `ref:${g.key}:${screen}` : screen,
           screen,
           label: input.nameOf(screen),
           kind: 'step',
@@ -362,9 +485,10 @@ const buildStructure = (input: DiagramInput): Structure => {
           flows: new Set(),
           order: 0,
           ...init,
+          ...(elsewhere ? { ref: { key: elsewhere.key, name: elsewhere.name } } : {}),
         };
         g.nodes.set(screen, n);
-        owner.set(screen, g.index);
+        if (!elsewhere) owner.set(screen, g.index);
       }
       n.flows.add(flow.key);
 
@@ -483,7 +607,7 @@ const buildStructure = (input: DiagramInput): Structure => {
   for (const g of groups) {
     let ord = 0;
     const seen = new Map<string, GEdge>();
-    const add = (from: string, to: string, flow: Flow | undefined, label?: string, fromLink = false) => {
+    const add = (from: string, to: string, flow: Flow | undefined, label?: Label, fromLink = false) => {
       if (from === to) return;
       const a = g.nodes.get(from);
       const b = g.nodes.get(to);
@@ -494,7 +618,7 @@ const buildStructure = (input: DiagramInput): Structure => {
 
       if (hit) {
         if (flow) hit.flows.add(flow.key);
-        if (!hit.label && label) hit.label = label;
+        if (!hit.label && label) Object.assign(hit, { label: label.text, full: label.full, wait: label.wait });
 
         return;
       }
@@ -517,11 +641,14 @@ const buildStructure = (input: DiagramInput): Structure => {
         return;
       }
       const e: GEdge = {
-        id: `${from}>${to}`,
-        from,
-        to,
+        id: `${a.id}>${b.id}`,
+        from: a.id,
+        to: b.id,
+        target: to,
         kind,
-        label,
+        label: label?.text,
+        full: label?.full,
+        wait: label?.wait,
         dashed: false,
         tone: kind === 'error' ? 'error' : 'normal',
         group: kind === 'loop' ? 'loops' : kind === 'error' ? 'errors' : undefined,
@@ -546,7 +673,8 @@ const buildStructure = (input: DiagramInput): Structure => {
       for (const t of targetsOf(input.links, n.screen)) {
         if (t === n.screen) continue;
         if (g.nodes.has(t)) add(n.screen, t, undefined, labelOf(input.links, n.screen, t), true);
-        else if (input.shared?.has(t)) continue;
+        // a small card of a screen another feature draws: its ways out are drawn from the live card
+        else if (n.ref || input.shared?.has(t)) continue;
         else if (owner.has(t)) {
           g.cross.push({ from: n.id, to: t, label: labelOf(input.links, n.screen, t), target: owner.get(t)! });
         } else if (!input.elsewhere?.(t) && input.exists(t))
@@ -583,10 +711,15 @@ const buildStructure = (input: DiagramInput): Structure => {
 
 type Ctx = {
   level: DiagramLevel;
+  /** The cell every card of a feature is placed in: its biggest card. W is the unit of every gap. */
   W: number;
   H: number;
+  /** The size of an exit card. */
+  exit: Size;
   show: DiagramShow;
   measure: (text: string) => number;
+  S: DiagramSpace;
+  allLabels: boolean;
 };
 
 type Local = {
@@ -598,15 +731,26 @@ type Local = {
   laneOffset: number[];
 };
 
-const labelW = (c: Ctx, text: string | undefined) => (text ? Math.round(c.measure(text)) + 18 : 0);
+/** A label's capsule: its text, its padding, and a clock (an icon of the text's size and a gap) on a way taken by itself. */
+const labelW = (c: Ctx, text: string | undefined, wait?: unknown) =>
+  text ? Math.round(c.measure(text) * c.S.labelText) + Math.round((wait ? 34 : 18) * c.S.labelText) : 0;
 
-/** The label an arrow carries on this level: everything on a feature, only the ways between features on a page. */
+/** The label an arrow carries on this level: everything on a feature (or the board), only the ways between features on a page. */
 const shownLabel = (c: Ctx, e: GEdge): string | undefined =>
-  c.level === 'feature' || e.kind === 'cross' ? e.label : undefined;
+  c.level === 'feature' || c.allLabels || e.kind === 'cross' ? e.label : undefined;
 
 const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local => {
   const { W, H } = c;
-  const gap = (k: number) => k * W;
+  // the structure names screens; a node is its screen, or the small card of one another feature draws
+  const idOf = (screen: string) => g.nodes.get(screen)?.id ?? screen;
+  const branchesOf = g.branches.map((b) => ({
+    ...b,
+    ids: b.ids.map(idOf),
+    from: b.from === undefined ? undefined : idOf(b.from),
+    to: b.to === undefined ? undefined : idOf(b.to),
+  }));
+  const { w: EW, h: EH } = c.exit;
+  const gap = (k: number) => k * Math.min(W, c.S.unitMax);
   const visible = new Set(nodes.map((n) => n.id));
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const edgeOf = new Map(edges.map((e) => [`${e.from}\u0000${e.to}`, e]));
@@ -616,9 +760,13 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
     rects.set(id, r);
     placed.push({ id, r });
   };
-  const statesOf = (id: string) => nodes.filter((n) => n.kind === 'state' && n.of === id);
+  const stateLists = new Map<string, GNode[]>();
+
+  for (const n of nodes)
+    if (n.kind === 'state' && n.of) stateLists.set(idOf(n.of), [...(stateLists.get(idOf(n.of)) ?? []), n]);
+  const statesOf = (id: string) => stateLists.get(id) ?? [];
   const need = (e: GEdge | undefined) => {
-    const w = e ? labelW(c, shownLabel(c, e)) : 0;
+    const w = e ? labelW(c, shownLabel(c, e), e.wait) : 0;
 
     return w ? w + 2 * LABEL_MARGIN : 0;
   };
@@ -645,8 +793,8 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
     list.forEach((s, i) => {
       const col = i % g.perRow;
       const row = Math.floor(i / g.perRow);
-      const labelled = need(edgeOf.get(`${owner.id}\u0000${s.id}`)) ? 54 : STATE_GAP;
-      const y = r.y + r.h + labelled + row * (H + STATE_GAP);
+      const labelled = need(edgeOf.get(`${owner.id}\u0000${s.id}`)) ? c.S.stateGapLabelled : c.S.stateGap;
+      const y = r.y + r.h + labelled + row * (H + c.S.stateGap);
 
       put(s.id, { x: r.x + col * (W + gap(TIGHT)), y, w: W, h: H });
     });
@@ -657,8 +805,8 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
     return k ? k * W + (k - 1) * gap(TIGHT) : 0;
   };
   const branching = (n: GNode) =>
-    g.branches.some((b) => (b.from === n.id || b.to === n.id) && b.ids.some((id) => visible.has(id))) ||
-    nodes.some((s) => s.of === n.id && s.group === 'loops') ||
+    branchesOf.some((b) => (b.from === n.id || b.to === n.id) && b.ids.some((id) => visible.has(id))) ||
+    nodes.some((s) => s.of !== undefined && idOf(s.of) === n.id && s.group === 'loops') ||
     edges.some((e) => e.kind === 'loop' && (e.from === n.id || e.to === n.id));
 
   const lanes = new Map<string, { lane: number; row: number }>();
@@ -667,7 +815,7 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
   const laneOffset: number[] = [];
   let bandTop = 0;
   const xOf = new Map<string, number>();
-  const done = new Set<Branch>();
+  const done = new Set<(typeof branchesOf)[number]>();
 
   rows.forEach((row, r) => {
     // arrows that skip or return along this row go in a channel above it
@@ -677,7 +825,7 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
     );
     const labelled = channel.some((e) => shownLabel(c, e));
     const pitch = labelled ? LANE_LABELLED : LANE_BASE;
-    const off = labelled ? 22 : LANE_BASE;
+    const off = labelled ? c.S.laneTopLabelled : c.S.laneTop;
     const taken: { lo: number; hi: number }[][] = [];
 
     for (const e of [...channel].sort(
@@ -722,7 +870,7 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
 
     for (let progress = true; progress; ) {
       progress = false;
-      for (const b of g.branches) {
+      for (const b of branchesOf) {
         if (done.has(b)) continue;
         const anchor = b.from ?? b.to;
 
@@ -740,7 +888,7 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
         // leaving: starts under the step; only rejoining: ends under it
         const free = statesWidth(byId.get(anchor)!);
         const startX = b.from ? ar.x : ar.x - (total - W);
-        const vgap = BAND_GAP;
+        const vgap = c.S.bandGap;
         const baseY = y + H + vgap;
         // the first column of this row where the branch fits on the first line below it: under its step, else under the next steps
         const cols = [
@@ -765,12 +913,12 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
         bottom = Math.max(bottom, ...placed.filter((p) => p.r.y >= top - 1).map((p) => p.r.y + p.r.h));
       }
     }
-    bandTop = bottom + BAND_GAP;
+    bandTop = bottom + c.S.bandGap;
   });
   // steps are always there, so the rows cover them; the rest (a branch whose anchor is not a step of a row) goes below
   // anything still without a place (a branch whose anchor is hidden) goes below everything else
   for (const n of nodes.filter((q) => q.kind !== 'exit' && !rects.has(q.id))) {
-    const y = settle(0, W, Math.max(0, ...placed.map((p) => p.r.y + p.r.h)) + BAND_GAP, H, BAND_GAP);
+    const y = settle(0, W, Math.max(0, ...placed.map((p) => p.r.y + p.r.h)) + c.S.bandGap, H, c.S.bandGap);
 
     put(n.id, { x: 0, y, w: W, h: H });
   }
@@ -783,17 +931,17 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
     const lw = need(e);
     const rightX = src.x + src.w + Math.max(gap(LOOSE), lw);
     const clearRight =
-      !placed.some((p) => p.id !== n.from && rectsOverlap({ x: rightX, y: src.y, w: W, h: H }, p.r, 14)) &&
+      !placed.some((p) => p.id !== n.from && rectsOverlap({ x: rightX, y: src.y, w: EW, h: EH }, p.r, 14)) &&
       !placed.some(
-        (p) => p.id !== n.from && Math.abs(p.r.y - src.y) < H && p.r.x > src.x + src.w - 1 && p.r.x < rightX + W,
+        (p) => p.id !== n.from && Math.abs(p.r.y - src.y) < H && p.r.x > src.x + src.w - 1 && p.r.x < rightX + EW,
       );
 
-    if (clearRight) put(n.id, { x: rightX, y: src.y, w: W, h: H });
+    if (clearRight) put(n.id, { x: rightX, y: src.y, w: EW, h: EH });
     else {
-      const vgap = Math.max(STATE_GAP, lw ? 54 : 0);
-      const y = settle(src.x, W, src.y + src.h + vgap, H, vgap);
+      const vgap = Math.max(c.S.stateGap, lw ? c.S.stateGapLabelled : 0);
+      const y = settle(src.x, EW, src.y + src.h + vgap, EH, vgap);
 
-      put(n.id, { x: src.x, y, w: W, h: H });
+      put(n.id, { x: src.x, y, w: EW, h: EH });
     }
   }
   // hints: put a screen at a cell of the grid
@@ -818,8 +966,11 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
 // ---------------------------------------------------------------------------------------------------------------------
 // The whole diagram: features placed on the page, arrows routed
 
-const headWidth = (c: Ctx, name: string, meta: string) =>
-  Math.round(12 * 2 + 10 + 8 + c.measure(name) * 1.12 + 10 + c.measure(meta) * 0.95);
+const headWidth = (c: Ctx, name: string, meta: string) => {
+  const k = c.S.headText;
+
+  return Math.round((12 * 2 + 10 + 8 + c.measure(name) * 1.12 + 10 + c.measure(meta) * 0.95) * k);
+};
 
 const countOf = (g: Group) => {
   const states = [...g.nodes.values()].filter((n) => n.group === 'states').length;
@@ -827,7 +978,7 @@ const countOf = (g: Group) => {
     [...g.nodes.values()].filter((n) => n.group === 'loops').length + g.edges.filter((e) => e.kind === 'loop').length;
   const errors = [...g.nodes.values()].filter((n) => n.group === 'errors').length;
 
-  return { states, loops, errors, screens: [...g.nodes.values()].filter((n) => n.kind === 'step').length };
+  return { states, loops, errors, screens: [...g.nodes.values()].filter((n) => n.kind === 'step' && !n.ref).length };
 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -842,15 +993,41 @@ type Placement = {
   w: number;
   h: number;
   headW: number;
+  /** The size every card of this feature is placed in. */
+  cell: Size;
 };
 
 /** Draws the page (every feature as a field) or one feature, from the structure of its flows and the links found. */
 export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diagram => {
-  const structure = buildStructure(input);
   const level = options.level;
+  const structure = buildStructure(input, level === 'feature' ? options.flowKey : undefined);
   const size = DIAGRAM_CARD[level];
+  const cards = options.cards;
   const show: DiagramShow = { ...(level === 'page' ? SHOW_PAGE : SHOW_FEATURE), ...options.show };
-  const c: Ctx = { level, W: size.w, H: size.h, show, measure: input.measure ?? estimate };
+  const S: DiagramSpace = { ...DIAGRAM_SPACE, ...cards?.space };
+  const c: Ctx = {
+    level,
+    W: size.w,
+    H: size.h,
+    exit: cards?.exit ?? size,
+    show,
+    measure: input.measure ?? estimate,
+    S,
+    allLabels: cards?.labels === 'all',
+  };
+  /** The card of a node: its screen's own size, an exit card's, or the level's one size. */
+  const sizeOf = (n: GNode): Size => (n.kind === 'exit' ? c.exit : (cards?.size(n.screen) ?? size));
+  /** The cell the cards of one feature are placed in: its biggest card, so every gap is measured in the same unit. */
+  const cellOf = (nodes: GNode[]): Size => {
+    const cards2 = nodes.filter((n) => n.kind !== 'exit');
+    // the small cards of screens drawn elsewhere do not set it, unless the feature has nothing else
+    const own = cards2.filter((n) => !n.ref);
+    const sizes = (own.length ? own : cards2).map(sizeOf);
+
+    return sizes.length
+      ? { w: Math.max(...sizes.map((q) => q.w)), h: Math.max(...sizes.map((q) => q.h)) }
+      : { w: size.w, h: size.h };
+  };
   let groups = structure.groups;
 
   if (level === 'feature') {
@@ -873,6 +1050,10 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
     for (const x of g.cross) {
       const target = structure.groups[x.target]!;
+      // on the page, a feature that passes through this screen already draws the way on from its small card
+      const mine = target.nodes.get(x.from);
+
+      if (level === 'page' && mine?.ref && target.edges.some((e) => e.from === mine.id && e.target === x.to)) continue;
 
       if (level === 'feature') {
         const id = `exit:${x.from}:${target.key}`;
@@ -895,8 +1076,11 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
           id: `${x.from}>${id}`,
           from: x.from,
           to: id,
+          target: x.to,
           kind: 'exit',
-          label: x.label,
+          label: x.label?.text,
+          full: x.label?.full,
+          wait: x.label?.wait,
           dashed: true,
           tone: 'normal',
           group: 'other',
@@ -912,8 +1096,11 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
           id: `x:${id}`,
           from: x.from,
           to: x.to,
+          target: x.to,
           kind: 'cross',
-          label: x.label,
+          label: x.label?.text,
+          full: x.label?.full,
+          wait: x.label?.wait,
           dashed: true,
           tone: 'normal',
           group: 'other',
@@ -954,7 +1141,8 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
   // each feature on its own
   const placements: Placement[] = prepared.map(({ g, nodes, edges }) => {
-    const local = layoutGroup(g, nodes, edges, c);
+    const cell = cellOf(nodes);
+    const local = layoutGroup(g, nodes, edges, { ...c, W: cell.w, H: cell.h });
     const rs = [...local.rects.values()];
     const minX = Math.min(0, ...rs.map((r) => r.x));
     const minY = Math.min(0, ...rs.map((r) => r.y));
@@ -973,9 +1161,10 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       local,
       ox: 0,
       oy: 0,
-      w: Math.max(PAD * 2 + cw, PAD * 2 + headW),
-      h: PAD + HEAD_H + HEAD_GAP + ch + PAD,
+      w: Math.max(S.pad * 2 + cw, S.pad * 2 + headW),
+      h: S.pad + S.headH + S.headGap + ch + S.pad,
       headW,
+      cell,
     };
   });
   // features on the page: columns by how they lead into each other, the loose ones in rows below
@@ -1019,38 +1208,84 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
     placements.forEach((p) => depth(p.g.index));
     const linked = new Set(crossShown.flatMap((x) => [x.from, x.to]));
-    const maxLabel = Math.max(0, ...crossShown.map((x) => labelW(c, x.e.label)));
-    const gapX = Math.max(FIELD_GAP * c.W, maxLabel + 56);
-    const gapY = 64;
+    const maxLabel = Math.max(0, ...crossShown.map((x) => labelW(c, x.e.label, x.e.wait)));
+    // the unit is the widest card on the page
+    const unit = Math.min(S.unitMax, Math.max(...placements.map((p) => p.cell.w)));
+    const gapX = Math.max(FIELD_GAP * unit, maxLabel + 56);
+    const gapY = S.fieldGap;
     const cols = new Map<number, Placement[]>();
 
     for (const p of placements)
       if (linked.has(p.g.index)) cols.set(rank.get(p.g.index) ?? 0, [...(cols.get(rank.get(p.g.index) ?? 0) ?? []), p]);
-    let x = OUT;
+    const columns = [...cols.keys()].sort((a, b) => a - b).map((r) => cols.get(r)!);
+    const colW = columns.map((col) => Math.max(...col.map((p) => p.w)));
+    const colH = columns.map((col) => col.reduce((acc, p) => acc + p.h, 0) + (col.length - 1) * gapY);
+    // the columns in rows: the fewest rows that keep the page within its proportion (else the closest to it)
+    const split = (n: number): number[][] => {
+      const total = colW.reduce((acc, w) => acc + w, 0) + (colW.length - 1) * gapX;
+      const target = total / n;
+      const rows: number[][] = [[]];
+      let width = 0;
+
+      colW.forEach((w, i) => {
+        const row = rows.at(-1)!;
+
+        if (row.length && width + gapX + w > target + 1 && rows.length < n) {
+          rows.push([i]);
+          width = w;
+        } else {
+          row.push(i);
+          width += (row.length > 1 ? gapX : 0) + w;
+        }
+      });
+
+      return rows;
+    };
+    const shape = (rows: number[][]) => {
+      const w = Math.max(...rows.map((r) => r.reduce((acc, i) => acc + colW[i]!, 0) + (r.length - 1) * gapX));
+      const h = rows.reduce((acc, r) => acc + Math.max(...r.map((i) => colH[i]!)), 0) + (rows.length - 1) * gapY;
+
+      return w / Math.max(1, h);
+    };
+    let rows = split(1);
+
+    for (let n = 2; n <= columns.length && shape(rows) > S.aspect; n++) {
+      const next = split(n);
+
+      if (Math.abs(shape(next) - S.aspect) < Math.abs(shape(rows) - S.aspect)) rows = next;
+    }
+    let y0 = S.out;
+    let gridW = S.out;
     let gridH = 0;
 
-    for (const r of [...cols.keys()].sort((a, b) => a - b)) {
-      const col = cols.get(r)!;
-      let y = OUT;
+    for (const row of columns.length ? rows : []) {
+      let x = S.out;
+      let rowBottom = y0;
 
-      for (const p of col) {
-        p.ox = x;
-        p.oy = y;
-        y += p.h + gapY;
+      for (const i of row) {
+        let y = y0;
+
+        for (const p of columns[i]!) {
+          p.ox = x;
+          p.oy = y;
+          y += p.h + gapY;
+        }
+        rowBottom = Math.max(rowBottom, y - gapY);
+        x += colW[i]! + gapX;
       }
-      gridH = Math.max(gridH, y - gapY);
-      x += Math.max(...col.map((p) => p.w)) + gapX;
+      gridW = Math.max(gridW, x - gapX);
+      gridH = rowBottom;
+      y0 = rowBottom + gapY;
     }
-    const gridW = x > OUT ? x - gapX : OUT;
     const loose = placements.filter((p) => !linked.has(p.g.index));
-    const target = Math.max(1300, gridW - OUT);
-    let lx = OUT;
-    let ly = gridH ? gridH + gapY + 24 : OUT;
+    const target = Math.max(S.rowWidth, gridW - S.out);
+    let lx = S.out;
+    let ly = gridH ? gridH + gapY + 24 : S.out;
     let rowH = 0;
 
     for (const p of loose) {
-      if (lx > OUT && lx + p.w > OUT + target) {
-        lx = OUT;
+      if (lx > S.out && lx + p.w > S.out + target) {
+        lx = S.out;
         ly += rowH + gapY;
         rowH = 0;
       }
@@ -1060,8 +1295,8 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       rowH = Math.max(rowH, p.h);
     }
   } else if (placements[0]) {
-    placements[0].ox = OUT;
-    placements[0].oy = OUT;
+    placements[0].ox = S.out;
+    placements[0].oy = S.out;
   }
 
   // absolute cards, fields
@@ -1074,9 +1309,9 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   placements.forEach((p) => {
     const key = p.g.key;
     const hue = FEATURE_HUES[structure.groups.indexOf(p.g) % FEATURE_HUES.length]!;
-    const head: Rect = { x: p.ox + PAD, y: p.oy + PAD, w: p.headW, h: HEAD_H };
-    const ex = p.ox + PAD;
-    const ey = p.oy + PAD + HEAD_H + HEAD_GAP;
+    const head: Rect = { x: p.ox + S.pad, y: p.oy + S.pad, w: p.headW, h: S.headH };
+    const ex = p.ox + S.pad;
+    const ey = p.oy + S.pad + S.headH + S.headGap;
 
     fieldOut.push({
       key,
@@ -1095,7 +1330,11 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       const r0 = p.local.rects.get(n.id);
 
       if (!r0) continue;
-      const r = { x: r0.x + ex, y: r0.y + ey, w: r0.w, h: r0.h };
+      // each card keeps its own size, at the top left of its cell: the titles of a row stay on one line. The small card of
+      // a screen drawn elsewhere is as wide as the cell, as high as an exit card, in the middle of the cell's height
+      const own = n.ref ? { w: p.cell.w, h: Math.min(p.cell.h, c.exit.h) } : sizeOf(n);
+      const dy = n.ref ? Math.round((p.cell.h - own.h) / 2) : 0;
+      const r = { x: r0.x + ex, y: r0.y + ey + dy, w: own.w, h: own.h };
 
       nodeRect.set(n.id, r);
       nodeField.set(n.id, key);
@@ -1111,6 +1350,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
         group: n.group,
         flows: [...n.flows],
         exit: n.exit,
+        ...(n.ref ? { ref: { field: n.ref.key, name: n.ref.name } } : {}),
       });
     }
   });
@@ -1118,7 +1358,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   // arrows
   const obstacles: Obstacle[] = [...nodeOut.map((n) => ({ id: n.id, r: nodeRect.get(n.id)! })), ...heads];
   const fieldRect = new Map(fieldOut.map((f) => [f.key, { x: f.x, y: f.y, w: f.w, h: f.h } as Rect]));
-  const used = new Set<string>();
+  const used = new UsedSegments();
   const routed: DiagramEdge[] = [];
   type Todo = { e: GEdge; p?: Placement; fromSide?: Side; toSide?: Side; channel?: { lane: number; row: number } };
   const todo: Todo[] = [];
@@ -1185,7 +1425,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     const [id, side] = k.split('|') as [string, Side];
     const r = nodeRect.get(id)!;
     const len = side === 't' || side === 'b' ? r.w : r.h;
-    const lw = Math.max(0, ...list.map((q) => labelW(c, q.t.e.label)));
+    const lw = Math.max(0, ...list.map((q) => labelW(c, q.t.e.label, q.t.e.wait)));
     const want = list.length > 1 && lw ? Math.max(28, lw + 12) : 14;
     const spacing = list.length > 1 ? Math.min(want, (len - 28) / (list.length - 1)) : 0;
     const sorted = [...list].sort((p, q) => p.other - q.other || p.t.e.ord - q.t.e.ord);
@@ -1202,14 +1442,15 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     });
     slots.set(k, used2);
   }
-  const takeSlot = (id: string, side: Side): number => {
+  /** A free point on a side of a card, as near to `near` (an offset from the middle) as it can be. */
+  const takeSlot = (id: string, side: Side, near = 0): number => {
     const k = sideKey(id, side);
     const r = nodeRect.get(id)!;
     const limit = (side === 't' || side === 'b' ? r.w : r.h) / 2 - 14;
     const taken = slots.get(k) ?? [];
 
     for (let i = 0; i < 12; i++) {
-      const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 14;
+      const off = near + (i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 14);
 
       if (Math.abs(off) > limit) continue;
       if (taken.every((t) => Math.abs(t - off) >= 12)) {
@@ -1219,7 +1460,29 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       }
     }
 
-    return 0;
+    return near;
+  };
+
+  // the board: an arrow starts on the edge of its card right beside the element that triggers it
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const startOffset = (e: GEdge, side: Side, otherwise: number): number => {
+    const r = nodeRect.get(e.from);
+    const at = r ? cards?.anchor?.(e.from, e.target) : undefined;
+
+    if (!r || !at) return otherwise;
+
+    return side === 'l' || side === 'r' ? clamp(at.y, 8, r.h - 8) - r.h / 2 : clamp(at.x, 8, r.w - 8) - r.w / 2;
+  };
+  /** An arrow that starts beside its element and is the only one into that side runs straight across when it can. */
+  const endOffset = (t: Todo, start: number, otherwise: number): number => {
+    const a = nodeRect.get(t.e.from)!;
+    const b = nodeRect.get(t.e.to)!;
+    const alone = (fixed.get(sideKey(t.e.to, t.toSide!)) ?? []).length === 1;
+
+    if (!cards?.anchor || !alone || (t.fromSide !== 'r' && t.fromSide !== 'l')) return otherwise;
+    const y = a.y + a.h / 2 + start;
+
+    return y >= b.y + 12 && y <= b.y + b.h - 12 ? y - (b.y + b.h / 2) : otherwise;
   };
 
   // a label goes on a stretch of its arrow that has room, away from cards, from other arrows and from other labels
@@ -1228,13 +1491,13 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     pts.slice(1).map((q, i) => ({ a: pts[i]!, b: q, len: Math.abs(q.x - pts[i]!.x) + Math.abs(q.y - pts[i]!.y) }));
   const labelEdge = (e: DiagramEdge) => {
     if (!e.label) return;
-    const w = labelW(c, e.label);
+    const w = labelW(c, e.label, e.wait);
     const options2: Rect[] = [];
     const ordered = [...segs(e.pts)].sort((p, q) => q.len - p.len);
 
     for (const s of ordered) {
       const horizontal = Math.abs(s.a.y - s.b.y) < 0.5;
-      const need2 = (horizontal ? w : LABEL_H) + 16;
+      const need2 = (horizontal ? w : S.labelH) + 16;
 
       if (s.len < need2) continue;
       for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) {
@@ -1242,23 +1505,23 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
         const mx = s.a.x + (s.b.x - s.a.x) * f;
         const my = s.a.y + (s.b.y - s.a.y) * f;
 
-        options2.push({ x: mx - w / 2, y: my - LABEL_H / 2, w, h: LABEL_H });
+        options2.push({ x: mx - w / 2, y: my - S.labelH / 2, w, h: S.labelH });
       }
     }
     // beside a vertical stretch, when there is no room over it
     for (const s of ordered) {
-      if (Math.abs(s.a.x - s.b.x) > 0.5 || s.len < LABEL_H + 16) continue;
+      if (Math.abs(s.a.x - s.b.x) > 0.5 || s.len < S.labelH + 16) continue;
       const my = (s.a.y + s.b.y) / 2;
 
       options2.push(
-        { x: s.a.x + 8, y: my - LABEL_H / 2, w, h: LABEL_H },
-        { x: s.a.x - w - 8, y: my - LABEL_H / 2, w, h: LABEL_H },
+        { x: s.a.x + 8, y: my - S.labelH / 2, w, h: S.labelH },
+        { x: s.a.x - w - 8, y: my - S.labelH / 2, w, h: S.labelH },
       );
     }
     // last resort: any spot along the arrow, then beside it
     for (const s of ordered) {
       const horizontal = Math.abs(s.a.y - s.b.y) < 0.5;
-      const half = (horizontal ? w : LABEL_H) / 2;
+      const half = (horizontal ? w : S.labelH) / 2;
 
       const roomy = s.len >= half * 2 + 16;
 
@@ -1268,11 +1531,11 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
         const my = s.a.y + (s.b.y - s.a.y) * f;
 
         if (roomy && d >= half + 8 && d <= s.len - half - 8)
-          options2.push({ x: mx - w / 2, y: my - LABEL_H / 2, w, h: LABEL_H });
+          options2.push({ x: mx - w / 2, y: my - S.labelH / 2, w, h: S.labelH });
         if (horizontal) {
           options2.push(
-            { x: mx - w / 2, y: my - LABEL_H - 4, w, h: LABEL_H },
-            { x: mx - w / 2, y: my + 4, w, h: LABEL_H },
+            { x: mx - w / 2, y: my - S.labelH - 4, w, h: S.labelH },
+            { x: mx - w / 2, y: my + 4, w, h: S.labelH },
           );
         }
       }
@@ -1281,7 +1544,16 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       !placedLabels.some((q) => rectsOverlap(r, q, 3)) &&
       !obstacles.some((o) => rectsOverlap(r, o.r, 2)) &&
       !routed.some((o) => o !== e && segs(o.pts).some((sg) => segmentHitsRect(sg.a, sg.b, r)));
-    const pick = options2.find(clear) ?? options2[0];
+    // no clear spot: the one that covers the least (a card worst, then another label, then an arrow)
+    const cost = (r: Rect) =>
+      obstacles.filter((o) => rectsOverlap(r, o.r, 2)).length * 4 +
+      placedLabels.filter((q) => rectsOverlap(r, q, 3)).length * 3 +
+      routed.filter((o) => o !== e && segs(o.pts).some((sg) => segmentHitsRect(sg.a, sg.b, r))).length;
+    const pick =
+      options2.find(clear) ??
+      options2
+        .slice(0, 80)
+        .reduce<Rect | undefined>((best, r) => (!best || cost(r) < cost(best) ? r : best), undefined);
 
     if (pick) {
       e.labelRect = pick;
@@ -1306,18 +1578,22 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     if (t.channel) {
       const row = t.channel.row;
       const p = t.p!;
-      const top = (p.local.rowTops[row] ?? 0) + p.oy + PAD + HEAD_H + HEAD_GAP;
+      const top = (p.local.rowTops[row] ?? 0) + p.oy + S.pad + S.headH + S.headGap;
       const y = top - (p.local.laneOffset[row] ?? LANE_BASE) - t.channel.lane * (p.local.lanePitch[row] ?? LANE_BASE);
       const off = offsets.get(t) ?? { from: 0, to: 0 };
-      const pa = portOn(a, 't', off.from);
+      const pa = portOn(a, 't', startOffset(e, 't', off.from));
       const pb = portOn(b, 't', off.to);
 
       pts = [pa, { x: pa.x, y }, { x: pb.x, y }, pb];
     } else if (t.fromSide && t.toSide) {
       const off = offsets.get(t) ?? { from: 0, to: 0 };
+      // two cards that lead to each other (a step and its state, both ways): each arrow keeps its own lane, straight
+      // across, rather than both starting beside their elements and sharing a stretch of line
+      const both = todo.some((o) => o.e.from === e.to && o.e.to === e.from && o.fromSide === t.toSide);
+      const start = both ? off.from : startOffset(e, t.fromSide, off.from);
       const r = routeOrtho({
-        from: portOn(a, t.fromSide, off.from),
-        to: portOn(b, t.toSide, off.to),
+        from: portOn(a, t.fromSide, start),
+        to: portOn(b, t.toSide, both ? off.from : endOffset(t, start, off.to)),
         obstacles,
         ends: [e.from, e.to],
         soft,
@@ -1337,22 +1613,26 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
       for (const fs of ca)
         for (const ts of cb) {
+          // only a cheaper route than the best so far matters: the search stops once it cannot be one
           const r = routeOrtho({
-            from: portOn(a, fs, 0),
+            from: portOn(a, fs, startOffset(e, fs, 0)),
             to: portOn(b, ts, 0),
             obstacles,
             ends: [e.from, e.to],
             soft,
-            used: new Set(used),
+            used: used.clone(),
+            limit: best?.cost,
           });
 
           if (r && (!best || r.cost < best.cost)) best = { pts: r.pts, cost: r.cost, fs, ts };
         }
       if (best) {
-        const fo = takeSlot(e.from, best.fs);
+        const fo = startOffset(e, best.fs, Number.NaN);
+        // beside its element, but never on the point where another arrow meets the same side
+        const from = takeSlot(e.from, best.fs, Number.isNaN(fo) ? 0 : fo);
         const to = takeSlot(e.to, best.ts);
         const r = routeOrtho({
-          from: portOn(a, best.fs, fo),
+          from: portOn(a, best.fs, from),
           to: portOn(b, best.ts, to),
           obstacles,
           ends: [e.from, e.to],
@@ -1363,7 +1643,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
         pts = r?.pts ?? best.pts;
       }
     }
-    if (!pts) pts = [portOn(a, 'r'), portOn(b, 'l')];
+    if (!pts) pts = [portOn(a, 'r', startOffset(e, 'r', 0)), portOn(b, 'l')];
 
     return {
       id: e.id,
@@ -1375,6 +1655,8 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       tone: e.tone,
       pts,
       label: shownLabel(c, e),
+      ...(shownLabel(c, e) && e.full ? { title: e.full } : {}),
+      ...(shownLabel(c, e) && e.wait ? { wait: e.wait } : {}),
       group: e.group,
       flows: [...e.flows],
     };
@@ -1385,15 +1667,61 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
     if (!r) continue;
     routed.push(r);
-    labelEdge(r);
   }
+  // labels once every arrow is drawn: a label then finds a stretch no arrow crosses, a later arrow included
+  // the arrows with the least room first: a short arrow has few spots, a long one finds another
+  const room = (e: DiagramEdge) => Math.max(0, ...segs(e.pts).map((sg) => sg.len));
 
-  const maxX = Math.max(0, ...fieldOut.map((f) => f.x + f.w), ...routed.flatMap((e) => e.pts.map((q) => q.x)));
-  const maxY = Math.max(0, ...fieldOut.map((f) => f.y + f.h), ...routed.flatMap((e) => e.pts.map((q) => q.y)));
+  for (const r of [...routed].sort((p, q) => room(p) - room(q))) labelEdge(r);
+
+  // an arrow routed round the outside, or a label set beside it, may reach past the top or the left: the whole drawing
+  // moves so that nothing starts before the margin (a view fits 0 to w, and would cut it)
+  const labels = routed.flatMap((e) => (e.labelRect ? [e.labelRect] : []));
+  const minX = Math.min(
+    ...fieldOut.map((f) => f.x),
+    ...routed.flatMap((e) => e.pts.map((q) => q.x)),
+    ...labels.map((r) => r.x),
+  );
+  const minY = Math.min(
+    ...fieldOut.map((f) => f.y),
+    ...routed.flatMap((e) => e.pts.map((q) => q.y)),
+    ...labels.map((r) => r.y),
+  );
+  const dx = Number.isFinite(minX) ? Math.max(0, S.out / 2 - minX) : 0;
+  const dy = Number.isFinite(minY) ? Math.max(0, S.out / 2 - minY) : 0;
+
+  if (dx || dy) {
+    const move = (r: { x: number; y: number }) => {
+      r.x += dx;
+      r.y += dy;
+    };
+
+    for (const f of fieldOut) {
+      move(f);
+      move(f.head);
+    }
+    for (const n of nodeOut) move(n);
+    for (const e of routed) {
+      e.pts = e.pts.map((q) => ({ x: q.x + dx, y: q.y + dy }));
+      if (e.labelRect) move(e.labelRect);
+    }
+  }
+  const maxX = Math.max(
+    0,
+    ...fieldOut.map((f) => f.x + f.w),
+    ...routed.flatMap((e) => e.pts.map((q) => q.x)),
+    ...labels.map((r) => r.x + r.w),
+  );
+  const maxY = Math.max(
+    0,
+    ...fieldOut.map((f) => f.y + f.h),
+    ...routed.flatMap((e) => e.pts.map((q) => q.y)),
+    ...labels.map((r) => r.y + r.h),
+  );
 
   return {
-    w: maxX + OUT,
-    h: maxY + OUT,
+    w: maxX + S.out,
+    h: maxY + S.out,
     fields: fieldOut,
     nodes: nodeOut,
     edges: routed,
@@ -1404,6 +1732,6 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   };
 };
 
-/** The features of a page as the diagram groups them: the flows that share a screen are one feature. */
+/** The features of a page as the diagram groups them: one per happy flow, with the flows that branch off it. */
 export const diagramFeatures = (input: DiagramInput): { key: string; name: string; flows: string[] }[] =>
   buildStructure(input).groups.map((g) => ({ key: g.key, name: g.name, flows: g.flows.map((f) => f.key) }));

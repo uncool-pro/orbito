@@ -86,6 +86,9 @@ export const probeLinks = async (
             w: r.width,
             h: r.height,
             belowFold: !hidden && y + r.height / 2 > vp.height,
+            ...(Number(el.getAttribute('data-pd-after')) > 0
+              ? { after: Number(el.getAttribute('data-pd-after')) }
+              : {}),
           });
         });
         out[s.id] = spots;

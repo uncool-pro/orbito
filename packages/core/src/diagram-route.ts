@@ -17,6 +17,10 @@ const EPS = 0.01;
 const VEC: Record<Side, Pt> = { l: { x: -1, y: 0 }, r: { x: 1, y: 0 }, t: { x: 0, y: -1 }, b: { x: 0, y: 1 } };
 const OPPOSITE: Record<Side, Side> = { l: 'r', r: 'l', t: 'b', b: 't' };
 const SIDES: Side[] = ['l', 'r', 't', 'b'];
+// the same four directions by index, for the inner loop of the search: a step in x and y, and the way back
+const STEP_X = [-1, 1, 0, 0];
+const STEP_Y = [0, 0, -1, 1];
+const BACK = [1, 0, 3, 2];
 
 export const oppositeSide = (s: Side): Side => OPPOSITE[s];
 export const sideVector = (s: Side): Pt => VEC[s];
@@ -88,46 +92,200 @@ export type RouteOptions = {
   /** Areas that are allowed but costly to cross (the field of another feature), with a cost multiplier. */
   soft?: { r: Rect; weight: number }[];
   /** Grid segments already used by other arrows: reusing one costs extra, so parallel arrows part. */
-  used?: Set<string>;
+  used?: UsedSegments;
   /** Cost of one turn (default 24). */
   bend?: number;
+  /** Give up (`null`) once it is sure the route costs this much or more: when only a cheaper route than one in hand is wanted. */
+  limit?: number;
 };
 
 /** The route and its cost, or `null` when no right-angle route exists. */
 export type Routed = { pts: Pt[]; cost: number };
 
-const key = (x: number, y: number, x2: number, y2: number) =>
-  x < x2 || (x === x2 && y < y2) ? `${x},${y}|${x2},${y2}` : `${x2},${y2}|${x},${y}`;
+/**
+ * The straight stretches other arrows already take, so a new arrow pays to share one and parallel arrows part. Kept by
+ * their end points (in either order) in nested maps of numbers: asking costs no text built per step of the search.
+ */
+export class UsedSegments {
+  private readonly at = new Map<number, Map<number, Map<number, Set<number>>>>();
 
-class Heap {
-  private a: [number, number][] = [];
+  add(x: number, y: number, x2: number, y2: number) {
+    const [a, b, c, d] = x < x2 || (x === x2 && y < y2) ? [x, y, x2, y2] : [x2, y2, x, y];
+    const byY = this.at.get(a) ?? this.at.set(a, new Map()).get(a)!;
+    const byX2 = byY.get(b) ?? byY.set(b, new Map()).get(b)!;
+    const ys = byX2.get(c) ?? byX2.set(c, new Set()).get(c)!;
 
-  get size() {
-    return this.a.length;
+    ys.add(d);
   }
 
-  push(f: number, v: number) {
-    const a = this.a;
+  has(x: number, y: number, x2: number, y2: number): boolean {
+    const [a, b, c, d] = x < x2 || (x === x2 && y < y2) ? [x, y, x2, y2] : [x2, y2, x, y];
 
-    a.push([f, v]);
-    let i = a.length - 1;
+    return !!this.at.get(a)?.get(b)?.get(c)?.has(d);
+  }
+
+  clone(): UsedSegments {
+    const copy = new UsedSegments();
+
+    for (const [a, byY] of this.at)
+      for (const [b, byX2] of byY) for (const [c, ys] of byX2) for (const d of ys) copy.add(a, b, c, d);
+
+    return copy;
+  }
+}
+
+/**
+ * Which rectangles hold a point, or come near a rectangle, answered from a grid of buckets instead of asking every
+ * rectangle: a route asks for every step of its search, and a page has hundreds of cards. The answers are the same as
+ * testing each rectangle in turn, in the order the rectangles were given.
+ */
+const BIG = 64;
+
+export class RectIndex {
+  private readonly buckets = new Map<number, number[]>();
+  /** Rectangles that would fill more than `BIG` buckets (a feature's whole field): asked every time instead. */
+  private readonly big: number[] = [];
+  private readonly rects: readonly Rect[];
+  private readonly size: number;
+
+  constructor(rects: readonly Rect[], size = 96) {
+    this.rects = rects;
+    this.size = size;
+    rects.forEach((r, i) => this.insert(r, i));
+  }
+
+  private cell(v: number) {
+    return Math.floor(v / this.size);
+  }
+
+  private static key(bx: number, by: number) {
+    return (bx + 1_000_000) * 2_000_003 + (by + 1_000_000);
+  }
+
+  private insert(r: Rect, i: number) {
+    if ((this.cell(r.x + r.w) - this.cell(r.x) + 1) * (this.cell(r.y + r.h) - this.cell(r.y) + 1) > BIG) {
+      this.big.push(i);
+
+      return;
+    }
+    for (let bx = this.cell(r.x); bx <= this.cell(r.x + r.w); bx++)
+      for (let by = this.cell(r.y); by <= this.cell(r.y + r.h); by++) {
+        const k = RectIndex.key(bx, by);
+        const list = this.buckets.get(k);
+
+        if (list) list.push(i);
+        else this.buckets.set(k, [i]);
+      }
+  }
+
+  /** The indexes of the rectangles that hold the point strictly inside (not on an edge), in the order they were given. */
+  containing(x: number, y: number): number[] {
+    const list = this.buckets.get(RectIndex.key(this.cell(x), this.cell(y)));
+    const found = list ? list.filter((i) => inside(x, y, this.rects[i]!)) : [];
+
+    if (!this.big.length) return found;
+    for (const i of this.big) if (inside(x, y, this.rects[i]!)) found.push(i);
+
+    return found.sort((a, b) => a - b);
+  }
+
+  /** The indexes of the rectangles that may meet `q` grown by `margin` (a superset: test each), in the order given. */
+  near(q: Rect, margin = 0): number[] {
+    const out = new Set<number>(this.big);
+
+    for (let bx = this.cell(q.x - margin); bx <= this.cell(q.x + q.w + margin); bx++)
+      for (let by = this.cell(q.y - margin); by <= this.cell(q.y + q.h + margin); by++)
+        for (const i of this.buckets.get(RectIndex.key(bx, by)) ?? []) out.add(i);
+
+    return [...out].sort((a, b) => a - b);
+  }
+}
+
+type Prepared = {
+  grown: Rect[];
+  index: RectIndex;
+  /** The grown edges, sorted and without repeats: every search starts its grid lines from these. */
+  edgesX: number[];
+  edgesY: number[];
+};
+
+/** The grown obstacles of one list of cards and their index, made once per list (a diagram routes every arrow on it). */
+const prepared = new WeakMap<readonly Obstacle[], Map<number, Prepared>>();
+const prepare = (obstacles: readonly Obstacle[], margin: number): Prepared => {
+  const byMargin = prepared.get(obstacles) ?? prepared.set(obstacles, new Map()).get(obstacles)!;
+  let hit = byMargin.get(margin);
+
+  if (!hit) {
+    const grown = obstacles.map((b) => growRect(b.r, margin));
+
+    hit = {
+      grown,
+      index: new RectIndex(grown),
+      edgesX: uniqueSorted(grown.flatMap((r) => [r.x, r.x + r.w])),
+      edgesY: uniqueSorted(grown.flatMap((r) => [r.y, r.y + r.h])),
+    };
+    byMargin.set(margin, hit);
+  }
+
+  return hit;
+};
+
+/** The index of one list of soft areas, made once per list (every arrow of a diagram is routed with the same one). */
+const softIndexes = new WeakMap<readonly { r: Rect }[], RectIndex>();
+const softIndexOf = (soft: readonly { r: Rect }[]): RectIndex =>
+  softIndexes.get(soft) ?? softIndexes.set(soft, new RectIndex(soft.map((s) => s.r))).get(soft)!;
+
+/** A binary min-heap of (priority, state), in two flat arrays: no pair is allocated per push. */
+class Heap {
+  private readonly f: number[] = [];
+  private readonly v: number[] = [];
+
+  get size() {
+    return this.f.length;
+  }
+
+  private swap(i: number, j: number) {
+    const { f, v } = this;
+    const tf = f[i]!;
+    const tv = v[i]!;
+
+    f[i] = f[j]!;
+    v[i] = v[j]!;
+    f[j] = tf;
+    v[j] = tv;
+  }
+
+  push(priority: number, state: number) {
+    const { f, v } = this;
+
+    f.push(priority);
+    v.push(state);
+    let i = f.length - 1;
 
     while (i > 0) {
       const p = (i - 1) >> 1;
 
-      if (a[p]![0] <= a[i]![0]) break;
-      [a[p], a[i]] = [a[i]!, a[p]!];
+      if (f[p]! <= f[i]!) break;
+      this.swap(p, i);
       i = p;
     }
   }
 
-  pop(): [number, number] {
-    const a = this.a;
-    const top = a[0]!;
-    const last = a.pop()!;
+  /** The lowest priority on the heap. */
+  peek(): number {
+    return this.f[0]!;
+  }
 
-    if (a.length) {
-      a[0] = last;
+  /** Takes the state with the lowest priority off the heap. */
+  pop(): number {
+    const { f, v } = this;
+    const top = v[0]!;
+    const lastF = f.pop()!;
+    const lastV = v.pop()!;
+
+    if (f.length) {
+      f[0] = lastF;
+      v[0] = lastV;
       let i = 0;
 
       for (;;) {
@@ -135,10 +293,10 @@ class Heap {
         const r = l + 1;
         let m = i;
 
-        if (l < a.length && a[l]![0] < a[m]![0]) m = l;
-        if (r < a.length && a[r]![0] < a[m]![0]) m = r;
+        if (l < f.length && f[l]! < f[m]!) m = l;
+        if (r < f.length && f[r]! < f[m]!) m = r;
         if (m === i) break;
-        [a[m], a[i]] = [a[i]!, a[m]!];
+        this.swap(m, i);
         i = m;
       }
     }
@@ -146,6 +304,35 @@ class Heap {
     return top;
   }
 }
+
+/**
+ * The working memory of a search, kept between searches: a page routes hundreds of arrows, each on a grid of thousands of
+ * points, and clearing or allocating that every time costs more than the search. A slot counts only when its stamp is
+ * the current search's.
+ */
+const work = {
+  gen: 0,
+  stamp: new Uint32Array(0),
+  dist: new Float64Array(0),
+  prev: new Int32Array(0),
+  wStamp: new Uint32Array(0),
+  weight: new Float64Array(0),
+};
+const startWork = (states: number) => {
+  if (work.stamp.length < states || work.gen >= 0xfffffff0) {
+    const n = Math.max(states, work.stamp.length * 2);
+
+    work.stamp = new Uint32Array(n);
+    work.dist = new Float64Array(n);
+    work.prev = new Int32Array(n);
+    work.wStamp = new Uint32Array(n);
+    work.weight = new Float64Array(n);
+    work.gen = 0;
+  }
+  work.gen++;
+
+  return work;
+};
 
 const uniqueSorted = (values: number[]): number[] => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -167,8 +354,9 @@ const lines = (edges: number[], extra: number[]): number[] => {
   return uniqueSorted(withMids);
 };
 
-const insideAny = (x: number, y: number, rects: Rect[]): boolean =>
-  rects.some((r) => x > r.x + EPS && x < r.x + r.w - EPS && y > r.y + EPS && y < r.y + r.h - EPS);
+function inside(x: number, y: number, r: Rect): boolean {
+  return x > r.x + EPS && x < r.x + r.w - EPS && y > r.y + EPS && y < r.y + r.h - EPS;
+}
 
 /**
  * Finds a right-angle route from one port to another around the obstacles. Straight when the two ports face each other
@@ -192,19 +380,34 @@ export const routeOrtho = (o: RouteOptions): Routed | null => {
     if (!others.some((b) => segmentHitsRect(from, to, b.r))) return { pts: [from, to], cost: pathLength([from, to]) };
   }
 
-  const grown = o.obstacles.map((b) => growRect(b.r, m));
+  const prep = prepare(o.obstacles, m);
+  const { index } = prep;
   const sv = VEC[from.side];
   const tv = VEC[to.side];
   const s: Pt = { x: from.x + sv.x * m, y: from.y + sv.y * m };
   const e: Pt = { x: to.x + tv.x * m, y: to.y + tv.y * m };
-  const xs = lines(
-    grown.flatMap((r) => [r.x, r.x + r.w]),
-    [s.x, e.x, from.x, to.x],
-  );
-  const ys = lines(
-    grown.flatMap((r) => [r.y, r.y + r.h]),
-    [s.y, e.y, from.y, to.y],
-  );
+  // a stub inside another card's margin can neither leave nor be reached (every step out of it ends inside that card):
+  // say so at once instead of searching the whole grid to find out
+  const same = Math.abs(s.x - e.x) < EPS && Math.abs(s.y - e.y) < EPS;
+
+  if (!same && (index.containing(s.x, s.y).length || index.containing(e.x, e.y).length)) return null;
+
+  return search(o, { ...prep, s, e, bend });
+};
+
+type Grid = Prepared & {
+  /** The stubs out of the two cards. */
+  s: Pt;
+  e: Pt;
+  bend: number;
+};
+
+/** The cheapest route on the grid of the cards' grown edges (A*: length, a price per turn, the cost of soft areas). */
+const search = (o: RouteOptions, { index, edgesX, edgesY, s, e, bend }: Grid): Routed | null => {
+  const { from, to } = o;
+  // the edges come without repeats already: dropping repeats again after adding the ends gives the same lines
+  const xs = lines(edgesX, [s.x, e.x, from.x, to.x]);
+  const ys = lines(edgesY, [s.y, e.y, from.y, to.y]);
   const nx = xs.length;
   const xi = new Map(xs.map((v, i) => [v, i]));
   const yi = new Map(ys.map((v, i) => [v, i]));
@@ -224,70 +427,74 @@ export const routeOrtho = (o: RouteOptions): Routed | null => {
   const ej = near(yi, ys, e.y);
   const goalDir = OPPOSITE[to.side];
   const dirs = SIDES;
-  const dist = new Map<number, number>();
-  const prev = new Map<number, number>();
+  const { gen, stamp, dist, prev, wStamp, weight: wCache } = startWork(nx * ys.length * 4);
   const heap = new Heap();
   const state = (i: number, j: number, d: number) => (j * nx + i) * 4 + d;
   const startDir = dirs.indexOf(from.side);
   const goalDirIx = dirs.indexOf(goalDir);
   const h = (i: number, j: number) => Math.abs(xs[i]! - xs[ei]!) + Math.abs(ys[j]! - ys[ej]!);
-  const blockedCache = new Map<string, number>();
-  // the multiplier of a grid segment: 0 = blocked, otherwise its cost per px
-  const weight = (x1: number, y1: number, x2: number, y2: number): number => {
-    const k = `${x1},${y1}|${x2},${y2}`;
-    const hit = blockedCache.get(k);
+  const soft = o.soft ?? [];
+  const softIndex = soft.length > 8 ? softIndexOf(soft) : null;
+  // the multiplier of the grid segment from cell `a` to its neighbour `b`: 0 = blocked, otherwise its cost per px
+  const weight = (a: number, b: number, x1: number, y1: number, x2: number, y2: number): number => {
+    const k = Math.min(a, b) * 2 + (y1 === y2 ? 0 : 1);
 
-    if (hit !== undefined) return hit;
+    if (wStamp[k] === gen) return wCache[k]!;
     const mx = (x1 + x2) / 2;
     const my = (y1 + y2) / 2;
-    let w = insideAny(mx, my, grown) ? 0 : 1;
+    let w = index.containing(mx, my).length ? 0 : 1;
 
-    if (w && o.soft) for (const sft of o.soft) if (insideAny(mx, my, [sft.r])) w = Math.max(w, sft.weight);
-    blockedCache.set(k, w);
+    if (w && softIndex) for (const i of softIndex.containing(mx, my)) w = Math.max(w, soft[i]!.weight);
+    else if (w) for (const s of soft) if (inside(mx, my, s.r)) w = Math.max(w, s.weight);
+    wStamp[k] = gen;
+    wCache[k] = w;
 
     return w;
   };
 
-  dist.set(state(si, sj, startDir), 0);
-  heap.push(h(si, sj), state(si, sj, startDir));
+  const start = state(si, sj, startDir);
+
+  stamp[start] = gen;
+  dist[start] = 0;
+  prev[start] = -1;
+  heap.push(h(si, sj), start);
   let found = -1;
 
   while (heap.size) {
-    const [, cur] = heap.pop();
+    if (o.limit !== undefined && heap.peek() >= o.limit) break;
+    const cur = heap.pop();
     const d = cur % 4;
     const cell = (cur - d) / 4;
     const i = cell % nx;
     const j = (cell - i) / nx;
-    const g = dist.get(cur)!;
+    const g = dist[cur]!;
 
     if (i === ei && j === ej && d === goalDirIx) {
       found = cur;
       break;
     }
     for (let nd = 0; nd < 4; nd++) {
-      const v = VEC[dirs[nd]!];
-      const back = VEC[dirs[d]!];
-
-      if (v.x === -back.x && v.y === -back.y) continue;
-      const ni = i + v.x;
-      const nj = j + v.y;
+      if (nd === BACK[d]) continue;
+      const ni = i + STEP_X[nd]!;
+      const nj = j + STEP_Y[nd]!;
 
       if (ni < 0 || nj < 0 || ni >= nx || nj >= ys.length) continue;
       const x1 = xs[i]!;
       const y1 = ys[j]!;
       const x2 = xs[ni]!;
       const y2 = ys[nj]!;
-      const w = weight(x1, y1, x2, y2);
+      const w = weight(j * nx + i, nj * nx + ni, x1, y1, x2, y2);
 
       if (w === 0) continue;
       const len = Math.abs(x2 - x1) + Math.abs(y2 - y1);
-      const reuse = o.used?.has(key(x1, y1, x2, y2)) ? 25 : 0;
+      const reuse = o.used?.has(x1, y1, x2, y2) ? 25 : 0;
       const ng = g + len * w + (nd === d ? 0 : bend) + reuse;
       const ns = state(ni, nj, nd);
 
-      if (ng < (dist.get(ns) ?? Infinity)) {
-        dist.set(ns, ng);
-        prev.set(ns, cur);
+      if (stamp[ns] !== gen || ng < dist[ns]!) {
+        stamp[ns] = gen;
+        dist[ns] = ng;
+        prev[ns] = cur;
         heap.push(ng + h(ni, nj), ns);
       }
     }
@@ -296,7 +503,7 @@ export const routeOrtho = (o: RouteOptions): Routed | null => {
 
   const pts: Pt[] = [];
 
-  for (let cur: number | undefined = found; cur !== undefined; cur = prev.get(cur)) {
+  for (let cur = found; cur >= 0; cur = prev[cur]!) {
     const d = cur % 4;
     const cell = (cur - d) / 4;
     const i = cell % nx;
@@ -314,9 +521,9 @@ export const routeOrtho = (o: RouteOptions): Routed | null => {
 
     if (Math.abs(a.x - b.x) > EPS && Math.abs(a.y - b.y) > EPS) full.splice(i, 0, { x: b.x, y: a.y });
   }
-  const cost = dist.get(found)!;
+  const cost = dist[found]!;
 
-  for (let i = 1; i < full.length; i++) o.used?.add(key(full[i - 1]!.x, full[i - 1]!.y, full[i]!.x, full[i]!.y));
+  for (let i = 1; i < full.length; i++) o.used?.add(full[i - 1]!.x, full[i - 1]!.y, full[i]!.x, full[i]!.y);
 
   return { pts: simplify(full), cost };
 };

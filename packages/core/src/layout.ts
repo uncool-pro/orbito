@@ -1,30 +1,38 @@
-import { orthoPath } from './flowgraph.ts';
-import { targetsOf } from './links.ts';
+import { buildDiagram, diagramFeatures, diagramInputFor } from './diagram.ts';
+import type {
+  DiagramCards,
+  DiagramEdge,
+  DiagramField,
+  DiagramInput,
+  DiagramNode,
+  DiagramSpace,
+  Pt,
+} from './diagram.ts';
 import type { Hotspot, LinkMap } from './links.ts';
-import type { Flow, Screen, Viewport } from './model.ts';
+import { screenName } from './model.ts';
+import type { Page, Screen, Viewport } from './model.ts';
 
 /**
- * Board geometry, in world units (1 unit = 1 CSS px at zoom 100%).
+ * The board, in world units (1 unit = 1 CSS px at zoom 100%): where each card and arrow is.
  *
- *   lane name | card  card  card ...
+ * The board is the flows diagram drawn with live screens. It is laid out by the same engine as the Flows view
+ * (`diagram.ts`): one field per feature (a happy flow, with the alternative and error flows that leave it), the main
+ * path in one row, states
+ * under their step, an alternative or error flow a branch one row lower, loops in a channel above the row, ways into
+ * other features as exit cards (one feature) or dashed arrows between fields (the page), gaps that follow the structure.
+ * What the board adds is the cards: each screen keeps its own size (a phone and a web page differ), the arrows start
+ * beside the element that triggers them, every arrow carries its label, and the spacing leaves room for the interface
+ * of a card above and below it (the version switch, the "In review" tag).
  *
- * Every lane has a channel above its cards (arrows that skip forward) and one below (arrows that go back, and stubs for
- * targets outside the lane). Arrows between neighbours run straight, starting at the height of the element that triggers them.
+ * Nothing here knows about changes to approve: the flows and links it gets are the ones the view draws
+ * (`changes(...).view(...)`).
  */
 export const G = {
-  laneLabelW: 280,
   cardPad: 10,
   cardHead: 46,
-  colGap: 140,
-  chTop: 120,
-  chBottom: 160,
-  laneGap: 40,
   /** Height a device frame gets on the board; page frames get a fixed width instead. */
   deviceFrameH: 360,
   pageFrameW: 440,
-  levelStep: 14,
-  maxLevel: 6,
-  radius: 10,
 } as const;
 
 export type CardSize = { scale: number; frameW: number; frameH: number; w: number; h: number };
@@ -37,11 +45,47 @@ export const cardSize = (vp: Viewport): CardSize => {
   return { scale, frameW, frameH, w: frameW + G.cardPad * 2, h: G.cardHead + frameH + G.cardPad * 2 };
 };
 
+/**
+ * The interface a card carries outside its box, which arrows and other cards keep clear of: the version switch above it
+ * (`.pd-card__switch`, 22 high, 26 above the card, and a little air) and the "In review" tag under its screen (12 below the screen, 20
+ * high, so 22 under the card). The engine lays out the card with these bands; the card itself is drawn without them.
+ */
+const UI_ABOVE = 34;
+const UI_BELOW = 24;
+
+/** Room on the board: live screens with a title row, labels in the board's bigger type. */
+const BOARD_SPACE: Partial<DiagramSpace> = {
+  out: 120,
+  pad: 48,
+  headH: 56,
+  headGap: 28,
+  headText: 18 / 13,
+  stateGap: 56,
+  stateGapLabelled: 64,
+  bandGap: 100,
+  laneTop: 24,
+  laneTopLabelled: 36,
+  fieldGap: 160,
+  rowWidth: 4000,
+  // a web page counts as a little more than a phone in the gaps, so a run of web pages stays tight
+  unitMax: 240,
+  labelH: 28,
+  labelText: 15 / 12,
+};
+const EXIT_CARD = { w: 240, h: 72 };
+
+/** A screen on the board. */
 export type Card = {
   key: string;
-  laneKey: string;
-  idx: number;
   screenId: string;
+  /** The feature (field) it is drawn in: the key of the feature's main flow. */
+  field: string;
+  /** A step of a path, or another look of a step drawn under it. */
+  kind: 'step' | 'state';
+  /** The small tag of a state: `Empty`, `State`, `Error`, `Loop`. */
+  tag?: string;
+  /** The flows this screen is in. */
+  flows: string[];
   x: number;
   y: number;
   w: number;
@@ -50,244 +94,179 @@ export type Card = {
   frame: { x: number; y: number; w: number; h: number; scale: number };
 };
 
-export type EdgeKind = 'next' | 'skip' | 'back';
-export type Edge = {
-  id: string;
-  kind: EdgeKind;
-  fromCard: string;
-  toCard: string;
-  from: string;
-  to: string;
-  d: string;
-  label: string;
-  mid: { x: number; y: number };
-};
-export type Stub = { cardKey: string; x: number; y: number; targets: string[] };
-export type Lane = {
-  key: string;
-  flowKey: string;
-  name: string;
-  y: number;
-  h: number;
-  w: number;
-  cards: Card[];
-};
 export type BoardLayout = {
-  lanes: Lane[];
-  cards: Card[];
-  edges: Edge[];
-  stubs: Stub[];
   w: number;
   h: number;
+  /** One per feature, with the dark card of its name. */
+  fields: DiagramField[];
+  cards: Card[];
+  /** Cards that lead into another feature (when the board shows one feature). */
+  exits: DiagramNode[];
+  /**
+   * Small cards of screens another feature draws live (`ref.field` is that feature): a feature that passes through a
+   * screen keeps its place in the row and its arrows, and a click there goes to the live card.
+   */
+  refs: DiagramNode[];
+  /** Right-angle arrows: `from` and `to` are screen ids, or an exit card's id. */
+  edges: DiagramEdge[];
 };
 
-export type LayoutInput = {
-  flows: Flow[];
-  screens: Map<string, Screen>;
+export type BoardInput = {
+  /** Every page of the project: a link to a screen another page shows is not a missing piece of this one. */
+  pages: readonly Page[];
+  /** The page, with its flows as the view draws them. */
+  page: Page;
+  /** One feature only: the one this flow is in. */
+  flowKey?: string;
+  screens: ReadonlyMap<string, Screen>;
   viewports: Record<string, Viewport>;
-  links: LinkMap;
+  defaultViewport?: string;
+  /** The links the probe found (as the view draws them); `null` while it runs. */
+  links: LinkMap | null;
+  /** Navigation most screens repeat: no arrows are drawn to it. */
+  shared?: Set<string>;
+  /** Width in px of a text at 12 px. */
+  measure?: (text: string) => number;
+  /**
+   * Which cards carry interface above them (the version switch) and below them (the "In review" tag). Every card is laid
+   * out with room for both, so a row stays level; an arrow into a card without one ends at the card, not in the empty
+   * room. Nothing: every card has both.
+   */
+  ui?: (screen: string) => { above: boolean; below: boolean };
 };
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const EVERYTHING = { states: true, loops: true, errors: true, other: true };
 
-/** Rounded orthogonal path: vertical from (x1,y1) to the channel at `yy`, across, vertical to (x2,y2). */
-const channelPath = (x1: number, y1: number, x2: number, y2: number, yy: number) => {
-  const r = Math.min(G.radius, Math.abs(x2 - x1) / 2);
-  const dir = Math.sign(x2 - x1) || 1;
-  const vy1 = Math.sign(yy - y1) || 1;
-  const vy2 = Math.sign(y2 - yy) || 1;
+/** The input of the diagram engine for a board: the same one `orbito check flows` and the Flows view build. */
+const inputOf = (b: BoardInput): DiagramInput =>
+  diagramInputFor(b.pages, b.page, {
+    links: b.links,
+    shared: b.shared,
+    measure: b.measure,
+    exists: (id) => b.screens.has(id),
+    nameOf: (id) => {
+      const s = b.screens.get(id);
 
-  return `M${x1} ${y1} L${x1} ${yy - vy1 * r} Q${x1} ${yy} ${x1 + dir * r} ${yy} L${x2 - dir * r} ${yy} Q${x2} ${yy} ${x2} ${yy + vy2 * r} L${x2} ${y2}`;
-};
-
-/** Assigns channel levels so arcs whose spans overlap never share a level. Shorter arcs get the lower (closer) levels. */
-const assignLevels = <T extends { lo: number; hi: number }>(arcs: T[]): Map<T, number> => {
-  const placed: { lo: number; hi: number; level: number }[] = [];
-  const out = new Map<T, number>();
-
-  [...arcs]
-    .sort((a, b) => a.hi - a.lo - (b.hi - b.lo) || a.lo - b.lo)
-    .forEach((a) => {
-      let level = 0;
-
-      while (level < G.maxLevel && placed.some((p) => p.level === level && a.lo < p.hi && p.lo < a.hi)) level++;
-      placed.push({ lo: a.lo, hi: a.hi, level });
-      out.set(a, level);
-    });
-
-  return out;
-};
-
-const firstHotspot = (links: LinkMap, from: string, to: string): Hotspot | undefined =>
-  (links[from] ?? []).filter((h) => h.to === to).sort((a, b) => a.y - b.y)[0];
-
-const makeCard = (laneKey: string, idx: number, screen: Screen, vp: Viewport, x: number, y: number): Card => {
-  const s = cardSize(vp);
-
-  return {
-    key: `${laneKey}:${screen.id}:${idx}`,
-    laneKey,
-    idx,
-    screenId: screen.id,
-    x,
-    y,
-    w: s.w,
-    h: s.h,
-    frame: { x: x + G.cardPad, y: y + G.cardHead + G.cardPad, w: s.frameW, h: s.frameH, scale: s.scale },
-  };
-};
-
-export const computeLayout = ({ flows, screens, viewports, links }: LayoutInput): BoardLayout => {
-  const lanes: Lane[] = [];
-  const edges: Edge[] = [];
-  const stubs: Stub[] = [];
-  const vpOf = (s: Screen): Viewport => viewports[s.viewport ?? ''] ?? viewports.mobile ?? Object.values(viewports)[0]!;
-  let cursor = 0;
-
-  /** Arrows between the cards of one lane. */
-  const wire = (lane: Lane) => {
-    const { cards } = lane;
-
-    if (!cards.length) return;
-    const top = cards[0]!.y;
-    const bottom = Math.max(...cards.map((c) => c.y + c.h));
-    type Arc = { from: Card; to: Card; lo: number; hi: number; label: string };
-    const skips: Arc[] = [];
-    const backs: Arc[] = [];
-
-    cards.forEach((c) => {
-      const outside: string[] = [];
-
-      targetsOf(links, c.screenId).forEach((t) => {
-        const label = firstHotspot(links, c.screenId, t)?.label ?? '';
-        // the same screen can appear twice in a lane: prefer the nearest occurrence ahead of the source
-        const inLane = cards
-          .filter((o) => o.screenId === t)
-          .sort((a, b) => (a.idx > c.idx ? 0 : 1) - (b.idx > c.idx ? 0 : 1) || a.idx - b.idx)[0];
-
-        if (inLane) {
-          const arc = { from: c, to: inLane, lo: Math.min(c.idx, inLane.idx), hi: Math.max(c.idx, inLane.idx), label };
-
-          if (inLane.idx === c.idx + 1) {
-            const h = firstHotspot(links, c.screenId, t);
-            const sy = h
-              ? h.belowFold
-                ? c.frame.y + c.frame.h - 8
-                : c.frame.y + (h.y + h.h / 2) * c.frame.scale
-              : c.frame.y + c.frame.h / 2;
-            const y1 = clamp(sy, c.frame.y + 6, c.frame.y + c.frame.h - 6);
-            const x1 = c.x + c.w;
-            const x2 = inLane.x;
-            const y2 = clamp(y1, inLane.frame.y + 12, inLane.frame.y + inLane.frame.h - 12);
-            const mx = (x1 + x2) / 2;
-
-            edges.push({
-              id: `${lane.key}>n${edges.length}`,
-              kind: 'next',
-              fromCard: c.key,
-              toCard: inLane.key,
-              from: c.screenId,
-              to: t,
-              label,
-              d: orthoPath([
-                [x1, y1],
-                [mx, y1],
-                [mx, y2],
-                [x2 - 1, y2],
-              ]),
-              mid: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 },
-            });
-          } else if (inLane.idx > c.idx) skips.push(arc);
-          else backs.push(arc);
-        } else outside.push(t);
-      });
-      if (outside.length) stubs.push({ cardKey: c.key, x: c.x + c.w - 28, y: c.y + c.h, targets: outside });
-    });
-
-    // spread arc end points along the card edges, ordered by where the other end is, so lines do not cross at the card
-    const spread = (arcs: Arc[], edge: 'top' | 'bottom', from: number, to: number) => {
-      const ports = new Map<Card, { arc: Arc; end: 's' | 't'; other: number }[]>();
-      const add = (c: Card, p: { arc: Arc; end: 's' | 't'; other: number }) =>
-        (ports.get(c) ?? ports.set(c, []).get(c)!).push(p);
-
-      arcs.forEach((a) => {
-        add(a.from, { arc: a, end: 's', other: a.to.x });
-        add(a.to, { arc: a, end: 't', other: a.from.x });
-      });
-      const xOf = new Map<string, number>();
-
-      ports.forEach((list, c) => {
-        list.sort((a, b) => a.other - b.other);
-        list.forEach((p, i) =>
-          xOf.set(`${arcs.indexOf(p.arc)}${p.end}`, c.x + c.w * (from + ((to - from) * (i + 1)) / (list.length + 1))),
-        );
-      });
-      const levels = assignLevels(arcs);
-
-      arcs.forEach((a, i) => {
-        const xs = xOf.get(`${i}s`)!;
-        const xt = xOf.get(`${i}t`)!;
-        const level = levels.get(a)!;
-        const y1 = edge === 'top' ? a.from.y : a.from.y + a.from.h;
-        const y2 = edge === 'top' ? a.to.y : a.to.y + a.to.h;
-        const yy = edge === 'top' ? top - 26 - level * G.levelStep : bottom + 56 + level * G.levelStep;
-
-        edges.push({
-          id: `${lane.key}>${edge === 'top' ? 's' : 'b'}${edges.length}`,
-          kind: edge === 'top' ? 'skip' : 'back',
-          fromCard: a.from.key,
-          toCard: a.to.key,
-          from: a.from.screenId,
-          to: a.to.screenId,
-          label: a.label,
-          d: channelPath(xs, y1, xt, y2, yy),
-          mid: { x: (xs + xt) / 2, y: yy },
-        });
-      });
-    };
-
-    spread(skips, 'top', 0.2, 0.8);
-    spread(backs, 'bottom', 0.1, 0.7);
-  };
-
-  flows.forEach((flow) => {
-    const laneY = cursor;
-    const cards: Card[] = [];
-    let x = G.laneLabelW;
-
-    flow.screens.forEach((id) => {
-      const s = screens.get(id);
-
-      if (!s) return;
-      const card = makeCard(flow.key, cards.length, s, vpOf(s), x, laneY + G.chTop);
-
-      cards.push(card);
-      x += card.w + G.colGap;
-    });
-    const cardsH = Math.max(0, ...cards.map((c) => c.h));
-    const lane: Lane = {
-      key: flow.key,
-      flowKey: flow.key,
-      name: flow.name,
-      y: laneY,
-      h: G.chTop + cardsH + G.chBottom,
-      w: x,
-      cards,
-    };
-
-    lanes.push(lane);
-    wire(lane);
-    cursor += lane.h + G.laneGap;
+      return s ? screenName(s) : id;
+    },
   });
 
-  const cards = lanes.flatMap((l) => l.cards);
+/** The features of a page as the board draws them, one field each: for the left panel, so both always agree. */
+export const boardFeatures = (b: Omit<BoardInput, 'flowKey'>): { key: string; name: string; flows: string[] }[] =>
+  diagramFeatures(inputOf(b));
+
+/** The element a link starts from: the first one (top to bottom) that leads to the target. */
+const trigger = (links: LinkMap | null, from: string, to: string): Hotspot | undefined =>
+  [...(links?.[from] ?? [])].filter((h) => h.to === to).sort((a, b) => a.y - b.y || a.x - b.x)[0];
+
+/**
+ * An arrow that meets a card on its top or bottom edge, where the card has no interface, is drawn on to the card itself:
+ * it never starts or ends in the empty room kept for a version switch or a tag.
+ */
+const toTheCard = (e: DiagramEdge, nodes: DiagramNode[], ui: BoardInput['ui']): DiagramEdge => {
+  if (!ui || e.pts.length < 2) return e;
+  const pts = e.pts.map((p) => ({ ...p }));
+  const end = (i: number, j: number, id: string) => {
+    const n = nodes.find((q) => q.id === id);
+
+    if (!n || n.kind === 'exit' || n.ref) return;
+    const p = pts[i]!;
+    const q = pts[j]!;
+    const has = ui(n.screen);
+
+    if (Math.abs(q.x - p.x) > 0.5) return;
+    if (Math.abs(p.y - n.y) < 0.5 && !has.above) p.y += UI_ABOVE;
+    else if (Math.abs(p.y - (n.y + n.h)) < 0.5 && !has.below) p.y -= UI_BELOW;
+  };
+
+  end(0, 1, e.from);
+  end(pts.length - 1, pts.length - 2, e.to);
+
+  return { ...e, pts };
+};
+
+/** Lays the board out: every card and arrow of a page (or of one feature), from the structure of its flows. */
+export const layoutBoard = (b: BoardInput): BoardLayout => {
+  const vpOf = (s: Screen): Viewport =>
+    b.viewports[s.viewport ?? b.defaultViewport ?? ''] ?? b.viewports.mobile ?? Object.values(b.viewports)[0]!;
+  const sizes = new Map<string, CardSize>();
+  const sizeOf = (id: string): CardSize => {
+    const known = sizes.get(id);
+
+    if (known) return known;
+    const s = b.screens.get(id);
+    const size = cardSize(s ? vpOf(s) : (b.viewports.mobile ?? Object.values(b.viewports)[0]!));
+
+    sizes.set(id, size);
+
+    return size;
+  };
+  // the element that triggers a link, in the card's coordinates: an element below the first screenful sits at its foot
+  const anchor = (from: string, to: string): Pt | undefined => {
+    const h = trigger(b.links, from, to);
+
+    if (!h) return undefined;
+    const s = sizeOf(from);
+    const y = h.belowFold ? s.frameH - 8 : (h.y + h.h / 2) * s.scale;
+
+    return {
+      x: G.cardPad + Math.min(s.frameW, Math.max(0, (h.x + h.w / 2) * s.scale)),
+      y: G.cardHead + G.cardPad + Math.min(s.frameH - 6, Math.max(6, y)),
+    };
+  };
+  // the engine lays out each card with the bands of its interface (see UI_ABOVE)
+  const boxOf = (id: string) => {
+    const s = sizeOf(id);
+
+    return { w: s.w, h: UI_ABOVE + s.h + UI_BELOW };
+  };
+  const anchorInBox = (from: string, to: string): Pt | undefined => {
+    const p = anchor(from, to);
+
+    return p && { x: p.x, y: p.y + UI_ABOVE };
+  };
+  const cards: DiagramCards = {
+    size: boxOf,
+    exit: EXIT_CARD,
+    anchor: anchorInBox,
+    space: BOARD_SPACE,
+    labels: 'all',
+  };
+  const d0 = buildDiagram(inputOf(b), {
+    level: b.flowKey ? 'feature' : 'page',
+    flowKey: b.flowKey,
+    show: EVERYTHING,
+    cards,
+  });
+
+  const d = { ...d0, edges: d0.edges.map((e) => toTheCard(e, d0.nodes, b.ui)) };
 
   return {
-    lanes,
-    cards,
-    edges,
-    stubs,
-    w: Math.max(0, ...lanes.map((l) => l.w)),
-    h: Math.max(0, cursor - G.laneGap),
+    w: d.w,
+    h: d.h,
+    fields: d.fields,
+    cards: d.nodes
+      .filter((n) => n.kind !== 'exit' && !n.ref)
+      .map((n) => {
+        const s = sizeOf(n.screen);
+        const y = n.y + UI_ABOVE;
+
+        return {
+          key: `${n.field}:${n.screen}`,
+          screenId: n.screen,
+          field: n.field,
+          kind: n.kind === 'state' ? 'state' : 'step',
+          ...(n.tag ? { tag: n.tag } : {}),
+          flows: n.flows,
+          x: n.x,
+          y,
+          w: s.w,
+          h: s.h,
+          frame: { x: n.x + G.cardPad, y: y + G.cardHead + G.cardPad, w: s.frameW, h: s.frameH, scale: s.scale },
+        };
+      }),
+    exits: d.nodes.filter((n) => n.kind === 'exit'),
+    refs: d.nodes.filter((n) => n.ref),
+    edges: d.edges,
   };
 };
