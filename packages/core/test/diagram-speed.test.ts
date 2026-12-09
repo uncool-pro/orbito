@@ -46,11 +46,14 @@ describe('the board of a big page', () => {
     const big = featuresPage(120);
     const ids = new Set(big.input.flows.flatMap((f) => [...f.screens, ...(f.states ?? []).map((s) => s.screen)]));
     const screens = new Map(
-      [...ids].map((id) => [id, { id, title: id, viewport: 'mobile', file: `${id}.tsx`, component: null }]),
+      [...ids].map((id) => [
+        id,
+        { id, title: id, viewport: big.web(id) ? 'desktop' : 'mobile', file: `${id}.tsx`, component: null },
+      ]),
     );
     const page = { key: 'p', name: 'P', flows: big.input.flows };
     const run = () =>
-      layoutBoard({ pages: [page], page, screens, viewports: BUILT_IN_VIEWPORTS, links: big.input.links });
+      layoutBoard({ pages: [page], page, screens, viewports: BUILT_IN_VIEWPORTS, links: big.input.links, ui: big.ui });
 
     run();
     let worst = 0;

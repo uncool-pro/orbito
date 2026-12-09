@@ -309,15 +309,26 @@ describe('layoutBoard: the board is the flows diagram with live screens', () => 
   it.each([20, 60])(
     'lays out a page of %i screens that reads: no card on a card, no arrow through one, no label on anything',
     (n) => {
+      // shared screens (small cards), web pages among the phones, a hint and cards with a change on them
       const big = featuresPage(n);
       const all = new Map(
         [...new Set(big.input.flows.flatMap((f) => [...f.screens, ...(f.states ?? []).map((s) => s.screen)]))].map(
-          (id) => [id, screen(id)],
+          (id) => [id, screen(id, big.web(id) ? 'desktop' : 'mobile')],
         ),
       );
-      const l = board(big.input.flows, big.input.links, undefined, all);
+      const page = { key: 'p', name: 'P', flows: big.input.flows };
+      const l = layoutBoard({
+        pages: [page],
+        page,
+        screens: all,
+        viewports: BUILT_IN_VIEWPORTS,
+        links: big.input.links,
+        ui: big.ui,
+      });
 
       expect(l.cards.length).toBeGreaterThanOrEqual(n);
+      expect(l.refs.length).toBeGreaterThan(0);
+      expect(new Set(l.cards.map((c) => c.w)).size).toBeGreaterThan(1);
       for (let i = 0; i < l.cards.length; i++)
         for (let j = i + 1; j < l.cards.length; j++) expect(overlap(l.cards[i]!, l.cards[j]!)).toBe(false);
       expect(checkDiagram(asDiagram(l)).map((i) => i.message)).toEqual([]);
