@@ -326,6 +326,44 @@ describe('hints', () => {
     expect(node(hinted, 'c').y).toBeGreaterThan(node(plain, 'c').y);
   });
 
+  it('that would put a card over another are left out, and said as info', () => {
+    // c to the first column of the second row, where the state of a stands
+    const hinted: Flow[] = [
+      {
+        key: 'A',
+        name: 'Flow',
+        screens: ['a', 'b', 'c'],
+        states: [{ screen: 's', of: 'a' }],
+        layout: { place: { c: { col: 0, row: 1 } } },
+      },
+    ];
+    const d = feature(hinted);
+    const plain = feature([{ ...hinted[0]!, layout: undefined }]);
+
+    expect(checkDiagram(d)).toEqual([]);
+    expect(node(d, 'c')).toMatchObject({ x: node(plain, 'c').x, y: node(plain, 'c').y });
+    expect(checkFlows(input(hinted)).warnings).toContainEqual(
+      expect.objectContaining({ kind: 'blocked-hint', severity: 'info', screen: 'c' }),
+    );
+  });
+
+  it('move a screen with its states', () => {
+    const hinted: Flow[] = [
+      {
+        key: 'A',
+        name: 'Flow',
+        screens: ['a', 'b', 'c'],
+        states: [{ screen: 's', of: 'c' }],
+        layout: { place: { c: { col: 3 } } },
+      },
+    ];
+    const d = feature(hinted);
+
+    expect(node(d, 's').x).toBe(node(d, 'c').x);
+    expect(node(d, 's').y).toBeGreaterThan(node(d, 'c').y);
+    expect(checkDiagram(d)).toEqual([]);
+  });
+
   it('that name an unknown screen are a warning, not a crash', () => {
     const d = feature(flows({ place: { nope: { col: 1 } } }));
 

@@ -132,7 +132,7 @@ const FIELD_GAP = 1.5; // between features
 const MAX_LABEL = 26;
 
 export type DiagramWarning = {
-  kind: 'missing-screen' | 'bad-state' | 'unknown-hint' | 'unshown-link' | 'undrawn-link';
+  kind: 'missing-screen' | 'bad-state' | 'unknown-hint' | 'blocked-hint' | 'unshown-link' | 'undrawn-link';
   /** `warning`: the structure no longer matches the project. `info`: something to know, nothing is wrong. */
   severity: 'warning' | 'info';
   message: string;
@@ -734,6 +734,8 @@ type Local = {
   rowTops: number[];
   lanePitch: number[];
   laneOffset: number[];
+  /** Screens whose layout hint was left out: the cell it names would put the card (or its states) over another. */
+  blocked: string[];
 };
 
 /** A label's capsule: its text, its padding, and a clock (an icon of the text's size and a gap) on a way taken by itself. */
@@ -949,23 +951,33 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
       put(n.id, { x: src.x, y, w: EW, h: EH });
     }
   }
-  // hints: put a screen at a cell of the grid
+  // hints: put a screen at a cell of the grid, its states with it. A cell that would put them over another card is left
+  // out (and reported), never drawn on top of it
   const colPitch = W + gap(NORMAL);
   const rowPitch = H + 40;
   const mainTop = rowTops[0] ?? 0;
+  const blocked: string[] = [];
 
-  for (const [id, cell] of Object.entries(g.place)) {
+  for (const [screen, cell] of Object.entries(g.place)) {
+    const id = idOf(screen);
     const r = rects.get(id);
 
     if (!r) continue;
-    rects.set(id, {
-      ...r,
-      x: cell.col !== undefined ? cell.col * colPitch : r.x,
-      y: cell.row !== undefined ? mainTop + cell.row * rowPitch : r.y,
+    const dx = (cell.col !== undefined ? cell.col * colPitch : r.x) - r.x;
+    const dy = (cell.row !== undefined ? mainTop + cell.row * rowPitch : r.y) - r.y;
+    const moving = new Set([id, ...statesOf(id).map((s) => s.id)].filter((x) => rects.has(x)));
+    const moved = [...moving].map((x) => {
+      const q = rects.get(x)!;
+
+      return [x, { ...q, x: q.x + dx, y: q.y + dy }] as const;
     });
+    const over = moved.some(([, q]) => [...rects].some(([o, p]) => !moving.has(o) && rectsOverlap(q, p, 14)));
+
+    if (over) blocked.push(screen);
+    else for (const [x, q] of moved) rects.set(x, q);
   }
 
-  return { rects, lanes, rowTops, lanePitch, laneOffset };
+  return { rects, lanes, rowTops, lanePitch, laneOffset, blocked };
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1732,7 +1744,19 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     edges: routed,
     counts,
     screens,
-    warnings: [...structure.warnings],
+    warnings: [
+      ...structure.warnings,
+      ...placements.flatMap((p) =>
+        p.local.blocked.map(
+          (screen): DiagramWarning => ({
+            kind: 'blocked-hint',
+            severity: 'info',
+            screen,
+            message: `${p.g.key}: the layout hint for "${screen}" would put it over another card, so it is drawn where the flow puts it`,
+          }),
+        ),
+      ),
+    ],
     level,
   };
 };
