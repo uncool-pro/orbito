@@ -302,3 +302,28 @@ test.describe('the board as a diagram', () => {
     expect(tag!.x + tag!.width).toBeLessThanOrEqual(frame!.x + frame!.width);
   });
 });
+
+test('the parts the pointer lights stand straight in the world, where the light looks for them', async ({ page }) => {
+  // notation/light.ts indexes only the world's direct children and the arrow layer's: a part drawn inside a wrapper of
+  // its own would never light up, without an error
+  const loose = () =>
+    page.locator('.pd-world').evaluate((world) =>
+      [...world.querySelectorAll('[data-pd-edge], [data-pd-card], [data-pd-ref]')]
+        .filter((el) => !el.closest('[data-pd-content]'))
+        .filter((el) => {
+          const up = el.parentElement;
+
+          return !(up === world || (up?.classList.contains('pd-svg') && up.parentElement === world));
+        })
+        .map((el) => el.outerHTML.slice(0, 80)),
+    );
+
+  await approved(page);
+  await open(page, '#/board/plants');
+  expect(await page.locator('.pd-world [data-pd-ref]').count()).toBeGreaterThan(0);
+  expect(await loose()).toEqual([]);
+  await page.goto('/#/flows/plants');
+  await expect(page.locator('.pd-world .pd-dg-card').first()).toBeVisible();
+  await expect(page.locator('.pd-world [data-pd-edge]').first()).toBeAttached();
+  expect(await loose()).toEqual([]);
+});

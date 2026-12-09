@@ -10,7 +10,9 @@ import { useT } from '../i18n';
  * board (each card a live screen). The fields behind the features, their dark name cards, the cards that lead into
  * another feature, the small cards of screens another feature draws, the arrows and their labels. Styles in
  * `styles/diagram.css`; the board's bigger type in `styles/board.css` under `.pd-board--live`. What lights up under the
- * pointer is `light.ts`.
+ * pointer is `light.ts`, which reads only the world's direct children and the children of its arrow layer (`.pd-svg`):
+ * every part here renders as a fragment straight into the world, never inside a wrapper of its own, or the pointer
+ * lights nothing in it, without an error (`e2e/board-diagram.spec.ts` checks it on the board and in Flows).
  */
 
 export const hueClass = (hue: string) => `pd-dg-hue--${hue}`;
@@ -94,7 +96,7 @@ export const Arrows = ({
  * An arrow's label: a capsule with its text, a clock first on a way the screen takes by itself, and the whole text as
  * its tooltip when it is shortened.
  */
-export const EdgeLabel = ({ edge, className }: { edge: DiagramEdge; className: string }) => {
+const EdgeLabel = ({ edge, className }: { edge: DiagramEdge; className: string }) => {
   const t = useT();
   const r = edge.labelRect!;
   const wait = edge.wait ? t.byItself(edge.wait.after ? Math.round(edge.wait.after / 100) / 10 : undefined) : undefined;
