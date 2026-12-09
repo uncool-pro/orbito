@@ -1,7 +1,8 @@
 // The layout engine's whole output, saved as JSON to prove that a refactor changes nothing: every field, card, arrow
 // (with every point), label and warning of `buildDiagram` (the Flows view) and `layoutBoard` (the board, Approved and
 // Latest), for every page and every feature of the projects captured by `capture.ts`, and for the synthetic pages of the
-// tests. Byte for byte: a refactor must leave every file the same.
+// tests, under every combination of the Show filter. Byte for byte: a refactor must leave every file the same. The
+// repository keeps a smaller version of this as a test, packages/viewer/test/layout-golden.test.ts.
 //
 //   node scripts/golden/snapshot.ts --out <folder> --label before [--fixtures <folder>/<label>/fixtures]
 //   node scripts/golden/snapshot.ts --out <folder> --label after --compare before
@@ -27,8 +28,17 @@ import {
   SHOW_PAGE,
   sharedTargets,
 } from '../../packages/core/src/index.ts';
-import type { BoardInput, ChangeView, DiagramInput, LinkMap, Page, Screen } from '../../packages/core/src/index.ts';
+import type {
+  BoardInput,
+  ChangeView,
+  DiagramInput,
+  DiagramShow,
+  LinkMap,
+  Page,
+  Screen,
+} from '../../packages/core/src/index.ts';
 import { featuresPage, oneFeature } from '../../packages/core/test/synthetic.ts';
+import { cardUi } from '../../packages/viewer/src/board/view.ts';
 
 const { values } = parseArgs({
   options: {
@@ -42,6 +52,15 @@ if (!values.out) throw new Error('--out <folder> is required');
 const base = resolve(values.out);
 const fixtures = resolve(values.fixtures ?? join(base, 'fixtures'));
 const ALL = { states: true, loops: true, errors: true, other: true };
+/** Every combination of the Show filter: each group shown or hidden on its own. */
+const EVERY_SHOW: DiagramShow[] = Array.from({ length: 16 }, (_, i) => ({
+  states: !!(i & 1),
+  loops: !!(i & 2),
+  errors: !!(i & 4),
+  other: !!(i & 8),
+}));
+const showName = (s: DiagramShow) =>
+  (['states', 'loops', 'errors', 'other'] as const).map((k) => (s[k] ? k : `no-${k}`)).join('_');
 const results = new Map<string, unknown>();
 const save = (key: string, value: unknown) => results.set(key, value);
 
@@ -63,6 +82,15 @@ const flowsOf = (name: string, pages: Page[], env: Pick<DiagramInput, 'exists' |
         save(`${at}/${key}`, buildDiagram(input, { level: 'feature', flowKey: key, show: SHOW_FEATURE }));
         save(`${at}/${key}-all`, buildDiagram(input, { level: 'feature', flowKey: key, show: ALL }));
       }
+    // every combination of the Show filter, at the page and for each feature (the Flows view toggles each group)
+    for (const show of EVERY_SHOW) {
+      save(`${at}/show/page-${showName(show)}`, buildDiagram(input, { level: 'page', show }));
+      for (const f of diagramFeatures(input))
+        save(
+          `${at}/show/${f.key}-${showName(show)}`,
+          buildDiagram(input, { level: 'feature', flowKey: f.flows[0]!, show }),
+        );
+    }
   }
 };
 
@@ -73,15 +101,8 @@ const boardOf = (name: string, pages: Page[], screens: Map<string, Screen>, link
 
   for (const view of ['approved', 'latest'] as ChangeView[]) {
     const inView = ch.view(view, {});
-    const ui = (id: string) => {
-      const latest = view === 'latest';
-      const entry = latest ? ch.of(id) : undefined;
-
-      return {
-        above: (latest && inView.placeOf(id) !== undefined) || (!!entry && !entry.screen.replaces),
-        below: !!entry,
-      };
-    };
+    // the interface each card carries, as the board works it out
+    const ui = cardUi(ch, view, inView);
     const room = (id: string) => ch.touching(id).length > 0;
 
     for (const page of pages) {
@@ -145,6 +166,15 @@ for (const [key, s, flowKey] of [
   save(`synthetic/${key}/check-flows`, checkFlows(s.input));
   for (const f of diagramFeatures(s.input))
     save(`synthetic/${key}/${f.key}-all`, buildDiagram(s.input, { level: 'feature', flowKey: f.flows[0], show: ALL }));
+  if (s.count <= 40)
+    for (const show of EVERY_SHOW) {
+      save(`synthetic/${key}/show/page-${showName(show)}`, buildDiagram(s.input, { level: 'page', show }));
+      for (const f of diagramFeatures(s.input))
+        save(
+          `synthetic/${key}/show/${f.key}-${showName(show)}`,
+          buildDiagram(s.input, { level: 'feature', flowKey: f.flows[0]!, show }),
+        );
+    }
   if (flowKey)
     save(`synthetic/${key}/feature`, buildDiagram(s.input, { level: 'feature', flowKey, show: SHOW_FEATURE }));
   const board = { pages: [page], page, screens, viewports: BUILT_IN_VIEWPORTS, links: s.links };
