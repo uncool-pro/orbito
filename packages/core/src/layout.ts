@@ -16,7 +16,8 @@ import type { Page, Screen, Viewport } from './model.ts';
  * The board, in world units (1 unit = 1 CSS px at zoom 100%): where each card and arrow is.
  *
  * The board is the flows diagram drawn with live screens. It is laid out by the same engine as the Flows view
- * (`diagram.ts`): one field per feature (the flows of a page that share a screen), the main path in one row, states
+ * (`diagram.ts`): one field per feature (a happy flow, with the alternative and error flows that leave it), the main
+ * path in one row, states
  * under their step, an alternative or error flow a branch one row lower, loops in a channel above the row, ways into
  * other features as exit cards (one feature) or dashed arrows between fields (the page), gaps that follow the structure.
  * What the board adds is the cards: each screen keeps its own size (a phone and a web page differ), the arrows start
@@ -99,6 +100,11 @@ export type BoardLayout = {
   cards: Card[];
   /** Cards that lead into another feature (when the board shows one feature). */
   exits: DiagramNode[];
+  /**
+   * Small cards of screens another feature draws live (`ref.field` is that feature): a feature that passes through a
+   * screen keeps its place in the row and its arrows, and a click there goes to the live card.
+   */
+  refs: DiagramNode[];
   /** Right-angle arrows: `from` and `to` are screen ids, or an exit card's id. */
   edges: DiagramEdge[];
 };
@@ -119,6 +125,12 @@ export type BoardInput = {
   shared?: Set<string>;
   /** Width in px of a text at 12 px. */
   measure?: (text: string) => number;
+  /**
+   * Which cards carry interface above them (the version switch) and below them (the "In review" tag). Every card is laid
+   * out with room for both, so a row stays level; an arrow into a card without one ends at the card, not in the empty
+   * room. Nothing: every card has both.
+   */
+  ui?: (screen: string) => { above: boolean; below: boolean };
 };
 
 const EVERYTHING = { states: true, loops: true, errors: true, other: true };
@@ -144,6 +156,32 @@ export const boardFeatures = (b: Omit<BoardInput, 'flowKey'>): { key: string; na
 /** The element a link starts from: the first one (top to bottom) that leads to the target. */
 const trigger = (links: LinkMap | null, from: string, to: string): Hotspot | undefined =>
   [...(links?.[from] ?? [])].filter((h) => h.to === to).sort((a, b) => a.y - b.y || a.x - b.x)[0];
+
+/**
+ * An arrow that meets a card on its top or bottom edge, where the card has no interface, is drawn on to the card itself:
+ * it never starts or ends in the empty room kept for a version switch or a tag.
+ */
+const toTheCard = (e: DiagramEdge, nodes: DiagramNode[], ui: BoardInput['ui']): DiagramEdge => {
+  if (!ui || e.pts.length < 2) return e;
+  const pts = e.pts.map((p) => ({ ...p }));
+  const end = (i: number, j: number, id: string) => {
+    const n = nodes.find((q) => q.id === id);
+
+    if (!n || n.kind === 'exit' || n.ref) return;
+    const p = pts[i]!;
+    const q = pts[j]!;
+    const has = ui(n.screen);
+
+    if (Math.abs(q.x - p.x) > 0.5) return;
+    if (Math.abs(p.y - n.y) < 0.5 && !has.above) p.y += UI_ABOVE;
+    else if (Math.abs(p.y - (n.y + n.h)) < 0.5 && !has.below) p.y -= UI_BELOW;
+  };
+
+  end(0, 1, e.from);
+  end(pts.length - 1, pts.length - 2, e.to);
+
+  return { ...e, pts };
+};
 
 /** Lays the board out: every card and arrow of a page (or of one feature), from the structure of its flows. */
 export const layoutBoard = (b: BoardInput): BoardLayout => {
@@ -192,19 +230,21 @@ export const layoutBoard = (b: BoardInput): BoardLayout => {
     space: BOARD_SPACE,
     labels: 'all',
   };
-  const d = buildDiagram(inputOf(b), {
+  const d0 = buildDiagram(inputOf(b), {
     level: b.flowKey ? 'feature' : 'page',
     flowKey: b.flowKey,
     show: EVERYTHING,
     cards,
   });
 
+  const d = { ...d0, edges: d0.edges.map((e) => toTheCard(e, d0.nodes, b.ui)) };
+
   return {
     w: d.w,
     h: d.h,
     fields: d.fields,
     cards: d.nodes
-      .filter((n) => n.kind !== 'exit')
+      .filter((n) => n.kind !== 'exit' && !n.ref)
       .map((n) => {
         const s = sizeOf(n.screen);
         const y = n.y + UI_ABOVE;
@@ -224,6 +264,7 @@ export const layoutBoard = (b: BoardInput): BoardLayout => {
         };
       }),
     exits: d.nodes.filter((n) => n.kind === 'exit'),
+    refs: d.nodes.filter((n) => n.ref),
     edges: d.edges,
   };
 };

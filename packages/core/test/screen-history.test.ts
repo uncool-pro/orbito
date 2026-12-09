@@ -267,9 +267,12 @@ describe('what a view shows: the flows (a changed screen takes the place of the 
       return layoutBoard({ pages, page: shop, screens, viewports: BUILT_IN_VIEWPORTS, links: {} });
     };
 
-    // S1 and S2 share the detail: one feature, in both views, never a field of a version
-    expect(run('approved').fields.map((f) => f.flows)).toEqual([['S1', 'S2']]);
-    expect(run('latest').fields.map((f) => f.flows)).toEqual([['S1', 'S2']]);
+    // a field per feature, the same in both views, never a field of a version
+    expect(run('approved').fields.map((f) => f.flows)).toEqual([['S1'], ['S2']]);
+    expect(run('latest').fields.map((f) => f.flows)).toEqual([['S1'], ['S2']]);
+    // the screens both pass through are live in the first, and small cards in the second, in both views
+    expect(run('latest').refs.map((r) => r.screen)).toEqual(['detail-v3', 'cart']);
+    expect(run('approved').refs.map((r) => r.screen)).toEqual(['detail', 'cart']);
     // the changed screen has the card of the screen it replaces
     const at = (view: 'approved' | 'latest', id: string) => run(view).cards.find((c) => c.screenId === id)!;
 

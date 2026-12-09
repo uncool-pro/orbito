@@ -166,6 +166,11 @@ export type DiagramNode = {
   flows: string[];
   /** For an exit card: the feature it leads to (open it with its `flowKey`). */
   exit?: { flowKey: string; name: string };
+  /**
+   * A screen another feature draws: this feature passes through it, so it keeps its place in the row (with its arrows),
+   * but as a small card that points to the live one. `field` is the key of the feature that draws it.
+   */
+  ref?: { field: string; name: string };
 };
 
 export type DiagramEdgeKind = 'next' | 'state' | 'branch' | 'error' | 'loop' | 'cross' | 'exit';
@@ -263,6 +268,8 @@ type GNode = {
   of?: string;
   branch?: Branch;
   exit?: { flowKey: string; name: string };
+  /** A screen another feature draws (its key and name): a small card in its place. */
+  ref?: { key: string; name: string };
   from?: string;
   order: number;
 };
@@ -316,7 +323,8 @@ const labelOf = (links: LinkMap | null, a: string, b: string): string | undefine
 
 type Structure = { groups: Group[]; owner: Map<string, number>; warnings: DiagramWarning[] };
 
-const buildStructure = (input: DiagramInput): Structure => {
+/** `prefer`: a flow of the feature drawn on its own diagram, whose screens are then live there. */
+const buildStructure = (input: DiagramInput, prefer?: string): Structure => {
   /** A screen as people call it, with its id for Claude: `List (plant-list)`. */
   const named = (id: string) => {
     const name = input.nameOf(id);
@@ -351,33 +359,43 @@ const buildStructure = (input: DiagramInput): Structure => {
     seq: f.screens.filter((id) => alive(id, f, 'the step') && !stateDecls.has(id)),
   }));
 
-  // flows that share a screen are one feature
-  const parent = live.map((_, i) => i);
-  const find = (i: number): number => {
-    if (parent[i] === i) return i;
-    const root = find(parent[i]!);
-
-    parent[i] = root;
-
-    return root;
-  };
-  const firstWith = new Map<string, number>();
+  // one feature per happy flow, as the person declared it; an alternative or negative flow joins the feature it first
+  // shares a screen with (a branch of it), and one that shares none is a feature of its own
+  const isHappy = (f: Flow) => (f.path ?? 'happy') === 'happy';
+  const statesOfFlow = (f: Flow) => [...stateDecls].filter(([, d]) => d.flow === f).map(([id]) => id);
+  const screensOf = (i: number) => [...live[i]!.seq, ...statesOfFlow(live[i]!.flow)];
+  const lists: number[][] = [];
 
   live.forEach((l, i) => {
-    for (const id of [...l.seq, ...[...stateDecls].filter(([, d]) => d.flow === l.flow).map(([s]) => s)]) {
-      const at = firstWith.get(id);
+    if (isHappy(l.flow)) lists.push([i]);
+  });
+  live.forEach((l, i) => {
+    if (isHappy(l.flow)) return;
+    let k = -1;
 
-      if (at === undefined) firstWith.set(id, i);
-      else parent[find(i)] = find(at);
+    for (const id of screensOf(i)) {
+      k = lists.findIndex((m) => m.some((j) => screensOf(j).includes(id)));
+      if (k >= 0) break;
     }
+    if (k < 0) lists.push([i]);
+    else lists[k]!.push(i);
   });
-  const byRoot = new Map<number, number[]>();
+  // in page order: the order of each feature's first flow
+  lists.sort((p, q) => Math.min(...p) - Math.min(...q));
+  const featureOf = new Map<number, number>();
 
-  live.forEach((_, i) => {
-    const r = find(i);
-
-    byRoot.set(r, [...(byRoot.get(r) ?? []), i]);
+  lists.forEach((m, k) => {
+    for (const i of m) featureOf.set(i, k);
   });
+  const mainOf = (k: number) => live[lists[k]!.find((i) => isHappy(live[i]!.flow)) ?? lists[k]![0]!]!.flow;
+  // a screen is a live card once: in the first feature (page order; the drawn one first on a feature's own diagram)
+  // that has it as a step or a state; another feature that passes through it shows a small card in its place
+  const drawn = prefer ? lists.findIndex((m) => m.some((i) => live[i]!.flow.key === prefer)) : -1;
+  const priority = [...(drawn >= 0 ? [drawn] : []), ...lists.map((_, k) => k).filter((k) => k !== drawn)];
+  const ownerOf = new Map<string, number>();
+
+  for (const k of priority)
+    for (const i of lists[k]!) for (const id of screensOf(i)) if (!ownerOf.has(id)) ownerOf.set(id, k);
   // a state is not a step in the feature that declares it. Another feature that lists the same screen as a step would
   // silently lose it, so say so: one screen cannot be a state in one feature and a step in another
   live.forEach((l, i) => {
@@ -385,7 +403,7 @@ const buildStructure = (input: DiagramInput): Structure => {
       const decl = stateDecls.get(id);
       const declaredIn = decl ? live.findIndex((x) => x.flow === decl.flow) : -1;
 
-      if (!decl || declaredIn < 0 || find(declaredIn) === find(i)) continue;
+      if (!decl || declaredIn < 0 || featureOf.get(declaredIn) === featureOf.get(i)) continue;
       warnings.push({
         kind: 'bad-state',
         severity: 'warning',
@@ -398,9 +416,10 @@ const buildStructure = (input: DiagramInput): Structure => {
   const groups: Group[] = [];
   const owner = new Map<string, number>();
 
-  for (const members of [...byRoot.values()].sort((a, b) => a[0]! - b[0]!)) {
+  for (const members of lists) {
     const fl = members.map((i) => live[i]!);
-    const mainLive = fl.find((l) => (l.flow.path ?? 'happy') === 'happy') ?? fl[0]!;
+    const mainFlow = mainOf(groups.length);
+    const mainLive = fl.find((l) => l.flow === mainFlow)!;
     const g: Group = {
       index: groups.length,
       key: mainLive.flow.key,
@@ -420,8 +439,11 @@ const buildStructure = (input: DiagramInput): Structure => {
       let n = g.nodes.get(screen);
 
       if (!n) {
+        const o = ownerOf.get(screen);
+        const elsewhere = o !== undefined && o !== g.index ? mainOf(o) : undefined;
+
         n = {
-          id: screen,
+          id: elsewhere ? `ref:${g.key}:${screen}` : screen,
           screen,
           label: input.nameOf(screen),
           kind: 'step',
@@ -429,9 +451,10 @@ const buildStructure = (input: DiagramInput): Structure => {
           flows: new Set(),
           order: 0,
           ...init,
+          ...(elsewhere ? { ref: { key: elsewhere.key, name: elsewhere.name } } : {}),
         };
         g.nodes.set(screen, n);
-        owner.set(screen, g.index);
+        if (!elsewhere) owner.set(screen, g.index);
       }
       n.flows.add(flow.key);
 
@@ -584,9 +607,9 @@ const buildStructure = (input: DiagramInput): Structure => {
         return;
       }
       const e: GEdge = {
-        id: `${from}>${to}`,
-        from,
-        to,
+        id: `${a.id}>${b.id}`,
+        from: a.id,
+        to: b.id,
         target: to,
         kind,
         label,
@@ -614,7 +637,8 @@ const buildStructure = (input: DiagramInput): Structure => {
       for (const t of targetsOf(input.links, n.screen)) {
         if (t === n.screen) continue;
         if (g.nodes.has(t)) add(n.screen, t, undefined, labelOf(input.links, n.screen, t), true);
-        else if (input.shared?.has(t)) continue;
+        // a small card of a screen another feature draws: its ways out are drawn from the live card
+        else if (n.ref || input.shared?.has(t)) continue;
         else if (owner.has(t)) {
           g.cross.push({ from: n.id, to: t, label: labelOf(input.links, n.screen, t), target: owner.get(t)! });
         } else if (!input.elsewhere?.(t) && input.exists(t))
@@ -680,6 +704,14 @@ const shownLabel = (c: Ctx, e: GEdge): string | undefined =>
 
 const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local => {
   const { W, H } = c;
+  // the structure names screens; a node is its screen, or the small card of one another feature draws
+  const idOf = (screen: string) => g.nodes.get(screen)?.id ?? screen;
+  const branchesOf = g.branches.map((b) => ({
+    ...b,
+    ids: b.ids.map(idOf),
+    from: b.from === undefined ? undefined : idOf(b.from),
+    to: b.to === undefined ? undefined : idOf(b.to),
+  }));
   const { w: EW, h: EH } = c.exit;
   const gap = (k: number) => k * W;
   const visible = new Set(nodes.map((n) => n.id));
@@ -693,7 +725,8 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
   };
   const stateLists = new Map<string, GNode[]>();
 
-  for (const n of nodes) if (n.kind === 'state' && n.of) stateLists.set(n.of, [...(stateLists.get(n.of) ?? []), n]);
+  for (const n of nodes)
+    if (n.kind === 'state' && n.of) stateLists.set(idOf(n.of), [...(stateLists.get(idOf(n.of)) ?? []), n]);
   const statesOf = (id: string) => stateLists.get(id) ?? [];
   const need = (e: GEdge | undefined) => {
     const w = e ? labelW(c, shownLabel(c, e)) : 0;
@@ -735,8 +768,8 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
     return k ? k * W + (k - 1) * gap(TIGHT) : 0;
   };
   const branching = (n: GNode) =>
-    g.branches.some((b) => (b.from === n.id || b.to === n.id) && b.ids.some((id) => visible.has(id))) ||
-    nodes.some((s) => s.of === n.id && s.group === 'loops') ||
+    branchesOf.some((b) => (b.from === n.id || b.to === n.id) && b.ids.some((id) => visible.has(id))) ||
+    nodes.some((s) => s.of !== undefined && idOf(s.of) === n.id && s.group === 'loops') ||
     edges.some((e) => e.kind === 'loop' && (e.from === n.id || e.to === n.id));
 
   const lanes = new Map<string, { lane: number; row: number }>();
@@ -745,7 +778,7 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
   const laneOffset: number[] = [];
   let bandTop = 0;
   const xOf = new Map<string, number>();
-  const done = new Set<Branch>();
+  const done = new Set<(typeof branchesOf)[number]>();
 
   rows.forEach((row, r) => {
     // arrows that skip or return along this row go in a channel above it
@@ -800,7 +833,7 @@ const layoutGroup = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx): Local =>
 
     for (let progress = true; progress; ) {
       progress = false;
-      for (const b of g.branches) {
+      for (const b of branchesOf) {
         if (done.has(b)) continue;
         const anchor = b.from ?? b.to;
 
@@ -908,7 +941,7 @@ const countOf = (g: Group) => {
     [...g.nodes.values()].filter((n) => n.group === 'loops').length + g.edges.filter((e) => e.kind === 'loop').length;
   const errors = [...g.nodes.values()].filter((n) => n.group === 'errors').length;
 
-  return { states, loops, errors, screens: [...g.nodes.values()].filter((n) => n.kind === 'step').length };
+  return { states, loops, errors, screens: [...g.nodes.values()].filter((n) => n.kind === 'step' && !n.ref).length };
 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -929,8 +962,8 @@ type Placement = {
 
 /** Draws the page (every feature as a field) or one feature, from the structure of its flows and the links found. */
 export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diagram => {
-  const structure = buildStructure(input);
   const level = options.level;
+  const structure = buildStructure(input, level === 'feature' ? options.flowKey : undefined);
   const size = DIAGRAM_CARD[level];
   const cards = options.cards;
   const show: DiagramShow = { ...(level === 'page' ? SHOW_PAGE : SHOW_FEATURE), ...options.show };
@@ -949,7 +982,10 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   const sizeOf = (n: GNode): Size => (n.kind === 'exit' ? c.exit : (cards?.size(n.screen) ?? size));
   /** The cell the cards of one feature are placed in: its biggest card, so every gap is measured in the same unit. */
   const cellOf = (nodes: GNode[]): Size => {
-    const sizes = nodes.filter((n) => n.kind !== 'exit').map(sizeOf);
+    const cards2 = nodes.filter((n) => n.kind !== 'exit');
+    // the small cards of screens drawn elsewhere do not set it, unless the feature has nothing else
+    const own = cards2.filter((n) => !n.ref);
+    const sizes = (own.length ? own : cards2).map(sizeOf);
 
     return sizes.length
       ? { w: Math.max(...sizes.map((q) => q.w)), h: Math.max(...sizes.map((q) => q.h)) }
@@ -977,6 +1013,10 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
     for (const x of g.cross) {
       const target = structure.groups[x.target]!;
+      // on the page, a feature that passes through this screen already draws the way on from its small card
+      const mine = target.nodes.get(x.from);
+
+      if (level === 'page' && mine?.ref && target.edges.some((e) => e.from === mine.id && e.target === x.to)) continue;
 
       if (level === 'feature') {
         const id = `exit:${x.from}:${target.key}`;
@@ -1205,9 +1245,11 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
       const r0 = p.local.rects.get(n.id);
 
       if (!r0) continue;
-      // each card keeps its own size, at the top left of its cell: the titles of a row stay on one line
-      const own = sizeOf(n);
-      const r = { x: r0.x + ex, y: r0.y + ey, w: own.w, h: own.h };
+      // each card keeps its own size, at the top left of its cell: the titles of a row stay on one line. The small card of
+      // a screen drawn elsewhere is as wide as the cell, as high as an exit card, in the middle of the cell's height
+      const own = n.ref ? { w: p.cell.w, h: Math.min(p.cell.h, c.exit.h) } : sizeOf(n);
+      const dy = n.ref ? Math.round((p.cell.h - own.h) / 2) : 0;
+      const r = { x: r0.x + ex, y: r0.y + ey + dy, w: own.w, h: own.h };
 
       nodeRect.set(n.id, r);
       nodeField.set(n.id, key);
@@ -1223,6 +1265,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
         group: n.group,
         flows: [...n.flows],
         exit: n.exit,
+        ...(n.ref ? { ref: { field: n.ref.key, name: n.ref.name } } : {}),
       });
     }
   });

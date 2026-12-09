@@ -84,25 +84,57 @@ describe('layoutBoard: the board is the flows diagram with live screens', () => 
     expect(card(l, 'a').flows).toEqual(['F1', 'F2']);
   });
 
-  it('draws one field per feature, the flows that share a screen together; the left panel gets the same features', () => {
+  it('draws one field per happy flow, an alternative flow in the feature it leaves; the left panel gets the same features', () => {
     const flows: Flow[] = [
       { key: 'F1', name: 'One', screens: ['a', 'b'] },
       { key: 'F2', name: 'Two', screens: ['b', 'c'] },
       { key: 'F3', name: 'Three', screens: ['d', 'e'] },
+      { key: 'F4', name: 'Four', path: 'alternative', screens: ['x', 'e'] },
     ];
     const l = board(flows);
     const page = { key: 'p', name: 'P', flows };
 
     expect(l.fields.map((f) => [f.key, f.flows])).toEqual([
-      ['F1', ['F1', 'F2']],
-      ['F3', ['F3']],
+      ['F1', ['F1']],
+      ['F2', ['F2']],
+      ['F3', ['F3', 'F4']],
     ]);
+    // a screen is a live card once, in the first feature; the next one that passes through it has a small card there
+    expect(l.cards.filter((c) => c.screenId === 'b').map((c) => c.field)).toEqual(['F1']);
+    expect(l.refs.map((r) => [r.id, r.field, r.ref])).toEqual([['ref:F2:b', 'F2', { field: 'F1', name: 'One' }]]);
+    expect(l.edges.find((e) => e.id === 'ref:F2:b>c')).toMatchObject({ kind: 'next', field: 'F2' });
+    const ref = l.refs[0]!;
+    const c = l.cards.find((q) => q.screenId === 'c')!;
+
+    // in its place in the row: the next step to its right, on the same row
+    expect(ref.x).toBeLessThan(c.x);
+    expect(ref.y).toBeGreaterThan(c.y - 40);
+    expect(ref.y + ref.h).toBeLessThan(c.y + c.h);
     expect(
       boardFeatures({ pages: [page], page, screens, viewports: BUILT_IN_VIEWPORTS, links: {} }).map((f) => [
         f.key,
         f.flows,
       ]),
     ).toEqual(l.fields.map((f) => [f.key, f.flows]));
+  });
+
+  it('draws a screen two features pass through live on the board of either, and once on the page', () => {
+    const flows: Flow[] = [
+      { key: 'F1', name: 'One', screens: ['a', 'b'] },
+      { key: 'F2', name: 'Two', screens: ['b', 'c'] },
+    ];
+    const links: LinkMap = { a: [spot('b')], b: [spot('c')] };
+    const page = board(flows, links);
+
+    // the way on from b is drawn once, from the small card in F2, not also as a dashed arrow from F1
+    expect(page.edges.filter((e) => e.kind === 'cross')).toEqual([]);
+    expect(page.edges.find((e) => e.id === 'ref:F2:b>c')?.label).toBe('c');
+    // on its own board a feature draws all its screens live; the way out of F1 is an exit card
+    const two = board(flows, links, 'F2');
+
+    expect(two.refs).toEqual([]);
+    expect(two.cards.map((c) => c.screenId)).toEqual(['b', 'c']);
+    expect(board(flows, links, 'F1').exits.map((x) => x.exit?.flowKey)).toEqual(['F2']);
   });
 
   it('leads into another feature: an exit card on the board of one feature, a dashed arrow between fields on the page', () => {
@@ -121,6 +153,26 @@ describe('layoutBoard: the board is the flows diagram with live screens', () => 
 
     expect(page.exits).toEqual([]);
     expect(page.edges.find((e) => e.from === 'b' && e.to === 'd')).toMatchObject({ kind: 'cross', dashed: true });
+  });
+
+  it('ends an arrow at the card, not in the room kept for a version switch or a tag the card does not have', () => {
+    const flows: Flow[] = [{ key: 'F1', name: 'f', screens: ['a', 'b', 'c'] }];
+    const links: LinkMap = { a: [spot('b')], b: [spot('c')], c: [spot('a')] };
+    const page = { key: 'p', name: 'P', flows };
+    const lay = (ui?: (s: string) => { above: boolean; below: boolean }) =>
+      layoutBoard({ pages: [page], page, screens, viewports: BUILT_IN_VIEWPORTS, links, ui });
+    const tip = (l: BoardLayout) => l.edges.find((e) => e.id === 'c>a')!.pts.at(-1)!;
+    const start = (l: BoardLayout) => l.edges.find((e) => e.id === 'c>a')!.pts[0]!;
+    // the way back runs in the channel above the row: it leaves c from the top and comes down onto a
+    const plain = lay(() => ({ above: false, below: false }));
+
+    expect(tip(plain).y).toBe(card(plain, 'a').y);
+    expect(start(plain).y).toBe(card(plain, 'c').y);
+    // a card with a version switch keeps the arrow above it, clear of the switch
+    const switched = lay((id) => ({ above: id === 'a', below: false }));
+
+    expect(tip(switched).y).toBe(card(switched, 'a').y - 34);
+    expect(start(switched).y).toBe(card(switched, 'c').y);
   });
 
   it('starts an arrow beside the element that triggers it', () => {
