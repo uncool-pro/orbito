@@ -7,7 +7,7 @@ import type { Obstacle, Pt, Rect } from './diagram-route.ts';
 import type { CrossLink, GEdge, GNode, Group, Structure } from './diagram-structure.ts';
 import { layoutFeature } from './diagram-place.ts';
 import type { Local } from './diagram-place.ts';
-import { CROSS_LABEL_ROOM, FIELD_GAP, headWidth, labelW, LOOSE_ROWS_GAP } from './diagram-units.ts';
+import { cardsTop, CROSS_LABEL_ROOM, FIELD_GAP, headWidth, labelW, LOOSE_ROWS_GAP } from './diagram-units.ts';
 import type { Ctx } from './diagram-units.ts';
 import type { DiagramField, DiagramLevel, DiagramNode, DiagramShow, Size } from './diagram.ts';
 
@@ -174,7 +174,7 @@ export const placeFeature = (
   const minX = Math.min(0, ...rs.map((r) => r.x));
   const minY = Math.min(0, ...rs.map((r) => r.y));
   const rects = new Map([...laid.rects].map(([id, r]) => [id, { ...r, x: r.x - minX, y: r.y - minY }]));
-  const local: Local = { ...laid, rects, rowTops: laid.rowTops.map((t) => t - minY) };
+  const local: Local = { ...laid, rects, channels: new Map([...laid.channels].map(([id, y]) => [id, y - minY])) };
   const cw = Math.max(0, ...[...rects.values()].map((r) => r.x + r.w));
   const ch = Math.max(0, ...[...rects.values()].map((r) => r.y + r.h));
   const headW = headWidth(c, g.name, meta);
@@ -354,7 +354,7 @@ export const drawFeatures = (
     const hue = hueOf(p.g);
     const head: Rect = { x: ox + S.pad, y: oy + S.pad, w: p.headW, h: S.headH };
     const ex = ox + S.pad;
-    const ey = oy + S.pad + S.headH + S.headGap;
+    const ey = cardsTop(oy, S);
 
     out.fields.push({
       key,

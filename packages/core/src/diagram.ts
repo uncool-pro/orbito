@@ -354,7 +354,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
   const obstacles: Obstacle[] = [...drawn.nodes.map((n) => ({ id: n.id, r: drawn.rect.get(n.id)! })), ...drawn.heads];
   const fieldRect = new Map(drawn.fields.map((f) => [f.key, { x: f.x, y: f.y, w: f.w, h: f.h } as Rect]));
   const placed = { rect: drawn.rect, field: drawn.field };
-  const todo = planEdges(placements, origins, crossShown, placed);
+  const todo = planEdges(placements, origins, crossShown, placed, c.S);
   const routed = routeEdges(todo, spreadPorts(todo, placed, c), placed, obstacles, fieldRect, c, anchor);
   const labelled = placeLabels(routed, obstacles, c);
   const edges = routed.map((e) => {

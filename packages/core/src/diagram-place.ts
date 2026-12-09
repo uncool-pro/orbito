@@ -28,11 +28,8 @@ import type { Ctx } from './diagram-units.ts';
 /** A feature laid out in its own coordinates (the top left of its cards at 0, 0 or below). */
 export type Local = {
   rects: Map<string, Rect>;
-  /** Channel arrows above a row: edge id → lane and the row (index into rowTops). */
-  lanes: Map<string, { lane: number; row: number }>;
-  rowTops: number[];
-  lanePitch: number[];
-  laneOffset: number[];
+  /** The arrows that run in a channel above their row: edge id → the y of its lane. */
+  channels: Map<string, number>;
   /** Screens whose layout hint was left out: the cell it names would put the card (or its states) over another. */
   blocked: string[];
 };
@@ -398,23 +395,19 @@ export const layoutFeature = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx, 
   const f = featureFacts(g, nodes, edges, c, cell);
   const { S } = c;
   const { w: W, h: H } = cell;
-  const lanes = new Map<string, { lane: number; row: number }>();
-  const rowTops: number[] = [];
-  const lanePitch: number[] = [];
-  const laneOffset: number[] = [];
+  const lanes = new Map<string, number>();
+  let firstRow: number | undefined;
   let cells = EMPTY;
   let done: ReadonlySet<BranchIds> = new Set();
   let bandTop = 0;
 
-  rowsOf(f).forEach((row, r) => {
+  for (const row of rowsOf(f)) {
     const channels = channelsOf(f, row);
 
-    for (const [id, lane] of channels.lanes) lanes.set(id, { lane, row: r });
     const y = bandTop + channels.reserve;
 
-    rowTops[r] = y;
-    lanePitch[r] = channels.pitch;
-    laneOffset[r] = channels.offset;
+    for (const [id, lane] of channels.lanes) lanes.set(id, y - channels.offset - lane * channels.pitch);
+    firstRow ??= y;
     const xOf = stepsAlong(f, row);
     const steps = row.map((n) => ({ id: n.id, r: { x: xOf.get(n.id)!, y, w: W, h: H } }));
 
@@ -428,11 +421,11 @@ export const layoutFeature = (g: Group, nodes: GNode[], edges: GEdge[], c: Ctx, 
     cells = withPlaced(cells, below.placed);
     done = below.done;
     bandTop = below.bottom + S.bandGap;
-  });
+  }
   // steps are always there, so the rows cover them; the rest (a branch whose anchor is not a step of a row) goes below
   cells = withPlaced(cells, leftoversBelow(f, cells));
   cells = withPlaced(cells, exitsBeside(f, cells));
-  const hinted = hintsApplied(f, cells.rects, rowTops[0] ?? 0);
+  const hinted = hintsApplied(f, cells.rects, firstRow ?? 0);
 
-  return { rects: hinted.rects, lanes, rowTops, lanePitch, laneOffset, blocked: hinted.blocked };
+  return { rects: hinted.rects, channels: lanes, blocked: hinted.blocked };
 };

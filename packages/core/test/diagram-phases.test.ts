@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildDiagram, DIAGRAM_CARD, DIAGRAM_SPACE, SHOW_FEATURE } from '../src';
 import type { DiagramEdge, DiagramInput, DiagramNode, Flow, LinkMap } from '../src';
 import { arrangePage, placeFeature, showFeature } from '../src/diagram-arrange.ts';
-import { ontoCards } from '../src/diagram-edges.ts';
+import { ontoCards, planEdges } from '../src/diagram-edges.ts';
 import { placeLabels } from '../src/diagram-labels.ts';
 import { buildStructure, featuresOf, ownersOf, readFlows, screensOfFlows } from '../src/diagram-structure.ts';
 import type { Ctx } from '../src/diagram-units.ts';
@@ -120,6 +120,29 @@ describe('the feature phases', () => {
     expect(r('empty').x).toBe(r('list').x);
     expect(r('empty').y).toBeGreaterThan(r('list').y + r('list').h);
     expect(p.w).toBeGreaterThanOrEqual(r('cart').x + r('cart').w + 2 * c.S.pad);
+  });
+
+  it('hands the router a link back in a channel above its row, where the field draws the row', () => {
+    const back: LinkMap = { ...links, cart: [tap('list', 'Back to the list')] };
+    const s = buildStructure(inputOf(flows, back));
+    const { shown } = showFeature(s.groups[0]!, s, 'page', SHOW_FEATURE);
+    const c = ctx();
+    const p = placeFeature(shown, c, () => DIAGRAM_CARD.page, DIAGRAM_CARD.page, '4 screens');
+    const loop = shown.edges.find((e) => e.from === 'cart' && e.to === 'list')!;
+    const lane = p.local.channels.get(loop.id)!;
+
+    // in the feature's own coordinates: above the row, which starts at 0 or below
+    expect(lane).toBeLessThan(p.local.rects.get('list')!.y);
+    expect(lane).toBeGreaterThanOrEqual(0);
+    // on the page, the field's cards start under its padding and its name card; the lane keeps its place above them
+    const at = { x: 40, y: 100 };
+    const cardsY = at.y + c.S.pad + c.S.headH + c.S.headGap;
+    const rect = new Map([...p.local.rects].map(([id, q]) => [id, { ...q, x: q.x + at.x, y: q.y + cardsY }]));
+    const todo = planEdges([p], [at], [], { rect, field: new Map() }, c.S).find((t) => t.e.id === loop.id)!;
+
+    expect(todo.channel).toBe(cardsY + lane);
+    expect(todo.channel).toBeLessThan(rect.get('list')!.y);
+    expect([todo.fromSide, todo.toSide]).toEqual(['t', 't']);
   });
 });
 

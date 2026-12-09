@@ -15,6 +15,9 @@ export type Ctx = {
   allLabels: boolean;
 };
 
+/** The top of a field's cards: under its padding and its name card. `top` is the top of the field. */
+export const cardsTop = (top: number, S: DiagramSpace) => top + S.pad + S.headH + S.headGap;
+
 // gaps between cards, as a part of the width of a feature's cell (its biggest card)
 /** States side by side. */
 export const TIGHT = 0.25;

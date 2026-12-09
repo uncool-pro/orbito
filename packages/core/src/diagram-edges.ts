@@ -7,19 +7,16 @@ import { portOn, routeOrtho, UsedSegments } from './diagram-route.ts';
 import type { Obstacle, Pt, Rect, Side } from './diagram-route.ts';
 import type { GEdge } from './diagram-structure.ts';
 import type { CrossShown, Placement } from './diagram-arrange.ts';
-import { LANE_BASE, labelW, shownLabel } from './diagram-units.ts';
+import { cardsTop, labelW, shownLabel } from './diagram-units.ts';
 import type { Ctx } from './diagram-units.ts';
 import type { DiagramCards, DiagramEdge, DiagramNode } from './diagram.ts';
 
-/** An arrow to route: its sides when they follow from where its cards stand, or its channel above a row. */
+/** An arrow to route: its sides when they follow from where its cards stand, or the y of its channel above a row. */
 export type Todo = {
   e: GEdge;
-  p?: Placement;
-  /** The top left of `p`'s field. */
-  at?: Pt;
   fromSide?: Side;
   toSide?: Side;
-  channel?: { lane: number; row: number };
+  channel?: number;
 };
 
 /** Where the cards stand: their rectangles and fields by id. */
@@ -52,19 +49,20 @@ export const planEdges = (
   origins: readonly Pt[],
   crossShown: readonly CrossShown[],
   cards: Cards,
+  S: Ctx['S'],
 ): Todo[] => {
   const todo: Todo[] = [];
 
   placements.forEach((p, i) => {
     for (const e of p.edges) {
-      const ch = p.local.lanes.get(e.id);
+      const ch = p.local.channels.get(e.id);
       const a = cards.rect.get(e.from);
       const b = cards.rect.get(e.to);
 
       if (!a || !b) continue;
-      const t: Todo = { e, p, at: origins[i] };
+      const t: Todo = { e };
 
-      if (ch) t.channel = ch;
+      if (ch !== undefined) t.channel = cardsTop(origins[i]!.y, S) + ch;
       else if (Math.abs(a.y - b.y) < 1 && b.x >= a.x + a.w) {
         t.fromSide = 'r';
         t.toSide = 'l';
@@ -78,14 +76,10 @@ export const planEdges = (
       todo.push(t);
     }
   });
-  for (const x of crossShown) {
-    const i = placements.findIndex((q) => q.g.index === x.from);
-
-    todo.push({ e: x.e, p: placements[i], at: origins[i] });
-  }
+  for (const x of crossShown) todo.push({ e: x.e });
   todo.sort((a, b) => a.e.ord - b.e.ord);
   for (const t of todo)
-    if (t.channel) {
+    if (t.channel !== undefined) {
       t.fromSide = 't';
       t.toSide = 't';
     }
@@ -166,7 +160,6 @@ export const routeEdges = (
   c: Ctx,
   anchor?: Anchor,
 ): DiagramEdge[] => {
-  const S = c.S;
   const used = new UsedSegments();
   const slots = new Map([...ports.slots].map(([k, v]) => [k, [...v]]));
   const rectOf = cards.rect;
@@ -228,11 +221,8 @@ export const routeEdges = (
     const soft = [...fields].filter(([k]) => k !== fa && k !== fb).map(([, r]) => ({ r, weight: 3 }));
     let pts: Pt[] | undefined;
 
-    if (t.channel) {
-      const row = t.channel.row;
-      const p = t.p!;
-      const top = (p.local.rowTops[row] ?? 0) + t.at!.y + S.pad + S.headH + S.headGap;
-      const y = top - (p.local.laneOffset[row] ?? LANE_BASE) - t.channel.lane * (p.local.lanePitch[row] ?? LANE_BASE);
+    if (t.channel !== undefined) {
+      const y = t.channel;
       const off = ports.offsets.get(t) ?? { from: 0, to: 0 };
       const pa = portOn(a, 't', startOffset(e, 't', off.from));
       const pb = portOn(b, 't', off.to);
