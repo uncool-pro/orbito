@@ -199,6 +199,24 @@ describe('flows that share screens are one feature', () => {
     }
   });
 
+  it('draws a screen live where it is a step of the main path, so a small card never points at a hidden one', () => {
+    // err is an error branch of B (hidden on the page) and a step of A's main path: A draws it, B points at A
+    const shared: Flow[] = [
+      { key: 'B', name: 'Basket', path: 'happy', screens: ['b1', 'b2'] },
+      { key: 'BN', name: 'Basket fails', path: 'negative', screens: ['b2', 'err', 'b2'] },
+      { key: 'A', name: 'Account', path: 'happy', screens: ['a1', 'err'] },
+    ];
+
+    for (const show of [{}, { errors: true }]) {
+      const page = buildDiagram(input(shared), { level: 'page', show });
+      const ids = new Set(page.nodes.map((n) => n.id));
+
+      for (const n of page.nodes.filter((x) => x.ref)) expect(ids.has(n.screen)).toBe(true);
+      expect(ids.has('err')).toBe(true);
+      expect(page.nodes.find((n) => n.id === 'err')?.tone).not.toBe('error');
+    }
+  });
+
   it('hides errors on the page until asked', () => {
     const page = buildDiagram(input(flows), { level: 'page' });
 

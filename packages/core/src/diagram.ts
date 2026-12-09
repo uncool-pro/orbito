@@ -423,11 +423,16 @@ const buildStructure = (input: DiagramInput, prefer?: string): Structure => {
   });
   const mainOf = (k: number) => live[lists[k]!.find((i) => isHappy(live[i]!.flow)) ?? lists[k]![0]!]!.flow;
   // a screen is a live card once: in the first feature (page order; the drawn one first on a feature's own diagram)
-  // that has it as a step or a state; another feature that passes through it shows a small card in its place
+  // that has it on its main path, which no filter hides; then in the first that has it anywhere (a branch, a state).
+  // Another feature that passes through it shows a small card in its place, so that card never points at a screen a
+  // filter hides while it is shown on a main path elsewhere
   const drawn = prefer ? lists.findIndex((m) => m.some((i) => live[i]!.flow.key === prefer)) : -1;
   const priority = [...(drawn >= 0 ? [drawn] : []), ...lists.map((_, k) => k).filter((k) => k !== drawn)];
   const ownerOf = new Map<string, number>();
 
+  if (drawn >= 0) for (const i of lists[drawn]!) for (const id of screensOf(i)) ownerOf.set(id, drawn);
+  for (const k of priority)
+    for (const id of live.find((l) => l.flow === mainOf(k))!.seq) if (!ownerOf.has(id)) ownerOf.set(id, k);
   for (const k of priority)
     for (const i of lists[k]!) for (const id of screensOf(i)) if (!ownerOf.has(id)) ownerOf.set(id, k);
   // a state is not a step in the feature that declares it. Another feature that lists the same screen as a step would
