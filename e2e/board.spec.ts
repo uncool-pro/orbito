@@ -333,6 +333,8 @@ test.describe('prototype', () => {
     await expect(page.locator('.pd-top')).toBeVisible();
     await expect(page.locator('.pd-crumbs')).toContainText('Schedule & profile');
     await expect(page.locator('.pd-island')).toBeVisible();
+    // there is no screen to zoom: the island offers no zoom
+    await expect(page.locator('.pd-island__zoom')).toHaveCount(0);
     // one way back: the board of that page
     await expect(missing.getByRole('link')).toHaveCount(1);
     await missing.getByRole('link', { name: 'Back to board' }).click();

@@ -224,14 +224,24 @@ const ModeMenu = () => {
   );
 };
 
-export const Island = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
+export const Island = ({
+  mode,
+  page,
+  flowKey,
+  canZoom: zoomable = true,
+}: {
+  mode: Mode;
+  page?: Page;
+  flowKey?: string;
+  canZoom?: boolean;
+}) => {
   const { canvas, selected, select } = useShell();
   const zoom = useZoom();
   const t = useT();
   const flow = page?.flows.find((f) => f.key === flowKey);
   const firstScreen = selected ?? flow?.screens[0] ?? page?.flows[0]?.screens[0];
   // the view options are the board's and the diagram's; the prototype zooms too (its screen, from the same buttons)
-  const canZoom = mode === 'board' || mode === 'flows' || mode === 'prototype';
+  const canZoom = zoomable && (mode === 'board' || mode === 'flows' || mode === 'prototype');
   // from the prototype, a canvas opens on the screen shown: its whole page, the screen selected and in view
   const shown = mode === 'prototype' ? selected : null;
   const toCanvas = (to: Canvas) =>

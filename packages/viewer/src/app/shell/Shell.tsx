@@ -18,14 +18,22 @@ import { CommentBubble } from '../Comments';
 import { Icon } from '../icons';
 import { isHideUiKey, popoverOwnsKeys } from './panels';
 
-type ShellProps = { mode: Mode; page?: Page; flowKey?: string; dsSection?: string; children: ReactNode };
+/** `nothingToZoom`: the view has no canvas or screen to zoom (an address of a screen that does not exist). */
+type ShellProps = {
+  mode: Mode;
+  page?: Page;
+  flowKey?: string;
+  dsSection?: string;
+  nothingToZoom?: boolean;
+  children: ReactNode;
+};
 
 /**
  * App shell, after Figma: a thin top bar (where am I, search, health), a left panel with the hierarchy
  * (project: pages → flows → screens; design system: tokens and components), the canvas in the middle,
  * an inspector on the right (the selected screen, or view options), and an island at the bottom to switch modes and zoom.
  */
-export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) => {
+export const Shell = ({ mode, page, flowKey, dsSection, nothingToZoom, children }: ShellProps) => {
   const { drawerOpen, inspectorOpen, selected, codeWidth, toggleBothPanels } = useShell();
   const seat = useSeat();
 
@@ -59,7 +67,7 @@ export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) 
       <main className="pd-main">
         {isPage(mode) && mode !== 'settings' && <BackBar />}
         {children}
-        {!isPage(mode) && <Island mode={mode} page={page} flowKey={flowKey} />}
+        {!isPage(mode) && <Island mode={mode} page={page} flowKey={flowKey} canZoom={!nothingToZoom} />}
       </main>
       {inspectorOpen && !isPage(mode) && <Inspector mode={mode} page={page} flowKey={flowKey} />}
     </div>

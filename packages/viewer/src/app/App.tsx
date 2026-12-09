@@ -151,7 +151,7 @@ export const App = () => {
     const lastPage = 'page' in last ? project.pages.find((p) => p.key === last.page) : undefined;
 
     return (
-      <Shell mode="prototype" page={lastPage}>
+      <Shell mode="prototype" page={lastPage} nothingToZoom>
         <NoSuchScreen id={route.screen} page={lastPage?.key} />
       </Shell>
     );
