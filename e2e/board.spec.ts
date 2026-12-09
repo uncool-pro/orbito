@@ -25,6 +25,24 @@ const openBoard = async (page: Page, address = '#/board/plants') => {
   await expect(cardOf(page, 'plant-list')).toBeVisible();
   // the arrows are drawn once the links are known, and the first view is fitted to them: from then on the board stays
   await expect(page.locator('.pd-edge').first()).toBeAttached();
+  // the links of every screen may come in a little later and the first view is fitted again until the person touches
+  // the board: wait until the card stands still
+  let last = '';
+
+  await expect
+    .poll(
+      async () => {
+        const box = await cardOf(page, 'plant-list').boundingBox();
+        const now = box ? `${box.x.toFixed(1)},${box.y.toFixed(1)},${box.width.toFixed(1)}` : '';
+        const still = now !== '' && now === last;
+
+        last = now;
+
+        return still;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
 };
 
 const centre = async (page: Page, id: string) => {
