@@ -301,6 +301,19 @@ test.describe('the board as a diagram', () => {
     expect(tag!.x).toBeGreaterThanOrEqual(frame!.x);
     expect(tag!.x + tag!.width).toBeLessThanOrEqual(frame!.x + frame!.width);
   });
+
+  test('far away, the "In review" tag grows by the step the board sets on the world', async ({ page }) => {
+    // the step is an attribute of the world that only the tag's rules name (a custom property there would restyle
+    // every screen on the board at each step of a zoom): the tag must still pick it up
+    await open(page, '#/board/plants');
+    await expect(page.locator('.pd-world')).toHaveClass(/is-far/);
+    const step = Number(await page.locator('.pd-world').getAttribute('data-far-k'));
+    const tag = page.locator('.pd-card__review').first();
+
+    expect(step).toBeGreaterThan(1);
+    expect(Number(await tag.evaluate((el) => getComputedStyle(el).getPropertyValue('--pd-far-k')))).toBe(step);
+    expect(await tag.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none');
+  });
 });
 
 test('the parts the pointer lights stand straight in the world, where the light looks for them', async ({ page }) => {

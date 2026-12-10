@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { farTagScale } from '../src/board/detail';
+
 /**
  * One style file per view, and a rule belongs to the view it serves (CLAUDE.md, "Where things live"). Twice a class was
  * defined in two view files at once (the on/off switch, then the segmented control): both definitions applied, and the
@@ -168,7 +170,8 @@ describe('design-system ratchets', () => {
   /* Tokens used but set at run time on an element, so base.css does not define them. */
   const RUNTIME_TOKENS: Record<string, string> = {
     '--pd-insp-w': 'the width of the right panel, set inline in app/shell/Shell.tsx',
-    '--pd-far-k': 'how much bigger the tag on a changed card is far away, set on the world in board/Board.tsx',
+    '--pd-far-k':
+      'how much bigger the tag on a changed card is far away, from the data-far-k step the board sets on the world',
     '--pd-tag-cap': 'how far that tag may grow inside its frame, set inline in board/CardChanges.tsx',
     '--pd-frame-h': 'the height of the frame of that tag, set inline in board/CardChanges.tsx',
   };
@@ -186,6 +189,25 @@ describe('design-system ratchets', () => {
     const unused = defined.filter((n) => !used.has(n) && !(n in TOKEN_EXCEPTIONS));
 
     expect(unused).toEqual([]);
+  });
+
+  // A custom property set on the world is inherited by every element of every screen under it: changing one restyles
+  // the whole board (on a page of 138 screens, about 28 000 elements, a stop of a tenth of a second or more). What
+  // changes while the camera moves goes on the world as a class or an attribute that only the rules that need it name.
+  it('never sets a custom property on the world while the camera moves', () => {
+    const offenders = sourceFiles(srcDir).filter((f) =>
+      /world(\.current)?\??\.style\.setProperty\(\s*['"]--/.test(readFileSync(f, 'utf8')),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('has a rule for every step of the tag on a changed card far away', () => {
+    const changes = readFileSync(join(dir, 'changes.css'), 'utf8');
+    const steps = new Set<number>();
+    for (let k = 0.01; k <= 3; k += 0.01) steps.add(farTagScale(k));
+
+    for (const step of steps) expect(changes).toContain(`.pd-world[data-far-k="${step}"] .pd-card__review`);
   });
 
   it('keeps every Icon size on 12 / 14 / 16 / 18', () => {

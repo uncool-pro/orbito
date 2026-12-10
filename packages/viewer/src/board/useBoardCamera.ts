@@ -165,13 +165,15 @@ export const useBoardCamera = ({
           far = !far;
           world.current?.classList.toggle('is-far', far);
         }
-        // far away, the tag on a changed card keeps about one size on screen: a step at a time, so it costs a style
-        // pass only now and then (like `is-far`), never one per frame
+        // far away, the tag on a changed card keeps about one size on screen: a step at a time, never one per frame.
+        // The step is an attribute that only the tags' rules name (changes.css), never a custom property on the world:
+        // one of those is inherited, so each step restyled every element of every screen (on a page of 138 screens,
+        // about 28 000 elements, a stop of a tenth of a second or more at each step of a zoom)
         const tag = farTagScale(c.k);
 
         if (tag !== tagScale) {
           tagScale = tag;
-          world.current?.style.setProperty('--pd-far-k', String(tag));
+          world.current?.setAttribute('data-far-k', String(tag));
         }
         const step = dotStep(c.k);
         el.style.backgroundSize = `${step}px ${step}px`;
