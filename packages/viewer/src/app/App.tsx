@@ -12,7 +12,15 @@ import { ReviewPage } from '../review/ReviewPage';
 import { SatellitesPage } from '../satellites/SatellitesPage';
 import { useT } from '../i18n';
 import { useViewer } from './context';
-import { awayFrom, canvasHash, lastCanvasHash, parseRoute, rememberCanvas, SATELLITES_HASH, screenHash } from './routes';
+import {
+  awayFrom,
+  canvasHash,
+  lastCanvasHash,
+  parseRoute,
+  rememberCanvas,
+  SATELLITES_HASH,
+  screenHash,
+} from './routes';
 
 import { pageOfScreen, Shell } from './shell/Shell';
 import { useShell } from './shell/state';
@@ -78,7 +86,11 @@ export const App = () => {
 
       return (
         <Shell mode={route.view} page={page}>
-          {route.view === 'board' ? <Board key={`away:${page.key}`} page={page} /> : <FlowsPage key={page.key} page={page} />}
+          {route.view === 'board' ? (
+            <Board key={`away:${page.key}`} page={page} />
+          ) : (
+            <FlowsPage key={page.key} page={page} />
+          )}
         </Shell>
       );
     }
@@ -106,7 +118,7 @@ export const App = () => {
   }
   // ALPHA ONLY (ALPHA-ONLY.md): the measuring page, on the page asked for or the one with the most screens
   if (route.view === 'perf') {
-    const page = project.pages.find((p) => p.key === route.page) ?? busiestPage(project.pages);
+    const page = project.pages.find((p) => p.key === route.pageKey) ?? busiestPage(project.pages);
 
     if (!page) return <div className="pd-empty">{t.noFlows}</div>;
 

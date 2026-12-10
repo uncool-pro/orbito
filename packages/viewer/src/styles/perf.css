@@ -1,0 +1,117 @@
+/* ALPHA ONLY (see ALPHA-ONLY.md): the measuring page `#/perf`, a panel floating over the board's top right corner. */
+.pd-perf {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 14px 16px;
+  font: 12px / 1.45 var(--pd-font);
+  color: var(--pd-ink);
+  background: var(--pd-surface);
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-md);
+  box-shadow: var(--pd-shadow-float);
+}
+.pd-perf__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pd-perf__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pd-perf__tag {
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pd-warn);
+  background: var(--pd-warn-soft);
+  border-radius: var(--pd-r-xs);
+}
+.pd-perf__note {
+  margin: 0;
+  color: var(--pd-muted);
+}
+.pd-perf__note--bad {
+  color: var(--pd-danger);
+}
+.pd-perf__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pd-perf__progress progress {
+  width: 100%;
+  accent-color: var(--pd-accent);
+}
+.pd-perf__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pd-perf__meta {
+  margin: 0;
+  font-size: 11px;
+  color: var(--pd-muted);
+}
+.pd-perf__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.pd-perf__table th,
+.pd-perf__table td {
+  padding: 3px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--pd-panel-line);
+  white-space: nowrap;
+}
+.pd-perf__table th[scope="row"],
+.pd-perf__table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 500;
+  white-space: normal;
+}
+.pd-perf__table thead th {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pd-muted);
+}
+.pd-perf__table .is-bad {
+  font-weight: 600;
+  color: var(--pd-danger);
+}
+.pd-perf__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 10px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.pd-perf__facts dt {
+  font-weight: 600;
+  color: var(--pd-muted);
+}
+.pd-perf__facts dd {
+  margin: 0;
+}
+.pd-perf__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.pd-perf__json {
+  flex-basis: 100%;
+  min-height: 80px;
+  font: 11px var(--pd-mono);
+}
