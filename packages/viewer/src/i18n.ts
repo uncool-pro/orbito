@@ -20,6 +20,10 @@ const en = {
   resizePages: 'Drag to show more or fewer pages (or use the arrow keys)',
   notFound: 'No such screen',
   notFoundLead: (id: string) => `This project has no screen called “${id}”. It may have been renamed or removed.`,
+  pageAway: 'This page cannot be shown right now',
+  pageAwayLead: (key: string) =>
+    `The page “${key}” is not in the project at the moment: its flows file may be being changed, or have an error (see Health). The board comes back here by itself once the file loads.`,
+  firstPage: 'Open the first page',
   problems: 'Problems in the project',
   note: 'Note',
   findings: 'Findings',

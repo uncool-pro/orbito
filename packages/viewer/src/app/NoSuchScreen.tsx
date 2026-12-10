@@ -12,8 +12,24 @@ import { setZoom, useShell } from './shell/state';
  * zoom reads 100%, the size the page is drawn at, not the zoom of the view the person came from.
  */
 export const NoSuchScreen = ({ id, page }: { id: string; page?: string }) => {
-  const { select } = useShell();
   const t = useT();
+
+  return <Missing title={t.notFound} lead={t.notFoundLead(id)} href={canvasHash('board', page)} link={t.backToBoard} />;
+};
+
+/**
+ * A board or diagram whose page is not in the project at this moment (`#/board/<page>`, `#/flows/<page>`): most often its
+ * flows file is being written or has an error, and the page comes back with the next hot update. The address stays as
+ * it is, never rewritten to another page, so the person is back where they were the moment the file loads again.
+ */
+export const PageAway = ({ page }: { page: string }) => {
+  const t = useT();
+
+  return <Missing title={t.pageAway} lead={t.pageAwayLead(page)} href={canvasHash('board')} link={t.firstPage} />;
+};
+
+const Missing = ({ title, lead, href, link }: { title: string; lead: string; href: string; link: string }) => {
+  const { select } = useShell();
 
   useEffect(() => {
     select(null);
@@ -26,11 +42,11 @@ export const NoSuchScreen = ({ id, page }: { id: string; page?: string }) => {
         <span className="pd-missing__icon" aria-hidden="true">
           <Icon name="search-x" size={18} />
         </span>
-        <h1>{t.notFound}</h1>
-        <p>{t.notFoundLead(id)}</p>
-        <a className="pd-btn pd-btn--primary" href={canvasHash('board', page)}>
+        <h1>{title}</h1>
+        <p>{lead}</p>
+        <a className="pd-btn pd-btn--primary" href={href}>
           <Icon name="arrow-left" size={16} />
-          {t.backToBoard}
+          {link}
         </a>
       </div>
     </div>

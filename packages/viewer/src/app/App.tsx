@@ -4,17 +4,19 @@ import { findScreen } from '@uncool-pro/orbito-core';
 
 import { Board } from '../board/Board';
 import { Catalog } from '../ds/Catalog';
+import { busiestPage } from '../perf/collect';
+import { PerfView } from '../perf/PerfView';
 import { FlowsPage } from '../flows/FlowsView';
 import { Settings } from './Settings';
 import { ReviewPage } from '../review/ReviewPage';
 import { SatellitesPage } from '../satellites/SatellitesPage';
 import { useT } from '../i18n';
 import { useViewer } from './context';
-import { canvasHash, lastCanvasHash, parseRoute, rememberCanvas, SATELLITES_HASH, screenHash } from './routes';
+import { awayFrom, canvasHash, lastCanvasHash, parseRoute, rememberCanvas, SATELLITES_HASH, screenHash } from './routes';
 
 import { pageOfScreen, Shell } from './shell/Shell';
 import { useShell } from './shell/state';
-import { NoSuchScreen } from './NoSuchScreen';
+import { NoSuchScreen, PageAway } from './NoSuchScreen';
 import { ScreenView } from './ScreenView';
 import { resetProtoZoom } from './protoZoom';
 
@@ -59,6 +61,29 @@ export const App = () => {
     if (!inPrototype) resetProtoZoom();
   }, [inPrototype]);
 
+  if (route.view === 'board' || route.view === 'flows') {
+    // a page or a feature the project does not have at this moment (its flows file is being written, or has an error)
+    // keeps its address: it is never rewritten to another page, so the view comes back by itself with the next update
+    const away = awayFrom(project.pages, route);
+
+    if (away === 'page' && route.page) {
+      return (
+        <Shell mode={route.view} nothingToZoom>
+          <PageAway page={route.page} />
+        </Shell>
+      );
+    }
+    if (away === 'flow') {
+      const page = project.pages.find((p) => p.key === route.page)!;
+
+      return (
+        <Shell mode={route.view} page={page}>
+          {route.view === 'board' ? <Board key={`away:${page.key}`} page={page} /> : <FlowsPage key={page.key} page={page} />}
+        </Shell>
+      );
+    }
+  }
+
   if (route.view === 'board') {
     const page = project.pages.find((p) => p.key === route.page) ?? project.pages[0];
 
@@ -76,6 +101,18 @@ export const App = () => {
     return (
       <Shell mode="board" page={page} flowKey={flow?.key}>
         <Board key={canonical} page={page} flowKey={flow?.key} />
+      </Shell>
+    );
+  }
+  // ALPHA ONLY (ALPHA-ONLY.md): the measuring page, on the page asked for or the one with the most screens
+  if (route.view === 'perf') {
+    const page = project.pages.find((p) => p.key === route.page) ?? busiestPage(project.pages);
+
+    if (!page) return <div className="pd-empty">{t.noFlows}</div>;
+
+    return (
+      <Shell mode="board" page={page}>
+        <PerfView page={page} />
       </Shell>
     );
   }

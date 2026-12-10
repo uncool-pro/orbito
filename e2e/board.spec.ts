@@ -171,6 +171,27 @@ test.describe('board', () => {
     await expect(page.locator('.pd-insp__head')).toContainText('Detail');
   });
 
+  test('a page whose flows file cannot load for a moment keeps its address and comes back by itself', async ({ page }) => {
+    const file = join(DEMO, 'flows/plants.flow.ts');
+    const before = readFileSync(file, 'utf8');
+
+    await page.goto('/#/board/plants');
+    await expect(cardOf(page, 'plant-list')).toBeVisible();
+    try {
+      // Claude in the middle of writing the file: it does not load, and the page is not in the project for a moment
+      writeFileSync(file, `${before}\nexport const broken = (;\n`);
+      await expect(page.locator('.pd-missing')).toContainText('This page cannot be shown right now');
+      await expect(page).toHaveURL(/#\/board\/plants$/);
+    } finally {
+      writeFileSync(file, before);
+    }
+    // the file loads again: the same page, never another one
+    await expect(cardOf(page, 'plant-list')).toBeVisible();
+    await expect(page).toHaveURL(/#\/board\/plants$/);
+    await page.reload();
+    await expect(cardOf(page, 'plant-list')).toBeVisible();
+  });
+
   test('a comment Claude writes into comments/ shows on the board, also after a reload', async ({ page }) => {
     await approved(page);
     const folder = join(DEMO, 'comments/watered');

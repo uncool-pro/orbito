@@ -20,6 +20,8 @@ export type Route =
   | { view: 'review'; change: string; screen?: string }
   | { view: 'skills' }
   | { view: 'settings' }
+  // ALPHA ONLY (ALPHA-ONLY.md): the measuring page, `#/perf[/<page>]`
+  | { view: 'perf'; page?: string }
   | { view: 'start' };
 
 const LAST_CANVAS = 'pd.lastBoard';
@@ -47,6 +49,8 @@ export const parseRoute = (hash: string): Route => {
   // a change waiting for approval; its key is the one in the status file (`change:<key>`), written as one part
   if (view === 'review' && rest[0]) return { view, change: rest[0], screen: rest[1] || undefined };
   if (view === 's' && rest[0]) return { view: 'screen', screen: rest[0].replace(/\?.*$/, '') };
+  // ALPHA ONLY (ALPHA-ONLY.md)
+  if (view === 'perf') return { view, page: rest[0] || undefined };
 
   return { view: 'start' };
 };
@@ -71,6 +75,21 @@ export const satelliteHash = (id: string) => `${SATELLITES_HASH}/${encodeURIComp
 
 /** The canvas that stays in view for this mode: everything but the flows diagram leads to the board. */
 export const canvasOf = (mode: Mode): Canvas => (mode === 'flows' ? 'flows' : 'board');
+
+/**
+ * Whether a board or diagram address names a page (`page`), or a feature of a page (`flow`), that the project does not have
+ * at this moment. Most often its flows file is being written or has an error: the view then keeps the address and waits
+ * for the file, never moving the person to another page.
+ */
+export const awayFrom = (pages: readonly Page[], route: Route): 'page' | 'flow' | null => {
+  if (route.view !== 'board' && route.view !== 'flows') return null;
+  if (!route.page) return null;
+  const page = pages.find((p) => p.key === route.page);
+
+  if (!page) return 'page';
+
+  return route.flow && !page.flows.some((f) => f.key === route.flow) ? 'flow' : null;
+};
 
 export const go = (hash: string) => {
   window.location.hash = hash;

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Page } from '@uncool-pro/orbito-core';
 
 import {
+  awayFrom,
   canvasFromScreen,
   canvasHash,
   focusOnArrival,
@@ -213,5 +214,21 @@ describe('from a screen in the prototype to a canvas', () => {
 
     focusOnArrival('detail', select);
     expect(select).toHaveBeenCalledWith('detail', { focus: true });
+  });
+});
+
+describe('awayFrom', () => {
+  const pages = [
+    { key: 'plants', name: 'Plants', flows: [{ key: 'water', name: 'Water', screens: [] }] },
+  ] as unknown as Page[];
+
+  it('names a page or a feature the project does not have at the moment, and nothing else', () => {
+    expect(awayFrom(pages, { view: 'board', page: 'account' })).toBe('page');
+    expect(awayFrom(pages, { view: 'flows', page: 'account', flow: 'x' })).toBe('page');
+    expect(awayFrom(pages, { view: 'board', page: 'plants', flow: 'gone' })).toBe('flow');
+    expect(awayFrom(pages, { view: 'board', page: 'plants', flow: 'water' })).toBeNull();
+    expect(awayFrom(pages, { view: 'board', page: 'plants' })).toBeNull();
+    expect(awayFrom(pages, { view: 'board' })).toBeNull();
+    expect(awayFrom(pages, { view: 'screen', screen: 'a' })).toBeNull();
   });
 });
