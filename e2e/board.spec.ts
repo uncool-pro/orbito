@@ -171,7 +171,20 @@ test.describe('board', () => {
     await expect(page.locator('.pd-insp__head')).toContainText('Detail');
   });
 
-  test('a page whose flows file cannot load for a moment keeps its address and comes back by itself', async ({ page }) => {
+  test('a sideways swipe on a trackpad never becomes the browser’s Back', async ({ page }) => {
+    await page.goto('/#/board/plants');
+    await expect(cardOf(page, 'plant-list')).toBeVisible();
+    // on a Mac, a two-finger swipe the page does not use goes Back: one page of the project per swipe
+    const overscroll = await page.evaluate(() =>
+      [document.documentElement, document.body].map((el) => getComputedStyle(el).overscrollBehaviorX),
+    );
+
+    expect(overscroll).toEqual(['none', 'none']);
+  });
+
+  test('a page whose flows file cannot load for a moment keeps its address and comes back by itself', async ({
+    page,
+  }) => {
     const file = join(DEMO, 'flows/plants.flow.ts');
     const before = readFileSync(file, 'utf8');
 
