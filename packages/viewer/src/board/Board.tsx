@@ -69,11 +69,13 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
 
   const root = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
+  const dots = useRef<HTMLDivElement>(null);
   // the active card and the flashing one: owned by useCardFocus, read by the camera and the drawing, set by the selection
   const { active, activeRef, setActive, flash, flashCard } = useCardFocus(layout.cards);
   const { mounted, camera } = useBoardCamera({
     root,
     world,
+    dots,
     layout,
     links,
     viewKey: `pd.view.${page.key}.${flowKey ?? '*'}`,
@@ -169,6 +171,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       onPointerOver={(e) => hoverAt(e.target as Element)}
       onPointerLeave={unlight}
     >
+      <div ref={dots} className="pd-dots" aria-hidden="true" />
       {page.flows.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
       {measuring && <Measure host={root} on="board" />}
       <ChangesBar page={page} onJump={jumpToChange} />

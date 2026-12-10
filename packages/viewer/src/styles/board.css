@@ -8,6 +8,14 @@
   user-select: none;
   cursor: default;
   background-color: var(--pd-bg);
+}
+/* the dots, a layer of their own that the camera moves (board/dots.ts, placeDots): never the board's background, whose
+   every move would paint the board again */
+.pd-dots {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
   background-image: radial-gradient(circle, var(--pd-dot) 1.1px, transparent 1.3px);
 }
 .pd-board.is-space,
@@ -40,6 +48,13 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
+}
+/* Close up, a screen out of view costs nothing: the browser skips its style, layout and paint until it comes near the
+   view (zooming and hovering then work on what is in view only). The box keeps its size (set inline) and already clips,
+   so what is in view is drawn exactly as before. Not far away: there a sweep over the whole page brings screens in and
+   out of view on every frame, and drawing them again each time costs more than it saves */
+.pd-world:not(.is-far) .pd-card__viewport {
+  content-visibility: auto;
 }
 .pd-card__inner {
   transform-origin: 0 0;

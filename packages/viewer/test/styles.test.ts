@@ -202,6 +202,16 @@ describe('design-system ratchets', () => {
     expect(offenders).toEqual([]);
   });
 
+  // Moving a background (background-position) paints its element again: under the board that is every frame of a
+  // pan, and each paint arranges the layers of every screen again. What follows the camera moves by a held transform.
+  it('never moves a background with the camera', () => {
+    const offenders = sourceFiles(srcDir).filter((f) =>
+      /\.style\.backgroundPosition\s*=/.test(readFileSync(f, 'utf8')),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
   it('has a rule for every step of the tag on a changed card far away', () => {
     const changes = readFileSync(join(dir, 'changes.css'), 'utf8');
     const steps = new Set<number>();

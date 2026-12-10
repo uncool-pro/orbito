@@ -16,10 +16,11 @@ import { Icon } from '../app/icons';
 import { canvasHash, openScreen } from '../app/routes';
 import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
 import { centerOn, fitRect, zoomAt } from '../canvas/camera';
+import type { Camera } from '../canvas/camera';
 import { CanvasController } from '../canvas/controller';
 import { placeWorld } from '../canvas/place';
 import { useT } from '../i18n';
-import { dotStep } from '../board/dots';
+import { placeDots } from '../board/dots';
 import { FilterBar } from './Controls';
 import { useLight } from '../notation/light';
 import { standingFor } from '../board/view';
@@ -57,6 +58,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
   const inView = useMemo(() => changes.view(changeView, versionChoices), [changes, changeView, versionChoices]);
   const root = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
+  const dots = useRef<HTMLDivElement>(null);
   const ctrl = useRef<CanvasController | null>(null);
   const sizeRef = useRef({ w: 0, h: 0 });
   const touched = useRef(false);
@@ -116,13 +118,15 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     if (!el || !ready) return;
     const fit = () => fitFlows(el, sizeRef.current);
     const placer = world.current ? placeWorld(world.current) : null;
-    const place = placer?.place ?? (() => undefined);
+    const grid = dots.current ? placeDots(dots.current) : null;
+    const place = (c: Camera) => {
+      placer?.place(c);
+      grid?.place(c);
+    };
     const controller = new CanvasController(el, {
       initial: fit(),
       onChange: (c) => {
         place(c);
-        el.style.backgroundSize = `${dotStep(c.k)}px ${dotStep(c.k)}px`;
-        el.style.backgroundPosition = `${c.x}px ${c.y}px`;
         setZoom(c.k);
       },
       scrollerAt: () => null,
@@ -152,6 +156,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       el.removeEventListener('wheel', touch);
       controller.destroy();
       placer?.release();
+      grid?.release();
       ctrl.current = null;
       canvas.current = null;
     };
@@ -313,6 +318,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
         if (!target.closest('[data-pd-ui],[data-step],[data-pd-exit],[data-pd-feature],[data-pd-ref]')) select(null);
       }}
     >
+      <div ref={dots} className="pd-dots" aria-hidden="true" />
       {!diagram ? (
         <div className="pd-empty">{t.detecting}</div>
       ) : (

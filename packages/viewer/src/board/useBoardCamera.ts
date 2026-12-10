@@ -14,7 +14,7 @@ import { placeWorld } from '../canvas/place';
 import { isTextField } from '../dom';
 import { outsideScreens } from '../notation/light';
 import { farTagScale, isFar } from './detail';
-import { dotStep } from './dots';
+import { placeDots } from './dots';
 import { liveCards, sameKeys } from './live';
 
 const MOUNT_MARGIN = 400; // screen px around the view in which cards get their live screen
@@ -71,6 +71,7 @@ export const firstView = (L: Pick<BoardLayout, 'w' | 'h'>, a: Area): Camera => {
 export const useBoardCamera = ({
   root,
   world,
+  dots,
   layout,
   links,
   viewKey,
@@ -79,6 +80,8 @@ export const useBoardCamera = ({
 }: {
   root: RefObject<HTMLDivElement | null>;
   world: RefObject<HTMLDivElement | null>;
+  /** The layer of dots behind the world (board/dots.ts). */
+  dots: RefObject<HTMLDivElement | null>;
   layout: BoardLayout;
   links: LinkMap | null;
   /** Where the view is remembered in this tab. */
@@ -154,6 +157,7 @@ export const useBoardCamera = ({
     const el = root.current!;
     let saveTimer = 0;
     const { place, release } = placeWorld(world.current!);
+    const grid = placeDots(dots.current!);
     let far = false;
     let tagScale = 0;
     const controller: CanvasController = new CanvasController(el, {
@@ -175,9 +179,7 @@ export const useBoardCamera = ({
           tagScale = tag;
           world.current?.setAttribute('data-far-k', String(tag));
         }
-        const step = dotStep(c.k);
-        el.style.backgroundSize = `${step}px ${step}px`;
-        el.style.backgroundPosition = `${c.x}px ${c.y}px`;
+        grid.place(c);
         setZoom(c.k);
         mountVisible(c);
         window.clearTimeout(saveTimer);
@@ -238,10 +240,11 @@ export const useBoardCamera = ({
       window.clearTimeout(saveTimer);
       controller.destroy();
       release();
+      grid.release();
       ctrl.current = null;
       canvas.current = null;
     };
-  }, [viewKey, fitAll, fitWidth, refit, mountVisible, canvas, root, world, active]);
+  }, [viewKey, fitAll, fitWidth, refit, mountVisible, canvas, root, world, dots, active]);
 
   // new cards (a version chosen on a card, a new screen) may appear in view: before the next paint, so no card shows its placeholder
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the layout changes; mountVisible reads it from a ref
