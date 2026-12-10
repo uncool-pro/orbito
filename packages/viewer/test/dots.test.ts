@@ -76,10 +76,18 @@ describe('placeDots', () => {
     const l = layer();
     const { place } = placeDots(l.el);
 
-    place({ x: 30, y: 7, k: 1 });
-    place({ x: 60, y: 7, k: 1 });
+    for (const c of [
+      { x: 30, y: 7, k: 1 },
+      { x: -61.5, y: 300, k: 0.3 },
+    ]) {
+      place(c);
+      const at = dotsAt(c);
+      const transform = `translate(${at.x}px, ${at.y}px)`;
+
+      expect(l.frames.at(-1)).toEqual([{ transform }, { transform }]);
+    }
     expect(l.frames).toHaveLength(2);
-    expect(l.style.backgroundPosition).toBe('');
+    expect(l.style.transform).toBe('');
   });
 
   it('draws the dots again only when their spacing changes, that is when the zoom changes', () => {

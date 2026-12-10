@@ -205,11 +205,25 @@ describe('design-system ratchets', () => {
   // Moving a background (background-position) paints its element again: under the board that is every frame of a
   // pan, and each paint arranges the layers of every screen again. What follows the camera moves by a held transform.
   it('never moves a background with the camera', () => {
-    const offenders = sourceFiles(srcDir).filter((f) =>
-      /\.style\.backgroundPosition\s*=/.test(readFileSync(f, 'utf8')),
-    );
+    // code only, not the comments that say why (as here and in board/dots.ts)
+    const code = (f: string) =>
+      readFileSync(f, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/.*$/gm, '');
+    const offenders = sourceFiles(srcDir).filter((f) => /backgroundPosition|background-position/.test(code(f)));
 
     expect(offenders).toEqual([]);
+  });
+
+  // Close up, a screen out of view skips style, layout and paint (content-visibility: auto on its viewport). Only the
+  // viewport, never anything inside a screen, and never far out, where a sweep over the page brings screens in and out
+  // of view on every frame and drawing them again each time costs more than it saves.
+  it('lets a screen out of view skip its drawing only close up, and only from outside the screen', () => {
+    const rules = [...readFileSync(join(dir, 'board.css'), 'utf8').matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, , body]) => /content-visibility\s*:\s*auto/.test(body!))
+      .map(([, selector]) => selector!.replace(/\/\*[\s\S]*?\*\//g, '').trim());
+
+    expect(rules).toEqual(['.pd-world:not(.is-far) .pd-card__viewport']);
   });
 
   it('has a rule for every step of the tag on a changed card far away', () => {
