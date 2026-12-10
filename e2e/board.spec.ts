@@ -633,6 +633,42 @@ test.describe('the flows diagram', () => {
     await expect(focus).toHaveCount(0);
   });
 
+  test('the light follows the pointer, not the board moving under a still pointer', async ({ page }) => {
+    await openBoard(page);
+    const world = page.locator('.pd-main .pd-world');
+    const card = cardOf(page, 'plant-list');
+    const box = (await card.boundingBox())!;
+    const x = Math.round(box.x + box.width / 2);
+    const y = Math.round(box.y + box.height / 2);
+
+    await page.mouse.move(x, y);
+    await expect(world).toHaveClass(/has-focus/);
+    await expect(card).toHaveClass(/is-on/);
+    // a wheel pans the whole drawing away from under the pointer: the browser says the pointer is now over the empty
+    // board, but lighting every card the pointer crosses would repaint the board on each (Jakub, 10.12.2026)
+    for (let i = 0; i < 60; i++) {
+      await page.mouse.wheel(60, 0);
+      await page.waitForTimeout(16);
+    }
+    await expect.poll(async () => ((await card.boundingBox())?.x ?? 0) + 1000 < box.x).toBe(true);
+    // what the browser sends when the board has moved under the pointer and it looks again at what is there (it does
+    // so after a change on the page, e.g. a screen starting as it comes into view): an over at the same point
+    await page.evaluate(
+      ({ px, py }) =>
+        document
+          .elementFromPoint(px, py)
+          ?.dispatchEvent(
+            new PointerEvent('pointerover', { bubbles: true, clientX: px, clientY: py, pointerType: 'mouse' }),
+          ),
+      { px: x, py: y },
+    );
+    await page.waitForTimeout(300);
+    await expect(world).toHaveClass(/has-focus/);
+    // the pointer moves: the light is what it is over now, at once
+    await page.mouse.move(x + 3, y + 3);
+    await expect(world).not.toHaveClass(/has-focus/);
+  });
+
   test('the Show filter hides and shows a kind and keeps its count', async ({ page }) => {
     await page.goto('/#/flows/plants');
     const loops = page.locator('[data-filter="loops"]');

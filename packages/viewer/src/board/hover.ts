@@ -73,6 +73,16 @@ export const boardLit = (
   };
 };
 
+/** Where the pointer last was, in the window's pixels. */
+type At = { x: number; y: number };
+
+/**
+ * Whether a pointer that is now over a new element came there by moving. When the board pans or zooms under a still
+ * pointer (a wheel, a trackpad, a key) the browser says the pointer is over each card that passes under it: lighting
+ * them would repaint the whole board on every card it crosses while it moves (Jakub, 10.12.2026: the scroll stuttered).
+ */
+export const pointerMoved = (last: At | null, x: number, y: number) => !last || last.x !== x || last.y !== y;
+
 /**
  * The board's highlight: `hoverAt` lights what the element under the pointer touches (`boardLit`), `unlight` turns it
  * off. Classes on the elements, never a render. After a render the light under a still pointer is worked out again: the
@@ -96,12 +106,37 @@ export const useBoardHover = (
   };
   const unlight = () => {
     pointed.current = null;
+    last.current = null;
+    stale.current = false;
     show(null);
+  };
+  /** Where the pointer was when it last moved, and whether the board has moved under it since. */
+  const last = useRef<At | null>(null);
+  const stale = useRef(false);
+  /** The pointer is over a new element: light it if the pointer moved there, not if the board moved under it. */
+  const overAt = (target: Element, x: number, y: number) => {
+    if (!pointerMoved(last.current, x, y)) {
+      stale.current = true;
+      return;
+    }
+    last.current = { x, y };
+    hoverAt(target);
+  };
+  /** The pointer moved: once the board has moved under it, light what it is over now, at once. */
+  const movedAt = (target: Element, x: number, y: number) => {
+    // some browsers send a move at the same point once the page under the pointer changed: that is no move
+    if (!stale.current || !pointerMoved(last.current, x, y)) {
+      last.current = { x, y };
+      return;
+    }
+    last.current = { x, y };
+    stale.current = false;
+    hoverAt(target);
   };
 
   useLayoutEffect(() => {
     if (pointed.current?.isConnected) hoverAt(pointed.current);
   });
 
-  return { hoverAt, unlight };
+  return { overAt, movedAt, unlight };
 };

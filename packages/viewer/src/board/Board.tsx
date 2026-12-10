@@ -91,7 +91,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   });
   // the screen under the pointer, the screens it leads to and comes from, and the arrows of the feature that touch it;
   // or the arrow under the pointer and its two ends
-  const { hoverAt, unlight } = useBoardHover(world, layout, viewLinks, viewSources);
+  const { overAt, movedAt, unlight } = useBoardHover(world, layout, viewLinks, viewSources);
 
   const statusFilter = options.statusFilter;
   const flowStatus = useCallback(
@@ -168,7 +168,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       className="pd-board pd-board--live"
       onClick={onClick}
       onDoubleClick={onDoubleClick}
-      onPointerOver={(e) => hoverAt(e.target as Element)}
+      onPointerOver={(e) => overAt(e.target as Element, e.clientX, e.clientY)}
+      onPointerMove={(e) => movedAt(e.target as Element, e.clientX, e.clientY)}
       onPointerLeave={unlight}
     >
       <div ref={dots} className="pd-dots" aria-hidden="true" />
