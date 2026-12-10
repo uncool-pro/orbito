@@ -36,8 +36,12 @@ const { values } = parseArgs({
     scale: { type: 'string', default: '1' },
     // the busiest kinds of work in one part of the route, to see what the time goes to
     dump: { type: 'string' },
+    // ALPHA ONLY: the board's motion experiment (board/motion.ts): off, glass, stretch or both
+    motion: { type: 'string', default: 'off' },
   },
 });
+if (!['off', 'glass', 'stretch', 'both'].includes(values.motion!))
+  throw new Error(`--motion: off, glass, stretch or both, not ${values.motion}`);
 const port = Number(values.port);
 const base = `http://localhost:${port}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -152,7 +156,19 @@ const main = async () => {
     const context = await browser.newContext({
       viewport: { width: Number(values.width), height: Number(values.height) },
       deviceScaleFactor: Number(values.scale),
-      storageState: { cookies: [], origins: [{ origin: base, localStorage: [{ name: 'pd.welcomed', value: '1' }] }] },
+      storageState: {
+        cookies: [],
+        origins: [
+          {
+            origin: base,
+            localStorage: [
+              { name: 'pd.welcomed', value: '1' },
+              // ALPHA ONLY: the board's motion experiment (board/motion.ts)
+              ...(values.motion === 'off' ? [] : [{ name: 'pd.alpha.motion', value: values.motion! }]),
+            ],
+          },
+        ],
+      },
     });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);

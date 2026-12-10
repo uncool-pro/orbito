@@ -115,3 +115,11 @@
   min-height: 80px;
   font: 11px var(--pd-mono);
 }
+.pd-perf__motion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--pd-muted);
+}

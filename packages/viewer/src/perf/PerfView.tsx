@@ -5,6 +5,8 @@ import type { Page } from '@uncool-pro/orbito-core';
 import { useViewer } from '../app/context';
 import { useShell } from '../app/shell/state';
 import { Board } from '../board/Board';
+import { MOTIONS, motionMode, setMotionMode } from '../board/motion';
+import type { Motion } from '../board/motion';
 import { countProject, countScreens, readEnv } from './collect';
 import type { PerfResult } from './collect';
 import { runRoute } from './drive';
@@ -23,6 +25,14 @@ type State =
   | { kind: 'done'; result: PerfResult }
   | { kind: 'failed'; message: string };
 
+/** What each mode of the motion experiment does (board/motion.ts), for the picker. Kept for the whole board. */
+const MOTION_LABEL: Record<Motion, string> = {
+  off: 'Off: as released',
+  glass: 'Glass: no blur while moving',
+  stretch: 'Stretch: soft while zooming in',
+  both: 'Both',
+};
+
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
 
 export const PerfView = ({ page }: { page: Page }) => {
@@ -30,6 +40,7 @@ export const PerfView = ({ page }: { page: Page }) => {
   const { canvas } = useShell();
   const [run, setRun] = useState(0);
   const [state, setState] = useState<State>({ kind: 'idle' });
+  const [motion, setMotion] = useState<Motion>(motionMode);
   const busy = state.kind === 'running' || state.kind === 'reading';
 
   // a run starts on a fresh board (the key below): no live screen kept from before, the same start every time
@@ -102,6 +113,25 @@ export const PerfView = ({ page }: { page: Page }) => {
         )}
         {state.kind === 'failed' && <p className="pd-perf__note pd-perf__note--bad">Stopped: {state.message}</p>}
         {state.kind === 'done' && <ResultCard result={state.result} />}
+        <label className="pd-perf__motion">
+          <span>Motion experiment</span>
+          <select
+            value={motion}
+            disabled={busy}
+            onChange={(e) => {
+              const m = e.target.value as Motion;
+
+              setMotionMode(m);
+              setMotion(m);
+            }}
+          >
+            {MOTIONS.map((m) => (
+              <option key={m} value={m}>
+                {MOTION_LABEL[m]}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="pd-perf__actions">
           {state.kind === 'done' && <CopyButton result={state.result} />}
           <button
@@ -192,6 +222,7 @@ const ResultCard = ({ result }: { result: PerfResult }) => {
       <p className="pd-perf__meta">
         {env.browser} · {env.os} · DPR {env.dpr} · window {env.window.w}×{env.window.h} · board {env.board.w}×
         {env.board.h} · {env.cores ?? '?'} cores{env.memoryGb ? ` · ${env.memoryGb} GB` : ''} · Orbito {env.orbito}
+        {env.motion && env.motion !== 'off' ? ` · motion ${env.motion}` : ''}
       </p>
       <table className="pd-perf__table">
         <thead>

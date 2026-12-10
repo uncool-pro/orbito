@@ -15,10 +15,21 @@ import { isTextField } from '../dom';
 import { outsideScreens } from '../notation/light';
 import { farTagScale, isFar } from './detail';
 import { placeDots } from './dots';
-import { liveCards, sameKeys } from './live';
+import { liveCards, sameKeys, startNow } from './live';
+import { motionOf } from './motion';
 
 const MOUNT_MARGIN = 400; // screen px around the view in which cards get their live screen
 const KEEP_VIEWS = 1; // …and keep it until they are this many views away
+/**
+ * New live screens start a step at a time (see `startNow` in live.ts): this many in the first step, then twice as many
+ * while a step's frame stays short, half as many when it runs long, between the two bounds.
+ */
+const START_FIRST = 8;
+const START_MIN = 2;
+const START_MAX = 64;
+/** A step's frame under this is short, over the other long (ms). */
+const STEP_SHORT_MS = 40;
+const STEP_LONG_MS = 80;
 /** The first view: never closer than this, never further, and this much room at its sides and under it. */
 const FIRST_MAX_K = 0.9;
 const FIRST_MIN_K = 0.05;
@@ -95,6 +106,11 @@ export const useBoardCamera = ({
   const prefsRef = useRef({ wheelZooms });
   const [mounted, setMounted] = useState<Set<string>>(() => new Set());
   const mountedRef = useRef(mounted);
+  /** How many screens the next step starts, learnt from how long the steps' frames take on this computer. */
+  const stepSize = useRef(START_FIRST);
+  /** The next step of starting screens, when some still wait, and when the last one was asked for. */
+  const nextStep = useRef(0);
+  const lastStep = useRef(0);
   const layoutRef = useRef(layout);
   /** The camera the board set by itself, while the person has not moved it: the first view, or a jump to a screen (`to`).
    * Set again when the links come in (they place the features, so a card may move) or the board changes size (a side
@@ -144,8 +160,30 @@ export const useBoardCamera = ({
       const size = canvasSize(root.current);
       const near = visibleWorld(c, size, MOUNT_MARGIN);
       const far = visibleWorld(c, size, MOUNT_MARGIN + KEEP_VIEWS * Math.max(size.w, size.h));
-      const live = liveCards(layoutRef.current.cards, mountedRef.current, near, far, active.current);
+      const wanted = liveCards(layoutRef.current.cards, mountedRef.current, near, far, active.current);
+      const centre = { x: near.x + near.w / 2, y: near.y + near.h / 2 };
+      const live = startNow(
+        layoutRef.current.cards,
+        mountedRef.current,
+        wanted,
+        centre,
+        stepSize.current,
+        active.current,
+      );
 
+      window.cancelAnimationFrame(nextStep.current);
+      // the rest in the next frames, from wherever the camera is then
+      // (a step's screens are drawn in the frame after it: the time between two steps' frames is what one step cost)
+      if (sameKeys(live, wanted)) lastStep.current = 0;
+      else
+        nextStep.current = window.requestAnimationFrame((now) => {
+          const took = lastStep.current ? now - lastStep.current : STEP_SHORT_MS;
+
+          lastStep.current = now;
+          if (took < STEP_SHORT_MS) stepSize.current = Math.min(START_MAX, stepSize.current * 2);
+          else if (took > STEP_LONG_MS) stepSize.current = Math.max(START_MIN, Math.floor(stepSize.current / 2));
+          if (ctrl.current) mountVisible(ctrl.current.camera);
+        });
       if (sameKeys(live, mountedRef.current)) return;
       mountedRef.current = live;
       setMounted(live);
@@ -153,17 +191,21 @@ export const useBoardCamera = ({
     [root, active],
   );
 
+  useEffect(() => () => window.cancelAnimationFrame(nextStep.current), []);
+
   useLayoutEffect(() => {
     const el = root.current!;
     let saveTimer = 0;
     const { place, release } = placeWorld(world.current!);
     const grid = placeDots(dots.current!);
+    const motion = motionOf(world.current!);
     let far = false;
     let tagScale = 0;
     const controller: CanvasController = new CanvasController(el, {
       initial: readView(viewKey) ?? fitWidth(),
       onChange: (c) => {
         place(c);
+        motion.moved(c.k);
         // far away the screens are drawn without the blur behind glass (see detail.ts); a class, not React state
         if (isFar(c.k, far) !== far) {
           far = !far;
@@ -241,12 +283,13 @@ export const useBoardCamera = ({
       controller.destroy();
       release();
       grid.release();
+      motion.release();
       ctrl.current = null;
       canvas.current = null;
     };
   }, [viewKey, fitAll, fitWidth, refit, mountVisible, canvas, root, world, dots, active]);
 
-  // new cards (a version chosen on a card, a new screen) may appear in view: before the next paint, so no card shows its placeholder
+  // new cards (a version chosen on a card, a new screen) may appear in view: the first step before the next paint
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the layout changes; mountVisible reads it from a ref
   useLayoutEffect(() => {
     if (ctrl.current) mountVisible(ctrl.current.camera);

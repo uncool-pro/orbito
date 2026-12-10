@@ -7,6 +7,7 @@
  * for, nothing in them is changed (CLAUDE.md, "Orbito never changes how a screen looks").
  */
 import type { Page, Project, Screen } from '@uncool-pro/orbito-core';
+import { motionMode } from '../board/motion';
 
 import { version } from '../../../../package.json';
 import { LIVE_BUDGET } from '../board/live';
@@ -25,6 +26,8 @@ export type Env = {
   orbito: string;
   liveBudget: number;
   longFrames: string | null;
+  /** The motion experiment on during the run (board/motion.ts). */
+  motion: string;
 };
 
 export type ProjectCounts = {
@@ -100,6 +103,7 @@ export const readEnv = (root: HTMLElement, longFrames: string | null): Env => {
     orbito: version,
     liveBudget: LIVE_BUDGET,
     longFrames,
+    motion: motionMode(),
   };
 };
 

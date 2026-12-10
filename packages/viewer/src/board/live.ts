@@ -30,3 +30,27 @@ export const liveCards = <C extends Rect & { key: string }>(
 
 export const sameKeys = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size === b.size && [...a].every((k) => b.has(k));
+
+/**
+ * The live screens to have now, on the way to `wanted` (what `liveCards` chose): those already live stay, those no
+ * longer wanted go at once, and at most `limit` new ones start, the nearest to `centre` first (`always`, the screen
+ * being scrolled, never waits). Starting a screen is the costly part: the whole of a big page coming into view at once
+ * (a Fit, a jump, the first view) started every screen in one go and held the browser for seconds. A few at a time,
+ * the board keeps moving and fills from the middle of the view outwards.
+ */
+export const startNow = <C extends Rect & { key: string }>(
+  cards: readonly C[],
+  live: ReadonlySet<string>,
+  wanted: ReadonlySet<string>,
+  centre: { x: number; y: number },
+  limit: number,
+  always?: string | null,
+): Set<string> => {
+  const next = new Set([...wanted].filter((k) => live.has(k) || k === always));
+  const distance = (c: C) => Math.hypot(c.x + c.w / 2 - centre.x, c.y + c.h / 2 - centre.y);
+  const waiting = cards.filter((c) => wanted.has(c.key) && !next.has(c.key)).sort((a, b) => distance(a) - distance(b));
+
+  for (const c of waiting.slice(0, Math.max(1, limit))) next.add(c.key);
+
+  return next;
+};

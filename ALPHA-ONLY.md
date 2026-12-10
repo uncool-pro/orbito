@@ -9,6 +9,7 @@ The measuring page `#/perf` lives only in the private alpha: it was built to mea
 - `packages/viewer/src/app/App.tsx`: the two imports from `../perf/` and the `if (route.view === 'perf') { … }` branch (with its comment).
 - `packages/viewer/test/perf.test.ts`: the unit tests of the pure parts.
 - `e2e/perf.spec.ts`: the end-to-end test of the page.
+- The board's motion experiment (Jakub, 10.12.2026: in the alpha he tries ways to draw the board while it moves and judges how it feels; a look kept for good is his decision and goes through the stable-core rules): `packages/viewer/src/board/motion.ts`, its three lines in `board/useBoardCamera.ts` (the import, `motionOf` and `motion.moved` / `motion.release`), the picker in `perf/PerfView.tsx` (`MOTION_LABEL` and the `<label className="pd-perf__motion">`), `motion` in `perf/collect.ts`, `.pd-perf__motion` in `styles/perf.css`, `packages/viewer/test/motion.test.ts` and the `--motion` option of `scripts/perf/measure.ts`.
 - This file.
 
 Then run `npm run typecheck`, `npm run lint`, `npm test` and the e2e suite; `grep -rn "ALPHA ONLY" packages e2e` must find nothing.
