@@ -2,7 +2,7 @@
   "name": "orbito",
   "private": true,
   "version": "0.9.80-alpha.13",
-  "description": "Mockups as code, reviewed as flows on a board. Built for product designers working with an AI agent in Claude Code.",
+  "description": "Mockups as code, reviewed as flows on a board. Built for product designers working with an AI agent (Claude Code, Codex, Cursor or another).",
   "type": "module",
   "workspaces": [
     "packages/*",

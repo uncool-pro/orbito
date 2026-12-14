@@ -51,7 +51,7 @@ If `raw/` is empty and the person has nothing yet, skip this and ask as below.
 - **How the team uses models** — ask once, in plain words, with your recommendation:
   > "Your team of agents can work in two ways. **Optimal**: each role on the model its work needs — thinking on the strongest, building on a middle one, repeated checks on the lightest. Fewer tokens, the usual choice. **High**: the strongest model with high effort almost everywhere. A bit more care in every step, noticeably more tokens. You can switch any time — just tell me."
 
-  Then run `npx --no orbito models optimal` or `npx --no orbito models high`. It is saved for this person only (`.orbito/local/models.json`, never committed), so everyone in a team can work in their own mode; Orbito shows it in the top bar. If the person wants a default for the whole team, add `--team`. Whatever the mode, tell the person that Orbito itself (this session) should run on the strongest model in Claude Code.
+  Then run `npx --no orbito models optimal` or `npx --no orbito models high`. It is saved for this person only (`.orbito/local/models.json`, never committed), so everyone in a team can work in their own mode; Orbito shows it in the top bar. If the person wants a default for the whole team, add `--team`. Whatever the mode, tell the person that Orbito itself (this session) should run on the strongest model the agent offers.
 
 Do not run a discovery workshop here: if the product idea itself is unclear (problem, users, appetite of the client), say so and propose a workshop with the client first.
 

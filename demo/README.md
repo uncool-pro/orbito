@@ -58,4 +58,4 @@ They are here only to show what a finished project looks like: look, but do not 
 
 ## Removing the demo
 
-When you start your own project, ask Claude: "remove the demo application". The steps are in the repository `CLAUDE.md` ("Demo application").
+When you start your own project, ask your agent: "remove the demo application". The steps are in the repository `CLAUDE.md` ("Demo application").

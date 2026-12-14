@@ -4,7 +4,7 @@
  *
  * The technical start of a project: copies the template (base design-system kit, conventions, CLAUDE.md, process file),
  * fills in the name, platform and language, installs and checks it. No design questions: those belong to the project
- * kickoff in Claude Code (`/orbito-init`). Every option has a flag, so an agent can run it without prompts.
+ * kickoff in the agent (`/orbito-init`). Every option has a flag, so an agent can run it without prompts.
  */
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -144,9 +144,9 @@ const main = async () => {
   cd ${relative(process.cwd(), target) || '.'}
   raw/                 put everything you have here first (old site, brand, texts, notes), unsorted
   ${DOCKER ? 'docker compose up -d' : 'npm run dev         '} board http://localhost:5190 · design system #/ds
-  claude               then /orbito-init: Orbito sorts raw/ and kicks off the project
+  your agent           then /orbito-init: Orbito sorts raw/ and kicks off the project
 
-The design process lives in .orbito/process.md; the rules for Claude in CLAUDE.md.
+The design process lives in .orbito/process.md; the rules for your agent in CLAUDE.md.
 `);
 };
 

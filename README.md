@@ -7,7 +7,7 @@
 
 # Orbito
 
-Orbito turns Claude Code into an agent for your product trio: the product manager, the UX designer and the UI designer. Its skills are a product design process written down step by step — stories from your requirements, information architecture, flows, mockups, look & feel, design system, audits — and the mockups are code from the start. You describe the idea and make the decisions; the agent builds clickable mockups and keeps flows, screens and stories consistent (your requirements stay in your tracker). The whole trio sees it on one board.
+Orbito turns your AI coding agent (Claude Code, Codex, Cursor or another) into an agent for your product trio: the product manager, the UX designer and the UI designer. Its skills are a product design process written down step by step — stories from your requirements, information architecture, flows, mockups, look & feel, design system, audits — and the mockups are code from the start. You describe the idea and make the decisions; the agent builds clickable mockups and keeps flows, screens and stories consistent (your requirements stay in your tracker). The whole trio sees it on one board.
 
 > **Beta 0.9** — free and open source (MIT). It works, it still has rough edges, and it grows week by week: see [CHANGELOG.md](CHANGELOG.md).
 
@@ -17,26 +17,26 @@ Orbito turns Claude Code into an agent for your product trio: the product manage
 - **UI designers** own the look and the design system. Screens are built from the design system, and Orbito checks that they are, so a change to a component shows on every screen that uses it.
 
 ## Get started
-You need [Claude Code](https://claude.com/claude-code) (a paid Claude plan). Everything runs on your computer. Orbito runs in one of two ways, with the same project files:
+You need an AI coding agent on a paid plan: [Claude Code](https://claude.com/claude-code), Codex, Cursor or another agent that can work in a folder. Orbito installs its skills where Claude Code reads them (`.claude/`), and other agents follow them too. Everything runs on your computer. Orbito runs in one of two ways, with the same project files:
 
 - **In Docker, for client and company work:** the engine and its packages stay sealed in a container with no internet, and see only the project's design folders. Follow [DOCKER.md](DOCKER.md).
 - **From the code, for trying it out or changing Orbito:** you need [Node.js](https://nodejs.org) 22.18 or newer and git; the packages run on your computer with your permissions. Follow the steps below.
 
-**The easy way:** open Claude Code in the folder where you keep your projects and write:
+**The easy way:** open your agent in the folder where you keep your projects and write:
 
 > Install Orbito from https://github.com/uncool-pro/orbito and set up a new project for me.
 
-Claude follows the steps below and asks you only for the project's name, platform and language. Then:
+Your agent follows the steps below and asks you only for the project's name, platform and language. Then:
 
 1. Put everything you already have into the project's `raw/` folder, unsorted: an old site, brand files, texts, notes, screenshots.
-2. Open Claude Code in the project folder and type **`/orbito-init`**. From here Orbito leads: it sorts `raw/`, asks what kind of project this is and proposes the first step.
+2. Open your agent in the project folder and type **`/orbito-init`** (in an agent without slash commands: ask it to run Orbito's `orbito-init` command from `.claude/commands/`). From here Orbito leads: it sorts `raw/`, asks what kind of project this is and proposes the first step.
 3. See the board: `npm run dev` in the project folder, then http://localhost:5190.
 
-Later, `npm run update` in the project brings the newest stable Orbito (or ask Claude to "update Orbito"). Betas, for trying a version before it is stable: `npm run update -- --beta`; back to a given version: `npm run update -- --version 0.9.70`.
+Later, `npm run update` in the project brings the newest stable Orbito (or ask your agent to "update Orbito"). Betas, for trying a version before it is stable: `npm run update -- --beta`; back to a given version: `npm run update -- --version 0.9.70`.
 
-Not sure about the technical words? You do not need them. Tell Claude you are not a programmer, and it will explain each step and tell you what to click.
+Not sure about the technical words? You do not need them. Tell your agent you are not a programmer, and it will explain each step and tell you what to click.
 
-### The steps (for you, or for Claude installing Orbito for someone)
+### The steps (for you, or for an agent installing Orbito for someone)
 1. Clone Orbito into a folder that stays where it is — projects link to it, and updates come from it:
    ```sh
    git clone https://github.com/uncool-pro/orbito
@@ -52,7 +52,7 @@ Not sure about the technical words? You do not need them. Tell Claude you are no
    It copies the project template, installs it, and checks it. Never move or rename the `orbito` folder afterwards.
 
    No git? Download the source code (zip) of [the newest release](https://github.com/uncool-pro/orbito/releases/latest), unpack it, rename the folder to `orbito` and carry on from `npm ci`. You still need Node.js. Such a folder cannot fetch updates by itself: `npm run update` then tells you how to replace it.
-3. Tell the person to put their material into `my-product/raw/`, open Claude Code in `my-product/` and type `/orbito-init`.
+3. Tell the person to put their material into `my-product/raw/`, open their agent in `my-product/` and type `/orbito-init`.
 
 ## What you see
 - **Board** (`#/board`) — every feature as a field of live screens laid out like the flows diagram (the main path in a row, states under their step, branches below), arrows drawn from the element that triggers them, statuses per feature, changes waiting for approval drawn in the place of the screen they replace (a switcher above the card flips between the versions, Compare opens before and after at full size). Drag to move · pinch or Ctrl + scroll to zoom · click a screen for its details · ▶ above it or a double click opens the prototype from there · Shift+1 to fit.

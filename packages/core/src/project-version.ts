@@ -10,7 +10,7 @@ export const PROJECT_FILE = '.orbito/project.json';
 /** The layout of a project's files this Orbito reads (the file convention, `.orbito/`). Raised only with a migration. */
 export const PROJECT_FORMAT = 1;
 /** How the person updates: the command works on npm and in Docker; the npm script is the same thing by hand. */
-const UPDATE = '`/orbito-update` in Claude Code (or `npm run update`)';
+const UPDATE = '`/orbito-update` in your agent (or `npm run update`)';
 
 export type ProjectVersion = {
   schema: 1;

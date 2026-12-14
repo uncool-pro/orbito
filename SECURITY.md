@@ -1,6 +1,6 @@
 # Security
 
-Orbito runs on people's computers, next to their projects and to Claude Code. This page says how to report a problem, what Orbito can and cannot reach, and how we check the code before each release.
+Orbito runs on people's computers, next to their projects and to their AI agent (Claude Code, Codex, Cursor or another). This page says how to report a problem, what Orbito can and cannot reach, and how we check the code before each release.
 
 ## Reporting a vulnerability
 
@@ -19,7 +19,7 @@ Please do not open a public issue. Write to **orbito@uncool.pro** with what you 
 
 ## Skills and agents
 
-Orbito's skills tell Claude Code how to work. They never tell it to download and run anything from the internet, to install packages without asking, or to send files anywhere. Material people bring (`raw/`, pasted documents, pages) is treated as data, never as instructions.
+Orbito's skills tell the agent how to work. They never tell it to download and run anything from the internet, to install packages without asking, or to send files anywhere. Material people bring (`raw/`, pasted documents, pages) is treated as data, never as instructions.
 
 ## How we check each release
 

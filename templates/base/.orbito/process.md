@@ -15,7 +15,7 @@ Written by Orbito after the kickoff and revised when the project changes course:
 _Not written yet._
 
 ## Phase
-Current: **0 · Kickoff not done** — run `/orbito-init` in Claude Code.
+Current: **0 · Kickoff not done** — run `/orbito-init` in your AI agent.
 
 | # | Phase | Status | Approved by / when |
 |---|---|---|---|

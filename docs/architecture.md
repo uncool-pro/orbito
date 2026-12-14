@@ -4,7 +4,7 @@ How Orbito is put together, for developers reading or changing its code. For wha
 
 ## In one paragraph
 
-A designer's project is a folder of ordinary React + TypeScript files: screens, flows, a design system. Orbito reads that folder through a Vite plugin, renders every screen live in the browser, finds the links between screens by rendering each one once, and lays the screens out as flows on a board. There is no server of Orbito's own and no database: the files are the data, git is the history, and the agent (Claude Code) changes the files while the board shows the result.
+A designer's project is a folder of ordinary React + TypeScript files: screens, flows, a design system. Orbito reads that folder through a Vite plugin, renders every screen live in the browser, finds the links between screens by rendering each one once, and lays the screens out as flows on a board. There is no server of Orbito's own and no database: the files are the data, git is the history, and the agent (Claude Code, Codex, Cursor or another) changes the files while the board shows the result.
 
 ## The packages
 
@@ -20,7 +20,7 @@ npm workspaces; every package runs from its TypeScript sources (Node 22.18+ stri
         ▲               │                                        └── core     (model, layout, graph)
         │               └── dev endpoints /__orbito/* ◀── fetch ──┘
         │                    (statuses, comments, settings, files, code)
-        └──────────── written by the board (statuses, comments, settings, a person's satellite choice) and by Claude (everything)
+        └──────────── written by the board (statuses, comments, settings, a person's satellite choice) and by the agent (everything)
 
   cli ── orbito check ds · check flows · export · update · models          create ── a new project from templates/base
 ```
@@ -48,10 +48,10 @@ npm workspaces; every package runs from its TypeScript sources (Node 22.18+ stri
 
 ## How a change travels
 
-- **Claude edits a screen:** Vite updates the module; the plugin also rebuilds the project module, because it carries the design-system report.
+- **The agent edits a screen:** Vite updates the module; the plugin also rebuilds the project module, because it carries the design-system report.
 - **Someone sets a status or writes a comment on the board:** the board calls `/__orbito/status` or `/__orbito/comments`; the plugin writes one entry (statuses) or one file per comment, and every open board gets the new data without a reload.
 - **Someone changes a setting in Settings:** the board calls `/__orbito/settings` with a scope (`local` for the person, `team` for the project, `models` for the person's own model mode, `.orbito/local/models.json`, which `orbito models` writes too); the plugin writes only that file, through the parser in `core/src/settings.ts`, and open boards get the change without a reload. The personal file is never part of the virtual module, so a build holds no personal data.
-- **Claude edits `status.json`, a settings file or a comment file:** the plugin sees the change and pushes it to open boards the same way.
+- **The agent edits `status.json`, a settings file or a comment file:** the plugin sees the change and pushes it to open boards the same way.
 - **Tokens, fonts, requirements, model profiles:** the page reloads; these are read once when the project module is built. A person's own model mode is not one of them: the switch writes it and the board takes it in place (the team's roles are sent again for the new mode).
 
 ## Changes to approve
