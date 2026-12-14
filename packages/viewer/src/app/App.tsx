@@ -4,8 +4,6 @@ import { findScreen } from '@uncool-pro/orbito-core';
 
 import { Board } from '../board/Board';
 import { Catalog } from '../ds/Catalog';
-import { busiestPage } from '../perf/collect';
-import { PerfView } from '../perf/PerfView';
 import { FlowsPage } from '../flows/FlowsView';
 import { Settings } from './Settings';
 import { ReviewPage } from '../review/ReviewPage';
@@ -113,18 +111,6 @@ export const App = () => {
     return (
       <Shell mode="board" page={page} flowKey={flow?.key}>
         <Board key={canonical} page={page} flowKey={flow?.key} />
-      </Shell>
-    );
-  }
-  // ALPHA ONLY (ALPHA-ONLY.md): the measuring page, on the page asked for or the one with the most screens
-  if (route.view === 'perf') {
-    const page = project.pages.find((p) => p.key === route.pageKey) ?? busiestPage(project.pages);
-
-    if (!page) return <div className="pd-empty">{t.noFlows}</div>;
-
-    return (
-      <Shell mode="board" page={page}>
-        <PerfView page={page} />
       </Shell>
     );
   }

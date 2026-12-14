@@ -16,7 +16,6 @@ import { outsideScreens } from '../notation/light';
 import { farTagScale, isFar } from './detail';
 import { placeDots } from './dots';
 import { liveCards, sameKeys, startNow } from './live';
-import { motionOf } from './motion';
 
 const MOUNT_MARGIN = 400; // screen px around the view in which cards get their live screen
 const KEEP_VIEWS = 1; // …and keep it until they are this many views away
@@ -198,14 +197,12 @@ export const useBoardCamera = ({
     let saveTimer = 0;
     const { place, release } = placeWorld(world.current!);
     const grid = placeDots(dots.current!);
-    const motion = motionOf(world.current!);
     let far = false;
     let tagScale = 0;
     const controller: CanvasController = new CanvasController(el, {
       initial: readView(viewKey) ?? fitWidth(),
       onChange: (c) => {
         place(c);
-        motion.moved(c.k);
         // far away the screens are drawn without the blur behind glass (see detail.ts); a class, not React state
         if (isFar(c.k, far) !== far) {
           far = !far;
@@ -283,7 +280,6 @@ export const useBoardCamera = ({
       controller.destroy();
       release();
       grid.release();
-      motion.release();
       ctrl.current = null;
       canvas.current = null;
     };

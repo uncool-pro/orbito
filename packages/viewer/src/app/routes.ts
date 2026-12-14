@@ -20,8 +20,6 @@ export type Route =
   | { view: 'review'; change: string; screen?: string }
   | { view: 'skills' }
   | { view: 'settings' }
-  // ALPHA ONLY (ALPHA-ONLY.md): the measuring page, `#/perf[/<page>]`
-  | { view: 'perf'; pageKey?: string }
   | { view: 'start' };
 
 const LAST_CANVAS = 'pd.lastBoard';
@@ -49,8 +47,6 @@ export const parseRoute = (hash: string): Route => {
   // a change waiting for approval; its key is the one in the status file (`change:<key>`), written as one part
   if (view === 'review' && rest[0]) return { view, change: rest[0], screen: rest[1] || undefined };
   if (view === 's' && rest[0]) return { view: 'screen', screen: rest[0].replace(/\?.*$/, '') };
-  // ALPHA ONLY (ALPHA-ONLY.md)
-  if (view === 'perf') return { view, pageKey: rest[0] || undefined };
 
   return { view: 'start' };
 };
