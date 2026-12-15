@@ -25,7 +25,7 @@ import { placeLabels } from './diagram-labels.ts';
 import type { Obstacle, Pt, Rect } from './diagram-route.ts';
 import { buildStructure } from './diagram-structure.ts';
 import type { GNode } from './diagram-structure.ts';
-import { estimate } from './diagram-units.ts';
+import { estimate, nameCard } from './diagram-units.ts';
 import type { Ctx } from './diagram-units.ts';
 import type { LinkMap } from './links.ts';
 import type { Flow, Page } from './model.ts';
@@ -299,8 +299,8 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
 
     return room ? { w: s.w, h: room.above + s.h + room.below } : s;
   };
-  /** The card of a node: its screen's own size, an exit card's, or the level's one size. */
-  const sizeOf = (n: GNode): Size => (n.kind === 'exit' ? c.exit : cards ? boxOf(n.screen) : size);
+  /** The card of a node: its screen's own size, an exit card's, or a Flows card as wide as the screen's name. */
+  const sizeOf = (n: GNode): Size => (n.kind === 'exit' ? c.exit : cards ? boxOf(n.screen) : nameCard(c, size, n.label));
   /** Where a link starts in its card, measured from the top of the card's box. */
   const inset = cards?.inset;
   const anchor =

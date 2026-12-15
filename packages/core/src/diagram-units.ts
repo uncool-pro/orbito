@@ -21,6 +21,45 @@ export const MAX_LABEL = 26;
 /** The width of a text when the view does not measure it: an average letter of the diagram's type. */
 export const estimate = (text: string) => text.length * 6.4;
 
+/** A screen's name on a Flows card: 13 px type against the 12 px of the measure, and the card's padding and border. */
+const NAME_TEXT = 13 / 12;
+const NAME_PAD = 30;
+
+/** How many lines a name takes in a text box `room` wide, broken between words. */
+const linesOf = (width: (text: string) => number, words: string[], room: number) => {
+  let lines = 1;
+  let line = '';
+
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+
+    if (line && width(next) > room) {
+      lines++;
+      line = w;
+    } else line = next;
+  }
+
+  return lines;
+};
+
+/** The lines a Flows card gives a screen's name; its height holds them. */
+export const NAME_LINES = 2;
+
+/**
+ * A Flows card that shows the screen's whole name, never cut: in at most two lines at the level's width, and only a
+ * name that does not fit in two lines widens its card, as little as it needs.
+ */
+export const nameCard = (c: Pick<Ctx, 'measure'>, base: { w: number; h: number }, name: string) => {
+  const width = (text: string) => Math.ceil(c.measure(text) * NAME_TEXT);
+  const words = name.split(/\s+/).filter(Boolean);
+  const longest = Math.max(0, ...words.map(width));
+  let w = Math.max(base.w, longest + NAME_PAD);
+
+  while (linesOf(width, words, w - NAME_PAD) > NAME_LINES) w += 8;
+
+  return { w, h: base.h };
+};
+
 /** The top of a field's cards: under its padding and its name card. `top` is the top of the field. */
 export const cardsTop = (top: number, S: DiagramSpace) => top + S.pad + S.headH + S.headGap;
 

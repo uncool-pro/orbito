@@ -19,11 +19,16 @@
   cursor: default;
   transition: opacity 0.12s;
 }
+/* the whole name in at most two lines: the layout gives a longer name a wider card (nameCard in core) */
 .pd-dg-card > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 .pd-dg-card.is-state,
 .pd-dg-card.is-error {

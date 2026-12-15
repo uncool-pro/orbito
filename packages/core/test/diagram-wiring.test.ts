@@ -70,3 +70,27 @@ describe('the input of the diagram is put together in one place', () => {
     expect(flows[0]?.screens).toEqual(['c', 'c-empty']);
   });
 });
+
+describe('a card in the Flows view', () => {
+  it('breaks a long name into two lines, and widens the card only for a name two lines cannot hold', () => {
+    const name = 'Invite a plant sitter for the whole summer, with the keys and the watering plan';
+    const pages = [page('p', [{ key: 'a', name: 'A', screens: ['short', 'mid', 'long'] }])];
+    const input = diagramInputFor(pages, pages[0]!, {
+      links: null,
+      exists: () => true,
+      nameOf: (id) => (id === 'long' ? name : id === 'mid' ? 'Invite sent (placeholder)' : 'Week'),
+    });
+    const d = buildDiagram(input, { level: 'page' });
+    const card = (id: string) => d.nodes.find((n) => n.id === id)!;
+
+    // about half the name on each line, in the units of the estimate (6.4 px a letter, 13 px type, 30 px of padding)
+    const half = Math.ceil((name.length / 2) * 6.4 * (13 / 12)) + 30;
+
+    expect(card('long').w).toBeGreaterThanOrEqual(half);
+    expect(card('long').w).toBeLessThan(half + 80);
+    expect(card('short').w).toBe(136);
+    // a name of a few words fits two lines of the usual card
+    expect(card('mid').w).toBe(136);
+    expect(checkFlows(input).issues).toEqual([]);
+  });
+});
