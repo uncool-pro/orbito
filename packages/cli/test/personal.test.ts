@@ -25,6 +25,7 @@ import {
 import { ensureMountedFiles, toolVersion } from '../src/install.ts';
 import {
   ensurePersonalFolder,
+  ignorePersonalFiles,
   LEGACY_PERSONAL_FILES,
   movePersonalFiles,
   personalSource,
@@ -274,6 +275,18 @@ describe('a project in a container', () => {
       ensurePersonalFolder(root);
       writeFileSync(join(root, PERSON_SETTINGS_PATH), '{}');
       expect(read(PERSON_SETTINGS_PATH)).toBe('{}');
+    },
+  );
+
+  // the update writes the .gitignore lines before it makes the folder again: a folder it cannot write is left for that
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    "leaves the folder's .gitignore to the step that makes the folder again, in the update's order",
+    () => {
+      mkdirSync(join(root, PERSONAL_FOLDER));
+      chmodSync(join(root, PERSONAL_FOLDER), 0o555);
+      expect(() => ignorePersonalFiles(root)).not.toThrow();
+      ensurePersonalFolder(root);
+      expect(readdirSync(join(root, PERSONAL_FOLDER))).toEqual(['.gitignore']);
     },
   );
 });

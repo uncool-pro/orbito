@@ -167,6 +167,15 @@ const PERSONAL_IGNORE = `# Orbito: your own settings, never committed. Only this
  */
 const writePersonalIgnore = (root: string): boolean => {
   if (what(root, PERSONAL_IGNORE_FILE)) return false;
+  // a folder this user cannot write (Docker made it for root on Linux): `ensurePersonalFolder` makes it again and then
+  // writes the file, in a container; outside one there is nothing Orbito can do with it here
+  if (what(root, PERSONAL_FOLDER)?.isDirectory()) {
+    try {
+      accessSync(join(root, PERSONAL_FOLDER), constants.W_OK);
+    } catch {
+      return false;
+    }
+  }
   const safe = safeProjectFile(root, PERSONAL_IGNORE_FILE);
 
   if ('refused' in safe) return false;
