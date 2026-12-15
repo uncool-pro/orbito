@@ -44,6 +44,3 @@ flows plants: 816x542
   state plant-list>plant-list-empty: 136,170 136,198
   dashed cross x:plant-detail>add-plant: 340,149 328,149 328,390 374,390 374,432 | "Edit" 306 294.65 44x22
   dashed cross x:plant-list-empty>add-plant: 204,219 280,219 280,453 306,453 | "Add the first plant" 132 325 140x22
-  warning {"kind":"undrawn-link","severity":"info","screen":"plant-list","message":"List (plant-list) links to Week (schedule), but no flow goes from one to the other, so the diagram does not draw it"}
-  warning {"kind":"undrawn-link","severity":"info","screen":"schedule","message":"Week (schedule) links to List (plant-list), but no flow goes from one to the other, so the diagram does not draw it"}
-  warning {"kind":"undrawn-link","severity":"info","screen":"plant-list-empty","message":"List (empty) (plant-list-empty) links to Week (schedule), but no flow goes from one to the other, so the diagram does not draw it"}

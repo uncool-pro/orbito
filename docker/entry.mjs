@@ -1,5 +1,6 @@
 // The one command of the image: `docker compose run --rm tools check ds`, `... typecheck`, `docker run ... update`.
 import { spawnSync } from 'node:child_process';
+import { accessSync, constants } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const PROJECT = process.env.ORBITO_PROJECT ?? '/project';
@@ -21,10 +22,21 @@ switch (command) {
   case 'gate':
     await import('./gate.mjs');
     break;
+  case 'update':
+    // only the admin service mounts the whole project writable: in another one the update would stop half way
+    try {
+      accessSync(PROJECT, constants.W_OK);
+    } catch {
+      console.error(
+        'the update writes the whole project, which only the admin service mounts writable: run docker compose run --rm admin update (DOCKER.md, "Update")',
+      );
+      process.exit(1);
+    }
+    run([tool('packages/cli/src/bin.ts'), command, ...rest]);
+    break;
   case 'check':
   case 'export':
   case 'models':
-  case 'update':
     run([tool('packages/cli/src/bin.ts'), command, ...rest]);
     break;
   case 'typecheck':

@@ -50,6 +50,13 @@ const place = (page: Page, id: string, flow = 0) =>
 
 // the demo has changes waiting: the UX audit and "Care notes first" both replace the detail screen of the Plants (so it
 // has A, B and C), "Care notes first" also replaces the success screen alone, and "Denser catalogue" replaces a web screen
+/** A change in the right panel (nothing selected on the board), opened, and shown on the board. */
+const showChange = async (page: Page, name: string) => {
+  await page.keyboard.press('Escape');
+  await page.locator('.pd-queue__change', { hasText: name }).click();
+  await page.locator('.pd-queue').getByRole('button', { name: 'Show it on the board' }).click();
+};
+
 test.describe('changes waiting for approval', () => {
   test('Latest draws a changed screen in the place of the one it replaces, with no field of versions; Approved shows the approved ones', async ({
     page,
@@ -78,16 +85,24 @@ test.describe('changes waiting for approval', () => {
     await expect(cardOf(page, 'plant-detail-v2')).toBeVisible();
   });
 
-  test('the bar names the changes a page shows, also one declared on another page; with none it lists nothing', async ({
+  test('the right panel names the changes a page shows, also one declared on another page; the bar only counts them', async ({
     page,
   }) => {
     // the Schedule page shows the detail screen in its own flow: both changes that replace it are drawn there
     await page.goto('/#/board/account');
-    await expect(page.getByRole('radio', { name: 'Latest' })).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('.pd-changes__list b')).toHaveText(['After UX audit', 'Care notes first']);
-    // in Approved there is no list at all, not an empty one
+    await expect(page.getByRole('radio', { name: /Latest/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.pd-queue__list').first().locator('b')).toHaveText([
+      'After UX audit',
+      'Care notes first',
+    ]);
+    // the bar over the board is the switch alone, Latest with how many changes wait in the project: no list, no note
+    await expect(page.locator('.pd-changes .pd-changes__n')).toHaveText(
+      String(await page.locator('.pd-queue__change').count()),
+    );
+    await expect(page.locator('.pd-changes li, .pd-changes__note')).toHaveCount(0);
+    // in Approved the panel still says what waits: it is the state of the project, not of the view
     await page.getByRole('radio', { name: 'Approved' }).click();
-    await expect(page.locator('.pd-changes__list')).toHaveCount(0);
+    await expect(page.locator('.pd-queue__change').first()).toBeVisible();
   });
 
   test('the arrows keep working: they lead to and from the changed screen', async ({ page }) => {
@@ -172,7 +187,7 @@ test.describe('changes waiting for approval', () => {
     await cardOf(page, 'watered-v2').locator('.pd-card__compare').click();
     await expect(page).toHaveURL(/#\/review\/change%3Acare-notes\/watered-v2$/);
     await expect(page.locator('.pd-review__head h1')).toHaveText('Care notes first');
-    await expect(page.locator('.pd-review__tabs .is-on')).toContainText('Watered');
+    await expect(page.locator('.pd-review__step select')).toHaveValue('watered-v2');
 
     await board(page);
     await cardOf(page, 'plant-detail-v2').locator('.pd-vseg button').nth(2).click();
@@ -187,7 +202,7 @@ test.describe('changes waiting for approval', () => {
     await page.mouse.wheel(0, 2400);
     await expect.poll(async () => (await cardOf(page, 'plant-detail-v2').boundingBox())?.y ?? 0).toBeLessThan(0);
 
-    await page.locator('.pd-changes__jump', { hasText: 'Care notes first' }).click();
+    await showChange(page, 'Care notes first');
     // the detail card showed the UX audit (B); the jump shows this change's version (C) there
     const card = cardOf(page, 'plant-detail-v3');
 
@@ -205,12 +220,26 @@ test.describe('changes waiting for approval', () => {
     await expect(page.locator('.pd-card--flash')).toHaveCount(0, { timeout: 5000 });
   });
 
+  test('a screen of a change picked in Approved switches the board to Latest and lands on that version', async ({
+    page,
+  }) => {
+    await board(page);
+    await page.getByRole('radio', { name: 'Approved' }).click();
+    await expect(page.locator('[data-pd-card][data-screen="plant-detail-v2"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.locator('.pd-queue__change', { hasText: 'Care notes first' }).click();
+    await page.locator('.pd-queue__screen', { hasText: 'Detail' }).click();
+    await expect(page.getByRole('radio', { name: /Latest/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(cardOf(page, 'plant-detail-v3')).toHaveClass(/pd-card--flash/);
+    await expect(page.locator('.pd-insp__head')).toContainText('Detail');
+  });
+
   test('a jump to a change shows its version even when another one was picked on the card', async ({ page }) => {
     await board(page);
     // pick C (Care notes first) on the detail card, then jump to B (After UX audit) in the bar
     await cardOf(page, 'plant-detail-v2').locator('.pd-vseg button').nth(2).click();
     await expect(cardOf(page, 'plant-detail-v3')).toBeVisible();
-    await page.locator('.pd-changes__jump', { hasText: 'After UX audit' }).click();
+    await showChange(page, 'After UX audit');
     const card = cardOf(page, 'plant-detail-v2');
 
     await expect(card).toHaveClass(/pd-card--flash/);
@@ -275,7 +304,8 @@ test.describe('changes waiting for approval', () => {
 
     try {
       await board(page);
-      await page.locator('.pd-changes__list a', { hasText: 'Review' }).first().click();
+      await page.locator('.pd-queue__change', { hasText: 'After UX audit' }).click();
+      await page.locator('.pd-queue').getByRole('link', { name: 'Review' }).click();
       await expect(page).toHaveURL(/#\/review\/change%3Aux-audit$/);
       await expect(page.locator('.pd-review__head h1')).toHaveText('After UX audit');
       await expect(page.locator('.pd-review__side')).toHaveCount(2);
@@ -311,7 +341,11 @@ test.describe('changes waiting for approval', () => {
       await expect.poll(() => statuses()?.['change:ux-audit']?.status).toBe('changes');
       await page.getByRole('link', { name: 'Board' }).click();
       await expect(page).toHaveURL(/#\/board\/plants$/);
-      await expect(page.locator('.pd-changes__list li[data-change="change:ux-audit"] .pd-changes__state')).toHaveText(
+      // back on the board the panel still has that change open, with the decision
+      await expect(page.locator('.pd-queue__title')).toHaveText('After UX audit');
+      await expect(page.locator('.pd-queue__meta .pd-changes__state')).toHaveText('Changes requested');
+      await page.getByRole('button', { name: 'Everything to review' }).click();
+      await expect(page.locator('.pd-queue__list li[data-change="change:ux-audit"] .pd-changes__state')).toHaveText(
         'Changes requested',
       );
     } finally {
@@ -319,20 +353,26 @@ test.describe('changes waiting for approval', () => {
     }
   });
 
-  test('the tabs of a review are in the address, and say which one is shown', async ({ page }) => {
+  test('the screen of a review is in the address: one step at a time or picked from the list, never a row of tabs', async ({
+    page,
+  }) => {
     await page.goto('/#/review/change%3Acare-notes');
-    const tabs = page.locator('.pd-review__tabs button');
+    const step = page.locator('.pd-review__step');
+    const select = step.locator('select');
 
-    await expect(tabs).toHaveCount(2);
-    await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'page');
-    await expect(tabs.nth(1)).not.toHaveAttribute('aria-current', /.*/);
-    await tabs.nth(1).click();
+    await expect(page.locator('.pd-review__tabs')).toHaveCount(0);
+    await expect(select.locator('option')).toHaveCount(2);
+    await expect(step).toContainText('1 of 2');
+    await expect(step.getByRole('button', { name: 'Previous screen of this change' })).toBeDisabled();
+    await step.getByRole('button', { name: 'Next screen of this change' }).click();
     await expect(page).toHaveURL(/#\/review\/change%3Acare-notes\/watered-v2$/);
-    await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page');
-    await expect(tabs.nth(0)).not.toHaveAttribute('aria-current', /.*/);
-    // a reload opens the same tab
+    await expect(step).toContainText('2 of 2');
+    await select.selectOption({ index: 0 });
+    await expect(page).toHaveURL(/#\/review\/change%3Acare-notes\/plant-detail-v3$/);
+    // a reload opens the same screen
+    await select.selectOption('watered-v2');
     await page.reload();
-    await expect(page.locator('.pd-review__tabs button[aria-current="page"]')).toContainText('Watered');
+    await expect(page.locator('.pd-review__step select')).toHaveValue('watered-v2');
   });
 });
 
@@ -360,7 +400,7 @@ test.describe('a change that names a missing screen', () => {
     await expect(page.locator('.pd-crash')).toHaveCount(0);
     await expect(page.locator('.pd-review__saves').nth(1)).toContainText('no file');
     // the other screen of the change is there as before
-    await page.locator('.pd-review__tabs button').first().click();
+    await page.locator('.pd-review__step select').selectOption({ index: 0 });
     await expect(page.locator('.pd-review [data-pd-content]')).toHaveCount(2);
     await page.getByRole('link', { name: 'Board' }).click();
     await expect(cardOf(page, 'plant-list')).toBeVisible();

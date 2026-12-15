@@ -219,6 +219,7 @@ export const ensurePersonalFolder = (root: string): void => {
  * hide its own `.gitignore` from git) and the notes on Orbito. They stay next to the folder's `.gitignore` on purpose:
  * a teammate on a commit before it is still covered, and so is a folder whose `.gitignore` someone deleted.
  */
+const IGNORE_HEADING = "# personal: each person's own Orbito settings and feedback notes";
 const IGNORED = [`${PERSONAL_FOLDER}/*`, `!${PERSONAL_IGNORE_FILE}`, 'feedback.md'];
 /** The line before 0.9.80-alpha.4: the whole folder, which keeps its `.gitignore` out of git. */
 const FOLDER_LINE = new RegExp(`^/?${PERSONAL_FOLDER.replaceAll('.', '\\.')}/?(\\r?\\n|$)`, 'gm');
@@ -266,14 +267,10 @@ export const ignorePersonalFiles = (root: string): { added: string[]; updated: s
   const drop = lines.includes(OLD_IGNORED) && lines.includes('*.local.*');
 
   if (drop) next = next.replace(OLD_IGNORED_LINE, '');
-  if (missing.length)
-    next = [
-      next.replace(/\s*$/, ''),
-      '',
-      "# personal: each person's own Orbito settings and feedback notes",
-      ...missing,
-      '',
-    ].join(eol);
+  // the heading goes in once: an earlier update may have written it with the lines of its time
+  const heading = lines.includes(IGNORE_HEADING) ? [] : ['', IGNORE_HEADING];
+
+  if (missing.length) next = [next.replace(/\s*$/, ''), ...heading, ...missing, ''].join(eol);
   if (next === text) return result;
   writeFileSync(file, next);
   if (missing.length) result.added.push(`.gitignore: ${missing.join(', ')}`);

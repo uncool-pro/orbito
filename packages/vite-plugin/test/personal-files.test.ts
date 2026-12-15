@@ -2,7 +2,7 @@
 // did not exist (the team's settings or the statuses, on a clone made before the update created them; a person's own
 // files are in a folder mounted as a folder, so a fresh clone has nothing of the kind there), or JSON that is not an object. Reading never throws and the board shows a
 // problem with the fix; writing is refused with a 409 and nothing is lost.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -148,5 +148,31 @@ describe('moving a comment along on the board', () => {
       '---\nstatus: doing\nauthor: Ola\nrole: qa\nthread: abc\ncreated: 2026-12-08T10:00:00Z\n---\nToo many filters.\n',
     );
     expect(existsSync(join(root, 'comments/plant-list/c1.md'))).toBe(true);
+  });
+});
+
+describe("in a container whose compose.yaml does not mount the person's folder", () => {
+  const unix = process.platform !== 'win32' && process.getuid?.() !== 0;
+
+  afterEach(() => {
+    delete process.env.ORBITO_CONTAINER;
+    if (existsSync(join(root, '.orbito/local'))) chmodSync(join(root, '.orbito/local'), 0o755);
+  });
+
+  it.skipIf(!unix)('is a problem on the board, saying the name and settings cannot be saved and how to fix it', () => {
+    put('.orbito/local/.gitignore', '*\n!.gitignore\n');
+    chmodSync(join(root, '.orbito/local'), 0o555);
+    expect(mountProblems(root)).toEqual([]);
+    process.env.ORBITO_CONTAINER = '1';
+    const [problem] = mountProblems(root);
+
+    expect(problem).toMatchObject({ level: 'warning', file: '.orbito/local' });
+    expect(problem?.message).toMatch(/cannot be saved.*does not mount \.orbito\/local.*admin service/);
+  });
+
+  it('is no problem once the folder is writable', () => {
+    put('.orbito/local/.gitignore', '*\n!.gitignore\n');
+    process.env.ORBITO_CONTAINER = '1';
+    expect(mountProblems(root)).toEqual([]);
   });
 });

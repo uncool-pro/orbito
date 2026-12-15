@@ -26,7 +26,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-import { clearFolderInPlace, copyTree, safeProjectFile } from './files.ts';
+import { clearFolderInPlace, copyTree, readProjectText, safeProjectFile } from './files.ts';
 import { migrationNote, migrationsSince } from './migrations.ts';
 import { isNewerVersion } from './releases.ts';
 import {
@@ -125,6 +125,17 @@ const RETIRED_SKILLS = [
 const MOVED_TO_UX = ['user-stories', 'prototype-scope', 'value-proposition'];
 /** Agents whose work moved to other roles. */
 const RETIRED_AGENTS = ['prototyper', 'copywriter', 'business-analyst'];
+
+/**
+ * The retired skills and agents a project's own text still names, so the person's AI is not sent to something gone. A
+ * name with a dash counts on its own; a plain word ("requirements") only as a name: in backticks, after / or @.
+ */
+export const retiredNamed = (text: string, names: string[]): string[] =>
+  names.filter((name) => {
+    const n = name.replaceAll('-', '\\-');
+
+    return new RegExp(name.includes('-') ? `(?<![\\w-])${n}(?![\\w-])` : `(?:\`|/|@)${n}(?![\\w-])`).test(text);
+  });
 
 export const toolVersion = (root: string) => {
   try {
@@ -526,7 +537,19 @@ export const installTeam = ({
     );
 
     writeFileSync(filled, fillCompose(readFileSync(composeTemplate, 'utf8'), image, adminHidden(root)));
-    copy(filled, join(root, 'compose.yaml'), 'compose.yaml');
+    // the container setup is not one of the person's items: a compose that differs from Orbito's (a tag changed by hand,
+    // one written before Orbito listed it) would leave out what the new version needs (the folders it mounts), so it is
+    // saved in the backup and replaced, never kept with the new one waiting in incoming/
+    const known = before?.items['compose.yaml'];
+
+    if (existsSync(composeFile) && !same(filled, composeFile) && (!known || fingerprint(composeFile) !== known)) {
+      backup(composeFile);
+      rmSync(composeFile, { force: true });
+      result.warnings.push(
+        "compose.yaml was not Orbito's, so it was saved in .orbito/backup and replaced: this version needs its own (the folders it mounts); carry over any change of yours by hand",
+      );
+    }
+    copy(filled, composeFile, 'compose.yaml');
     rmSync(dir, { recursive: true, force: true });
     // every folder compose.yaml mounts must exist: a missing one would be created by Docker, owned by root on Linux
     for (const folder of ['public', 'src', 'content', 'reviews', 'requirements', 'satellites', 'comments']) {
@@ -540,6 +563,16 @@ export const installTeam = ({
   }
   for (const name of RETIRED_SKILLS) retire(join(claude, 'skills', name), `skill ${name}`);
   for (const name of RETIRED_AGENTS) retire(join(claude, 'agents', `${name}.md`), `agent ${name}`);
+  // the project's own CLAUDE.md is the person's: never changed, only a reminder of what it still names
+  const named = retiredNamed(readProjectText(root, 'CLAUDE.md') ?? '', [
+    ...RETIRED_SKILLS.filter((n) => !existsSync(join(claude, 'skills', n))),
+    ...RETIRED_AGENTS.filter((n) => !existsSync(join(claude, 'agents', `${n}.md`))),
+  ]);
+
+  if (named.length)
+    result.warnings.push(
+      `CLAUDE.md still names ${named.join(', ')}, which Orbito no longer has: ask your AI to take them out (the migration guide, part 7)`,
+    );
   // skills and agents of a satellite switched off (or gone): removed like retired ones, a changed one saved first
   for (const key of Object.keys(before?.items ?? {})) {
     const m = /^\.claude\/(skills|agents)\/([^/]+?)(\.md)?$/.exec(key);

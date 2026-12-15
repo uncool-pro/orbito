@@ -2,16 +2,21 @@ import type { ComponentType } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
+import { linkLabel } from '@uncool-pro/orbito-core';
 import type { Hotspot, LinkMap, Project } from '@uncool-pro/orbito-core';
 import { FrameContext } from '@uncool-pro/orbito-runtime';
 
 import { probeOrder } from './probeOrder';
 
-const labelOf = (el: Element) =>
-  (el.getAttribute('aria-label') ?? el.getAttribute('title') ?? el.textContent ?? '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 60);
+/** What a link element says: its aria-label or title, else each of its texts apart (`linkLabel` in core decides). */
+const labelOf = (el: Element) => {
+  const texts: string[] = [];
+  const walk = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) texts.push(n.nodeValue ?? '');
+
+  return linkLabel(el.getAttribute('aria-label') ?? el.getAttribute('title'), texts).slice(0, 60);
+};
 
 /** How long the probe renders screens before it lets the page draw a frame and answer input. */
 const SLICE_MS = 8;

@@ -411,22 +411,6 @@
   text-align: center;
   text-decoration: none;
 }
-.pd-insp__counts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.pd-insp__counts li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.pd-insp__counts b {
-  margin-left: auto;
-}
 .pd-insp p.pd-insp__hint {
   font-size: 12px;
 }
@@ -690,25 +674,6 @@
   color: var(--pd-accent);
 }
 /* details panel: features of the page with their status */
-.pd-insp__features {
-  list-style: none;
-  margin: 8px 0 12px;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-.pd-insp__features a {
-  flex: 1 1 90px;
-  color: var(--pd-ink);
-  text-decoration: none;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pd-insp__features a:hover {
-  color: var(--pd-accent);
-}
 .pd-mini-chip small,
 .pd-insp__title small {
   color: var(--pd-muted);
@@ -752,22 +717,7 @@
   box-shadow: var(--pd-shadow-float);
   padding: 4px;
 }
-.pd-insp__features .pd-status {
-  flex: none;
-}
 /* a flow that branches off the feature above it */
-.pd-insp__features li.is-branch {
-  padding-left: 14px;
-}
-.pd-insp__features li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  min-width: 0;
-}
 .pd-inspector > .pd-insp__hint {
   margin: 0;
   padding: 14px 16px;

@@ -1,3 +1,5 @@
+import { MAX_LABEL } from './diagram-units.ts';
+
 /**
  * A link found in a rendered screen: an element marked `data-pd-to` (or `data-pd-back`).
  * Positions are in the screen's own pixels (frame coordinates, before any board scaling), so the board can start
@@ -18,6 +20,27 @@ export type Hotspot = {
   belowFold: boolean;
   /** For a way taken by itself (`auto`): after how many milliseconds, when the screen says. */
   after?: number;
+};
+
+/**
+ * What a link element says, for its arrow: its `aria-label` (or `title`) when it has one, else its text, each text node
+ * apart (an element's `textContent` glues "S.A." and "Price" into "S.A.Price"). A big trigger, a card with a name, a
+ * price and a date, is named by its first text that reads as a name (more than three letters, so not a badge) when the
+ * whole of it would not fit on an arrow. The probe reads
+ * the element; this decides what it says.
+ */
+export const linkLabel = (named: string | null | undefined, texts: readonly string[]): string => {
+  const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
+  const own = tidy(named ?? '');
+
+  if (own) return own;
+  const parts = texts.map(tidy).filter(Boolean);
+  const all = parts.join(' ');
+
+  // the first text that reads as a name: a badge before it ("New", "-20%") is not what the card is called
+  const name = parts.find((p) => (p.match(/\p{L}/gu)?.length ?? 0) > 3) ?? parts[0] ?? '';
+
+  return all.length <= MAX_LABEL ? all : name;
 };
 
 /** Hotspots of every probed screen, by screen id. */

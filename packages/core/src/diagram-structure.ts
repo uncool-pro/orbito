@@ -3,13 +3,13 @@
  * live, which screens are a feature's steps, states and branches, and which arrows join them. Pure functions, in the
  * order `buildStructure` runs them; each can be tested on its own.
  */
+import { pageNavigation } from './features.ts';
+import type { PageNavigation } from './features.ts';
 import { targetsOf } from './links.ts';
 import type { LinkMap } from './links.ts';
 import type { Flow, StateKind } from './model.ts';
 import type { DiagramEdgeKind, DiagramInput, DiagramWarning, FilterGroup } from './diagram.ts';
-
-/** A label is cut to this many characters (with an ellipsis); the whole of it is the arrow's `title`. */
-const MAX_LABEL = 26;
+import { MAX_LABEL } from './diagram-units.ts';
 
 export type GNode = {
   id: string;
@@ -77,7 +77,17 @@ type LiveFlow = { flow: Flow; seq: string[] };
 /** A screen declared as a state: the step it belongs to, its kind and the flow that declares it. */
 type StateDecl = { of: string; kind: StateKind; flow: Flow };
 
-const clip = (s: string) => (s.length > MAX_LABEL ? `${s.slice(0, MAX_LABEL - 1)}…` : s);
+/**
+ * A label cut to fit an arrow: after its last whole word when that keeps at least half the room, without a comma or a
+ * dash left hanging, and an ellipsis.
+ */
+const clip = (s: string) => {
+  if (s.length <= MAX_LABEL) return s;
+  const cut = s.slice(0, MAX_LABEL - 1);
+  const space = cut.lastIndexOf(' ');
+
+  return `${(space >= MAX_LABEL / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:·–—-]+$/, '')}…`;
+};
 
 const seconds = (ms: number) => `${Math.round(ms / 100) / 10} s`;
 
@@ -426,6 +436,7 @@ const wireFeature = (
   input: Pick<DiagramInput, 'links' | 'shared' | 'elsewhere' | 'exists'>,
   owner: ReadonlyMap<string, number>,
   named: (id: string) => string,
+  tabs?: PageNavigation['tabs'],
 ): { edges: GEdge[]; cross: CrossLink[]; loops: Set<string>; warnings: DiagramWarning[] } => {
   const warnings: DiagramWarning[] = [];
   const edges: GEdge[] = [];
@@ -496,7 +507,9 @@ const wireFeature = (
   for (const n of [...g.nodes.values()]) {
     if (!input.links) break;
     for (const t of targetsOf(input.links, n.screen)) {
-      if (t === n.screen) continue;
+      // a tab of a row the page repeats is navigation, not a way of this screen: no arrow from every screen that shows
+      // the row (a way to it that a flow declares was drawn above)
+      if (t === n.screen || tabs?.get(n.screen)?.has(t)) continue;
       if (g.nodes.has(t)) add(n.screen, t, undefined, labelOf(input.links, n.screen, t), true);
       // a small card of a screen another feature draws: its ways out are drawn from the live card
       else if (n.ref || input.shared?.has(t)) continue;
@@ -554,8 +567,11 @@ export const buildStructure = (input: DiagramInput, prefer?: string): Structure 
   // `owner` is that decision for the screens that are drawn
   const drawn = new Set(groups.flatMap((g) => [...g.nodes.values()].filter((n) => !n.ref).map((n) => n.screen)));
   const owner = new Map([...ownerOf].filter(([screen]) => drawn.has(screen)));
+  // the navigation this page repeats, besides the project's: what most of its screens link to, and its rows of tabs
+  const nav = input.links ? pageNavigation(screens.flat(), input.links) : undefined;
+  const shared = nav?.shared.size ? new Set([...(input.shared ?? []), ...nav.shared]) : input.shared;
   for (const g of groups) {
-    const wired = wireFeature(g, live, input, owner, named);
+    const wired = wireFeature(g, live, { ...input, shared }, owner, named, nav?.tabs);
 
     g.edges.push(...wired.edges);
     g.cross.push(...wired.cross);

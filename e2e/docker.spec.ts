@@ -347,6 +347,38 @@ test.describe
       expect(readFileSync(join(project, 'raw/poufne.md'), 'utf8')).toBe('tajne');
     });
 
+    test('an update started in the tools service says to use admin', () => {
+      let said = '';
+
+      try {
+        docker(project, 'compose', 'run', '--rm', 'tools', 'update');
+      } catch (e) {
+        said = String((e as { stderr?: string }).stderr);
+      }
+      expect(said).toMatch(/only the admin service mounts writable: run docker compose run --rm admin update/);
+    });
+
+    test('replaces a compose.yaml changed by hand, so the person folder is mounted again, and keeps a copy', () => {
+      const file = join(project, 'compose.yaml');
+      const mount = '      - ./.orbito/local:/project/.orbito/local\n';
+      const old = readFileSync(file, 'utf8');
+
+      expect(old).toContain(mount);
+      writeFileSync(file, old.replace(mount, ''));
+      execFileSync('docker', ['compose', 'run', '--rm', 'admin', 'update'], {
+        cwd: project,
+        env: { ...ENV, ORBITO_UPDATE_IMAGE: IMAGE! },
+        encoding: 'utf8',
+        stdio: 'pipe',
+        timeout: 180_000,
+      });
+      expect(readFileSync(file, 'utf8')).toContain(mount);
+      expect(readdirSync(join(project, '.orbito/backup'), { recursive: true, encoding: 'utf8' })).toEqual(
+        expect.arrayContaining([expect.stringMatching(/compose\.yaml$/)]),
+      );
+      rmSync(join(project, '.orbito/backup'), { recursive: true });
+    });
+
     test('the tool that writes the project never sees raw/ or .env, and nothing is added for what the project lacks', () => {
       const compose = readFileSync(join(project, 'compose.yaml'), 'utf8');
 
