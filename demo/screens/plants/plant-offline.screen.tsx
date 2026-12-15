@@ -1,7 +1,6 @@
 import { defineScreen } from '@uncool-pro/orbito-core';
-import { DeviceScreen } from '@uncool-pro/orbito-runtime';
 
-import { AppBar, Button, Icon, Text } from '../../design-system';
+import { ActionBar, AppBar, Button, Notice, PhoneScreen, StateMark, Text } from '../../design-system';
 
 export const meta = defineScreen({
   code: 'PL-05',
@@ -13,43 +12,39 @@ export const meta = defineScreen({
 
 export default function PlantOffline() {
   return (
-    <DeviceScreen background="var(--color-bg-glow), var(--color-bg)" top={<AppBar title="Monstera" back />}>
+    <PhoneScreen
+      top={<AppBar back title="Monstera" />}
+      bar={
+        <ActionBar ground="none">
+          <Button variant="secondary" full back>
+            Back to Monstera
+          </Button>
+          <Button icon="rotate-cw" full to="watered">
+            Try again
+          </Button>
+        </ActionBar>
+      }
+    >
       <div
         style={{
-          minHeight: '100%',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 'var(--space-4)',
-          padding: 'var(--space-6)',
-          textAlign: 'center',
+          gap: 'var(--space-6)',
+          padding: 'var(--space-8) var(--space-4) var(--space-6)',
         }}
       >
-        <span
-          style={{
-            width: 96,
-            height: 96,
-            display: 'grid',
-            placeItems: 'center',
-            borderRadius: '50%',
-            background: 'var(--color-warning-soft)',
-            color: 'var(--color-warning)',
-          }}
-        >
-          <Icon name="drop" size={48} />
-        </span>
-        <Text variant="title">No connection</Text>
-        <Text tone="muted">
-          We could not save the watering. We will try again as soon as you are online, or you can retry now.
-        </Text>
-        <Button full to="watered">
-          Try again
-        </Button>
-        <Button variant="ghost" back>
-          Back to Monstera
-        </Button>
+        <StateMark icon="wifi-off" tone="danger" />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          <Text variant="headline">No connection.</Text>
+          <Text tone="muted">
+            We could not save the watering. It is kept on this phone and we send it as soon as you are online, or you
+            can try again now.
+          </Text>
+        </div>
+        <Notice icon="clock" title="Waiting to be saved">
+          Monstera · watered today at 9:41
+        </Notice>
       </div>
-    </DeviceScreen>
+    </PhoneScreen>
   );
 }

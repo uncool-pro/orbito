@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check:ds": "orbito check ds"
+    "check:ds": "orbito check ds",
+    "check:flows": "orbito check flows"
   },
   "dependencies": {
     "@uncool-pro/orbito-core": "*",

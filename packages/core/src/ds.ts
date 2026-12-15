@@ -37,6 +37,12 @@ export type DsLevel = (typeof DS_LEVELS)[number];
 /** One example rendering of a component in the catalog. */
 export type Variant<R = unknown> = {
   name: string;
+  /**
+   * The state this rendering shows (`Default`, `Pressed`, `Disabled`, `Loading`…), when the component has states.
+   * Renderings with the same `name` and different `state`s become one row of a grid in the catalog, a state a column;
+   * a rendering with no `state` is the `Default` one. Leave it out for a component with no states.
+   */
+  state?: string;
   /** Returns the element to show, e.g. `() => <Button variant="secondary">Edit</Button>`. */
   render: () => R;
   /** What this variant is for, when it is not obvious from the name. */
@@ -75,7 +81,11 @@ export type DsRule =
   | 'undocumented'
   | 'no-variants'
   | 'unused'
-  | 'duplicate-name';
+  | 'duplicate-name'
+  /** A file ends in `.screen.tsx` with no name before it, so it has no screen id. */
+  | 'screen-file-name'
+  /** The check itself could not run: its result says nothing about the rules. */
+  | 'check-failed';
 
 export type DsIssue = {
   rule: DsRule;

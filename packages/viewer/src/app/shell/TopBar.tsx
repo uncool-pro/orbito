@@ -4,17 +4,20 @@ import type { ComponentType } from 'react';
 import type { Page, Screen } from '@uncool-pro/orbito-core';
 
 import { OrbitoWordmark } from '../Logo';
+import { modKeyName } from '../../dom';
+import { ModelCapsule } from '../ModelPower';
 import { useT } from '../../i18n';
+import { canEditSettings } from '../../settings';
 import { useViewer } from '../context';
-import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, parseRoute, SKILLS_HASH } from '../routes';
+import { canvasHash, canvasOf, dsHash, go, openScreen, parseRoute, SETTINGS_HASH } from '../routes';
 import type { Mode } from '../routes';
 import { useShell } from './state';
 import { isPage, pageOfScreen } from './common';
 import { Icon } from '../icons';
 
 export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
-  const { project, problems, ds } = useViewer();
-  const { togglePanel, devMode, toggleDev } = useShell();
+  const { project, problems, ds, team } = useViewer();
+  const { togglePanel } = useShell();
   const t = useT();
   const flow = page?.flows.find((f) => f.key === flowKey);
   const issues = problems.length + ds.report.counts.error + ds.report.counts.warning;
@@ -27,7 +30,7 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
         className="pd-iconbtn"
         onClick={() => togglePanel('drawer')}
         aria-label={t.toggleDrawer}
-        title={t.toggleDrawer}
+        title={t.panelsTip(t.toggleDrawer, modKeyName())}
       >
         <Icon name="panel-left" size={18} />
       </button>
@@ -39,10 +42,15 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
         <a className="pd-crumbs__project" href={canvasHash('board')}>
           {project.config.title}
         </a>
-        {mode === 'ds' || mode === 'skills' ? (
+        {mode === 'ds' ? (
           <>
             <span>/</span>
-            <a href={mode === 'ds' ? dsHash() : SKILLS_HASH}>{mode === 'ds' ? t.designSystem : t.skills}</a>
+            <a href={dsHash()}>{t.designSystem}</a>
+          </>
+        ) : mode === 'settings' ? (
+          <>
+            <span>/</span>
+            <a href={SETTINGS_HASH}>{t.settings}</a>
           </>
         ) : (
           page && (
@@ -61,68 +69,24 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
           )
         )}
       </nav>
-      {/* a toggle: on the skills map, the same link takes you back to where you were */}
-      <a
-        className={`pd-topnav${mode === 'skills' ? ' is-on' : ''}`}
-        href={mode === 'skills' ? lastCanvasHash() : SKILLS_HASH}
-        aria-current={mode === 'skills' ? 'page' : undefined}
-        title={mode === 'skills' ? t.closeSkills : undefined}
-      >
-        {t.skills}
-      </a>
-      <ModelsBadge />
+      {/* the satellites screen is a screen of its own: the link opens it, and it has its own way back; the switch next to it is the model mode, kept on this computer */}
+      <ModelCapsule showSwitch={!!team || canEditSettings()} />
       <Search mode={mode} />
       <a className={`pd-health-pill${issues ? ' is-warn' : ''}`} href={dsHash('health')} title={t.health}>
         {issues ? `${issues} ${t.issuesShort}` : `✓ ${t.health}`}
       </a>
-      {!isPage(mode) && (
-        // Dev mode is on or off: a switch, its state readable from its position
-        <button
-          type="button"
-          role="switch"
-          className={`pd-devtoggle${devMode ? ' is-on' : ''}`}
-          aria-checked={devMode}
-          onClick={toggleDev}
-          title={t.devModeTip}
-        >
-          {t.devMode}
-          <span className="pd-devtoggle__track" aria-hidden="true" />
-        </button>
-      )}
       {!isPage(mode) && (
         <button
           type="button"
           className="pd-iconbtn"
           onClick={() => togglePanel('inspector')}
           aria-label={t.toggleInspector}
-          title={t.toggleInspector}
+          title={t.panelsTip(t.toggleInspector, modKeyName())}
         >
           <Icon name="panel-right" size={18} />
         </button>
       )}
     </header>
-  );
-};
-
-/** The model mode of the team (optimal or high), with what it means and how to change it. */
-export const ModelsBadge = () => {
-  const { team } = useViewer();
-  const t = useT();
-
-  if (!team) return null;
-  const mode = team.models ?? 'optimal';
-
-  return (
-    <span className="pd-models">
-      <a className={`pd-models__pill is-${mode}`} href={SKILLS_HASH} aria-describedby="pd-models-tip">
-        {t.modelsBadge[mode]}
-      </a>
-      <span id="pd-models-tip" role="tooltip" className="pd-models__tip">
-        {t.modelsTip[mode]}
-        <em>{t.modelsSource[team.modelsSource ?? 'default']}</em>
-        <b>{t.modelsSwitch[mode]}</b>
-      </span>
-    </span>
   );
 };
 

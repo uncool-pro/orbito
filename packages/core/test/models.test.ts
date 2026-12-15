@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { modelFor, resolveMode, skillModels } from '../src';
+import { modeInUse, modelFor, resolveMode, skillModels } from '../src';
 import type { ModelProfiles } from '../src';
 
 const profiles: ModelProfiles = {
@@ -12,6 +12,26 @@ const profiles: ModelProfiles = {
   },
   high: { 'ui-designer': { model: 'opus', effort: 'medium' } },
 };
+
+describe('the mode in use, from what the board holds', () => {
+  it('follows the order of resolveMode: the environment, then this person, then the team, then optimal', () => {
+    expect(modeInUse({})).toEqual({ mode: 'optimal', source: 'default' });
+    expect(modeInUse({}, 'high')).toEqual({ mode: 'high', source: 'team' });
+    expect(modeInUse({ personal: 'optimal' }, 'high')).toEqual({ mode: 'optimal', source: 'local' });
+    expect(modeInUse({ personal: 'optimal', env: 'high' }, 'optimal')).toEqual({ mode: 'high', source: 'env' });
+  });
+
+  it('answers the same as resolveMode for every combination', () => {
+    const values = [undefined, 'optimal', 'high'] as const;
+
+    for (const env of values)
+      for (const personal of values)
+        for (const team of values)
+          expect(modeInUse({ env, personal }, team)).toEqual(
+            resolveMode({ env, local: { models: personal }, team: { models: team } }),
+          );
+  });
+});
 
 describe('models', () => {
   it('resolves the mode per person: environment, then personal, then team, then optimal', () => {
@@ -43,9 +63,9 @@ describe('models', () => {
   });
 });
 
-describe('the profiles Orbito ships (agents/models.json)', () => {
+describe('the profiles Orbito ships (satellites/orbit/models.json)', () => {
   const shipped = JSON.parse(
-    readFileSync(new URL('../../../agents/models.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../../satellites/orbit/models.json', import.meta.url), 'utf8'),
   ) as ModelProfiles;
   const EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'];
   const atLeast = (c: { model: string; effort?: string }, model: string, effort: string) =>
@@ -58,7 +78,7 @@ describe('the profiles Orbito ships (agents/models.json)', () => {
   });
 
   it('run the strategic work on Opus with high effort, very high in the high mode', () => {
-    ['orbito', 'ux-designer', 'ui-designer/look-and-feel', 'business-analyst/value-proposition'].forEach((role) => {
+    ['orbito', 'ux-designer', 'ui-designer/look-and-feel', 'ux-designer/value-proposition'].forEach((role) => {
       expect(shipped.optimal[role]).toMatchObject({ model: 'opus', effort: 'high' });
       expect(shipped.high[role]).toMatchObject({ model: 'opus', effort: 'xhigh' });
     });

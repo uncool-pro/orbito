@@ -1,8 +1,13 @@
 @import "./styles/base.css";
 @import "./styles/board.css";
+@import "./styles/diagram.css";
 @import "./styles/flows.css";
 @import "./styles/prototype.css";
 @import "./styles/catalog.css";
 @import "./styles/skills.css";
+@import "./styles/satellites.css";
+@import "./styles/models.css";
 @import "./styles/shell.css";
+@import "./styles/settings.css";
 @import "./styles/comments.css";
+@import "./styles/changes.css";

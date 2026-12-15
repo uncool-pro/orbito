@@ -8,4 +8,4 @@ npm install
 npm run dev        # board: #/board · design system: #/ds
 ```
 
-Open the folder in Claude Code and run `/orbito-init` to kick off the project. The design process and its decisions live in `.orbito/process.md`.
+Open the folder in your AI agent (Claude Code, Codex, Cursor…) and run `/orbito-init` to kick off the project. The design process and its decisions live in `.orbito/process.md`.

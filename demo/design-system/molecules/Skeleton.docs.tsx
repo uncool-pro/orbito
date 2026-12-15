@@ -14,8 +14,8 @@ export default defineDocs({
     dont: ["Don't leave skeletons on a screen people already reviewed as designed."],
   },
   variants: [
-    { name: 'Row', width: 360, render: () => <Skeleton leading /> },
-    { name: 'Text block', width: 360, render: () => <Skeleton lines={4} /> },
-    { name: 'Tall card', width: 360, render: () => <Skeleton lines={3} tall /> },
+    { name: 'Row', width: 358, render: () => <Skeleton leading /> },
+    { name: 'Text block', width: 358, render: () => <Skeleton lines={4} /> },
+    { name: 'Tall card', width: 358, render: () => <Skeleton lines={3} tall /> },
   ],
 });

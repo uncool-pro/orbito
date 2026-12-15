@@ -18,9 +18,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # a green CI run of a push to main in this repository (never a pull request from a fork with a branch named main)
+  # a green CI run of a push to main in this repository (never a pull request from a fork with a branch named main);
+  # releases come only from the public repository, never from a private copy
   detect:
     if: >-
+      github.repository == 'uncool-pro/orbito' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository

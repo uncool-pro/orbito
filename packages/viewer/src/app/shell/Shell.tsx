@@ -7,7 +7,7 @@ import { isTextField } from '../../dom';
 import { useT } from '../../i18n';
 import { go, lastCanvasHash, parseRoute } from '../routes';
 import type { Mode } from '../routes';
-import { useShell } from './state';
+import { useSeat, useShell } from './state';
 import { isPage } from './common';
 import { TopBar } from './TopBar';
 import { Drawer } from './Drawer';
@@ -16,19 +16,44 @@ import { Island } from './Island';
 import { Welcome } from '../Welcome';
 import { CommentBubble } from '../Comments';
 import { Icon } from '../icons';
+import { isHideUiKey, popoverOwnsKeys } from './panels';
 
-type ShellProps = { mode: Mode; page?: Page; flowKey?: string; dsSection?: string; children: ReactNode };
+/** `nothingToZoom`: the view has no canvas or screen to zoom (an address of a screen that does not exist). */
+type ShellProps = {
+  mode: Mode;
+  page?: Page;
+  flowKey?: string;
+  dsSection?: string;
+  nothingToZoom?: boolean;
+  children: ReactNode;
+};
 
 /**
  * App shell, after Figma: a thin top bar (where am I, search, health), a left panel with the hierarchy
  * (project: pages → flows → screens; design system: tokens and components), the canvas in the middle,
  * an inspector on the right (the selected screen, or view options), and an island at the bottom to switch modes and zoom.
  */
-export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) => {
-  const { drawerOpen, inspectorOpen, devMode, selected, codeWidth } = useShell();
-  // in dev mode the right panel shows the selected screen's code, as wide as the person dragged it
-  const width =
-    devMode && selected && !isPage(mode) ? ({ '--pd-insp-w': `${codeWidth}px` } as CSSProperties) : undefined;
+export const Shell = ({ mode, page, flowKey, dsSection, nothingToZoom, children }: ShellProps) => {
+  const { drawerOpen, inspectorOpen, selected, codeWidth, toggleBothPanels } = useShell();
+  const seat = useSeat();
+
+  // Ctrl+\ (Cmd+\) hides and shows both side panels in the board, the flows and the prototype, like Figma's Show/Hide UI.
+  // Not while typing, and not while a dialog or a menu has the keyboard. No delay, no animation: the classes change at once.
+  useEffect(() => {
+    if (isPage(mode)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isHideUiKey(e) || isTextField(e.target) || popoverOwnsKeys(e.target)) return;
+      e.preventDefault();
+      if (!e.repeat) toggleBothPanels();
+    };
+
+    window.addEventListener('keydown', onKey);
+
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode, toggleBothPanels]);
+  // when the seat puts code in the right panel, it is as wide as the person dragged it
+  const wide = seat.inspector === 'code' && selected && !isPage(mode);
+  const width = wide ? ({ '--pd-insp-w': `${codeWidth}px` } as CSSProperties) : undefined;
 
   return (
     <div
@@ -40,9 +65,9 @@ export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) 
       <CommentBubble />
       {drawerOpen && <Drawer mode={mode} page={page} flowKey={flowKey} dsSection={dsSection} />}
       <main className="pd-main">
-        {isPage(mode) && <BackBar />}
+        {isPage(mode) && mode !== 'settings' && <BackBar />}
         {children}
-        {!isPage(mode) && <Island mode={mode} page={page} flowKey={flowKey} />}
+        {!isPage(mode) && <Island mode={mode} page={page} flowKey={flowKey} canZoom={!nothingToZoom} />}
       </main>
       {inspectorOpen && !isPage(mode) && <Inspector mode={mode} page={page} flowKey={flowKey} />}
     </div>
@@ -50,8 +75,9 @@ export const Shell = ({ mode, page, flowKey, dsSection, children }: ShellProps) 
 };
 
 /**
- * The skills map and the design-system catalog are places you visit from the board: a way back where people look for
- * it (top left, under the bar) and Esc, so neither is a dead end with only the breadcrumbs to leave by.
+ * The design-system catalog is a place you visit from the board: a way back where people look for it (top left, under the
+ * bar) and Esc, so it is not a dead end with only the breadcrumbs to leave by. (The satellites screen is not in the shell
+ * at all: it is a screen of its own with its own way back.)
  */
 const BackBar = () => {
   const t = useT();

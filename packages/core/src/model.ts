@@ -41,7 +41,7 @@ export type ScreenMeta = {
   viewports?: string[];
   /** Logical parent screen id; `goBack()` opens it. */
   back?: string;
-  /** Requirement ids this screen implements (traceability; see the requirements view). */
+  /** Requirement ids this screen implements (traceability for Claude; the board does not show them). */
   requirements?: string[];
   /** Free-form note for the team, shown in the screen view. */
   note?: string;
@@ -58,7 +58,33 @@ export type Screen<C = unknown> = ScreenMeta & {
 
 export type FlowPath = 'happy' | 'alternative' | 'negative';
 
-/** A flow is one row (lane) on the board: an ordered path through screens. Arrows are not declared, they are detected from the screens. */
+/** What kind of state a screen is, for the flows diagram: an empty list, an error, or any other state of a step. */
+export type StateKind = 'empty' | 'error' | 'other';
+
+/** A screen that is a state of a step of the flow, not a step itself: the flows diagram hangs it under that step. */
+export type FlowState = {
+  /** Screen id of the state. It may also be listed in the flow's `screens` (so the board shows it); the diagram draws it as a state either way. */
+  screen: string;
+  /** Screen id of the step it belongs to. */
+  of: string;
+  /** Default `other`. An `other` state that links back to its step is drawn as a loop. */
+  kind?: StateKind;
+};
+
+/**
+ * Hints that adjust how the flows diagram lays a feature out. The engine computes a sensible layout from the structure
+ * alone; a hint moves something when the result is not as clear as it could be. Every field is optional.
+ */
+export type FlowLayout = {
+  /** Steps in a row of the main path before it wraps into the next row (default 6). */
+  wrap?: number;
+  /** States side by side under one step before they wrap into a second row (default 3). */
+  statesPerRow?: number;
+  /** Put a screen at a cell of the feature's grid: `col` counts card widths plus a gap from the left, `row` counts card heights plus a gap from the top of the main row. */
+  place?: Record<string, { col?: number; row?: number }>;
+};
+
+/** A flow is an ordered path through screens; flows of a page that share a screen are one feature (one field on the board and in the flows diagram). Arrows are not declared, they are detected from the screens. */
 export type Flow = {
   key: string;
   name: string;
@@ -70,8 +96,12 @@ export type Flow = {
   path?: FlowPath;
   /** Stories this flow delivers (ids from `requirements/`, e.g. `REQ-03`), linked by the UX designer when drawing it. */
   requirements?: string[];
-  /** Alternative versions of this flow's screens, shown as lanes under it. */
+  /** Changes to this flow's screens waiting for approval: a changed screen is drawn in the place of the one it replaces. */
   versions?: FlowVersion[];
+  /** Screens that are states of a step of this flow (the flows diagram hangs them under the step). */
+  states?: FlowState[];
+  /** Hints for the flows diagram layout. */
+  layout?: FlowLayout;
 };
 
 /** One screen of a version: it either replaces a screen of the flow or is new. */
@@ -83,6 +113,8 @@ export type VersionScreen = {
   after?: string;
   /** Finding numbers (from the version's report) this screen addresses. */
   findings?: number[];
+  /** One line for the review screen: what changed on this screen. */
+  note?: string;
 };
 
 /** A version (branch) of a flow: e.g. the result of a UX review or an alternative concept for a client. */

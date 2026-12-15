@@ -1,39 +1,69 @@
 /**
  * `orbito models [optimal|high] [--team]` — shows or switches how the agents use models (see core `models.ts`).
- * Without `--team` the choice is personal (`.orbito/settings.local.json`, git-ignored); with `--team` it becomes the
+ * Without `--team` the choice is personal (`.orbito/local/models.json`, git-ignored); with `--team` it becomes the
  * team's default (`.orbito/settings.json`, committed). Nothing else changes: agent files stay as Orbito ships them.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 
-import { resolveMode } from '@uncool-pro/orbito-core';
+import { MODEL_SETTINGS_PATH, resolveMode, setModelMode, TEAM_SETTINGS_PATH } from '@uncool-pro/orbito-core';
 import type { ModelMode, ModelProfiles, ModeSource, OrbitoSettings } from '@uncool-pro/orbito-core';
 
-import { readJson } from './files.ts';
-import { LOCAL_SETTINGS, PROFILES } from './manifest.ts';
+import { notAFileHint, readJson, readJsonState, readProjectJson, safeProjectFile } from './files.ts';
+import { PROFILES } from './manifest.ts';
+import { personalSource, readPersonalForWrite } from './personal.ts';
 
-export { LOCAL_SETTINGS, PROFILES };
+export { PROFILES };
 
-export const TEAM_SETTINGS = '.orbito/settings.json';
+export const TEAM_SETTINGS = TEAM_SETTINGS_PATH;
 
 /** The profiles of the project (`.orbito/models.json`, refreshed by `orbito update`), or the tool's own. */
-export const readProfiles = (root: string, toolAgents: string): ModelProfiles | undefined =>
-  readJson<ModelProfiles | undefined>(join(root, PROFILES), undefined) ??
-  readJson<ModelProfiles | undefined>(join(toolAgents, 'models.json'), undefined);
+export const readProfiles = (root: string, toolOrbit: string): ModelProfiles | undefined =>
+  readProjectJson<ModelProfiles | undefined>(root, PROFILES, undefined) ??
+  readJson<ModelProfiles | undefined>(join(toolOrbit, 'models.json'), undefined);
 
-/** The mode in use for the person running this, and where it comes from. */
+/** A settings file as a plain object for reading: `{}` when it is missing, a link, a folder or cannot be read. */
+const readSettingsFile = (root: string, rel: string): OrbitoSettings => {
+  const safe = safeProjectFile(root, rel);
+  const read = 'file' in safe ? readJsonState(safe.file) : undefined;
+
+  return read?.state === 'ok' && read.raw && typeof read.raw === 'object' && !Array.isArray(read.raw)
+    ? (read.raw as OrbitoSettings)
+    : {};
+};
+
+/** The mode in use for the person running this, and where it comes from (a project not updated yet: the old personal file). */
 export const currentMode = (root: string): { mode: ModelMode; source: ModeSource } =>
   resolveMode({
     env: process.env.ORBITO_MODELS,
-    local: readJson<OrbitoSettings>(join(root, LOCAL_SETTINGS), {}),
-    team: readJson<OrbitoSettings>(join(root, TEAM_SETTINGS), {}),
+    local: readSettingsFile(root, personalSource(root, MODEL_SETTINGS_PATH)),
+    team: readSettingsFile(root, TEAM_SETTINGS),
   });
 
-/** Saves a mode: personal by default, the team's default with `team`. */
+/**
+ * Saves a mode: personal by default, the team's default with `team`. Both files are also written by the board, so they
+ * are changed through `core/src/settings.ts` like there: a file that cannot be read, that is a folder or a link, is
+ * refused with a message and left as it is, never overwritten. The personal mode is written only to its new place; a
+ * project not updated yet starts from the old file (`personal.ts`).
+ */
 export const saveMode = (root: string, mode: ModelMode, team = false) => {
-  const file = join(root, team ? TEAM_SETTINGS : LOCAL_SETTINGS);
-  const current = readJson<OrbitoSettings>(file, {});
+  const read = readPersonalForWrite(root, team ? TEAM_SETTINGS : MODEL_SETTINGS_PATH);
 
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify({ ...current, models: mode }, null, 2)}\n`);
+  if ('refused' in read) {
+    // the file the refusal is about: the old personal file when that is the one in the way
+    const shown = relative(resolve(root), read.file).split(sep).join('/');
+
+    if (read.refused === 'not-a-file') throw new Error(notAFileHint(shown));
+    throw new Error(
+      read.refused === 'unreadable'
+        ? `${shown} cannot be read: fix the file (is there a merge conflict?), then run the command again`
+        : `${shown} is a link, or sits behind one: Orbito does not write through links. Make it a normal file first`,
+    );
+  }
+  const result = setModelMode(read.raw, mode);
+
+  if ('error' in result) throw new Error(`${team ? TEAM_SETTINGS : MODEL_SETTINGS_PATH}: ${result.error}`);
+  mkdirSync(dirname(read.file), { recursive: true });
+  // written in place, never through a temporary file and a rename: in Docker the team's file is mounted on its own
+  writeFileSync(read.file, `${JSON.stringify(result.raw, null, 2)}\n`);
 };

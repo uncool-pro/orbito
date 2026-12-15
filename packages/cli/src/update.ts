@@ -15,7 +15,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { installTeam, toolVersion } from './install.ts';
+import { ensureMountedFiles, installTeam, toolVersion } from './install.ts';
 import { moveToRelease } from './releases.ts';
 import type { Channel } from './releases.ts';
 import type { InstallResult } from './install.ts';
@@ -23,7 +23,7 @@ import { fingerprint, MANIFEST } from './manifest.ts';
 
 export { fingerprint, MANIFEST };
 
-/** The Orbito folder (the repository with skills/, agents/, templates/) this CLI runs from. */
+/** The Orbito folder (the repository with satellites/, templates/) this CLI runs from. */
 export const toolRoot = (): string => resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 const git = (cwd: string, args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
@@ -65,8 +65,8 @@ export const updateProject = ({
   tool?: string;
   today?: string;
 }): UpdateResult => {
-  if (!existsSync(join(tool, 'skills')) || !existsSync(join(tool, 'agents')))
-    throw new Error(`no skills/ and agents/ in the Orbito folder ${tool}`);
+  if (!existsSync(join(tool, 'satellites', 'orbit', 'satellite.json')))
+    throw new Error(`no satellites/ in the Orbito folder ${tool}`);
   root = resolve(root);
   if (root === resolve(tool)) throw new Error('run it in your project, not in the Orbito folder');
   const from = toolVersion(tool);
@@ -108,8 +108,8 @@ export const updateProject = ({
 
   if (process.env.ORBITO_CONTAINER) {
     writeFileSync(join(root, '.orbito', 'runtime'), 'docker\n');
-    // mounted on its own: if it were missing, Docker would create a folder in its place
-    if (!existsSync(join(root, '.orbito', 'status.json'))) writeFileSync(join(root, '.orbito', 'status.json'), '{}\n');
+    // mounted file by file: if one were missing, Docker would create a folder in its place
+    ensureMountedFiles(root);
   }
   // projects created before `npm run update` existed get the script once
   const pkgFile = join(root, 'package.json');

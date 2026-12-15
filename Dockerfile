@@ -8,8 +8,7 @@ COPY package.json package-lock.json ./
 COPY packages ./packages
 COPY templates ./templates
 COPY demo ./demo
-COPY skills ./skills
-COPY agents ./agents
+COPY satellites ./satellites
 COPY docker ./docker
 COPY CHANGELOG.md DOCKER.md ./
 

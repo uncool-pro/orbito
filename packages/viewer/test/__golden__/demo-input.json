@@ -1,0 +1,1041 @@
+{
+  "note": "The demo project (demo/) as the board saw it: its pages, its screens and the links the probe found. Input of layout-golden.test.ts, frozen: refresh it only on purpose (scripts/golden/capture.ts saves it as fixtures/demo.json).",
+  "pages": [
+    {
+      "key": "account",
+      "name": "Schedule & profile",
+      "flows": [
+        {
+          "key": "A1",
+          "name": "Plan the week",
+          "screens": ["schedule", "plant-detail"]
+        },
+        {
+          "key": "A2",
+          "name": "Set reminders",
+          "screens": ["profile", "reminders"]
+        },
+        {
+          "key": "A3",
+          "name": "Organise rooms",
+          "screens": ["rooms", "room-detail"]
+        },
+        {
+          "key": "A4",
+          "name": "Invite a plant sitter",
+          "screens": ["sitter-invite", "sitter-sent"]
+        }
+      ]
+    },
+    {
+      "key": "admin",
+      "name": "Admin (web)",
+      "flows": [
+        {
+          "key": "W1",
+          "name": "Manage the catalogue",
+          "screens": ["admin-dashboard", "admin-catalog"],
+          "versions": [
+            {
+              "key": "dense-catalogue",
+              "name": "Denser catalogue",
+              "date": "2026-11-26",
+              "state": "open",
+              "screens": [
+                {
+                  "id": "admin-catalog-v2",
+                  "replaces": "admin-catalog",
+                  "note": "The list is cut to the first six templates."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "plants",
+      "name": "Plants",
+      "flows": [
+        {
+          "key": "P1",
+          "name": "Water a plant",
+          "path": "happy",
+          "screens": ["plant-list", "plant-detail", "watered", "plant-list-empty"],
+          "states": [
+            {
+              "screen": "plant-list-empty",
+              "of": "plant-list",
+              "kind": "empty"
+            }
+          ],
+          "versions": [
+            {
+              "key": "ux-audit",
+              "name": "After UX audit",
+              "date": "2026-10-19",
+              "state": "open",
+              "report": "reviews/2026-10-ux-audit.md",
+              "screens": [
+                {
+                  "id": "plant-detail-v2",
+                  "replaces": "plant-detail",
+                  "findings": [1, 2]
+                }
+              ]
+            },
+            {
+              "key": "care-notes",
+              "name": "Care notes first",
+              "date": "2026-11-24",
+              "state": "open",
+              "screens": [
+                {
+                  "id": "plant-detail-v3",
+                  "replaces": "plant-detail",
+                  "note": "The care notes come right under the photo."
+                },
+                {
+                  "id": "watered-v2",
+                  "replaces": "watered",
+                  "note": "The success screen ends with one care tip."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "P2",
+          "name": "Add a plant",
+          "path": "happy",
+          "screens": ["plant-list", "add-plant", "plant-list"]
+        },
+        {
+          "key": "P3",
+          "name": "Water from the weekly schedule",
+          "path": "alternative",
+          "screens": ["schedule", "plant-detail", "watered"]
+        },
+        {
+          "key": "P4",
+          "name": "Watering fails offline",
+          "path": "negative",
+          "screens": ["plant-detail", "plant-offline", "watered"]
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "code": "PR-01",
+      "title": "Profile / Overview",
+      "viewport": "mobile",
+      "id": "profile",
+      "file": "screens/account/profile.screen.tsx"
+    },
+    {
+      "code": "PR-02",
+      "title": "Profile / Set reminders",
+      "back": "profile",
+      "viewport": "mobile",
+      "id": "reminders",
+      "file": "screens/account/reminders.screen.tsx"
+    },
+    {
+      "code": "PR-04",
+      "title": "Profile / Room (placeholder)",
+      "back": "rooms",
+      "note": "Placeholder: the room screen is not designed yet.",
+      "viewport": "mobile",
+      "id": "room-detail",
+      "file": "screens/account/room-detail.screen.tsx"
+    },
+    {
+      "code": "PR-03",
+      "title": "Profile / Rooms",
+      "back": "profile",
+      "viewport": "mobile",
+      "id": "rooms",
+      "file": "screens/account/rooms.screen.tsx"
+    },
+    {
+      "code": "SC-01",
+      "title": "Schedule / Week",
+      "requirements": ["REQ-05"],
+      "viewport": "mobile",
+      "id": "schedule",
+      "file": "screens/account/schedule.screen.tsx"
+    },
+    {
+      "code": "PR-05",
+      "title": "Profile / Invite a plant sitter (placeholder)",
+      "back": "profile",
+      "note": "Placeholder: only the main action is decided.",
+      "viewport": "mobile",
+      "id": "sitter-invite",
+      "file": "screens/account/sitter-invite.screen.tsx"
+    },
+    {
+      "code": "PR-06",
+      "title": "Profile / Invite sent (placeholder)",
+      "back": "profile",
+      "note": "Placeholder: the success message is not written yet.",
+      "viewport": "mobile",
+      "id": "sitter-sent",
+      "file": "screens/account/sitter-sent.screen.tsx"
+    },
+    {
+      "code": "AD-02·A",
+      "title": "Admin / Plant catalogue (denser)",
+      "viewport": "desktop",
+      "back": "admin-dashboard",
+      "requirements": ["REQ-11"],
+      "note": "Version for the denser-catalogue change: the list is cut to the first six templates, with a note on how many there are.",
+      "id": "admin-catalog-v2",
+      "file": "screens/admin/admin-catalog-v2.screen.tsx"
+    },
+    {
+      "code": "AD-02",
+      "title": "Admin / Plant catalogue",
+      "viewport": "desktop",
+      "back": "admin-dashboard",
+      "requirements": ["REQ-11"],
+      "id": "admin-catalog",
+      "file": "screens/admin/admin-catalog.screen.tsx"
+    },
+    {
+      "code": "AD-01",
+      "title": "Admin / Dashboard",
+      "viewport": "desktop",
+      "requirements": ["REQ-10"],
+      "id": "admin-dashboard",
+      "file": "screens/admin/admin-dashboard.screen.tsx"
+    },
+    {
+      "code": "PL-04",
+      "title": "Plants / Add plant",
+      "back": "plant-list",
+      "requirements": ["REQ-04"],
+      "viewport": "mobile",
+      "id": "add-plant",
+      "file": "screens/plants/add-plant.screen.tsx"
+    },
+    {
+      "code": "PL-02·A",
+      "title": "Plants / Detail (after UX audit)",
+      "back": "plant-list",
+      "requirements": ["REQ-03"],
+      "note": "Version after the October UX audit: watering status moves to the top (finding #1), one primary action (finding #2).",
+      "viewport": "mobile",
+      "id": "plant-detail-v2",
+      "file": "screens/plants/plant-detail-v2.screen.tsx"
+    },
+    {
+      "code": "PL-02·B",
+      "title": "Plants / Detail (care notes first)",
+      "back": "plant-list",
+      "requirements": ["REQ-03"],
+      "note": "Version for the care-notes change: the care notes come right under the photo, the history goes away.",
+      "viewport": "mobile",
+      "id": "plant-detail-v3",
+      "file": "screens/plants/plant-detail-v3.screen.tsx"
+    },
+    {
+      "code": "PL-02",
+      "title": "Plants / Detail",
+      "back": "plant-list",
+      "requirements": ["REQ-03"],
+      "viewport": "mobile",
+      "id": "plant-detail",
+      "file": "screens/plants/plant-detail.screen.tsx"
+    },
+    {
+      "code": "PL-06",
+      "title": "Plants / List (empty)",
+      "back": "plant-list",
+      "note": "The list before the first plant is added.",
+      "viewport": "mobile",
+      "id": "plant-list-empty",
+      "file": "screens/plants/plant-list-empty.screen.tsx"
+    },
+    {
+      "code": "PL-01",
+      "title": "Plants / List",
+      "requirements": ["REQ-01", "REQ-02"],
+      "viewport": "mobile",
+      "id": "plant-list",
+      "file": "screens/plants/plant-list.screen.tsx"
+    },
+    {
+      "code": "PL-05",
+      "title": "Plants / Watering failed (offline)",
+      "back": "plant-detail",
+      "requirements": ["REQ-03"],
+      "note": "Negative path: the watering could not be saved because the phone is offline. Nothing is lost: the app retries.",
+      "viewport": "mobile",
+      "id": "plant-offline",
+      "file": "screens/plants/plant-offline.screen.tsx"
+    },
+    {
+      "code": "PL-03·A",
+      "title": "Plants / Watered (with a care tip)",
+      "back": "plant-detail",
+      "requirements": ["REQ-03"],
+      "note": "Version for the care-notes change: the success screen ends with one care tip.",
+      "viewport": "mobile",
+      "id": "watered-v2",
+      "file": "screens/plants/watered-v2.screen.tsx"
+    },
+    {
+      "code": "PL-03",
+      "title": "Plants / Watered (success)",
+      "back": "plant-detail",
+      "requirements": ["REQ-03"],
+      "viewport": "mobile",
+      "id": "watered",
+      "file": "screens/plants/watered.screen.tsx"
+    }
+  ],
+  "links": {
+    "profile": [
+      {
+        "to": "reminders",
+        "label": "Reminders",
+        "trigger": "tap",
+        "x": 16,
+        "y": 322.890625,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "rooms",
+        "label": "Rooms",
+        "trigger": "tap",
+        "x": 16,
+        "y": 386.890625,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "sitter-invite",
+        "label": "Plant sitter",
+        "trigger": "tap",
+        "x": 16,
+        "y": 450.890625,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "schedule",
+        "label": "Watering history",
+        "trigger": "tap",
+        "x": 16,
+        "y": 514.890625,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "plant-list",
+        "label": "Plants",
+        "trigger": "tap",
+        "x": 16,
+        "y": 758,
+        "w": 119.328125,
+        "h": 52,
+        "belowFold": false
+      },
+      {
+        "to": "schedule",
+        "label": "Schedule",
+        "trigger": "tap",
+        "x": 135.328125,
+        "y": 758,
+        "w": 119.34375,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "reminders": [
+      {
+        "to": null,
+        "label": "Back",
+        "trigger": "tap",
+        "x": 12,
+        "y": 50,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": null,
+        "label": "Save reminders",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 358,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "room-detail": [
+      {
+        "to": null,
+        "label": "Back",
+        "trigger": "tap",
+        "x": 12,
+        "y": 50,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      }
+    ],
+    "rooms": [
+      {
+        "to": null,
+        "label": "Back",
+        "trigger": "tap",
+        "x": 12,
+        "y": 50,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "room-detail",
+        "label": "Living room",
+        "trigger": "tap",
+        "x": 16,
+        "y": 170.375,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "room-detail",
+        "label": "Bathroom",
+        "trigger": "tap",
+        "x": 16,
+        "y": 234.375,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "room-detail",
+        "label": "Bedroom",
+        "trigger": "tap",
+        "x": 16,
+        "y": 298.375,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "room-detail",
+        "label": "Kitchen",
+        "trigger": "tap",
+        "x": 16,
+        "y": 362.375,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "room-detail",
+        "label": "Balcony",
+        "trigger": "tap",
+        "x": 16,
+        "y": 426.375,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "room-detail",
+        "label": "Office",
+        "trigger": "tap",
+        "x": 16,
+        "y": 490.375,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      }
+    ],
+    "schedule": [
+      {
+        "to": "plant-detail",
+        "label": "Water Monstera",
+        "trigger": "tap",
+        "x": 16,
+        "y": 230.140625,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Mist Calathea",
+        "trigger": "tap",
+        "x": 16,
+        "y": 294.140625,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Water Bird's nest fern",
+        "trigger": "tap",
+        "x": 16,
+        "y": 407.03125,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Water Ficus lyrata",
+        "trigger": "tap",
+        "x": 16,
+        "y": 519.921875,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Rotate Snake plant",
+        "trigger": "tap",
+        "x": 16,
+        "y": 583.921875,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Water Golden pothos",
+        "trigger": "tap",
+        "x": 16,
+        "y": 696.8125,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Feed Monstera",
+        "trigger": "tap",
+        "x": 16,
+        "y": 809.703125,
+        "w": 358,
+        "h": 64,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Feed Ficus lyrata",
+        "trigger": "tap",
+        "x": 16,
+        "y": 873.703125,
+        "w": 358,
+        "h": 64,
+        "belowFold": true
+      },
+      {
+        "to": "plant-list",
+        "label": "Plants",
+        "trigger": "tap",
+        "x": 16,
+        "y": 758,
+        "w": 119.328125,
+        "h": 52,
+        "belowFold": false
+      },
+      {
+        "to": "profile",
+        "label": "Profile",
+        "trigger": "tap",
+        "x": 254.671875,
+        "y": 758,
+        "w": 119.328125,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "sitter-invite": [
+      {
+        "to": null,
+        "label": "Back",
+        "trigger": "tap",
+        "x": 12,
+        "y": 50,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "sitter-sent",
+        "label": "Send invite",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 358,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "sitter-sent": [
+      {
+        "to": "profile",
+        "label": "Back to profile",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 358,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "plant-detail": [
+      {
+        "to": null,
+        "label": "Back",
+        "trigger": "tap",
+        "x": 12,
+        "y": 50,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "plant-offline",
+        "label": "Watering failed: no connection",
+        "trigger": "error",
+        "x": 195,
+        "y": 422,
+        "w": 0,
+        "h": 0,
+        "belowFold": false
+      },
+      {
+        "to": "add-plant",
+        "label": "Edit",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 175,
+        "h": 52,
+        "belowFold": false
+      },
+      {
+        "to": "watered",
+        "label": "Water now",
+        "trigger": "tap",
+        "x": 199,
+        "y": 754,
+        "w": 175,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "admin-catalog-v2": [
+      {
+        "to": "admin-dashboard",
+        "label": "Dashboard",
+        "trigger": "tap",
+        "x": 16,
+        "y": 74.390625,
+        "w": 224,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": null,
+        "label": "Dashboard",
+        "trigger": "tap",
+        "x": 288,
+        "y": 32,
+        "w": 143.859375,
+        "h": 44,
+        "belowFold": false
+      }
+    ],
+    "admin-catalog": [
+      {
+        "to": "admin-dashboard",
+        "label": "Dashboard",
+        "trigger": "tap",
+        "x": 16,
+        "y": 74.390625,
+        "w": 224,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": null,
+        "label": "Dashboard",
+        "trigger": "tap",
+        "x": 288,
+        "y": 32,
+        "w": 143.859375,
+        "h": 44,
+        "belowFold": false
+      }
+    ],
+    "admin-dashboard": [
+      {
+        "to": "admin-catalog",
+        "label": "Plant catalogue12",
+        "trigger": "tap",
+        "x": 16,
+        "y": 122.390625,
+        "w": 224,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "admin-catalog",
+        "label": "Open plant catalogue",
+        "trigger": "tap",
+        "x": 1186.109375,
+        "y": 54.875,
+        "w": 221.890625,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "admin-catalog",
+        "label": "Fix in catalogue",
+        "trigger": "tap",
+        "x": 1233.265625,
+        "y": 291.734375,
+        "w": 150.734375,
+        "h": 44,
+        "belowFold": false
+      }
+    ],
+    "add-plant": [
+      {
+        "to": null,
+        "label": "Back",
+        "trigger": "tap",
+        "x": 12,
+        "y": 50,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "plant-list",
+        "label": "Save plant",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 358,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "plant-detail-v2": [
+      {
+        "to": null,
+        "label": "Back",
+        "trigger": "tap",
+        "x": 12,
+        "y": 50,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "add-plant",
+        "label": "Edit",
+        "trigger": "tap",
+        "x": 288.125,
+        "y": 50,
+        "w": 89.875,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "watered",
+        "label": "Mark as watered",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 358,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "plant-detail-v3": [
+      {
+        "to": null,
+        "label": "Back",
+        "trigger": "tap",
+        "x": 12,
+        "y": 50,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "plant-offline",
+        "label": "Watering failed: no connection",
+        "trigger": "error",
+        "x": 195,
+        "y": 422,
+        "w": 0,
+        "h": 0,
+        "belowFold": false
+      },
+      {
+        "to": "add-plant",
+        "label": "Edit",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 175,
+        "h": 52,
+        "belowFold": false
+      },
+      {
+        "to": "watered",
+        "label": "Water now",
+        "trigger": "tap",
+        "x": 199,
+        "y": 754,
+        "w": 175,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "plant-list-empty": [
+      {
+        "to": "add-plant",
+        "label": "Add the first plant",
+        "trigger": "tap",
+        "x": 16,
+        "y": 378.0625,
+        "w": 358,
+        "h": 52,
+        "belowFold": false
+      },
+      {
+        "to": "schedule",
+        "label": "Schedule",
+        "trigger": "tap",
+        "x": 135.328125,
+        "y": 758,
+        "w": 119.34375,
+        "h": 52,
+        "belowFold": false
+      },
+      {
+        "to": "profile",
+        "label": "Profile",
+        "trigger": "tap",
+        "x": 254.671875,
+        "y": 758,
+        "w": 119.328125,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "plant-list": [
+      {
+        "to": "add-plant",
+        "label": "Add plant",
+        "trigger": "tap",
+        "x": 330,
+        "y": 56,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Monstera, Living room, Water today",
+        "trigger": "tap",
+        "x": 16,
+        "y": 150,
+        "w": 175,
+        "h": 228,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Calathea, Bathroom, Mist today",
+        "trigger": "tap",
+        "x": 199,
+        "y": 150,
+        "w": 175,
+        "h": 228,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Bird's nest fern, Bathroom, tomorrow",
+        "trigger": "tap",
+        "x": 16,
+        "y": 386,
+        "w": 175,
+        "h": 228,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Ficus lyrata, Bedroom, in 2 days",
+        "trigger": "tap",
+        "x": 199,
+        "y": 386,
+        "w": 175,
+        "h": 228,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Golden pothos, Kitchen, in 4 days",
+        "trigger": "tap",
+        "x": 16,
+        "y": 622,
+        "w": 175,
+        "h": 228,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Snake plant, Living room, in 9 days",
+        "trigger": "tap",
+        "x": 199,
+        "y": 622,
+        "w": 175,
+        "h": 228,
+        "belowFold": false
+      },
+      {
+        "to": "plant-detail",
+        "label": "Aloe vera, Balcony, in 12 days",
+        "trigger": "tap",
+        "x": 16,
+        "y": 858,
+        "w": 175,
+        "h": 228,
+        "belowFold": true
+      },
+      {
+        "to": "plant-detail",
+        "label": "ZZ plant, Office, in 15 days",
+        "trigger": "tap",
+        "x": 199,
+        "y": 858,
+        "w": 175,
+        "h": 228,
+        "belowFold": true
+      },
+      {
+        "to": "schedule",
+        "label": "Schedule",
+        "trigger": "tap",
+        "x": 135.328125,
+        "y": 758,
+        "w": 119.34375,
+        "h": 52,
+        "belowFold": false
+      },
+      {
+        "to": "profile",
+        "label": "Profile",
+        "trigger": "tap",
+        "x": 254.671875,
+        "y": 758,
+        "w": 119.328125,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "plant-offline": [
+      {
+        "to": null,
+        "label": "Back",
+        "trigger": "tap",
+        "x": 12,
+        "y": 50,
+        "w": 44,
+        "h": 44,
+        "belowFold": false
+      },
+      {
+        "to": null,
+        "label": "Back to Monstera",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 175,
+        "h": 52,
+        "belowFold": false
+      },
+      {
+        "to": "watered",
+        "label": "Try again",
+        "trigger": "tap",
+        "x": 199,
+        "y": 754,
+        "w": 175,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "watered-v2": [
+      {
+        "to": "plant-list",
+        "label": "Back to the list",
+        "trigger": "auto",
+        "x": 195,
+        "y": 422,
+        "w": 0,
+        "h": 0,
+        "belowFold": false,
+        "after": 4000
+      },
+      {
+        "to": "plant-list",
+        "label": "Back to my plants",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 358,
+        "h": 52,
+        "belowFold": false
+      }
+    ],
+    "watered": [
+      {
+        "to": "plant-list",
+        "label": "Back to the list",
+        "trigger": "auto",
+        "x": 195,
+        "y": 422,
+        "w": 0,
+        "h": 0,
+        "belowFold": false,
+        "after": 4000
+      },
+      {
+        "to": "plant-list",
+        "label": "Back to my plants",
+        "trigger": "tap",
+        "x": 16,
+        "y": 754,
+        "w": 358,
+        "h": 52,
+        "belowFold": false
+      }
+    ]
+  }
+}

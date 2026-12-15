@@ -3,10 +3,10 @@
  *
  * - Two profiles ship with Orbito in `agents/models.json` (copied to a project's `.orbito/models.json`):
  *   `optimal` — Opus medium for the work, Opus high for strategic decisions, Sonnet high (the floor) only for synthetic
- *   personas, run many at once (the agent files carry these values);
+ *   personas, run many at once, and for routine requested changes (the agent files carry the role's values);
  *   `high` — Opus everywhere, one effort step up, very high (`xhigh`) for strategic decisions.
  * - The mode in use is resolved per person, highest first: the `ORBITO_MODELS` environment variable →
- *   `.orbito/settings.local.json` (personal, git-ignored) → `.orbito/settings.json` (the team's default, committed) → `optimal`.
+ *   `.orbito/local/models.json` (personal, git-ignored) → `.orbito/settings.json` (the team's default, committed) → `optimal`.
  * - A competence can need more than the rest of its role's work: a `<role>/<skill>` entry (`ui-designer/look-and-feel`)
  *   overrides the role's values when the role is called for that competence.
  * - Agent files are never rewritten. Orbito (the main session) passes the profile's model and effort each time it
@@ -35,6 +35,20 @@ export const resolveMode = (sources: {
 
   return { mode: 'optimal', source: 'default' };
 };
+
+/** What a person has chosen on this computer: their own mode (`.orbito/local/models.json`) and the one `ORBITO_MODELS` forces. */
+export type ModeChoices = { personal?: ModelMode; env?: ModelMode };
+
+/**
+ * The mode in use from those choices and the team's default, the way the board works it out when the person flips the
+ * switch: the same order as `resolveMode`, which is the only place that order is written.
+ */
+export const modeInUse = (choices: ModeChoices, teamDefault?: ModelMode): { mode: ModelMode; source: ModeSource } =>
+  resolveMode({
+    env: choices.env,
+    local: { models: choices.personal },
+    team: { models: teamDefault },
+  });
 
 /**
  * The model and effort of a role in a mode — for one of its competences when `skill` is given and the profile has an

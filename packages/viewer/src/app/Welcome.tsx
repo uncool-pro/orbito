@@ -1,35 +1,45 @@
 import { useEffect, useState } from 'react';
 
-import { canComment, readAuthor, saveAuthor } from '../comments';
-import { useDevEnv } from '../dev';
+import { canComment } from '../comments';
 import { useT } from '../i18n';
 import { recall, remember } from '../remembered';
+import { saveLocal, useSettings } from '../settings';
 
 const SEEN = 'pd.welcomed';
 
 /**
- * The first time Orbito opens in a browser: how it works in one sentence (you ask Claude, Claude changes the mockups,
- * you look here) and the name your comments are signed with, suggested from git when git knows it. No tour: the rest is
- * found where it is. Shown once per browser, only on the live board.
+ * The first time Orbito opens: how it works in one sentence (you ask Claude, Claude changes the mockups, you look here)
+ * and the name your comments are signed with, which goes to your own settings (Settings, "Only me"). No tour: the rest is
+ * found where it is. Shown once per browser and never to someone whose settings already hold a name, so a new port or a
+ * new browser does not ask again; only on the live board.
  */
 export const Welcome = () => {
   const t = useT();
-  const env = useDevEnv();
+  const settings = useSettings();
   const [open, setOpen] = useState(() => recall(SEEN) !== '1');
-  const [name, setName] = useState(readAuthor);
+  const [name, setName] = useState('');
   const [typed, setTyped] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   // git's name is only a suggestion: it never replaces what the person typed, even when it arrives later
   useEffect(() => {
-    if (!typed && env?.name) setName((n) => n || env.name!);
-  }, [env?.name, typed]);
+    if (!typed) setName(settings.gitName ?? '');
+  }, [settings.gitName, typed]);
 
-  // a shared static board (a build) has no comments to sign
-  if (!open || !canComment()) return null;
+  // a shared static board (a build) has no comments to sign; someone who has a name saved has been through this
+  if (!open || !canComment() || !settings.ready || settings.local.name) return null;
+  // the dialog closes only once the name is saved (or none was typed): a refusal is shown, never swallowed
   const done = () => {
-    if (name.trim()) saveAuthor(name.trim());
-    remember(SEEN, '1');
-    setOpen(false);
+    const finish = () => {
+      remember(SEEN, '1');
+      setOpen(false);
+    };
+
+    setFailed(null);
+    if (!name.trim()) return finish();
+    saveLocal({ name: name.trim() }).then(finish, (e: unknown) =>
+      setFailed(e instanceof Error ? e.message : String(e)),
+    );
   };
 
   return (
@@ -43,7 +53,7 @@ export const Welcome = () => {
       >
         <h2 id="pd-welcome-title">{t.welcomeTitle}</h2>
         <p>{t.welcomeText}</p>
-        <label className="pd-field">
+        <label className="pd-formfield">
           <span>{t.welcomeName}</span>
           <input
             className="pd-input"
@@ -58,6 +68,11 @@ export const Welcome = () => {
             }}
           />
         </label>
+        {failed && (
+          <p className="pd-welcome__error" role="alert">
+            {t.settingsSaveFailed}: {failed}
+          </p>
+        )}
         <button type="submit" className="pd-btn pd-btn--primary">
           {t.welcomeStart}
         </button>

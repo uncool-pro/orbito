@@ -5,9 +5,12 @@ import { TabBar } from './TabBar';
 export default defineDocs({
   component: 'TabBar',
   description:
-    'Main navigation of the app: three tabs, always at the bottom of tab root screens. The current tab is highlighted and is not a link.',
+    'The three sections of the app, at the bottom of the tab root screens: translucent, so the list visibly scrolls under it, with the home indicator below. The current tab is ink and is not a link.',
   guidelines: {
-    do: ['Show it only on the three root screens.'],
+    do: [
+      'Show it only on the three root screens.',
+      'Let the content run under it, so a cut-off row says "there is more".',
+    ],
     dont: ["Don't add a fourth tab without revisiting the information architecture."],
   },
   variants: [

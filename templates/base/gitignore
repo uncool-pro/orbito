@@ -14,5 +14,6 @@ raw/*
 !raw/README.md
 
 # personal: each person's own Orbito settings and feedback notes
-.orbito/settings.local.json
+.orbito/local/*
+!.orbito/local/.gitignore
 feedback.md

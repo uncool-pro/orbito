@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "ux-design",
+  "title": "UX Design",
+  "description": "The UX designer: stories and acceptance criteria from what the product manager brings, the scope of a prototype, the value proposition, information architecture, user flows, lo-fi mockups built in code, interface and page copy, and plain descriptions of a feature for the team's tracker.",
+  "always": true
+}

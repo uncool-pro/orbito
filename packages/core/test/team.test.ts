@@ -1,6 +1,10 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
-import { buildTeam, listOf, parseFrontmatter, parseSteps, purposeOf } from '../src';
+import { buildTeam, kindOf, listOf, parseFrontmatter, parseSteps, purposeOf, SKILL_KINDS } from '../src';
 
 describe('team', () => {
   it('reads front matter, YAML lists and the body', () => {
@@ -43,6 +47,48 @@ describe('team', () => {
     ]);
   });
 
+  it('keeps the steps that run side by side (3a, 3b) and the loop of a gate', () => {
+    const table = [
+      '## Steps',
+      '| # | Step | Role | Skill | Output | Gate |',
+      '|---|---|---|---|---|---|',
+      '| 1 | Paths | ux-designer | user-flows | flows | — |',
+      '| 2a | Look | ui-designer | look-and-feel | variants | **person picks** |',
+      '| 2b | Copy | ux-writer | microcopy | texts | — |',
+      '| 3 | Check | ux-designer | review | notes | audit clean ↺ 1 |',
+    ].join('\n');
+    const steps = parseSteps(table);
+
+    expect(steps.map((s) => s.n)).toEqual(['1', '2a', '2b', '3']);
+    expect(steps[1]).toEqual({
+      n: '2a',
+      step: 'Look',
+      role: 'ui-designer',
+      skill: 'look-and-feel',
+      output: 'variants',
+      gate: 'person picks',
+      parallelGroup: '2',
+    });
+    expect(steps[3]).toMatchObject({ n: '3', gate: 'audit clean', loopTo: '1' });
+    expect(steps[0]).not.toHaveProperty('parallelGroup');
+  });
+
+  it('shows the sub-steps of a process in the team the skills map is built from', () => {
+    const team = buildTeam(
+      [
+        {
+          name: 'process-x',
+          description: 'x.',
+          kind: 'process',
+          body: '## Steps\n| # | Step | Role | Skill | Output | Gate |\n|---|---|---|---|---|---|\n| 1 | A | r | s | o | — |\n| 2a | B | r | s | o | — |\n| 2b | C | r | s | o | — |\n',
+        },
+      ],
+      [],
+    );
+
+    expect(team.processes[0]?.steps.map((s) => s.n)).toEqual(['1', '2a', '2b']);
+  });
+
   it('gives agents their own skills list, falls back to the names in their text, and keeps processes apart', () => {
     const skills = [
       'orbito',
@@ -56,7 +102,10 @@ describe('team', () => {
     ].map((name) => ({
       name,
       description: `${name}.`,
-      body: name === 'process-new-product' ? '## Steps\n| 1 | Paths | ux-designer | user-flows | flows | — |\n' : '',
+      body:
+        name === 'process-new-product'
+          ? '## Steps\n| # | Step | Role | Skill | Output | Gate |\n|---|---|---|---|---|---|\n| 1 | Paths | ux-designer | user-flows | flows | — |\n'
+          : '',
     }));
     const team = buildTeam(skills, [
       {
@@ -114,5 +163,79 @@ describe('team', () => {
       skills: ['team-brand-rules'],
       agents: [expect.objectContaining({ name: 'team-reviewer', skills: ['team-brand-rules'] })],
     });
+  });
+
+  it("shows a team's own process with Orbito's, marked as its own, and still hides its other skills", () => {
+    const team = buildTeam(
+      [
+        { name: 'orbito', description: 'orbito.' },
+        { name: 'process-new-product', description: 'Orbito.', kind: 'process' },
+        {
+          name: 'team-release-review',
+          description: 'Our review before a release.',
+          kind: 'process',
+          own: true,
+          body: '## Steps\n| # | Step | Role | Skill | Output | Gate |\n|---|---|---|---|---|---|\n| 1 | Check | team-reviewer | team-brand-rules | notes | **we decide** |\n',
+        },
+        { name: 'team-brand-rules', description: 'our brand.', own: true },
+      ],
+      [],
+    );
+
+    expect(team.processes.map((p) => [p.name, p.own])).toEqual([
+      ['process-new-product', undefined],
+      ['team-release-review', true],
+    ]);
+    expect(team.processes[1]!.steps).toEqual([
+      { n: '1', step: 'Check', role: 'team-reviewer', skill: 'team-brand-rules', output: 'notes', gate: 'we decide' },
+    ]);
+    expect(team.lead.skills).toEqual(['orbito']);
+    expect(team.own?.skills).toEqual(['team-brand-rules', 'team-release-review']);
+  });
+
+  it('reads orbito-kind first: a skill says itself whether it is the lead, a process or a competence', () => {
+    // names that would be taken the other way by the old rules
+    const team = buildTeam(
+      [
+        { name: 'house-rules', description: 'x.', kind: 'lead' },
+        { name: 'our-way', description: 'x.', kind: 'process' },
+        { name: 'orbito', description: 'x.', kind: 'competence' },
+        { name: 'process-odd', description: 'x.', kind: 'competence' },
+      ],
+      [{ name: 'dev', description: 'x.', skills: ['orbito', 'process-odd', 'house-rules'], body: '' }],
+    );
+
+    expect(team.lead.skills).toEqual(['house-rules']);
+    expect(team.processes.map((p) => p.name)).toEqual(['our-way']);
+    expect(team.agents[0]!.skills).toEqual(['orbito', 'process-odd']);
+  });
+
+  it('works as before for a skill without the key, or with one it does not know', () => {
+    expect(kindOf({ name: 'orbito-workspace' })).toBe('lead');
+    expect(kindOf({ name: 'process-redesign' })).toBe('process');
+    expect(kindOf({ name: 'wireframes' })).toBe('competence');
+    expect(kindOf({ name: 'wireframes', kind: 'banana' })).toBe('competence');
+    expect(kindOf({ name: 'process-redesign', kind: ' Competence ' })).toBe('competence');
+    expect(kindOf({ name: 'orbito', kind: '' })).toBe('lead');
+  });
+
+  it('gives every skill Orbito ships an orbito-kind that agrees with the old rules, so nothing moves', () => {
+    const satellites = fileURLToPath(new URL('../../../satellites/', import.meta.url));
+    const seen: string[] = [];
+
+    for (const id of readdirSync(satellites, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+      const skills = join(satellites, id.name, 'skills');
+
+      if (!existsSync(skills)) continue;
+
+      for (const name of readdirSync(skills, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+        const { data } = parseFrontmatter(readFileSync(join(skills, name.name, 'SKILL.md'), 'utf8'));
+
+        expect(SKILL_KINDS, name.name).toContain(data['orbito-kind']);
+        expect(data['orbito-kind'], name.name).toBe(kindOf({ name: data.name || name.name }));
+        seen.push(name.name);
+      }
+    }
+    expect(seen.length).toBeGreaterThan(20);
   });
 });

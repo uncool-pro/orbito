@@ -2,24 +2,39 @@
    Shared here: the tokens (every colour, radius and shadow of the interface lives here, nowhere else), buttons,
    status chips and plain documents. The look (0.9.64) was designed in Orbito itself: violet accent, a light tinted
    canvas, panels floating on it, one type scale (11 / 12 / 13 / 15 / 18 / 30 px). */
+/* The viewer is an app, not a document: a sideways two-finger swipe on a trackpad must never turn into the browser's
+   Back (on a Mac it left the page being looked at for the one before it, one page per swipe), and nothing bounces at
+   the edges. Only the viewer's own page: a screen's content keeps whatever its design says. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
 :root {
   /* surfaces */
   --pd-bg: #f0eef9;
   --pd-dot: #d2cfe0;
+  /* the field behind the screens of one feature on the board: a plain translucent cool grey-violet (colour with alpha,
+     never a blur), so the dots of the board show faintly through it and it reads as one group */
+  --pd-field: rgba(232, 233, 240, 0.85);
   --pd-surface: #ffffff;
   --pd-surface-2: #f6f6fa;
-  --pd-panel: #ffffff;
+  /* the same white as --pd-surface; the name stays for the panels that use it */
+  --pd-panel: var(--pd-surface);
   --pd-panel-line: #e6e5ee;
   --pd-line: #d4d3df;
   /* text */
   --pd-ink: #0f1222;
   --pd-muted: #5a6072;
-  --pd-faint: #8b91a1;
+  /* 4.5:1 or more as text on --pd-surface and on --pd-bg */
+  --pd-faint: #656c7d;
   /* accent */
   --pd-accent: #6c3af5;
   --pd-accent-strong: #5424d8;
   --pd-accent-soft: #efe9ff;
   --pd-accent-ring: rgba(108, 58, 245, 0.26);
+  /* text and icons on the accent colour */
+  --pd-on-accent: #ffffff;
   /* meaning */
   --pd-ok: #17703f;
   --pd-ok-soft: #e3f4ea;
@@ -33,18 +48,130 @@
   --pd-dot-ok: #22a05e;
   --pd-dot-hold: #7a5bb0;
   /* lines of the board and the flows */
-  --pd-happy: #1f8a52;
   --pd-alt: #2f6fd0;
   --pd-neg: #c2382a;
-  --pd-other: #a4abb8;
   --pd-edge: #6c7486;
-  --pd-tie: #a196c2;
+  /* the measure overlay (alt held over a screen): the box and the size text are --pd-alt, the lines and tags this red */
+  --pd-measure: #e5484d;
+  --pd-measure-fill: rgba(47, 111, 208, 0.08);
+  /* the flows diagram: one colour per feature (line, light fill, light border), and the field the feature sits on */
+  --pd-flow-teal: #0b8f8a;
+  --pd-flow-teal-soft: #e2f4f2;
+  --pd-flow-teal-line: #9fd6d2;
+  --pd-flow-orange: #de6a2d;
+  --pd-flow-orange-soft: #fdebe1;
+  --pd-flow-orange-line: #f1bf9f;
+  --pd-flow-mustard: #bd8a12;
+  --pd-flow-mustard-soft: #fbf0d0;
+  --pd-flow-mustard-line: #e8d08b;
+  --pd-flow-rose: #c2467f;
+  --pd-flow-rose-soft: #fbe6ef;
+  --pd-flow-rose-line: #eab1cc;
+  --pd-flow-blue: #3a6fd8;
+  --pd-flow-blue-soft: #e6edfc;
+  --pd-flow-blue-line: #b1c4ef;
+  --pd-flow-error-line: #eab1ab;
+  --pd-flow-field: rgba(15, 18, 34, 0.05);
   /* dark surfaces: code panel, tooltips */
   --pd-night: #171a28;
   --pd-night-2: #232736;
   --pd-night-ink: #e6e8ee;
   --pd-night-muted: #9aa1b2;
   --pd-accent-on-night: #c2adff;
+  /* the orbit picture on the Satellites screen (direction E, 3.12.2026): deep space, dust, the planet, the orbs */
+  --pd-space: #06071c;
+  --pd-space-glow: rgba(47, 84, 235, 0.22);
+  --pd-space-glow-2: rgba(108, 58, 245, 0.1);
+  --pd-space-dust: rgb(231, 236, 255);
+  --pd-space-ink: #ffffff;
+  --pd-space-muted: rgba(226, 231, 255, 0.76);
+  --pd-space-pill: rgba(8, 10, 32, 0.84);
+  --pd-space-line: rgba(231, 236, 255, 0.22);
+  --pd-space-ring: rgba(231, 236, 255, 0.55);
+  --pd-halo-a: rgba(205, 214, 255, 0.55);
+  --pd-halo-b: rgba(159, 140, 255, 0.22);
+  --pd-halo-c: rgba(108, 58, 245, 0);
+  /* the planet: a marble of violet and indigo */
+  --pd-planet-base: #2f3fd8;
+  --pd-planet-glow: rgba(108, 58, 245, 0.55);
+  --pd-planet-mist-1: rgba(200, 210, 255, 0.72);
+  --pd-planet-mist-2: rgba(170, 150, 255, 0.62);
+  --pd-planet-mist-3: rgba(150, 170, 255, 0.5);
+  --pd-planet-pale: #b3bfff;
+  --pd-planet-violet: #8b63ff;
+  --pd-planet-royal: #4f7bff;
+  --pd-planet-lavender: #9c86ff;
+  --pd-planet-cobalt: #3d5bff;
+  --pd-planet-light: #f1f4ff;
+  --pd-planet-ice: #b6c4ff;
+  --pd-planet-blue: #3f63f2;
+  --pd-planet-indigo: #2f54eb;
+  --pd-planet-deep: #141f7a;
+  --pd-planet-sheen: rgba(241, 244, 255, 0.55);
+  --pd-planet-sheen-2: rgba(182, 196, 255, 0.22);
+  --pd-planet-shade: rgba(10, 8, 60, 0.5);
+  --pd-planet-rim: rgba(190, 200, 255, 0.26);
+  --pd-planet-depth: rgba(12, 8, 70, 0.35);
+  /* light on any orb */
+  --pd-orb-shine: rgba(255, 255, 255, 0.92);
+  --pd-orb-sheen: rgba(255, 255, 255, 0.28);
+  --pd-orb-shade: rgba(6, 7, 28, 0.42);
+  --pd-orb-rim: rgba(255, 255, 255, 0.18);
+  --pd-orb-glint: rgba(255, 255, 255, 0.08);
+  /* satellite hues: identity, never state (satellites/model.ts, hueOf). Colourful on purpose, warm ones included; the
+     planet alone keeps Orbito's violet and indigo, and no satellite is the Uncool logo's mint or plum. Orbito's own are
+     fixed, a team's satellite gets one of the six team hues from its id. Each: body, light, deep, glow;
+     Product Design's two moons too */
+  --pd-hue-cyan: #86cfec;
+  --pd-hue-cyan-light: #d2f1fb;
+  --pd-hue-cyan-deep: #5c9fe0;
+  --pd-hue-cyan-glow: rgba(134, 207, 236, 0.25);
+  --pd-hue-cyan-moon-1: #d6f3fc;
+  --pd-hue-cyan-moon-2: #a9def3;
+  --pd-hue-cyan-moon-3: #86b9ef;
+  --pd-hue-red: #ef5a5a;
+  --pd-hue-red-light: #fcc8c4;
+  --pd-hue-red-deep: #c93a3e;
+  --pd-hue-red-glow: rgba(239, 90, 90, 0.25);
+  --pd-hue-blue: #4f74e8;
+  --pd-hue-blue-light: #a3bcf7;
+  --pd-hue-blue-deep: #3b5bd8;
+  --pd-hue-blue-glow: rgba(79, 116, 232, 0.25);
+  --pd-hue-lavender: #a58cff;
+  --pd-hue-lavender-light: #ddd2ff;
+  --pd-hue-lavender-deep: #7a5fe6;
+  --pd-hue-lavender-glow: rgba(165, 140, 255, 0.22);
+  --pd-hue-orange: #f59a4a;
+  --pd-hue-orange-light: #fcd9b5;
+  --pd-hue-orange-deep: #d9762a;
+  --pd-hue-orange-glow: rgba(245, 154, 74, 0.25);
+  --pd-hue-amber: #f2c45a;
+  --pd-hue-amber-light: #fbe9b8;
+  --pd-hue-amber-deep: #d19f2f;
+  --pd-hue-amber-glow: rgba(242, 196, 90, 0.25);
+  --pd-hue-rose: #ee82ad;
+  --pd-hue-rose-light: #fad2e2;
+  --pd-hue-rose-deep: #cf5a8a;
+  --pd-hue-rose-glow: rgba(238, 130, 173, 0.25);
+  --pd-hue-green: #7fcf6a;
+  --pd-hue-green-light: #d3f0c9;
+  --pd-hue-green-deep: #57a947;
+  --pd-hue-green-glow: rgba(127, 207, 106, 0.25);
+  --pd-hue-sky: #a6c8f0;
+  --pd-hue-sky-light: #dde9fa;
+  --pd-hue-sky-deep: #7aa3dc;
+  --pd-hue-sky-glow: rgba(166, 200, 240, 0.22);
+  /* the model power switch in its High state: red to orange embers (styles/models.css). Small surfaces only */
+  --pd-ember-deep: #b8261c;
+  --pd-ember: #e8541e;
+  --pd-ember-hot: #ff9a3c;
+  --pd-ember-spark: #ff7a24;
+  --pd-ember-glow: rgba(255, 94, 36, 0.62);
+  --pd-ember-glow-soft: rgba(255, 150, 70, 0.3);
+  --pd-ember-track: linear-gradient(100deg, var(--pd-ember-deep) 0%, var(--pd-ember) 58%, #ff8a2e 100%);
+  --pd-ember-soft: #fff1e8;
+  --pd-ember-line: #f6c3a6;
+  --pd-ember-ink: #a8310f;
   /* hover on any surface, white or the canvas */
   --pd-hover: rgba(15, 18, 34, 0.06);
   /* glass, only on what floats over the board (island, menus) */
@@ -59,9 +186,15 @@
   --pd-r-lg: 16px;
   --pd-shadow-card: 0 1px 2px rgba(15, 18, 34, 0.06), 0 6px 18px rgba(15, 18, 34, 0.07);
   --pd-shadow-float: 0 1px 2px rgba(15, 18, 34, 0.06), 0 14px 40px rgba(15, 18, 34, 0.16);
+  /* lift of a highlighted card, the selected card, and the frame of the selected screen on the board */
+  --pd-shadow-hl: 0 8px 20px rgba(15, 18, 34, 0.1);
+  --pd-shadow-active: 0 10px 28px rgba(15, 18, 34, 0.18);
+  --pd-shadow-active-frame: 0 12px 32px rgba(15, 18, 34, 0.16);
   --pd-shadow-dialog: 0 24px 64px rgba(15, 18, 34, 0.28);
   /* type */
   --pd-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* the one serif of the interface: "your" on the planet, nowhere else */
+  --pd-font-accent: Georgia, "Times New Roman", serif;
   --pd-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   /* the plain text a project's own content starts from, wherever Orbito shows it. Fixed values of their own, not the
      tool's font and ink above: a new look of Orbito must never restyle anyone's screens */
@@ -100,6 +233,12 @@
 .pd-bubble :focus-visible {
   outline: 2px solid var(--pd-accent);
   outline-offset: 2px;
+}
+/* bold in Orbito's own interface is one weight, 600: the browser's own `bolder` makes a <b> heavier than its parent, so
+   inside a 600 label it came out at 900. No specificity (`:where`), so a view's own rule still wins; never inside a
+   project's content, where a design keeps its own bold */
+:where(b, strong):not(:where([data-pd-content] *)) {
+  font-weight: 600;
 }
 .pd-crash {
   padding: 24px;
@@ -147,7 +286,7 @@
 .pd-btn--primary {
   background: var(--pd-accent);
   border-color: var(--pd-accent);
-  color: #fff;
+  color: var(--pd-on-accent);
   box-shadow: var(--pd-shadow-card);
 }
 .pd-btn--primary:hover {
@@ -174,6 +313,27 @@
   display: inline-block;
 }
 /* each status: its dot, and the tint of its chip */
+.pd-status--none {
+  --st: var(--pd-faint);
+  --st-bg: var(--pd-surface-2);
+  --st-fg: var(--pd-muted);
+}
+/* a handover stage: green when it is somebody else's turn, violet when it is the turn of your role (never a work status) */
+.pd-handover--set {
+  --st: var(--pd-dot-ok);
+  --st-bg: var(--pd-ok-soft);
+  --st-fg: var(--pd-ok);
+}
+.pd-handover--yours {
+  --st: var(--pd-accent);
+  --st-bg: var(--pd-accent-soft);
+  --st-fg: var(--pd-accent-strong);
+}
+.pd-handover--none {
+  --st: var(--pd-faint);
+  --st-bg: var(--pd-surface-2);
+  --st-fg: var(--pd-muted);
+}
 .pd-status--todo {
   --st: var(--pd-faint);
   --st-bg: var(--pd-surface-2);
@@ -216,10 +376,12 @@
 }
 .pd-doc h1 {
   font-size: 30px;
+  font-weight: 700;
   margin: 0 0 24px;
 }
 .pd-doc h2 {
   font-size: 18px;
+  font-weight: 600;
   margin: 32px 0 12px;
 }
 .pd-muted {

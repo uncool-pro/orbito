@@ -1,7 +1,8 @@
 import { defineScreen } from '@uncool-pro/orbito-core';
-import { DeviceScreen, Transition } from '@uncool-pro/orbito-runtime';
+import { Transition } from '@uncool-pro/orbito-runtime';
 
-import { Button, Icon, Text } from '../../design-system';
+import { ActionBar, Button, ColourHero, PhoneScreen, Stat } from '../../design-system';
+import { plantById } from '../data';
 
 export const meta = defineScreen({
   code: 'PL-03',
@@ -10,42 +11,36 @@ export const meta = defineScreen({
   requirements: ['REQ-03'],
 });
 
+const monstera = plantById('monstera');
+
 export default function Watered() {
   return (
-    <DeviceScreen background="var(--color-bg-glow), var(--color-bg)">
-      <Transition to="plant-list" on="auto" after={4000} label="Back to the list after 4 s" />
-      <div
-        style={{
-          minHeight: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 'var(--space-4)',
-          padding: 'var(--space-6)',
-          textAlign: 'center',
-        }}
-      >
-        <span
-          style={{
-            width: 120,
-            height: 120,
-            display: 'grid',
-            placeItems: 'center',
-            borderRadius: '50%',
-            background: 'var(--color-hero)',
-            color: 'var(--color-primary-ink)',
-            boxShadow: 'var(--shadow-raised)',
-          }}
-        >
-          <Icon name="check" size={48} />
-        </span>
-        <Text variant="title">Monstera is happy</Text>
-        <Text tone="muted">Next watering in 7 days. We will remind you on Tuesday morning.</Text>
-        <Button full to="plant-list">
-          Back to my plants
-        </Button>
-      </div>
-    </DeviceScreen>
+    <PhoneScreen
+      ground="sage"
+      bar={
+        <ActionBar ground="none">
+          <Button full to="plant-list">
+            Back to my plants
+          </Button>
+        </ActionBar>
+      }
+    >
+      <Transition to="plant-list" on="auto" after={4000} label="Back to the list" />
+      <ColourHero
+        look={monstera.look}
+        name={monstera.name}
+        headline={
+          <>
+            Monstera
+            <br />
+            is happy.
+          </>
+        }
+        sub="Watered today at 9:41"
+        height="screen"
+        crop={0.25}
+        under={<Stat value="7 days" label="until the next watering, Tue 8 Dec" ground="veil" />}
+      />
+    </PhoneScreen>
   );
 }

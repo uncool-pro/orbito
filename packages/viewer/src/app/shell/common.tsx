@@ -6,7 +6,7 @@ import type { Page, Project } from '@uncool-pro/orbito-core';
 import type { Mode } from '../routes';
 
 /** Modes that are full pages of their own: no canvas island, no screen inspector. */
-export const isPage = (mode: Mode) => mode === 'ds' || mode === 'skills';
+export const isPage = (mode: Mode) => mode === 'ds' || mode === 'satellites' || mode === 'settings';
 
 /** The page a screen belongs to: the first page with a flow (or a version) that lists it. */
 export const pageOfScreen = (project: Project<ComponentType>, id: string): Page | undefined =>

@@ -22,6 +22,8 @@
 /* the board runs between the floating panels, with the same rounded corners */
 .pd-main {
   grid-area: main;
+  /* a container, so the island can grow compact when both side panels leave the board little room */
+  container: pd-main / inline-size;
   position: relative;
   overflow: hidden;
   min-width: 0;
@@ -264,6 +266,7 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-muted);
 }
 .pd-tree ul {
@@ -329,6 +332,7 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-muted);
   display: flex;
   align-items: center;
@@ -426,7 +430,8 @@
 .pd-insp p.pd-insp__hint {
   font-size: 12px;
 }
-.pd-field {
+/* a labelled field in a panel; not the board's `--pd-field` (the colour behind a feature) */
+.pd-formfield {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -481,8 +486,113 @@
 }
 .pd-island__modes a.is-on {
   background: var(--pd-accent);
-  color: #fff;
+  color: var(--pd-on-accent);
   box-shadow: var(--pd-shadow-card);
+}
+/* the Mode picker: a button on the island that opens a menu of the modes (the seats) */
+.pd-island__mode {
+  position: relative;
+  padding-right: 8px;
+  border-right: 1px solid var(--pd-line);
+}
+.pd-island__modebtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--pd-r-md);
+  background: transparent;
+  color: var(--pd-ink);
+  font: 600 13px var(--pd-font);
+  cursor: pointer;
+}
+.pd-island__modebtn:hover {
+  background: var(--pd-hover);
+}
+.pd-island__modebtn.is-open {
+  border-color: var(--pd-accent);
+  background: var(--pd-accent-soft);
+}
+.pd-island__modelabel {
+  color: var(--pd-muted);
+  font-weight: 500;
+}
+.pd-modemenu {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  width: 340px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+  background: var(--pd-panel);
+  color: var(--pd-ink);
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-md);
+  box-shadow: var(--pd-shadow-float);
+}
+.pd-modemenu h4 {
+  margin: 4px 8px 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
+  color: var(--pd-muted);
+}
+.pd-modemenu__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: var(--pd-ink);
+  font: 13px / 1.4 var(--pd-font);
+  text-align: left;
+  cursor: pointer;
+}
+.pd-modemenu__item > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.pd-modemenu__item small {
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+.pd-modemenu__item:hover {
+  background: var(--pd-hover);
+}
+.pd-modemenu__item.is-on {
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+}
+.pd-modemenu p {
+  margin: 6px 8px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--pd-panel-line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--pd-muted);
+}
+.pd-modemenu > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 8px 4px;
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pd-accent);
+  text-decoration: none;
+}
+.pd-modemenu > a:hover {
+  text-decoration: underline;
 }
 .pd-island__zoom {
   display: flex;
@@ -513,6 +623,24 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--pd-ink);
+}
+/* a narrow board (a small screen with both side panels open): the island drops its word labels, then the zoom buttons
+   (pinch, Ctrl + wheel and Shift+1 still zoom), so it never runs past the edges of the board */
+@container pd-main (max-width: 660px) {
+  .pd-island {
+    gap: 4px;
+  }
+  .pd-island__modelabel {
+    display: none;
+  }
+  .pd-island__modes a {
+    padding: 0 9px;
+  }
+}
+@container pd-main (max-width: 540px) {
+  .pd-island__zoom {
+    display: none;
+  }
 }
 @media (max-width: 900px) {
   .pd-shell,
@@ -545,11 +673,10 @@
     display: none;
   }
 }
-/* top bar: skills map link, left of the search */
+/* top bar: the link to the satellites, inside the capsule with the model switch (styles/models.css) */
 .pd-topnav {
-  margin-left: auto;
   padding: 6px 12px;
-  border-radius: var(--pd-r-sm);
+  border-radius: 999px;
   font: 600 13px var(--pd-font);
   color: var(--pd-ink);
   text-decoration: none;
@@ -562,67 +689,6 @@
   background: var(--pd-accent-soft);
   color: var(--pd-accent);
 }
-.pd-topnav + .pd-search,
-.pd-models + .pd-search {
-  margin-left: 0;
-}
-/* model mode badge (top bar) with its explanation on hover or focus */
-.pd-models {
-  position: relative;
-  display: inline-flex;
-}
-.pd-models__pill {
-  font: 600 12px var(--pd-font);
-  padding: 6px 12px;
-  border-radius: 999px;
-  text-decoration: none;
-  white-space: nowrap;
-  background: var(--pd-surface);
-  color: var(--pd-muted);
-  box-shadow: 0 0 0 1px var(--pd-panel-line);
-}
-.pd-models__pill.is-high {
-  background: var(--pd-accent-soft);
-  color: var(--pd-accent);
-}
-.pd-models__tip {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 300px;
-  padding: 12px 14px;
-  border-radius: var(--pd-r-md);
-  background: var(--pd-night);
-  color: #fff;
-  font: 400 12px / 1.5 var(--pd-font);
-  box-shadow: var(--pd-shadow-float);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-4px);
-  transition:
-    opacity 0.12s,
-    transform 0.12s;
-  z-index: 40;
-  pointer-events: none;
-}
-.pd-models__tip b {
-  display: block;
-  margin-top: 8px;
-  font-weight: 600;
-  color: var(--pd-accent-on-night);
-}
-.pd-models:hover .pd-models__tip,
-.pd-models:focus-within .pd-models__tip {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-.pd-models__tip em {
-  display: block;
-  margin-top: 8px;
-  font-style: normal;
-  color: rgba(255, 255, 255, 0.72);
-}
 /* details panel: features of the page with their status */
 .pd-insp__features {
   list-style: none;
@@ -632,6 +698,7 @@
   gap: 6px;
 }
 .pd-insp__features a {
+  flex: 1 1 90px;
   color: var(--pd-ink);
   text-decoration: none;
   min-width: 0;
@@ -688,8 +755,13 @@
 .pd-insp__features .pd-status {
   flex: none;
 }
+/* a flow that branches off the feature above it */
+.pd-insp__features li.is-branch {
+  padding-left: 14px;
+}
 .pd-insp__features li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -705,8 +777,9 @@
 /* screen details: for developers */
 .pd-insp section.pd-insp__dev {
   gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--pd-panel-line);
+}
+.pd-insp__devbtns a.pd-btn {
+  text-decoration: none;
 }
 .pd-insp__devbtns {
   display: flex;
@@ -753,10 +826,6 @@
 .pd-tree__chevron.is-open svg {
   transform: rotate(90deg);
 }
-.pd-tree__spacer {
-  flex: none;
-  width: 24px;
-}
 .pd-tree .pd-tree__row {
   flex: 1;
   min-width: 0;
@@ -788,9 +857,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.pd-tree__page.is-current > .pd-tree__line .pd-tree__name {
-  font-weight: 600;
 }
 .pd-tree__code {
   margin-left: auto;
@@ -830,11 +896,6 @@
 }
 .pd-tree__version > .pd-tree__level--nested {
   margin-left: 31px;
-}
-.pd-insp__flow .pd-pathmark {
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 2px;
 }
 .pd-insp__path code {
   flex: 1;
@@ -885,89 +946,6 @@
 .pd-backbar__link:hover {
   background: var(--pd-surface-2);
 }
-/* dev mode switch in the top bar */
-/* Dev mode is either on or off: a switch, its state readable from its position */
-.pd-devtoggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--pd-r-sm);
-  background: transparent;
-  color: var(--pd-muted);
-  font: 600 13px var(--pd-font);
-  cursor: pointer;
-}
-.pd-devtoggle__track {
-  position: relative;
-  width: 32px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--pd-line);
-  transition: background 0.15s;
-}
-.pd-devtoggle__track::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 18, 34, 0.25);
-  transition: transform 0.15s;
-}
-.pd-devtoggle.is-on .pd-devtoggle__track {
-  background: var(--pd-accent);
-}
-.pd-devtoggle.is-on .pd-devtoggle__track::after {
-  transform: translateX(14px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .pd-devtoggle__track,
-  .pd-devtoggle__track::after {
-    transition: none;
-  }
-}
-.pd-devtoggle svg {
-  width: 16px;
-  height: 16px;
-}
-.pd-devtoggle:hover {
-  background: var(--pd-hover);
-  color: var(--pd-ink);
-}
-.pd-devtoggle.is-on {
-  color: var(--pd-ink);
-}
-/* screen details: connections in three kinds */
-.pd-insp__more {
-  align-self: flex-start;
-  font: 12px var(--pd-font);
-  padding: 3px 0;
-  border: 0;
-  background: transparent;
-  color: var(--pd-accent);
-  cursor: pointer;
-  text-align: left;
-}
-.pd-insp__more:hover {
-  text-decoration: underline;
-}
-.pd-insp__group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-left: 8px;
-  border-left: 2px solid var(--pd-panel-line);
-}
-.pd-insp p.pd-insp__shared {
-  font-size: 12px;
-  color: var(--pd-muted);
-}
 .pd-input {
   font: inherit;
   font-size: 13px;
@@ -989,49 +967,6 @@
   font-size: 11px;
   color: var(--pd-muted);
 }
-/* screen details: functional requirements with their text */
-.pd-req {
-  border: 1px solid var(--pd-panel-line);
-  border-radius: var(--pd-r-sm);
-  background: var(--pd-surface);
-}
-.pd-req summary {
-  cursor: pointer;
-  padding: 7px 10px;
-  line-height: 1.4;
-  list-style-position: inside;
-}
-.pd-req summary b {
-  font-size: 12px;
-  margin-right: 2px;
-}
-.pd-req[open] summary {
-  border-bottom: 1px solid var(--pd-panel-line);
-}
-.pd-req__status {
-  margin-left: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--pd-surface-2);
-  color: var(--pd-muted);
-  white-space: nowrap;
-}
-.pd-insp p.pd-req__text {
-  padding: 8px 10px 4px;
-  white-space: pre-wrap;
-  font-size: 13px;
-}
-.pd-insp p.pd-req__meta {
-  padding: 0 10px 8px;
-  font-size: 11px;
-  color: var(--pd-muted);
-}
-.pd-insp p.pd-req--missing {
-  padding: 6px 10px;
-  font-size: 12px;
-}
 /* dev mode: the right panel shows the code of the selected screen */
 .pd-inspector.pd-inspector--code {
   position: relative;
@@ -1039,8 +974,143 @@
   flex-direction: column;
   overflow: hidden;
 }
+/* the top of the Dev panel leaves the code over a third of the height: a long list scrolls inside it */
 .pd-insp--devhead {
+  flex: 0 1 auto;
+  max-height: 62%;
+  overflow-y: auto;
+}
+.pd-insp--devhead .pd-insp__head small {
+  font: 12px var(--pd-mono);
+}
+.pd-dev__levels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pd-dev__level {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+.pd-dev__levelname {
+  padding-top: 5px;
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+/* a component chip: its name and a small arrow to its page in the catalog; beside an editor, a button for its file */
+.pd-chipgroup {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+}
+.pd-chipgroup .pd-mini-chip {
+  font-family: var(--pd-mono);
+  gap: 5px;
+}
+.pd-chipgroup .pd-mini-chip svg {
   flex: none;
+  color: var(--pd-faint);
+}
+.pd-chipgroup .pd-mini-chip:hover svg {
+  color: var(--pd-accent);
+}
+.pd-chipgroup__file {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  margin-left: -1px;
+  border: 1px solid var(--pd-panel-line);
+  border-radius: 0 var(--pd-r-xs) var(--pd-r-xs) 0;
+  background: var(--pd-surface);
+  color: var(--pd-faint);
+  cursor: pointer;
+}
+.pd-chipgroup__file:hover {
+  color: var(--pd-accent);
+  border-color: var(--pd-accent);
+}
+.pd-chipgroup:has(.pd-chipgroup__file) .pd-mini-chip {
+  border-radius: var(--pd-r-xs) 0 0 var(--pd-r-xs);
+}
+/* what check:ds says about this screen */
+.pd-checkchip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--pd-ok-soft);
+  color: var(--pd-ok);
+  font-size: 12px;
+  text-decoration: none;
+}
+.pd-checkchip b {
+  font-family: var(--pd-mono);
+  font-weight: 600;
+}
+.pd-checkchip.is-warning {
+  background: var(--pd-warn-soft);
+  color: var(--pd-warn);
+}
+.pd-checkchip.is-error {
+  background: var(--pd-danger-soft);
+  color: var(--pd-danger);
+}
+.pd-checkchip:hover {
+  box-shadow: 0 0 0 1px currentColor;
+}
+/* the states of a screen: this one marked, the others one click away */
+.pd-insp h4 .pd-dev__count {
+  margin-left: auto;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.pd-dev__states {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pd-dev__state {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--pd-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.pd-dev__state i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--pd-line);
+}
+.pd-dev__state.is-on i {
+  border-color: var(--pd-accent);
+  background: var(--pd-accent);
+}
+.pd-dev__state span {
+  flex: 1;
+  min-width: 0;
+}
+.pd-dev__state:hover span {
+  color: var(--pd-accent);
+}
+.pd-dev__state small {
+  font: 11px var(--pd-mono);
+  color: var(--pd-muted);
 }
 .pd-code {
   position: relative;
@@ -1166,6 +1236,7 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-muted);
 }
 /* five and a half pages in view, as in Figma: the cut row says the list scrolls (32px rows, 1px apart) */
@@ -1225,7 +1296,8 @@
 }
 .pd-welcome__card h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 18px;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .pd-welcome__card p {
@@ -1238,4 +1310,55 @@
   align-self: flex-end;
   padding: 9px 20px;
   font-weight: 600;
+}
+
+/* the feature in the right panel: its name, its pills (work status, handover stage), the note left on it */
+.pd-insp p.pd-insp__size {
+  margin-top: -8px;
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+.pd-insp p.pd-insp__featurename {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pd-insp__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pd-insp p.pd-insp__guard {
+  padding: 8px 10px;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-accent-soft);
+  color: var(--pd-ink);
+  font-size: 12px;
+}
+/* the last entry of the left panel: Settings */
+.pd-drawer__foot {
+  flex: none;
+  padding: 8px;
+  border-top: 1px solid var(--pd-panel-line);
+}
+.pd-drawer__settings {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--pd-r-sm);
+  color: var(--pd-ink);
+  font: 600 13px var(--pd-font);
+  text-decoration: none;
+}
+.pd-drawer__settings:hover {
+  background: var(--pd-hover);
+}
+.pd-drawer__settings.is-on {
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+}
+.pd-welcome__card .pd-welcome__error {
+  color: var(--pd-danger);
+  font-size: 13px;
 }

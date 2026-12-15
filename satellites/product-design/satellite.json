@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "product-design",
+  "title": "Product Design",
+  "description": "UX Design and UI Design as one satellite with two moons. Always on: every interface needs both, even when one person plays both roles. Requirements stay in your team's tracker.",
+  "always": true,
+  "members": ["ux-design", "ui-design"]
+}

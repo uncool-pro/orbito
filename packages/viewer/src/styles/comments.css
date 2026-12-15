@@ -110,7 +110,7 @@
   height: 24px;
   border-radius: 50%;
   background: var(--pd-accent);
-  color: #fff;
+  color: var(--pd-on-accent);
   font: 600 11px var(--pd-font);
 }
 .pd-comment__author {
@@ -228,7 +228,7 @@ span.pd-comment__status {
   border: 0;
   border-radius: 50%;
   background: var(--pd-accent);
-  color: #fff;
+  color: var(--pd-on-accent);
   cursor: pointer;
 }
 .pd-bubble__send:hover:not(:disabled) {
@@ -244,15 +244,11 @@ span.pd-comment__status {
   font-size: 12px;
   color: var(--pd-muted);
 }
-.pd-bubble__as button {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font: inherit;
+.pd-bubble__as a {
   color: var(--pd-accent);
-  cursor: pointer;
+  text-decoration: none;
 }
-.pd-bubble__as button:hover {
+.pd-bubble__as a:hover {
   text-decoration: underline;
 }
 

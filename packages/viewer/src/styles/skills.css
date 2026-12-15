@@ -13,7 +13,8 @@
   text-align: center;
 }
 .pd-team__head h1 {
-  font-size: 28px;
+  font-size: 30px;
+  font-weight: 700;
   margin: 0 0 10px;
 }
 .pd-team__head p {
@@ -53,7 +54,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
+  font-size: 15px;
 }
 .pd-team__name .pd-wordmark--lead {
   height: 20px;
@@ -123,12 +124,13 @@
 }
 .pd-team__layer h2 {
   font-size: 18px;
+  font-weight: 600;
   margin: 0 0 6px;
 }
 .pd-team__layer-lead {
   margin: 0 0 16px;
   color: var(--pd-muted);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   max-width: 760px;
 }

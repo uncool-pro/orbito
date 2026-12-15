@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import { useViewer } from './context';
+import { lastPointer, useMeasureKey } from './measureKey';
+import { useSeat } from './shell/state';
 
 type Box = { x: number; y: number; w: number; h: number };
 type Line = { x1: number; y1: number; x2: number; y2: number; value: number };
@@ -84,10 +86,22 @@ const scaleOf = (el: Element) => {
 };
 
 /**
- * Dev mode: hover an element of a screen to see its size and its distances to the edges of the element around it, in the
+ * Whether measuring is on: always in a seat that draws it (Dev), otherwise while Alt (Option) is held, like in Figma.
+ * The views mount <Measure> when this is true, so releasing Alt, Esc, leaving the window or the tab takes the layer
+ * away with everything it drew and picked.
+ */
+export const useMeasureOn = (): boolean => {
+  const { overlays } = useSeat();
+  const alt = useMeasureKey();
+
+  return overlays.measure || alt;
+};
+
+/**
+ * Hover an element of a screen to see its size and its distances to the edges of the element around it, in the
  * design's own pixels. A distance that equals a spacing token is named by the token, which is what the developer should
  * use. On the prototype a click picks an element, then hovering another shows the distance between the two (clicks pick
- * instead of navigating while dev mode is on). On the board the screens are small copies: hovering measures, a click
+ * instead of navigating while measuring is on, in the Dev seat or with Alt held). On the board the screens are small copies: hovering measures, a click
  * still selects the screen.
  */
 export const Measure = ({ host, on }: { host: RefObject<HTMLElement | null>; on: 'prototype' | 'board' }) => {
@@ -112,12 +126,17 @@ export const Measure = ({ host, on }: { host: RefObject<HTMLElement | null>; on:
     const el = host.current;
 
     if (!el || on !== 'board') return;
-    const move = (e: PointerEvent) => {
-      const card = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-card]');
+    const at = (x: number, y: number) => {
+      const card = document.elementFromPoint(x, y)?.closest('[data-pd-card]');
       const screen = card?.querySelector('.pd-card__inner');
 
-      setHovered(screen ? deepestAt(screen, e.clientX, e.clientY) : null);
+      setHovered(screen ? deepestAt(screen, x, y) : null);
     };
+    const move = (e: PointerEvent) => at(e.clientX, e.clientY);
+    const start = lastPointer();
+
+    // Alt pressed over a screen: measure it at once, without waiting for the pointer to move
+    if (start) at(start.x, start.y);
     // the camera moves the screens: measure again once the pointer moves
     const clear = () => setHovered(null);
 
@@ -141,6 +160,10 @@ export const Measure = ({ host, on }: { host: RefObject<HTMLElement | null>; on:
     const inside = (e: Event) =>
       e.target instanceof Element && root.contains(e.target) && e.target !== root ? e.target : null;
     const move = (e: PointerEvent) => setHovered(inside(e));
+    const start = lastPointer();
+    const under = start ? document.elementFromPoint(start.x, start.y) : null;
+
+    if (under && root.contains(under) && under !== root) setHovered(under);
     const leave = () => setHovered(null);
     const click = (e: MouseEvent) => {
       const target = inside(e);

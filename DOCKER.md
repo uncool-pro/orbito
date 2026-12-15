@@ -1,6 +1,6 @@
 # Orbito in Docker
 
-Written for two readers: the person deciding how to run Orbito, and the Claude setting it up for them.
+Written for two readers: the person deciding how to run Orbito, and the AI agent setting it up for them.
 
 ## Two ways to run Orbito, one Orbito
 
@@ -33,13 +33,13 @@ A container is a sealed box on your computer, with its own system and its own fi
 ```
 your computer                               containers
 ─────────────                               ──────────
-Claude Code ── edits ──> project folder ── read-only ──> renderer (no internet)
+Your agent ── edits ──> project folder ── read-only ──> renderer (no internet)
                                                             │
 browser ── localhost:5190, this computer only ──> gate ─────┘
 ```
 
-- **Claude Code stays outside.** It works on the project folder as usual and keeps its skills in `.claude/`. The renderer only reads the files and shows them; a change appears on the board by itself.
-- **The renderer sees only what it needs**, read-only: `screens`, `flows`, `design-system`, `public`, `src`, `content`, `reviews`, `requirements`, `.claude`, `.orbito` and three config files. It never sees `raw/`, `.env`, `.git` or anything else on your computer. It can write two things, both set by you on the board: `.orbito/status.json` (statuses) and the `comments/` folder (comments on screens, one file per comment). It knows the path of the project folder on your computer (`ORBITO_HOST_ROOT`, passed by compose) only to show and copy real paths in dev mode; it still cannot open anything outside what is mounted.
+- **Your agent (Claude Code, Codex, Cursor…) stays outside.** It works on the project folder as usual and keeps its skills in `.claude/`. The renderer only reads the files and shows them; a change appears on the board by itself.
+- **The renderer sees only what it needs**, read-only: `screens`, `flows`, `design-system`, `public`, `src`, `content`, `reviews`, `requirements`, `.claude`, `.orbito` and three config files. It never sees `raw/`, `.env`, `.git` or anything else on your computer. It can write four things, all set by you on the board: `.orbito/status.json` (statuses and stages) and `.orbito/settings.json` (the team's settings), both saved in the repository; the `.orbito/local/` folder, your own files, never committed (`settings.json`: your name and role; `models.json`: your model mode, from the switch in the top bar; `satellites.json`: the satellites you turned on or off for yourself); and the `comments/` folder (comments on screens, one file per comment). The two files are mounted each on its own and the update creates them if they are missing, since Docker would make a missing file into a folder; your own files are mounted as one folder, which is in git through its own `.gitignore` (nothing else in it ever is), so a teammate's clone has it, owned by them, and works at once. It knows the path of the project folder on your computer (`ORBITO_HOST_ROOT`, passed by compose) only to show and copy real paths in dev mode; it still cannot open anything outside what is mounted.
 - **The renderer has no internet.** The gate is a few lines that pass your browser's connections to it, on this computer only.
 - **The page in the browser cannot call other sites** (a Content Security Policy). So external fonts and images do not load: keep them in `public/` and `design-system/fonts.css`.
 
@@ -52,7 +52,7 @@ browser ── localhost:5190, this computer only ──> gate ─────�
    docker run --rm --network none -v "${PWD}:/work" -w /work ghcr.io/uncool-pro/orbito:latest create my-product --title "My product" --platform web --locale en
    ```
    Ask the person for the name, the platform (`web`, `mobile` or `both`) and the language of the tool (`en` or `pl`). No other questions: the design questions come with `/orbito-init`.
-3. Tell the person to put their material into `my-product/raw/`, open Claude Code in `my-product/` and type `/orbito-init`.
+3. Tell the person to put their material into `my-product/raw/`, open their agent in `my-product/` and type `/orbito-init`.
 4. Start the board in `my-product/`, then open http://localhost:5190:
    ```sh
    docker compose up -d
@@ -105,15 +105,34 @@ Projects on 0.9.69 or older, and projects moving to Docker, have no such `admin`
 docker run --rm --network none -v "${PWD}:/project" -e "ORBITO_IMAGE_DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' ghcr.io/uncool-pro/orbito:latest)" ghcr.io/uncool-pro/orbito:latest update
 ```
 
-The update changes the same things as always (Orbito's skills, agents and commands in `.claude/`, `.orbito/models.json`, `.orbito/managed.json`) plus `compose.yaml`, which pins the new version. Your screens, flows and design system are not touched. `docker compose up -d` then restarts the board on the new version. Each project keeps the exact version number in its `compose.yaml` until you update it, so a team stays in step by committing that file, and going back is an update with the older number.
+The update changes the same things as always (Orbito's skills, agents and commands in `.claude/`, `.orbito/models.json`, `.orbito/managed.json`) plus `compose.yaml`, which pins the new version. From 0.9.80 it also moves your own files from before (`.orbito/settings.local.json`, `.orbito/satellites.local.json`) into your personal folder `.orbito/local/`, and writes the folder's own `.gitignore` (`*`, `!.gitignore`): commit it once, and every clone has the folder. Your screens, flows and design system are not touched. `docker compose up -d` then restarts the board on the new version. Each project keeps the exact version number in its `compose.yaml` until you update it, so a team stays in step by committing that file, and going back is an update with the older number.
+
+## Satellites and your own additions
+
+A team's own satellites (skills and agents of its own) live in the project's `satellites/` folder, in git. The board sees that folder read-only, and the update installs their skills and agents into `.claude/`, as it does Orbito's. Switching a satellite on or off for yourself on the board changes only `.orbito/local/satellites.json`; the satellite is "on its way" until the next update installs it (`docker compose run --rm admin update`, or `/orbito-update`).
+
+`compose.yaml` is managed by the update: every update rewrites it, and an edit of yours is reported and kept as a copy in `.orbito/backup/`. A team's own additions (another mounted folder, a port) go in `compose.override.yaml` next to it, which Docker Compose merges in by itself and the update never touches.
+
+One thing the admin container cannot do: it never sees the project's git history, so it cannot add your local satellites to `.git/info/exclude`. The update then lists the paths in its warnings; add them there yourself, or run the update once from the code.
 
 ## Move an existing project to Docker
 
 Run `docker pull` and the first-time update command above in the project folder. It adds `compose.yaml` and marks the project as running in Docker (`.orbito/runtime`). The project's `node_modules` is no longer used and can be deleted. To go back, write `local` into `.orbito/runtime` and run `npm install`.
 
+## Podman instead of Docker
+
+Orbito's image and `compose.yaml` work with Podman too. Every command in this guide stays the same with `podman` in place of `docker`: `podman pull …`, `podman run …`, `podman inspect …`, `podman compose up -d`, `podman compose run --rm admin update`.
+
+- **`podman compose` needs a compose program.** Podman hands the command to `docker-compose` or `podman-compose`, whichever it finds; with neither installed it stops with a message. Install one of them (Podman Desktop offers it during its setup) and check that it runs from the same terminal. Installed but not found? It is in a folder this terminal does not know, often `~/.local/bin`: add that folder to `PATH`.
+- **After a restart of the computer the board does not come back by itself.** Podman has no background service that restarts containers the way Docker Desktop does. On a Mac or Windows start Podman's machine first (`podman machine start`, or Podman Desktop), then `podman compose up -d` in the project folder.
+- **Creating or updating a project on a Mac failed with `EACCES`.** Orbito 0.9.69 and the 0.9.70 betas up to beta 3 copied folders in a way Podman's shared folders on a Mac refuse, so the project was left half made. Use a newer version: for a half-made project, delete its folder and create it again; for an update, run it again.
+
 ## When something does not work
 
-- **The `docker` command is not found, though Docker Desktop is installed:** this window started before the installation and does not know the new path yet. Close it and open a new one. On Windows, Claude can also find the command in `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin` or `C:\Program Files\Docker\Docker\resources\bin`.
+- **The board says `.orbito/status.json` or `.orbito/settings.json` "is a folder, not a file", and saving is refused:** the board started before that file existed (a project made before 0.9.80, or the file deleted), and Docker made an empty folder in its place. The board still opens, with this message. Stop it (`docker compose down`), run the update (`docker compose run --rm admin update`: it replaces each empty folder with the file), and start it again. A folder with files in it is never removed: move them away first.
+- **Saving your name, role or model mode answers "This file is read-only here":** either the project's `compose.yaml` is older than its Orbito (run the update, then `docker compose up -d`), or, on Linux, Docker made your `.orbito/local/` folder for root (a clone from before the folder was committed with its own `.gitignore`). The update gives the folder back to you: `docker compose run --rm admin update`, then `docker compose up -d --force-recreate renderer`.
+- **A status or a team setting changed by hand (or by your agent) in `.orbito/status.json` or `.orbito/settings.json` does not show on the board:** these two files are mounted each on its own, and a program that saves a file by writing a new one and putting it in place of the old one leaves the container with the old one. Restart the board (`docker compose restart renderer`). Orbito itself always writes them in place; your own files in `.orbito/local/` are mounted as a folder and do not have this problem.
+- **The `docker` command is not found, though Docker Desktop is installed:** this window started before the installation and does not know the new path yet. Close it and open a new one. On Windows, your agent can also find the command in `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin` or `C:\Program Files\Docker\Docker\resources\bin`.
 - **Docker says it cannot connect:** Docker Desktop is closed, or still starting. Open it and wait for "Engine running".
 - **Windows asks for administrator rights or a restart while Docker is being installed:** that is the first start of WSL, the small Linux Docker runs on. It happens once. On a company computer it may need your IT department.
 - **Port 5190 is taken, or the board shows another project:** another project's board is running. `docker compose down` there, or stop `npm run dev`. Note that `npm run dev` and the container can both start at once without an error, and the browser then shows only one of them.
@@ -121,13 +140,14 @@ Run `docker pull` and the first-time update command above in the project folder.
 - **"cannot resolve" for a package:** the project imports a package that is not in the image. Build it from the design system instead, or use the "from the code" way.
 - **A folder outside the list in `compose.yaml`:** if screens import from another top-level folder, add it to `volumes` of `renderer` and `tools`, read-only. The next update reports your edit and keeps a copy in `.orbito/backup/`.
 
-## For Claude
+## For the agent
 
 The person may not be technical. Say what is happening in plain words, one step at a time, tell them exactly what to click, and do not ask about things you can check yourself. Installing Docker Desktop and changing system settings is theirs to do: give them the link, wait until they say it is open, then carry on.
 
 Check `.orbito/runtime` at the start of a session. If it says `docker`:
 
 - Use the Docker commands from "Every day" wherever a skill or document says `npm run …` or `npx --no orbito …`.
+- No `docker` command, but `podman` works: the person uses Podman. Use the same commands with `podman` (see "Podman instead of Docker").
 - Never run `npm install`, `npm run dev` or `npx` in the project.
 - To update, use the commands in "Update", in full.
 - If the person wants a package the image does not have, do not work around it: say so and offer to build it in the design system.

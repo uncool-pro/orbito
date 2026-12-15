@@ -1,0 +1,613 @@
+/* Changes waiting for approval: the Approved / Latest switch at the top of the board, what a card says about a change,
+   and the review screen. Only the tokens of base.css. */
+
+/* ---- the bar over the board */
+.pd-changes {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(560px, calc(100% - 24px));
+  font-family: var(--pd-font);
+}
+.pd-changes__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pd-changes__switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--pd-r-md);
+  background: var(--pd-glass);
+  border: 1px solid var(--pd-glass-line);
+  box-shadow: var(--pd-shadow-card);
+  backdrop-filter: blur(12px);
+}
+.pd-changes__switch button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: var(--pd-muted);
+  font: 600 13px var(--pd-font);
+  cursor: pointer;
+}
+.pd-changes__switch button:hover {
+  color: var(--pd-ink);
+  background: var(--pd-hover);
+}
+.pd-changes__switch button.is-on {
+  background: var(--pd-surface);
+  color: var(--pd-ink);
+  box-shadow: var(--pd-shadow-card);
+}
+.pd-changes__count {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 12px var(--pd-font);
+  color: var(--pd-muted);
+}
+.pd-changes__note {
+  white-space: nowrap;
+  font: 500 12px var(--pd-font);
+  color: var(--pd-accent-strong);
+}
+.pd-changes__list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 76px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--pd-r-md);
+  background: var(--pd-accent-soft);
+  border: 1px solid var(--pd-panel-line);
+}
+.pd-changes__list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 4px 0 8px;
+  font-size: 13px;
+  color: var(--pd-accent-strong);
+}
+.pd-changes__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px 0 0;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pd-changes__jump:hover {
+  background: var(--pd-surface);
+}
+.pd-changes__list li b {
+  color: var(--pd-ink);
+  font-weight: 600;
+}
+.pd-changes__list li .pd-muted {
+  font-size: 12px;
+}
+.pd-changes__list li .pd-changes__state {
+  margin-left: auto;
+}
+.pd-changes__list li .pd-btn {
+  text-decoration: none;
+}
+.pd-changes__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 12px var(--pd-font);
+  color: var(--pd-accent-strong);
+}
+.pd-changes__state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pd-changes__state.is-approved {
+  color: var(--pd-ok);
+}
+.pd-changes__state.is-changes {
+  color: var(--pd-warn);
+}
+
+/* ---- on a card */
+/* a screen of a change in Latest: a thin frame in the accent colour, clear of the screen and following its corners, and
+   its state as a pill of its own under the frame (never touching it). Once the board is far away (under half the real
+   size) the pill keeps about one size on screen (--pd-far-k, from the step the board sets on the world, capped) and moves
+   to the top of the frame, left, over the status bar (the "9:41" of a phone, the top bar of a web page): the band of a
+   screen that says least. Its foot stays on that band (6% of the frame) and it grows upwards, into the title row at
+   most, never down into what the screen shows nor under the card, where the arrows run */
+.pd-card--review .pd-card__frame {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 4px;
+}
+.pd-card__review {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin-top: 12px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+  font: 600 11px / 1 var(--pd-font);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pd-card__review.is-approved {
+  background: var(--pd-ok);
+}
+.pd-card__review.is-changes {
+  background: var(--pd-warn);
+}
+.pd-world.is-far .pd-card--review .pd-card__frame {
+  outline-width: 6px;
+  outline-offset: 8px;
+}
+.pd-world.is-far .pd-card__review {
+  margin: 0 0 0 8px;
+  transform-origin: left bottom;
+  transform: translateY(calc(var(--pd-frame-h, 0px) * -0.94 - 100%))
+    scale(min(var(--pd-far-k, 2), var(--pd-tag-cap, 2)));
+}
+/* the step of the tag far away (board/detail.ts farTagScale): an attribute of the world that only these rules name,
+   so a step restyles the tags alone, never the screens under the world (a custom property set on the world would be
+   inherited by every element of every screen) */
+.pd-world[data-far-k="1"] .pd-card__review {
+  --pd-far-k: 1;
+}
+.pd-world[data-far-k="1.5"] .pd-card__review {
+  --pd-far-k: 1.5;
+}
+.pd-world[data-far-k="2"] .pd-card__review {
+  --pd-far-k: 2;
+}
+.pd-world[data-far-k="2.5"] .pd-card__review {
+  --pd-far-k: 2.5;
+}
+.pd-world[data-far-k="3"] .pd-card__review {
+  --pd-far-k: 3;
+}
+.pd-world[data-far-k="3.5"] .pd-card__review {
+  --pd-far-k: 3.5;
+}
+.pd-world[data-far-k="4"] .pd-card__review {
+  --pd-far-k: 4;
+}
+/* picked in the bar of changes: the frame breathes once */
+.pd-card--flash .pd-card__frame {
+  animation: pd-flash 1.6s ease-out;
+}
+@keyframes pd-flash {
+  0%,
+  45% {
+    box-shadow:
+      0 0 0 6px var(--pd-accent),
+      0 0 0 22px var(--pd-accent-ring);
+  }
+  100% {
+    box-shadow: var(--pd-shadow-card);
+  }
+}
+/* above the screen, next to its code: the version switch and Compare */
+.pd-card__switch {
+  position: absolute;
+  left: 10px;
+  top: -26px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  white-space: nowrap;
+  font-family: var(--pd-font);
+}
+.pd-vseg {
+  display: inline-flex;
+  height: 22px;
+  padding: 2px;
+  box-sizing: border-box;
+  gap: 2px;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-accent-soft);
+  border: 1px solid var(--pd-accent-ring);
+}
+.pd-vseg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 120px;
+  min-width: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--pd-r-xs);
+  background: transparent;
+  color: var(--pd-accent-strong);
+  font: 600 11px / 1 var(--pd-font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pd-vseg button:hover {
+  background: var(--pd-surface);
+}
+.pd-vseg button.is-on {
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+}
+/* the words in the small pills on a card: the text box is cut to the capitals and the baseline, so the letters sit in
+   the middle of the pill whatever the system font (Segoe UI on Windows draws them low in a plain line box); the padding
+   given back and taken away again keeps descenders from being clipped without changing the size of the pill */
+.pd-card__label {
+  display: block;
+  min-width: 0;
+  padding-block: 3px;
+  margin-block: -3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+.pd-card__switchname {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--pd-accent-strong);
+  font: 600 11px var(--pd-font);
+}
+.pd-card__compare {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border-radius: var(--pd-r-sm);
+  border: 1px solid var(--pd-accent-ring);
+  background: var(--pd-surface);
+  color: var(--pd-accent-strong);
+  font: 600 11px var(--pd-font);
+  text-decoration: none;
+}
+.pd-card__compare:hover {
+  background: var(--pd-accent-soft);
+}
+.pd-card__newer {
+  white-space: nowrap;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+  font: 600 11px var(--pd-font);
+  cursor: pointer;
+}
+.pd-card__newer:hover {
+  background: var(--pd-surface);
+  box-shadow: inset 0 0 0 1px var(--pd-accent-ring);
+}
+
+/* ---- the dev panel */
+.pd-insp ul.pd-insp__findings {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--pd-ink);
+}
+.pd-insp .pd-insp__findings li::marker {
+  color: var(--pd-accent);
+}
+.pd-insp p.pd-insp__changed {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pd-accent-strong);
+}
+
+/* ---- the review screen: a page of its own */
+.pd-review {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--pd-bg);
+  font-family: var(--pd-font);
+  color: var(--pd-ink);
+}
+.pd-review__card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 620px;
+  box-sizing: border-box;
+  border-radius: var(--pd-r-lg);
+  background: var(--pd-panel);
+  border: 1px solid var(--pd-panel-line);
+  box-shadow: var(--pd-shadow-card);
+}
+.pd-review__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--pd-panel-line);
+}
+.pd-review__head h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.pd-review__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pd-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.pd-review__back:hover {
+  color: var(--pd-ink);
+}
+.pd-review__empty {
+  padding: 32px 24px;
+  color: var(--pd-muted);
+}
+.pd-review__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 12px 24px 0;
+  overflow-x: auto;
+}
+.pd-review__tabs button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: var(--pd-muted);
+  font: 600 13px var(--pd-font);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pd-review__tabs button b {
+  font-weight: 600;
+}
+.pd-review__tabs button small {
+  font-size: 12px;
+  color: var(--pd-faint);
+}
+.pd-review__tabs button:hover {
+  background: var(--pd-hover);
+}
+.pd-review__tabs button.is-on {
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+}
+/* the toolbar: how to compare, which side, how big */
+.pd-review__bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--pd-panel-line);
+}
+.pd-vseg--lg {
+  height: 32px;
+}
+.pd-vseg--lg button {
+  font-size: 13px;
+  line-height: 24px;
+  padding: 0 14px;
+}
+.pd-review__zoom {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pd-review__zoom button[aria-pressed="true"] {
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+}
+.pd-review__k {
+  min-width: 44px;
+  text-align: center;
+  font: 600 12px var(--pd-font);
+  color: var(--pd-muted);
+}
+/* the stage takes the room that is left: two sides next to each other, or the two on top of each other with one shown */
+.pd-review__stage {
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+  align-items: start;
+  overflow: hidden;
+}
+.pd-review__stage[data-mode="swap"] {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+.pd-review__stage[data-mode="swap"] .pd-review__side {
+  grid-area: 1 / 1;
+}
+.pd-review__side.is-off {
+  visibility: hidden;
+  pointer-events: none;
+}
+.pd-review__side {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* a screen bigger than its room scrolls here; one that is smaller sits in the middle */
+.pd-review__scroll {
+  display: flex;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 3px;
+}
+.pd-review__scroll.is-fit {
+  overflow: hidden;
+}
+.pd-review__scroll > * {
+  flex: none;
+  margin: auto;
+}
+.pd-review__cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  font-size: 13px;
+}
+.pd-review__cap small {
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+.pd-review__side.is-latest .pd-review__cap b {
+  color: var(--pd-accent-strong);
+}
+.pd-review__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--pd-r-md);
+  border: 1px solid var(--pd-line);
+  box-shadow: var(--pd-shadow-card);
+  background: var(--pd-surface);
+}
+.is-latest .pd-review__frame {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 1px;
+}
+.pd-review__frame--new {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  border-style: dashed;
+  background: var(--pd-surface-2);
+  box-shadow: none;
+  font-size: 13px;
+}
+.pd-review__frame--new small {
+  color: var(--pd-muted);
+  font-size: 12px;
+}
+.pd-review__what {
+  flex: 1;
+  min-width: 0;
+  max-height: 120px;
+  overflow: auto;
+}
+.pd-review__what h4 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
+  color: var(--pd-muted);
+}
+.pd-review__what ul {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pd-review__what li::marker {
+  color: var(--pd-accent);
+}
+.pd-review__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--pd-panel-line);
+  background: var(--pd-surface-2);
+  border-radius: 0 0 var(--pd-r-lg) var(--pd-r-lg);
+}
+.pd-review__foot > p {
+  margin: 0;
+  font-size: 13px;
+}
+.pd-review__decide {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+  padding: 12px;
+  border-radius: var(--pd-r-md);
+  background: var(--pd-accent-soft);
+  border: 1px solid var(--pd-accent-ring);
+}
+.pd-review__buttons {
+  display: flex;
+  gap: 8px;
+}
+.pd-review__buttons .pd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pd-review__buttons .pd-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pd-review__ask {
+  display: flex;
+  gap: 8px;
+}
+.pd-review__saves {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+.pd-review__saves svg {
+  flex: none;
+  margin-top: 2px;
+}

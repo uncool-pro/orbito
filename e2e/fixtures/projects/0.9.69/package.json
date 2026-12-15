@@ -1,0 +1,33 @@
+{
+  "name": "golden",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check:ds": "orbito check ds",
+    "export": "orbito export",
+    "update": "orbito update --pull",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@uncool-pro/orbito-cli": "file:../../../../packages/cli",
+    "@uncool-pro/orbito-core": "file:../../../../packages/core",
+    "@uncool-pro/orbito-runtime": "file:../../../../packages/runtime",
+    "@uncool-pro/orbito-viewer": "file:../../../../packages/viewer",
+    "@uncool-pro/orbito-vite-plugin": "file:../../../../packages/vite-plugin",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "typescript": "~6.0.2",
+    "vite": "^8.3.4"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

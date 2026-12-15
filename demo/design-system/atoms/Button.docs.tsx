@@ -1,42 +1,58 @@
+import type { ReactNode } from 'react';
 import { defineDocs } from '@uncool-pro/orbito-core';
 
 import { Button } from './Button';
-import { Icon } from './Icon';
+
+const OnSage = ({ children }: { children: ReactNode }) => (
+  <div style={{ padding: 'var(--space-4)', background: 'var(--color-plant-sage)', borderRadius: 'var(--radius-lg)' }}>
+    {children}
+  </div>
+);
 
 export default defineDocs({
   component: 'Button',
   description:
-    'Starts an action or opens another screen. The only pressable button in the product; every button is at least 44px high.',
+    'Starts an action or opens another screen. 52px high as the main button of a phone screen, 44px (size sm) in a bar or on a web page, a 16px radius, never a slab: in a bottom bar it takes the width of the row, with the screen margins around it.',
   guidelines: {
     do: [
-      'One primary button per screen area: the most likely next step.',
-      'Start the label with a verb: "Water now", "Save plant".',
-      'Use `fab` only for the main creation action of a list screen.',
+      'One primary (ink) button per screen area: the most likely next step.',
+      'Start the label with a verb: "Mark as watered", "Save plant".',
+      'Use tonal on a plant colour, where a white secondary button would look stuck on.',
     ],
     dont: [
       "Don't put two primary buttons next to each other: make one secondary.",
-      "Don't use a ghost button for a destructive action.",
+      "Don't make the main button taller or wider than the row it sits in.",
     ],
   },
   variants: [
     { name: 'Primary', render: () => <Button>Save plant</Button> },
-    { name: 'Primary with icon', render: () => <Button icon="drop">Water now</Button> },
+    { name: 'Primary with icon', render: () => <Button icon="droplet">Mark as watered</Button> },
     { name: 'Secondary', render: () => <Button variant="secondary">Edit</Button> },
-    { name: 'Ghost', render: () => <Button variant="ghost">Skip</Button> },
     {
-      name: 'Icon only (ghost)',
-      note: 'Needs a label for screen readers.',
+      name: 'Tonal, on a plant colour',
       render: () => (
-        <Button variant="ghost" label="Back">
-          <Icon name="back" />
+        <OnSage>
+          <Button variant="tonal" icon="pencil">
+            Edit
+          </Button>
+        </OnSage>
+      ),
+    },
+    { name: 'Ghost', render: () => <Button variant="ghost">Back to Monstera</Button> },
+    { name: 'Disabled', render: () => <Button disabled>Save plant</Button> },
+    {
+      name: 'Small (web)',
+      render: () => (
+        <Button size="sm" icon="plus">
+          Add plant
         </Button>
       ),
     },
     {
-      name: 'Floating action',
+      name: 'Small secondary (web)',
       render: () => (
-        <Button variant="fab" icon="plus">
-          Add plant
+        <Button size="sm" variant="secondary" icon="chevron-left">
+          Dashboard
         </Button>
       ),
     },

@@ -2,11 +2,19 @@ import { StrictMode, useEffect, useMemo, useState } from 'react';
 import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { linkSources, screenName, sharedTargets } from '@uncool-pro/orbito-core';
-import type { LinkMap, Project, ProjectProblem, Requirement, StatusFile, Team } from '@uncool-pro/orbito-core';
+import { changes, linkSources, screenName, sharedTargets } from '@uncool-pro/orbito-core';
+import type {
+  LinkMap,
+  Project,
+  ProjectProblem,
+  Requirement,
+  SatelliteView,
+  StatusFile,
+  Team,
+} from '@uncool-pro/orbito-core';
 import { registerParents } from '@uncool-pro/orbito-runtime';
 
-import { App } from './app/App';
+import { App, useHash } from './app/App';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import { setFavicon } from './app/Logo';
 import { ViewerContext } from './app/context';
@@ -18,6 +26,7 @@ import { pageScreens } from './board/probeOrder';
 import { MESSAGES, MessagesContext } from './i18n';
 import { initComments } from './comments';
 import type { CommentsFile } from './comments';
+import { initSettings } from './settings';
 import { initStatuses } from './status';
 import './viewer.css';
 
@@ -30,11 +39,23 @@ export type LoadedProject = {
   ds: DsData;
   team?: Team | null;
   requirements?: Requirement[];
+  /** The satellites of this project and what each person has on (`.orbito/satellites*.json`); absent before 0.9.80. */
+  satellites?: SatelliteView[];
+  /** `.orbito/process.md` as text: the design process state and its progress; absent before 0.9.80, `null` without the file. */
+  processState?: string | null;
+  /** The team's settings (`.orbito/settings.json`), read-only in a build; the person's own come from the dev server. Absent before 0.9.72. */
+  settings?: { team?: unknown };
 };
+
+/** The app with the last line of defence: a message instead of an empty page, cleared when the person goes elsewhere. */
+const GuardedApp = () => (
+  <ErrorBoundary name="Orbito" resetKey={useHash()}>
+    <App />
+  </ErrorBoundary>
+);
 
 const Root = ({ loaded }: { loaded: LoadedProject }) => {
   const [links, setLinks] = useState<LinkMap | null>(null);
-  const requirements = useMemo(() => new Map((loaded.requirements ?? []).map((r) => [r.id, r])), [loaded]);
 
   useEffect(() => {
     let live = true;
@@ -79,36 +100,42 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
     };
   }, [loaded]);
 
-  // worked out once here, not in every view that asks: every screen by id, and the links read both ways
-  const value = useMemo((): ViewerState => {
+  // worked out once here, not in every view that asks: every screen by id, the changes waiting for approval (once per
+  // project, not again when the links arrive), and the links read both ways
+  const ofProject = useMemo(() => {
     const screens = new Map(loaded.project.screens.map((s) => [s.id, s]));
+
+    return { screens, changes: changes(loaded.project.pages, { exists: (id) => screens.has(id) }) };
+  }, [loaded]);
+  const value = useMemo((): ViewerState => {
+    const { screens } = ofProject;
 
     return {
       project: loaded.project,
       problems: loaded.problems,
       ds: loaded.ds,
       team: loaded.team ?? null,
+      satellites: loaded.satellites ?? null,
+      processState: loaded.processState ?? null,
+      dev: loaded.dev,
       links,
       sources: links ? linkSources(links) : new Map(),
       shared: links ? sharedTargets(links) : new Set(),
-      requirements,
       screens,
+      changes: ofProject.changes,
       nameOf: (id) => {
         const s = screens.get(id);
 
         return s ? screenName(s) : id;
       },
     };
-  }, [loaded, links, requirements]);
+  }, [loaded, links, ofProject]);
 
   return (
     <ViewerContext.Provider value={value}>
       <MessagesContext.Provider value={MESSAGES}>
         <ShellProvider>
-          {/* the last line of defence: a message instead of an empty page */}
-          <ErrorBoundary name="Orbito">
-            <App />
-          </ErrorBoundary>
+          <GuardedApp />
         </ShellProvider>
       </MessagesContext.Provider>
     </ViewerContext.Provider>
@@ -133,6 +160,7 @@ export const mount = (loaded: LoadedProject, container: HTMLElement | null = doc
   fonts.textContent = loaded.ds.fonts ?? '';
   initStatuses(loaded.statuses, loaded.dev);
   initComments(loaded.comments, loaded.dev);
+  initSettings(loaded.settings, loaded.dev);
   setFavicon();
   loaded.problems.forEach((p) =>
     console[p.level === 'error' ? 'error' : 'warn'](`[orbito] ${p.file ? `${p.file}: ` : ''}${p.message}`),

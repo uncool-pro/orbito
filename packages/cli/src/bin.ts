@@ -3,6 +3,7 @@
  * orbito — command line of Orbito.
  *
  *   orbito check ds [--json] [--root <dir>] [--strict] [--verbose]   design-system rules; exit 1 on errors (--strict: also on warnings); --verbose also lists info
+ *   orbito check flows [--json] [--root <dir>]                         flows against the project: screens that are gone, states and hints that point nowhere, and whether the diagram can be read; exit 1 on a warning or a readability issue
  *   orbito export [<screen-id>] [--out <dir>] [--root <dir>]          one screen as a static site (default: site.screen from orbito.config.ts)
  *   orbito models [optimal|high] [--team] [--root <dir>]               show or switch how the agents use models, for you (or --team: the team's default)
  *   orbito update [--pull [--beta | --version <x>]] [--no-install] [--json] [--root <dir>]   refresh the project's Orbito skills, agents and commands (--pull: move Orbito to the newest stable release first; --beta: the newest beta; --version: that release)
@@ -13,9 +14,11 @@ import { resolve } from 'node:path';
 import { analyzeProject } from './analyze.ts';
 import { moveToRelease } from './releases.ts';
 import { exportSite } from './export.ts';
+import { checkProjectFlows } from './flows-check.ts';
+import { MODEL_SETTINGS_PATH, PERSONAL_SATELLITES } from '@uncool-pro/orbito-core';
 import type { ModelMode } from '@uncool-pro/orbito-core';
 
-import { currentMode, LOCAL_SETTINGS, readProfiles, saveMode, TEAM_SETTINGS } from './models.ts';
+import { currentMode, readProfiles, saveMode, TEAM_SETTINGS } from './models.ts';
 import { toolRoot, updateProject } from './update.ts';
 
 const args = process.argv.slice(2);
@@ -59,6 +62,33 @@ const checkDs = () => {
   process.exitCode = fail ? 1 : 0;
 };
 
+const checkFlowsCmd = async () => {
+  try {
+    const report = await checkProjectFlows(resolve(opt('root') ?? process.cwd()));
+
+    if (flag('json'))
+      process.stdout.write(`${JSON.stringify(report, null, 2)}
+`);
+    else {
+      for (const p of report.pages) {
+        for (const w of p.warnings.filter((q) => flag('verbose') || q.severity === 'warning'))
+          console.log(`${w.severity === 'warning' ? paint(33, 'warn ') : paint(36, 'info ')}  ${p.key}  ${w.message}`);
+        for (const i of p.issues) console.log(`${paint(31, 'hard ')}  ${p.key}  ${i.message}`);
+      }
+      const c = report.counts;
+
+      console.log(
+        `
+${report.pages.length} pages · ${paint(33, `${c.warnings} warnings`)}, ${paint(31, `${c.issues} readability issues`)}, ${c.info} info${c.info && !flag('verbose') ? ' (--verbose to list)' : ''}`,
+      );
+    }
+    process.exitCode = report.counts.warnings > 0 || report.counts.issues > 0 ? 1 : 0;
+  } catch (e) {
+    console.error(paint(31, 'check flows failed: ') + (e instanceof Error ? e.message : String(e)));
+    process.exitCode = 1;
+  }
+};
+
 const exportCmd = async (screen: string | undefined) => {
   try {
     const r = await exportSite({ root: resolve(opt('root') ?? process.cwd()), screen, out: opt('out') });
@@ -100,13 +130,27 @@ const updateCmd = () => {
         ),
       ),
     );
-    if (r.backedUp.length)
+    if (r.satellites?.length) console.log(paint(2, `satellites on: ${r.satellites.join(', ')}`));
+    if (r.personal?.length) console.log(paint(2, `on only for you (${PERSONAL_SATELLITES}): ${r.personal.join(', ')}`));
+    for (const x of r.replaced ?? [])
+      console.log(
+        x.changed
+          ? paint(
+              33,
+              `! Orbito's ${x.id} has a new version; your team's ${x.by} works in its place. Ask your AI to compare them: ${x.path}`,
+            )
+          : paint(2, `your team's ${x.by} works in place of Orbito's ${x.id}`),
+      );
+    r.warnings?.forEach((w) => console.log(paint(33, `! ${w}`)));
+    if (r.incoming?.length)
       console.log(
         paint(
           33,
-          `! edits you made to Orbito's items were saved before the update: ${r.backedUp.join(', ')} — put your additions in a skill of your own`,
+          `! you changed ${r.incoming.join(', ')}: yours stay as they are, and Orbito's new versions wait in .orbito/incoming/ — /orbito-update helps you compare and merge them`,
         ),
       );
+    if (r.backedUp.length)
+      console.log(paint(33, `! saved before they were replaced or removed: ${r.backedUp.join(', ')}`));
     console.log(
       paint(
         2,
@@ -133,7 +177,7 @@ const modelsCmd = (mode: string | undefined) => {
   const { mode: active, source } = currentMode(root);
   const from = {
     env: 'ORBITO_MODELS environment variable',
-    local: 'your setting, .orbito/settings.local.json',
+    local: `your setting, ${MODEL_SETTINGS_PATH}`,
     team: "the team's default, .orbito/settings.json",
     default: 'default',
   }[source];
@@ -142,10 +186,10 @@ const modelsCmd = (mode: string | undefined) => {
     console.log(
       team
         ? `saved as the team's default (${TEAM_SETTINGS}, commit it to share)`
-        : `saved for you only (${LOCAL_SETTINGS}, not shared through git)`,
+        : `saved for you only (${MODEL_SETTINGS_PATH}, not shared through git)`,
     );
   console.log(`models: ${active} — ${from}`);
-  const profile = readProfiles(root, resolve(toolRoot(), 'agents'))?.[active] ?? {};
+  const profile = readProfiles(root, resolve(toolRoot(), 'satellites/orbit'))?.[active] ?? {};
 
   Object.entries(profile).forEach(([role, c]) =>
     console.log(`  ${role.padEnd(36)} ${c.model}${c.effort ? ` · ${c.effort}` : ''}`),
@@ -153,7 +197,7 @@ const modelsCmd = (mode: string | undefined) => {
   console.log(
     paint(
       2,
-      'Orbito passes these to each agent it calls (role/skill: for that competence); agent files are not changed. Orbito itself runs on the model you pick in Claude Code.',
+      'Orbito passes these to each agent it calls (role/skill: for that competence); agent files are not changed. Orbito itself runs on the model you pick in your agent.',
     ),
   );
 };
@@ -174,6 +218,7 @@ const [cmd, sub] = args.filter(
 );
 
 if (cmd === 'check' && sub === 'ds') checkDs();
+else if (cmd === 'check' && sub === 'flows') await checkFlowsCmd();
 else if (cmd === 'export') await exportCmd(sub);
 else if (cmd === 'update') updateCmd();
 else if (cmd === 'models') modelsCmd(sub);

@@ -100,7 +100,7 @@ const near = async (page: Page) => {
 test.describe('Orbito never restyles a screen', () => {
   test('on the board and in the screen details', async ({ page }) => {
     await page.goto('/#/board/plants');
-    const card = page.locator('[data-card][data-screen="plant-list"]').first();
+    const card = page.locator('[data-pd-card][data-screen="plant-list"]').first();
 
     await expect(card.locator('[data-pd-content]')).toBeVisible();
     await card.click();
@@ -112,6 +112,59 @@ test.describe('Orbito never restyles a screen', () => {
     expect(found).toEqual([]);
   });
 
+  test('a screen of its own data-card, data-edge, data-ref and data-pd-comment keeps its classes, and a click on it selects the screen', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
+    await page.goto('/#/board/plants');
+    const card = (id: string) => page.locator(`[data-pd-card][data-screen="${id}"]`).first();
+
+    await expect(card('plant-list').locator('[data-pd-content]')).toBeVisible();
+    await expect(page.locator('.pd-edge').first()).toBeAttached();
+    // what a project may well have: a selectable card of its design system, its own references, a chart's edges
+    await card('plant-list')
+      .locator('[data-pd-content]')
+      .evaluate((content) => {
+        const own = (attrs: Record<string, string>, cls: string) => {
+          const el = document.createElement('div');
+
+          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+          el.className = cls;
+          el.style.cssText = 'position:absolute;inset:0;z-index:5';
+          content.appendChild(el);
+        };
+
+        // named like the board's own: a card of a screen the hover lights, an arrow, a small card
+        own({ 'data-card': '', 'data-screen': 'plant-detail', 'data-edge': 'plant-list>plant-detail' }, 'mine-a');
+        own({ 'data-card': '', 'data-screen': 'nothing', 'data-ref': 'hero', 'data-node': 'hero' }, 'mine-b is-on');
+        // and the board's comment button: a click on it must not open another screen's comments (the screen is inert on
+        // the board, and the board reads its own elements from the edge of a screen outwards, so this holds twice)
+        own({ 'data-pd-comment': 'plant-detail' }, 'mine-c');
+      });
+    const classes = () =>
+      card('plant-list')
+        .locator('[data-pd-content] .mine-a, [data-pd-content] .mine-b, [data-pd-content] .mine-c')
+        .evaluateAll((els) => els.map((el) => el.className));
+    const plain = ['mine-a', 'mine-b is-on', 'mine-c'];
+
+    // the pointer over another screen, then over this one: the board lights its own cards and arrows, nothing inside
+    const other = (await card('plant-detail').boundingBox())!;
+
+    await page.mouse.move(other.x + other.width / 2, other.y + other.height / 2);
+    await expect(card('plant-detail')).toHaveClass(/is-on/);
+    expect(await classes()).toEqual(plain);
+    const box = (await card('plant-list').boundingBox())!;
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(card('plant-list')).toHaveClass(/is-on/);
+    expect(await classes()).toEqual(plain);
+    // a click inside selects the screen, as anywhere on a screen
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(card('plant-list')).toHaveClass(/pd-card--hl/);
+    await expect(page.locator('.pd-bubble')).toHaveCount(0);
+    expect(await classes()).toEqual(plain);
+  });
+
   test('in the prototype', async ({ page }) => {
     await page.goto('/#/s/plant-list');
     await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
@@ -121,15 +174,69 @@ test.describe('Orbito never restyles a screen', () => {
     expect(found).toEqual([]);
   });
 
-  test('in the catalog of the design system', async ({ page }) => {
-    await page.goto('/#/ds/ListItem');
-    await expect(page.locator('[data-pd-content]').first()).toBeVisible();
+  // the cover (tiles), a component with variants only (tiles), the large one with do / don't beside it, and the grid of
+  // variants and states: every place the catalog draws a component
+  for (const address of ['#/ds', '#/ds/ListItem', '#/ds/Button', '#/ds/Field'])
+    test(`in the catalog of the design system: ${address}`, async ({ page }) => {
+      await page.goto(`/${address}`);
+      await expect(page.locator('[data-pd-content]').first()).toBeVisible();
+      const { hosts, found } = await reached(page);
+
+      expect(hosts).toBeGreaterThan(0);
+      expect(found).toEqual([]);
+    });
+
+  // the review of a change puts the approved screen and the new one side by side
+  test('in the review of a change', async ({ page }) => {
+    await page.goto('/#/review/change%3Aux-audit');
+    await expect(page.locator('.pd-review [data-pd-content]').first()).toBeVisible();
     const { hosts, found } = await reached(page);
 
     expect(hosts).toBeGreaterThan(0);
     expect(found).toEqual([]);
   });
 });
+
+/**
+ * Whether two drawings of a screen are the same, with the rounding of a scaled screen taken out. The browser works out
+ * the lengths of a screen scaled with CSS `zoom` from the scaled size and back, which leaves hairs: 168.019px for 168px,
+ * -66.2969px for -66.3px, an automatic margin 0.16px longer, and `0px 0.028px` where `0px` was. Lengths match when they
+ * are less than half a pixel apart (a restyle moves things by whole pixels) and every other value must be equal, so any
+ * real change of a style still fails.
+ */
+const expectSameDrawing = (got: string[], want: string[]) => {
+  // a box shorthand ("0px 0.03px") written as four sides, so two ways of writing the same box compare side by side
+  const sides = (value: string) => {
+    const parts = value.split(' ');
+    if (parts.length < 1 || parts.length > 4 || !parts.every((p) => /^-?[\d.]+px$/.test(p))) return null;
+    const [t = 0, r = t, b = t, l = r] = parts.map((p) => Number.parseFloat(p));
+    return [t, r, b, l];
+  };
+  const same = (a: string, b: string) => {
+    if (a === b) return true;
+    const x = sides(a);
+    const y = sides(b);
+    if (x && y) return x.every((n, i) => Math.abs(n - y[i]!) < 0.5);
+    // lengths inside any other value (a shadow, a filter): the text around them equal, the numbers close
+    const num = /-?\d+(?:\.\d+)?px/g;
+    if (a.replace(num, '#') !== b.replace(num, '#')) return false;
+    const na = a.match(num) ?? [];
+    const nb = b.match(num) ?? [];
+    return (
+      na.length === nb.length && na.every((n, i) => Math.abs(Number.parseFloat(n) - Number.parseFloat(nb[i]!)) < 0.5)
+    );
+  };
+  const differing = got
+    .map((line, i) => [line, want[i] ?? ''] as const)
+    .filter(([a, b]) => {
+      const pa = a.split(' | ');
+      const pb = b.split(' | ');
+      return pa.length !== pb.length || pa.some((v, j) => !same(v, pb[j]!));
+    });
+
+  expect(got.length).toBe(want.length);
+  expect(differing).toEqual([]);
+};
 
 /** How every element of the screen in `host` is drawn: the properties a restyling would change. */
 const drawn = (page: Page, host: string) =>
@@ -169,13 +276,15 @@ test('a screen is drawn the same on the board, in the screen details and in the 
   // a screen with frosted glass, gradients and shadows: the effects a shortcut would be tempted to drop
   const id = 'plant-detail';
 
+  // the prototype follows the Latest view, where this screen has a newer one waiting: compare the approved screen
+  await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
   await page.goto(`/#/s/${id}`);
   await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
   const prototype = await drawn(page, '.pd-stage__frame[data-pd-content]');
 
   expect(prototype.some((line) => line.includes('blur('))).toBe(true);
   await page.goto('/#/board/plants');
-  const card = page.locator(`[data-card][data-screen="${id}"]`).first();
+  const card = page.locator(`[data-pd-card][data-screen="${id}"]`).first();
 
   await expect(card.locator('[data-pd-content]')).toBeVisible();
   await card.click();
@@ -183,7 +292,48 @@ test('a screen is drawn the same on the board, in the screen details and in the 
   // the details always show a screen in full; the board does from half the real size up
   expect(await drawn(page, '.pd-insp__preview [data-pd-content]')).toEqual(prototype);
   await near(page);
-  expect(await drawn(page, `[data-card][data-screen="${id}"] [data-pd-content]`)).toEqual(prototype);
+  expect(await drawn(page, `[data-pd-card][data-screen="${id}"] [data-pd-content]`)).toEqual(prototype);
+});
+
+test('the approved screen is drawn the same in the review of a change as in the prototype', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
+  await page.goto('/#/s/plant-detail');
+  await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
+  const prototype = await drawn(page, '.pd-stage__frame[data-pd-content]');
+
+  await page.goto('/#/review/change%3Aux-audit');
+  // the side without `is-latest` is the approved screen the change replaces
+  const approved = '.pd-review__side:not(.is-latest) [data-pd-content]';
+
+  await expect(page.locator(approved).first()).toBeVisible();
+  expect(await drawn(page, approved)).toEqual(prototype);
+});
+
+test('the approved web screen is drawn the same in the big compare at 100% as in the prototype', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
+  await page.goto('/#/s/admin-catalog');
+  await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
+  const prototype = await drawn(page, '.pd-stage__frame[data-pd-content]');
+
+  await page.goto('/#/review/change%3Adense-catalogue/admin-catalog-v2');
+  await page.getByRole('button', { name: '100%', exact: true }).click();
+  await page.getByRole('button', { name: 'Before', exact: true }).click();
+  const approved = '.pd-review__side:not(.is-latest) [data-pd-content]';
+
+  await expect(page.locator(approved).first()).toBeVisible();
+  // at 100% nothing scales the screen at all; at any zoom the scaling is outside, on the container
+  expect(
+    await page
+      .locator(approved)
+      .first()
+      .evaluate((el) => getComputedStyle(el).transform),
+  ).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  // the prototype scales the screen to fit the window, which leaves a hair of rounding in computed lengths
+  expectSameDrawing(await drawn(page, approved), prototype);
+  const { hosts, found } = await reached(page);
+
+  expect(hosts).toBeGreaterThan(0);
+  expect(found).toEqual([]);
 });
 
 test('a screen starts from the same plain text wherever it is shown, never from the panel around it', async ({
@@ -221,10 +371,10 @@ test('a screen starts from the same plain text wherever it is shown, never from 
   const prototype = await inherited('.pd-stage__frame[data-pd-content]');
 
   await page.goto('/#/board/plants');
-  const card = page.locator('[data-card][data-screen="plant-list"]').first();
+  const card = page.locator('[data-pd-card][data-screen="plant-list"]').first();
 
   await expect(card.locator('[data-pd-content]')).toBeVisible();
-  expect(await inherited('[data-card] [data-pd-content]')).toBe(prototype);
+  expect(await inherited('[data-pd-card] [data-pd-content]')).toBe(prototype);
   await card.click();
   await expect(page.locator('.pd-insp__preview [data-pd-content]')).toBeVisible();
   expect(await inherited('.pd-insp__preview [data-pd-content]')).toBe(prototype);
@@ -237,7 +387,8 @@ test('a screen starts from the same plain text wherever it is shown, never from 
 // leaves out the blur behind frosted glass, the costliest thing to draw. Nothing else, nowhere else.
 test.describe('far away, the board leaves out only the blur behind glass', () => {
   const id = 'plant-detail';
-  const host = `[data-card][data-screen="${id}"] [data-pd-content]`;
+  // its card: one per screen, in the field of its feature
+  const host = `[data-pd-card][data-screen="${id}"] [data-pd-content]`;
   // the same lines as `drawn`, without the one property the far board may change
   const withoutBlur = (lines: string[]) =>
     lines.map((line) =>
@@ -248,8 +399,10 @@ test.describe('far away, the board leaves out only the blur behind glass', () =>
     );
 
   test('from half the real size up, a screen on the board is drawn in full', async ({ page }) => {
+    // the approved screens: on Latest this card shows the screen of a change
+    await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
     await page.goto('/#/board/plants');
-    await expect(page.locator(host)).toBeVisible();
+    await expect(page.locator(host).first()).toBeVisible();
     await near(page);
     // down to the last step above half (a step is a fifth): still in full
     while ((await zoom(page)) * 0.8 >= 52) await step(page, '-');
@@ -259,12 +412,14 @@ test.describe('far away, the board leaves out only the blur behind glass', () =>
   });
 
   test('below it only the blur is left out, and it comes back when you zoom in', async ({ page }) => {
+    // the prototype follows the Latest view, where this screen has a newer one waiting: compare the approved screen
+    await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
     await page.goto(`/#/s/${id}`);
     await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
     const prototype = await drawn(page, '.pd-stage__frame[data-pd-content]');
 
     await page.goto('/#/board/plants');
-    await expect(page.locator(host)).toBeVisible();
+    await expect(page.locator(host).first()).toBeVisible();
     while ((await zoom(page)) >= 49) await step(page, '-');
     await expect(page.locator('.pd-world')).toHaveClass(/is-far/);
     const far = await drawn(page, host);
@@ -276,4 +431,32 @@ test.describe('far away, the board leaves out only the blur behind glass', () =>
     await near(page);
     expect(await drawn(page, host)).toEqual(prototype);
   });
+});
+
+// The prototype zooms the screen from outside. Zoomed in, a screen is drawn the same as at Fit, and no rule of Orbito reaches into it.
+test('a screen in the prototype is drawn the same zoomed in (150% and more) as at Fit', async ({ page }) => {
+  // a screen with frosted glass, gradients and shadows; the prototype follows the Latest view, which has a newer one of it waiting
+  await page.addInitScript(() => localStorage.setItem('pd.changes.product', 'approved'));
+  await page.goto('/#/s/plant-detail');
+  await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
+  const fit = await drawn(page, '.pd-stage__frame[data-pd-content]');
+  const inherits = await page
+    .locator('.pd-stage__frame[data-pd-content]')
+    .evaluate((el) => getComputedStyle(el).fontSize);
+
+  expect(fit.some((line) => line.includes('blur('))).toBe(true);
+  // from 100%: 125%, 156%, 195%
+  for (const level of [125, 156, 195]) {
+    await page.keyboard.press('Control+=');
+    await expect.poll(() => zoom(page)).toBeGreaterThanOrEqual(level - 1);
+    const host = '.pd-stage__frame[data-pd-content]';
+    const scale = await page
+      .locator(host)
+      .evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth);
+
+    expect(Math.abs(scale - (await zoom(page)) / 100)).toBeLessThan(0.02);
+    expectSameDrawing(await drawn(page, host), fit);
+    expect(await page.locator(host).evaluate((el) => getComputedStyle(el).fontSize)).toBe(inherits);
+    expect((await reached(page)).found).toEqual([]);
+  }
 });

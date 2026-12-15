@@ -152,7 +152,15 @@ const main = async () => {
     const context = await browser.newContext({
       viewport: { width: Number(values.width), height: Number(values.height) },
       deviceScaleFactor: Number(values.scale),
-      storageState: { cookies: [], origins: [{ origin: base, localStorage: [{ name: 'pd.welcomed', value: '1' }] }] },
+      storageState: {
+        cookies: [],
+        origins: [
+          {
+            origin: base,
+            localStorage: [{ name: 'pd.welcomed', value: '1' }],
+          },
+        ],
+      },
     });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);

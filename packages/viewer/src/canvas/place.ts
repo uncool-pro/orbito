@@ -30,20 +30,31 @@ export type Placer = {
  * Where animations are missing (an old browser, a test) the transform is set through the style.
  */
 export const placeWorld = (world: World): Placer => {
-  const camera =
-    typeof world.animate === 'function'
-      ? world.animate([{ transform: 'none' }, { transform: 'none' }], { duration: 1e9, fill: 'both' })
-      : null;
-
-  camera?.pause();
+  const held = holdTransform(world);
 
   return {
-    place: (c) => {
-      const transform = `translate(${c.x}px, ${c.y}px) scale(${c.k})`;
+    place: (c) => held.set(`translate(${c.x}px, ${c.y}px) scale(${c.k})`),
+    release: held.release,
+  };
+};
 
-      if (camera) (camera.effect as KeyframeEffect).setKeyframes([{ transform }, { transform }]);
-      else world.style.transform = transform;
+/**
+ * A transform held by a paused animation (see placeWorld for why): `set` rewrites its keyframes, `release` lets the
+ * element go. Anything that follows the camera on every frame moves this way, never through its style.
+ */
+export const holdTransform = (el: World) => {
+  const held =
+    typeof el.animate === 'function'
+      ? el.animate([{ transform: 'none' }, { transform: 'none' }], { duration: 1e9, fill: 'both' })
+      : null;
+
+  held?.pause();
+
+  return {
+    set: (transform: string) => {
+      if (held) (held.effect as KeyframeEffect).setKeyframes([{ transform }, { transform }]);
+      else el.style.transform = transform;
     },
-    release: () => camera?.cancel(),
+    release: () => held?.cancel(),
   };
 };

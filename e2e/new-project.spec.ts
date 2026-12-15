@@ -78,7 +78,7 @@ test.describe
       expect(npm(project, 'run', 'check:ds')).toContain('0 errors');
     });
 
-    test('opens on the board, and a status set there lands in the file', async ({ page }) => {
+    test('opens on the board, and a status set there lands in the file', async ({ page, request }) => {
       const dev = ['run', 'dev', '--', '--port', String(PORT), '--strictPort'];
 
       server = windows
@@ -87,10 +87,16 @@ test.describe
       await expect(async () => {
         expect((await fetch(`http://localhost:${PORT}/`)).ok).toBe(true);
       }).toPass({ timeout: 60_000 });
+      // statuses are the team's choice, off in a new project: switch them on the way Settings does
+      const on = await request.post(`http://localhost:${PORT}/__orbito/settings`, {
+        data: { scope: 'team', set: { workStatus: true } },
+      });
+
+      expect(on.ok()).toBe(true);
       await page.goto(`http://localhost:${PORT}/#/board`);
-      await expect(page.locator('[data-card]').first()).toBeVisible();
+      await expect(page.locator('[data-pd-card]').first()).toBeVisible();
       await expect(page.locator('.pd-crumbs')).toContainText('Mój produkt');
-      const status = page.locator('.pd-insp__features select').first();
+      const status = page.getByLabel('Status', { exact: true }).first();
 
       await status.selectOption('review');
       await expect(async () => {

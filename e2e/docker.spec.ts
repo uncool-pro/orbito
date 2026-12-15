@@ -1,6 +1,15 @@
 // The whole road in the container, and what the seal promises. Runs only with a built image: ORBITO_IMAGE=orbito:dev npm run test:e2e
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,7 +42,7 @@ const openBoard = async (page: Page) => {
     if (attempt === 1) await page.goto(`${BOARD}/#/board`);
     else await page.reload();
     try {
-      await expect(page.locator('[data-card]').first()).toBeVisible({ timeout: 45_000 });
+      await expect(page.locator('[data-pd-card]').first()).toBeVisible({ timeout: 45_000 });
 
       return;
     } catch (e) {
@@ -151,7 +160,7 @@ test.describe
         if (attempt === 1) await page.goto(`${BOARD}/#/board`);
         else await page.reload();
         try {
-          await expect(page.locator('[data-card]').first()).toBeVisible({ timeout: 45_000 });
+          await expect(page.locator('[data-pd-card]').first()).toBeVisible({ timeout: 45_000 });
           break;
         } catch (e) {
           // GitHub's Linux machines sometimes lose the first load (Chrome drops requests when Docker adds a network
@@ -182,18 +191,103 @@ test.describe
 
       expect(title).toBeTruthy();
       writeFileSync(file, before.replace(`title: '${title}'`, "title: 'Zmiana z zewnątrz'"));
-      await expect(page.locator('.pd-tree, [data-card]').filter({ hasText: 'Zmiana z zewnątrz' }).first()).toBeVisible({
+      await expect(
+        page.locator('.pd-tree, [data-pd-card]').filter({ hasText: 'Zmiana z zewnątrz' }).first(),
+      ).toBeVisible({
         timeout: 30_000,
       });
       writeFileSync(file, before);
     });
 
-    test('saves a status from the board into the project', async ({ page }) => {
+    test('saves a status from the board into the project', async ({ page, request }) => {
+      const on = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: 'team', set: { workStatus: true } },
+      });
+
+      expect(on.ok()).toBe(true);
       await openBoard(page);
-      await page.locator('.pd-insp__features select').first().selectOption('review');
+      await page.getByLabel('Status', { exact: true }).first().selectOption('review');
       await expect(async () => {
         expect(readFileSync(join(project, '.orbito/status.json'), 'utf8')).toContain('"review"');
       }).toPass({ timeout: 10_000 });
+    });
+
+    test('saves your settings into the mounted files and nothing else', async ({ request }) => {
+      const me = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: 'local', set: { name: 'Z kontenera', role: 'dev' } },
+      });
+
+      expect(me.ok()).toBe(true);
+      expect(readFileSync(join(project, '.orbito/local/settings.json'), 'utf8')).toContain('Z kontenera');
+      expect(readFileSync(join(project, '.orbito/settings.json'), 'utf8')).toContain('workStatus');
+      // the model mode of the top bar's switch goes to its own file in the mounted personal folder
+      const mode = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: 'models', set: { models: 'high' } },
+      });
+
+      expect(mode.ok()).toBe(true);
+      expect(readFileSync(join(project, '.orbito/local/models.json'), 'utf8')).toContain('"models": "high"');
+      // anything but those files is refused, and a request from another site is too
+      const other = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: '../screens', set: { name: 'x' } },
+      });
+
+      expect(other.status()).toBe(400);
+      const cross = await request.post(`${BOARD}/__orbito/settings`, {
+        data: { scope: 'local', set: { name: 'x' } },
+        headers: { 'sec-fetch-site': 'cross-site' },
+      });
+
+      expect(cross.status()).toBe(403);
+    });
+
+    test("opens on a fresh clone, where the person's folder holds only its .gitignore", async ({ page, request }) => {
+      // a teammate's clone: the folder comes with the repository through its own .gitignore, owned by the person, and
+      // nothing else in it does
+      const folder = join(project, '.orbito/local');
+
+      docker(project, 'compose', 'down', '--timeout', '2');
+      expect(existsSync(join(folder, '.gitignore'))).toBe(true);
+      for (const f of readdirSync(folder)) if (f !== '.gitignore') rmSync(join(folder, f), { recursive: true });
+      docker(project, 'compose', 'up', '-d');
+      await expect(async () => {
+        expect((await request.get(BOARD)).ok()).toBe(true);
+      }).toPass({ timeout: 90_000 });
+      await openBoard(page);
+      // the person's folder, so the board writes into it at once, on Linux too
+      const r = await request.post(`${BOARD}/__orbito/settings`, { data: { scope: 'local', set: { name: 'Klon' } } });
+
+      expect(r.ok()).toBe(true);
+      expect(readFileSync(join(folder, 'settings.json'), 'utf8')).toContain('Klon');
+    });
+
+    test('opens on a clone from before the folder was committed, and the update puts it right', async ({
+      page,
+      request,
+    }) => {
+      // no folder at all: Docker makes it at the mount, for root on Linux, where the board cannot write until the update
+      docker(project, 'compose', 'down', '--timeout', '2');
+      rmSync(join(project, '.orbito/local'), { recursive: true, force: true });
+      docker(project, 'compose', 'up', '-d');
+      await expect(async () => {
+        expect((await request.get(BOARD)).ok()).toBe(true);
+      }).toPass({ timeout: 90_000 });
+      await openBoard(page);
+      expect(statSync(join(project, '.orbito/local')).isDirectory()).toBe(true);
+      const save = () =>
+        request.post(`${BOARD}/__orbito/settings`, { data: { scope: 'local', set: { name: 'Klon' } } });
+
+      if (!(await save()).ok()) {
+        docker(project, 'compose', 'run', '--rm', 'admin', 'update');
+        docker(project, 'compose', 'up', '-d', '--force-recreate', 'renderer');
+        await expect(async () => {
+          expect((await save()).ok()).toBe(true);
+        }).toPass({ timeout: 90_000 });
+      }
+      expect(readFileSync(join(project, '.orbito/local/settings.json'), 'utf8')).toContain('Klon');
+      // and the update gives the folder its .gitignore back
+      docker(project, 'compose', 'run', '--rm', 'admin', 'update');
+      expect(existsSync(join(project, '.orbito/local/.gitignore'))).toBe(true);
     });
 
     test('saves a comment into the project and knows the folder on this computer', async ({ request }) => {
@@ -228,6 +322,9 @@ test.describe
       refuses(project, ...inside('ls', '/project/.git'));
       refuses(project, ...inside('touch', '/project/screens/zapis'));
       refuses(project, ...inside('touch', '/project/orbito.config.ts'));
+      // the rest of .orbito stays read-only: only the person's folder and the two committed files are writable
+      refuses(project, ...inside('touch', '/project/.orbito/managed.json'));
+      refuses(project, ...inside('touch', '/project/.orbito/zapis'));
       refuses(project, ...inside('touch', '/orbito/zapis'));
       expect(docker(project, ...inside('id', '-u')).trim()).not.toBe('0');
     });

@@ -1,52 +1,186 @@
-/* The flows diagram, in business notation: steps as boxes, start as a circle; the board shows the screens, this shows the logic. */
-.pd-fedge {
-  fill: none;
-  stroke-width: 2.2;
-  pointer-events: stroke;
+/* The Flows view: features as fields, steps as outlined cards, states under their step (the notation they share with
+   the board, arrows, labels, the name of a feature, is in diagram.css), the Show filter, the findings. */
+.pd-dg-field {
+  position: absolute;
+  border-radius: var(--pd-r-lg);
+  background: var(--pd-flow-field);
+}
+.pd-dg-card {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-surface);
+  border: 1px solid var(--hue);
+  font: 500 13px var(--pd-font);
+  color: var(--pd-ink);
+  cursor: default;
   transition: opacity 0.12s;
 }
-.pd-fedge--happy {
-  stroke: var(--pd-happy);
-  stroke-width: 3.4;
+.pd-dg-card > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.pd-fedge--alternative {
-  stroke: var(--pd-alt);
-  stroke-width: 2;
-  stroke-dasharray: 8 5;
+.pd-dg-card.is-state,
+.pd-dg-card.is-error {
+  background: var(--hue-soft);
 }
-.pd-fedge--negative {
-  stroke: var(--pd-neg);
-  stroke-width: 2;
-  stroke-dasharray: 3 4;
+.pd-dg-card.is-state {
+  border-color: var(--hue-line);
 }
-.pd-fedge--other {
-  stroke: var(--pd-other);
-  stroke-width: 1.4;
+.pd-dg-card em {
+  position: absolute;
+  left: 8px;
+  top: -9px;
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--pd-surface);
+  border: 1px solid var(--hue-line);
+  font: normal 500 11px var(--pd-font);
+  color: var(--pd-muted);
 }
-.pd-fedge.is-on {
-  stroke-width: 4;
+.pd-dg-card.is-selected {
+  box-shadow:
+    0 0 0 3px var(--pd-accent-soft),
+    0 0 0 4.5px var(--pd-accent);
 }
-.pd-fedge.is-faded {
-  opacity: 0.12;
+.pd-dg-card.is-off {
+  opacity: 0.3;
 }
-.pd-fa--happy {
-  fill: var(--pd-happy);
+.pd-dg-bar {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  z-index: 10;
+  max-width: calc(100% - 32px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--pd-font);
 }
-.pd-fa--alternative {
-  fill: var(--pd-alt);
+.pd-dg-filter,
+.pd-dg-legend {
+  box-sizing: border-box;
+  background: var(--pd-surface);
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-md);
+  box-shadow: var(--pd-shadow-card);
 }
-.pd-fa--negative {
-  fill: var(--pd-neg);
+.pd-dg-filter {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
 }
-.pd-fa--other {
-  fill: var(--pd-other);
+.pd-dg-filter__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--pd-muted);
 }
-.pd-path--alternative {
-  background: var(--pd-alt);
+.pd-dg-filter button {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--pd-r-xs);
+  background: transparent;
+  color: var(--pd-muted);
+  font: 600 13px var(--pd-font);
+  cursor: pointer;
 }
-.pd-path--negative {
-  background: var(--pd-neg);
+.pd-dg-filter button:hover {
+  background: var(--pd-hover);
 }
+.pd-dg-filter button[aria-pressed="true"],
+.pd-dg-filter button[aria-expanded="true"] {
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+}
+.pd-dg-filter button small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+/* the help button at the end of the bar, and the key it opens under the bar */
+.pd-dg-help {
+  display: inline-flex;
+  margin-left: 2px;
+  padding-left: 4px;
+  border-left: 1px solid var(--pd-panel-line);
+}
+.pd-dg-filter .pd-dg-help button {
+  padding: 0 6px;
+}
+.pd-dg-problems {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--pd-warn-soft);
+  color: var(--pd-warn);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pd-dg-legend {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  white-space: nowrap;
+  font-family: var(--pd-font);
+}
+.pd-dg-legend h4 {
+  margin: 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
+  color: var(--pd-muted);
+}
+.pd-dg-legend p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+.pd-dg-legend__svg {
+  display: block;
+  overflow: visible;
+}
+.pd-dg-legend__capsule {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid var(--pd-flow-teal-line);
+  background: var(--pd-surface);
+  color: var(--pd-ink);
+  font-style: normal;
+  white-space: nowrap;
+}
+/* the findings, in the inspector while nothing is selected */
 .pd-findings {
   position: absolute;
   right: 12px;
@@ -72,46 +206,12 @@
   margin: 6px 0 2px;
   font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
+  font-weight: 600;
   color: var(--pd-muted);
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.pd-legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.pd-legend li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.pd-legend__line {
-  display: inline-block;
-  width: 34px;
-  height: 0;
-  border-top: 2px solid;
-}
-.pd-legend__line.pd-fedge--happy {
-  border-top-width: 4px;
-  border-color: var(--pd-happy);
-}
-.pd-legend__line.pd-fedge--alternative {
-  border-color: var(--pd-alt);
-  border-top-style: dashed;
-}
-.pd-legend__line.pd-fedge--negative {
-  border-color: var(--pd-neg);
-  border-top-style: dotted;
-}
-.pd-legend__line.pd-fedge--other {
-  border-color: var(--pd-other);
-  border-top-width: 2px;
 }
 .pd-finding {
   text-align: left;
@@ -126,6 +226,24 @@
 }
 .pd-finding b {
   color: var(--pd-danger);
+}
+/* long names and messages wrap inside the panel, they never run past it */
+.pd-finding,
+.pd-findings p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pd-findings .pd-check-ok {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pd-ok);
+}
+.pd-findings .pd-muted {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .pd-findings__note {
   margin: auto 0 0;
@@ -142,97 +260,9 @@
     width: auto;
   }
 }
-.pd-flabel text {
-  font: 700 12px var(--pd-font);
-  paint-order: stroke;
-  stroke: var(--pd-surface);
-  stroke-width: 5px;
-  stroke-linejoin: round;
-}
-.pd-flabel--negative text {
-  fill: var(--pd-neg);
-}
-.pd-flabel--alternative text {
-  fill: var(--pd-alt);
-}
-.pd-flabel--happy text {
-  fill: var(--pd-happy);
-}
-.pd-flabel--other text {
-  fill: var(--pd-muted);
-}
 .pd-findings .pd-toggle {
   margin: 4px 0;
   white-space: normal;
-}
-.pd-fbox {
-  position: absolute;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  padding: 8px 14px;
-  border-radius: var(--pd-r-sm);
-  background: var(--pd-surface);
-  border: 1.5px solid var(--pd-line);
-  border-left-width: 5px;
-  font-family: var(--pd-font);
-  cursor: default;
-  transition:
-    opacity 0.12s,
-    box-shadow 0.12s;
-}
-.pd-fbox b {
-  font-size: 13px;
-  color: var(--pd-ink);
-}
-.pd-fbox span {
-  font-size: 13px;
-  line-height: 1.25;
-  color: var(--pd-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pd-fbox--happy {
-  border-left-color: var(--pd-happy);
-}
-.pd-fbox--alternative {
-  border-left-color: var(--pd-alt);
-}
-.pd-fbox--negative {
-  border-left-color: var(--pd-neg);
-  background: var(--pd-danger-soft);
-}
-.pd-fbox.is-hl {
-  box-shadow:
-    0 0 0 3px rgba(31, 138, 82, 0.25),
-    var(--pd-shadow-card);
-}
-.pd-fbox.is-dim {
-  opacity: 0.3;
-}
-.pd-fbox.is-warn {
-  border-color: var(--pd-neg);
-  border-style: dashed;
-}
-.pd-fbox__exits {
-  position: absolute;
-  left: 0;
-  top: calc(100% + 6px);
-  font: 600 11px var(--pd-font);
-  color: var(--pd-muted);
-  white-space: nowrap;
-}
-.pd-fstart {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 3px solid var(--pd-happy);
-  background: var(--pd-surface);
 }
 .pd-inspector .pd-findings {
   position: static;
@@ -242,118 +272,4 @@
   border-radius: 0;
   background: transparent;
   backdrop-filter: none;
-}
-.pd-fbox.is-selected {
-  box-shadow:
-    0 0 0 3px var(--pd-accent),
-    0 0 0 7px var(--pd-accent-ring),
-    var(--pd-shadow-card);
-}
-.pd-pathmark {
-  flex: none;
-  width: 12px;
-  height: 0;
-  border-top: 2px solid var(--pd-happy);
-}
-.pd-pathmark.pd-path--alternative {
-  border-top: 2px dashed var(--pd-alt);
-  background: none;
-}
-.pd-pathmark.pd-path--negative {
-  border-top: 2px dotted var(--pd-neg);
-  background: none;
-}
-/* the page as features: one box per feature, arrows with the number of links between them */
-.pd-fmap {
-  position: absolute;
-  inset: 0;
-  overflow: auto;
-  background: var(--pd-bg);
-  background-image: radial-gradient(var(--pd-dot) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-.pd-fmap__world {
-  position: relative;
-  margin: 48px 16px 96px;
-}
-.pd-fmap__box {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 12px 14px 12px 18px;
-  box-sizing: border-box;
-  border-radius: var(--pd-r-md);
-  background: var(--pd-surface);
-  border: 1px solid var(--pd-panel-line);
-  color: var(--pd-ink);
-  text-decoration: none;
-  box-shadow: var(--pd-shadow-card);
-  transition: opacity 0.12s;
-}
-.pd-fmap__box::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  border-radius: var(--pd-r-md) 0 0 var(--pd-r-md);
-  background: var(--pd-happy);
-}
-.pd-fmap__box--alternative::before {
-  background: var(--pd-alt);
-}
-.pd-fmap__box--negative::before {
-  background: var(--pd-neg);
-}
-.pd-fmap__box:hover {
-  border-color: var(--pd-accent);
-}
-.pd-fmap__box b {
-  font-size: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pd-fmap__box span {
-  font-size: 12px;
-  color: var(--pd-muted);
-}
-.pd-fmap__box .pd-dot {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-.pd-fmap__box.is-dim {
-  opacity: 0.45;
-}
-.pd-fmap__edge path {
-  fill: none;
-  stroke: var(--pd-edge);
-  stroke-width: 1.5;
-}
-.pd-fmap__edge text {
-  font: 600 11px var(--pd-font);
-  fill: var(--pd-muted);
-}
-.pd-fmap__edge.is-on path {
-  stroke: var(--pd-accent);
-  stroke-width: 2.5;
-}
-.pd-fmap__edge.is-on text {
-  fill: var(--pd-accent);
-}
-.pd-fmap__edge.is-faded {
-  opacity: 0.25;
-}
-.pd-fmap__head {
-  fill: var(--pd-edge);
-}
-.pd-mapswitch {
-  position: absolute;
-  top: 12px;
-  left: 16px;
-  z-index: 10;
 }

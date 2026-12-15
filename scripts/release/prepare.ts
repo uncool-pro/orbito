@@ -5,7 +5,8 @@
  *   node scripts/release/prepare.ts stable [--minor]   0.9.70-beta.2 → 0.9.70, 0.9.69 → 0.9.70
  * `--minor` starts the next minor version instead of the next patch (only from a stable version).
  * A stable release turns `## Unreleased` into the version's section and opens a new empty one; a beta leaves the
- * changelog as it is (its notes are `## Unreleased`). Needs a clean `main` that matches GitHub, and `gh` signed in.
+ * changelog as it is (its notes are `## Unreleased`). A stable release also points the README's `git clone` at its tag,
+ * so a fresh install starts on it, never on a beta. Needs a clean `main` that matches GitHub, and `gh` signed in.
  * The pull request is opened by whoever runs this, so CI runs on it like on any other.
  */
 import { execFileSync } from 'node:child_process';
@@ -51,6 +52,17 @@ export function stampChangelog(changelog: string, version: string, today: Date):
   return lines.join('\n');
 }
 
+const CLONE = /git clone (?:--branch v\S+ )?https:\/\/github\.com\/uncool-pro\/orbito(?=\s)/g;
+
+/**
+ * Points the clone command in the README at a stable version, so a fresh clone lands on it straight away: `main` is
+ * the newest beta whenever one is out, and a person or an agent who skips `use` would build on that beta.
+ */
+export function pinClone(readme: string, version: string): string {
+  if (!readme.match(CLONE)) throw new Error('README.md has no "git clone https://github.com/uncool-pro/orbito" line');
+  return readme.replace(CLONE, `git clone --branch v${version} https://github.com/uncool-pro/orbito`);
+}
+
 if (/[\\/]scripts[\\/]release[\\/]prepare\.ts$/.test(process.argv[1] ?? '')) {
   const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { encoding: 'utf8' }).trim();
   const [channel, ...rest] = process.argv.slice(2);
@@ -75,6 +87,7 @@ if (/[\\/]scripts[\\/]release[\\/]prepare\.ts$/.test(process.argv[1] ?? '')) {
   if (channel === 'stable') {
     changelog = stampChangelog(changelog, version, new Date());
     writeFileSync('CHANGELOG.md', changelog);
+    writeFileSync('README.md', pinClone(readFileSync('README.md', 'utf8'), version));
   }
   pkg.version = version;
   writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
@@ -85,7 +98,7 @@ if (/[\\/]scripts[\\/]release[\\/]prepare\.ts$/.test(process.argv[1] ?? '')) {
 
   const branch = `release/v${version}`;
   run('git', ['switch', '--quiet', '-c', branch]);
-  run('git', ['add', 'package.json', 'package-lock.json', 'CHANGELOG.md']);
+  run('git', ['add', 'package.json', 'package-lock.json', 'CHANGELOG.md', 'README.md']);
   run('git', ['commit', '--quiet', '--signoff', '-m', `Release ${version}`]);
   run('git', ['push', '--quiet', '-u', 'origin', branch]);
   const body = `${notes(changelog, version)}\n\nMerging this releases ${version}: the release workflow tags it once CI is green, then builds, scans, signs and publishes the image and writes the GitHub Release.`;

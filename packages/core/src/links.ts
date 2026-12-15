@@ -16,6 +16,8 @@ export type Hotspot = {
   h: number;
   /** The element sits below the first screenful (reachable by scrolling). */
   belowFold: boolean;
+  /** For a way taken by itself (`auto`): after how many milliseconds, when the screen says. */
+  after?: number;
 };
 
 /** Hotspots of every probed screen, by screen id. */
