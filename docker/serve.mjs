@@ -14,6 +14,8 @@ const CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "media-src 'self' data: blob:",
+  // a library in a screen may start a worker from a blob (charts, maps, animation): it runs under this same policy, so it reaches no other site either
+  "worker-src 'self' blob:",
   `connect-src 'self' ws://localhost:${port} ws://127.0.0.1:${port}`,
   "frame-src 'none'",
   "form-action 'none'",
