@@ -26,14 +26,14 @@ export default function Start() {
           It is built from the base design system, like every screen will be.
         </Banner>
         <Text tone="muted">
-          Open Claude Code in this folder and say what you are building. Claude will ask about the product, the visual
-          guidelines and the sources you already have.
+          Open your AI agent (Claude Code, Codex, Cursor…) in this folder and say what you are building. It will ask
+          about the product, the visual guidelines and the sources you already have.
         </Text>
         <Card title="Next steps" bare>
           <ListItem
             flush
             title="Kick off the project"
-            subtitle="Run /orbito-init in Claude Code"
+            subtitle="Run /orbito-init in your agent"
             leading={<Icon name="star" />}
           />
           <Divider inset />
