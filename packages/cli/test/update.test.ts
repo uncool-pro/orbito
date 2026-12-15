@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { adminHidden, ensureMountedFiles, fillCompose, pinnedImage } from '../src/install';
+import { adminHidden, ensureMountedFiles, fillCompose, pinnedImage, retiredNamed } from '../src/install';
 import { LOCAL_MANIFEST } from '../src/manifest';
 import { pickRelease } from '../src/releases';
 import { fingerprint, MANIFEST, updateProject } from '../src/update';
@@ -719,6 +719,17 @@ describe('orbito update', () => {
     expect(read(join(root, '.gitignore'))).toBe(`*.local.*\n${now}`.replaceAll('\n', '\r\n'));
   });
 
+  it('writes its heading once, also under the heading an earlier update wrote with the lines of its time', () => {
+    const heading = "# personal: each person's own Orbito settings and feedback notes";
+
+    put(join(root, '.gitignore'), `node_modules\n\n${heading}\n.orbito/settings.local.json\nfeedback.md\n`);
+    run();
+    const lines = read(join(root, '.gitignore')).split('\n');
+
+    expect(lines.filter((l) => l === heading)).toHaveLength(1);
+    expect(lines).toEqual(expect.arrayContaining(['.orbito/local/*', '!.orbito/local/.gitignore']));
+  });
+
   it('adds its lines in the line endings of the file (CRLF stays CRLF, LF stays LF)', () => {
     const block =
       "\n# personal: each person's own Orbito settings and feedback notes\n.orbito/local/*\n!.orbito/local/.gitignore\nfeedback.md\n";
@@ -770,6 +781,21 @@ describe('orbito update', () => {
     expect(existsSync(join(root, '.orbito/satellites.local.json'))).toBe(false);
   });
 
+  it("reminds that the project's CLAUDE.md still names a retired skill or agent, and never changes it", () => {
+    const text =
+      'Roles: `business-analyst` writes stories; sync with /requirements-sync. Read the requirements first.\n';
+
+    put(join(root, 'CLAUDE.md'), text);
+    const r = run();
+
+    expect(read(join(root, 'CLAUDE.md'))).toBe(text);
+    expect(r.warnings.join('\n')).toMatch(/CLAUDE\.md still names requirements-sync, business-analyst.*part 7/);
+    // a plain word is a name only in backticks, after / or @
+    expect(retiredNamed('read the requirements', ['requirements'])).toEqual([]);
+    expect(retiredNamed('the `requirements` skill', ['requirements'])).toEqual(['requirements']);
+    expect(retiredNamed('ux-design-system', ['ux-design'])).toEqual([]);
+  });
+
   it('adds compose.yaml only to a project that runs in a container', () => {
     put(join(tool, 'templates/base/compose.yaml'), 'image: orbito:{{version}}');
     run();
@@ -778,6 +804,31 @@ describe('orbito update', () => {
     put(join(root, '.orbito/runtime'), 'docker\n');
     run();
     expect(read(join(root, 'compose.yaml'))).toBe('image: orbito:0.9.4');
+  });
+
+  it.each([
+    ['changed by hand (a new tag typed in)', true],
+    ['written before Orbito listed it', false],
+  ])('replaces a compose.yaml %s, saving the old one first', (_, listed) => {
+    put(join(tool, 'templates/base/compose.yaml'), 'image: orbito:{{version}}\nmounts: local');
+    put(join(root, '.orbito/runtime'), 'docker\n');
+    run();
+    if (!listed) {
+      const list = join(root, '.orbito/managed.json');
+      const manifest = JSON.parse(read(list));
+
+      delete manifest.items['compose.yaml'];
+      writeFileSync(list, JSON.stringify(manifest));
+    }
+    put(join(root, 'compose.yaml'), 'image: orbito:0.9.80-beta.2\n');
+    const r = run();
+
+    // the new one, with what this version mounts, never the old one with the new waiting in incoming/
+    expect(read(join(root, 'compose.yaml'))).toBe('image: orbito:0.9.4\nmounts: local');
+    expect(existsSync(join(root, '.orbito/incoming/compose.yaml'))).toBe(false);
+    expect(read(join(root, '.orbito/backup/2026-10-26/compose.yaml'))).toBe('image: orbito:0.9.80-beta.2\n');
+    expect(r.conflicts).not.toContain('compose.yaml');
+    expect(r.warnings.join('\n')).toMatch(/compose\.yaml was not Orbito's.*backup.*replaced/);
   });
 
   describe("Orbito's own compose.yaml", () => {

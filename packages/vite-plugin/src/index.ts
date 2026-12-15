@@ -42,6 +42,7 @@ import { devEndpoints } from './endpoints.ts';
 import { inside, readJson, readProjectText, walkFiles } from './files.ts';
 import { failedReport } from './report.ts';
 import { readSatelliteViews } from './satellites.ts';
+import { sealedProblems } from './sealed.ts';
 import { modeOf, mountProblems, readSettings } from './settings.ts';
 import { readStatus, STATUS_PATH, statusProblems } from './status.ts';
 import { readTeam, teamDirs } from './team.ts';
@@ -197,7 +198,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `const docs = Object.values(await settle(import.meta.glob('/design-system/**/*.docs.{tsx,jsx}'))).map((m) => m.default).filter(Boolean);`,
         `const { project, problems } = loadProject(config, screens, pages);`,
         // the project's version against this engine, first among the problems
-        `problems.unshift(...${json([...projectVersionProblems(root), ...statusProblems(root), ...mountProblems(root), ...satelliteProblems])});`,
+        `problems.unshift(...${json([...projectVersionProblems(root), ...statusProblems(root), ...mountProblems(root), ...sealedProblems(root), ...satelliteProblems])});`,
         `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(readProjectText(root, FONTS_FILE) ?? '')}, docs };`,
         `const team = ${json(readTeam(root))};`,
         `const requirements = ${json(readRequirements(root))};`,

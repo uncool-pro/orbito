@@ -67,6 +67,7 @@ Linux only: files keep your user id, so set it first: `export ORBITO_UID=$(id -u
 | Start the board | `docker compose up -d` | `npm run dev` |
 | Stop the board | `docker compose down` | Ctrl+C |
 | Design-system check | `docker compose run --rm tools check ds` | `npm run check:ds` |
+| Flows check (the diagram of each page) | `docker compose run --rm tools check flows` | `npm run check:flows` |
 | Type check | `docker compose run --rm tools typecheck` | `npm run typecheck` |
 | One page as a static site | `docker compose run --rm export <screen-id>` (or set `site.screen` in `orbito.config.ts`) | `npm run export` |
 | Model mode | `docker compose run --rm admin models high` | `npx --no orbito models high` |
@@ -75,7 +76,7 @@ The board as a static site (`npm run build`) is available only from the code for
 
 ## Update
 
-Download the new image and let it refresh the project, in the project folder. `latest` is the newest stable version; for the newest beta use `beta`, for a given version its number (`0.9.70`), in the first line.
+Download the new image and let it refresh the project, in the project folder. `latest` is the newest stable version; for the newest beta use `beta`, for a given version its number (`0.9.70`, `0.9.80-beta.2`), in the first line. The versions there are: the [releases on GitHub](https://github.com/uncool-pro/orbito/releases) (a release's tag without the `v` is the image's tag), or `podman search --list-tags ghcr.io/uncool-pro/orbito` with Podman. Leave `compose.yaml` as it is: the update writes the new version into it.
 
 In PowerShell (Windows):
 
@@ -136,7 +137,8 @@ Orbito's image and `compose.yaml` work with Podman too. Every command in this gu
 - **Docker says it cannot connect:** Docker Desktop is closed, or still starting. Open it and wait for "Engine running".
 - **Windows asks for administrator rights or a restart while Docker is being installed:** that is the first start of WSL, the small Linux Docker runs on. It happens once. On a company computer it may need your IT department.
 - **Port 5190 is taken, or the board shows another project:** another project's board is running. `docker compose down` there, or stop `npm run dev`. Note that `npm run dev` and the container can both start at once without an error, and the browser then shows only one of them.
-- **A font or a picture is missing on the board:** it comes from the internet. Put the file in `public/`.
+- **A font or a picture is missing on the board:** it comes from the internet, and the board in a container loads nothing from other sites. The board says so when `design-system/fonts.css` or `index.html` loads from another site. Put the file in `public/` (a font in `public/fonts/`) and point to it from your own folder: `@font-face { font-family: 'Manrope'; src: url('/fonts/Manrope.woff2') format('woff2'); }` in `design-system/fonts.css`, instead of an `@import` from Google Fonts.
+- **`tools update` stops with "Read-only file system":** the update writes the whole project, which only the `admin` service mounts writable: `docker compose run --rm admin update` (see Update).
 - **"cannot resolve" for a package:** the project imports a package that is not in the image. Build it from the design system instead, or use the "from the code" way.
 - **A folder outside the list in `compose.yaml`:** if screens import from another top-level folder, add it to `volumes` of `renderer` and `tools`, read-only. The next update reports your edit and keeps a copy in `.orbito/backup/`.
 

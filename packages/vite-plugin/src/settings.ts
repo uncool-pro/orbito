@@ -6,8 +6,8 @@
 // field a newer Orbito wrote) stays as it is. In a container the team's file is mounted on its own and writable, so it
 // is written in place, never replaced by a rename (the person's folder is mounted as a folder). A project not updated yet
 // keeps the model mode in its old place: read from there while the new file is not there, written only to the new one.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import {
   changePersonSettings,
@@ -18,6 +18,7 @@ import {
   parsePersonSettings,
   parseTeamSettings,
   PERSON_SETTINGS_PATH,
+  PERSONAL_FOLDER,
   PERSONAL_SATELLITES,
   modeInUse,
   setModelMode,
@@ -67,8 +68,33 @@ const MOUNTED = [TEAM_SETTINGS_PATH, STATUS_PATH, PERSON_SETTINGS_PATH, MODEL_SE
  * not exist yet, e.g. on a fresh clone): the board then opens as if the file were empty, saving is refused, and the
  * message says how to fix it. Never throws.
  */
-export const mountProblems = (root: string): ProjectProblem[] =>
-  notFiles(root, MOUNTED).map((file) => ({ level: 'warning' as const, file, message: notAFileHint(file) }));
+export const mountProblems = (root: string): ProjectProblem[] => [
+  ...personalFolderProblem(root),
+  ...notFiles(root, MOUNTED).map((file) => ({ level: 'warning' as const, file, message: notAFileHint(file) })),
+];
+
+/**
+ * In a container, the person's folder must be writable: a compose.yaml from before 0.9.80 does not mount it, so the
+ * whole of `.orbito/` is read-only there and the board could save neither the name nor any setting of this person.
+ */
+const personalFolderProblem = (root: string): ProjectProblem[] => {
+  if (!process.env.ORBITO_CONTAINER) return [];
+  const folder = join(root, PERSONAL_FOLDER);
+
+  try {
+    accessSync(existsSync(folder) ? folder : join(root, '.orbito'), constants.W_OK);
+
+    return [];
+  } catch {
+    return [
+      {
+        level: 'warning',
+        file: PERSONAL_FOLDER,
+        message: `your name and settings cannot be saved: this project's compose.yaml does not mount ${PERSONAL_FOLDER}/ (it is from before 0.9.80). Run the update through the admin service (DOCKER.md, "Update"), then docker compose up -d`,
+      },
+    ];
+  }
+};
 
 /** The model mode people chose, apart from the rest of the settings: what `resolveMode` (core) works the mode in use out from. */
 export const readModelChoices = (root: string): ModeChoices => {
