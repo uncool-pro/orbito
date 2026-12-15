@@ -92,7 +92,7 @@ const Side = ({
 };
 
 /**
- * The review of one change: its screens one tab each, the approved screen (what developers see) against the latest one
+ * The review of one change: its screens one at a time (‹ › or a list, the screen in the address), the approved screen (what developers see) against the latest one
  * (after the change), what changed, and the decision. The screens get the whole room of the page. A phone's
  * before and after stand side by side, each fitted to half the width; a wider screen (a tablet, the web) is shown
  * one at a time, fitted to the full area, and flips with Before / After or with ← → and Space. The kind of screen
@@ -234,20 +234,42 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
           <h1>{change.name}</h1>
           <span className={`pd-changes__state is-${decision}`}>{t.changeStates[decision]}</span>
         </header>
-        <nav className="pd-review__tabs" aria-label={t.changeScreens(change.screens.length)}>
-          {change.screens.map((s, i) => (
+        {change.screens.length > 1 && (
+          <nav className="pd-review__step" aria-label={t.changeScreens(change.screens.length)}>
             <button
-              key={s.id}
               type="button"
-              className={i === index ? 'is-on' : ''}
-              aria-current={i === index ? 'page' : undefined}
-              onClick={() => goInPlace(reviewHash(change.id, s.id))}
+              className="pd-btn pd-btn--sm"
+              disabled={index === 0}
+              title={t.reviewPrev}
+              aria-label={t.reviewPrev}
+              onClick={() => goInPlace(reviewHash(change.id, change.screens[index - 1]!.id))}
             >
-              <b>{tabName(s, screens)}</b>
-              <small>{codeOf(s, screens)}</small>
+              <Icon name="chevron-left" size={14} />
             </button>
-          ))}
-        </nav>
+            <select
+              value={current.id}
+              aria-label={t.reviewWhich}
+              onChange={(e) => goInPlace(reviewHash(change.id, e.target.value))}
+            >
+              {change.screens.map((s, i) => (
+                <option key={s.id} value={s.id}>
+                  {`${i + 1}. ${tabName(s, screens)}${codeOf(s, screens) ? ` · ${codeOf(s, screens)}` : ''}`}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="pd-btn pd-btn--sm"
+              disabled={index === change.screens.length - 1}
+              title={t.reviewNext}
+              aria-label={t.reviewNext}
+              onClick={() => goInPlace(reviewHash(change.id, change.screens[index + 1]!.id))}
+            >
+              <Icon name="chevron-right" size={14} />
+            </button>
+            <span className="pd-review__of">{t.reviewOf(index + 1, change.screens.length)}</span>
+          </nav>
+        )}
         <div className="pd-review__bar">
           {mode === 'swap' && (
             <>

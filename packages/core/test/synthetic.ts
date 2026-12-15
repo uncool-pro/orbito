@@ -148,3 +148,85 @@ export const oneFeature = (n: number): Synthetic => {
 
   return finish(flows, links);
 };
+
+/** The five tabs of the categories in the made-up brokerage of `folioPage`: each opens the list of that category. */
+export const FOLIO_TABS = [
+  ['stocks', 'Stocks'],
+  ['bonds', 'Bonds'],
+  ['etfs', 'ETFs'],
+  ['funds', 'Funds'],
+  ['certs', 'Certificates'],
+] as const;
+
+/**
+ * One page of a made-up brokerage app, "Folio": eleven features and about a hundred phone screens. A row of five
+ * category tabs (Stocks, Bonds, ETFs, Funds, Certificates) sits at the top of about thirty screens in four features
+ * (Wallet, Products, Product card, Watchlist), each tab opening the list of its category; the list of a category shows
+ * the row with its own tab active (not a link). The rest are the usual buttons of a flow: one "Next" at the bottom of
+ * each step, "Buy" on every product card (a way into the Order feature no flow declares), "Buy | Sell" side by side on
+ * a position.
+ */
+export const folioPage = (): Synthetic & { tabbed: string[] } => {
+  const flows: Flow[] = [];
+  const links: LinkMap = {};
+  const tabbed: string[] = [];
+  const spot = (from: string, to: string, label: string, box: { x: number; y: number; w: number; h: number }) => {
+    links[from] = [...(links[from] ?? []), { to, label, trigger: 'tap', ...box, belowFold: false }];
+  };
+  const tabs = (id: string) => {
+    tabbed.push(id);
+    FOLIO_TABS.forEach(([to, label], i) => {
+      if (to !== id) spot(id, to, label, { x: 16 + i * 70, y: 96, w: 64, h: 36 });
+    });
+  };
+  const next = (from: string, to: string, label = 'Next') => spot(from, to, label, { x: 16, y: 720, w: 343, h: 48 });
+  const feature = (key: string, name: string, steps: string[], withTabs = false) => {
+    flows.push({
+      key,
+      name,
+      path: 'happy',
+      screens: steps,
+      states: steps.filter((_, i) => i % 2 === 1).map((id) => ({ screen: `${id}-empty`, of: id, kind: 'empty' })),
+    });
+    steps.forEach((id, i) => {
+      if (steps[i + 1]) next(id, steps[i + 1]!);
+      if (withTabs) tabs(id);
+    });
+  };
+  const alt = (key: string, name: string, screens: string[], withTabs = false, path: Flow['path'] = 'alternative') => {
+    flows.push({ key, name, path, screens });
+    screens.forEach((id, i) => {
+      if (screens[i + 1] && !links[id]?.some((h) => h.to === screens[i + 1])) next(id, screens[i + 1]!);
+    });
+    if (withTabs) for (const id of screens) if (!tabbed.includes(id)) tabs(id);
+  };
+
+  feature('wallet', 'Wallet', ['wallet', 'positions', 'position', 'position-history', 'position-docs', 'summary']);
+  for (const id of ['wallet', 'positions', 'position']) tabs(id);
+  feature('products', 'Products', ['products', 'stocks', 'stocks-filter', 'stocks-results', 'compare', 'saved'], true);
+  for (const [cat] of FOLIO_TABS.slice(1)) alt(`products-${cat}`, cat, ['products', cat, `${cat}-results`], true);
+  const card = ['card-stock', 'card-chart', 'card-news', 'card-docs', 'card-costs', 'card-risk'];
+
+  feature('card', 'Product card', card, true);
+  for (const kind of ['bond', 'etf', 'fund', 'cert'])
+    alt(`card-${kind}`, `A ${kind}`, [`card-${kind}`, 'card-chart'], true);
+  feature('order', 'Order', ['order-form', 'order-limit', 'order-review', 'order-sign', 'order-done']);
+  alt('order-error', 'Rejected', ['order-review', 'order-rejected', 'order-review'], false, 'negative');
+  feature('ipo', 'IPO', ['ipos', 'ipo', 'ipo-prospectus', 'ipo-subscribe', 'ipo-review', 'ipo-done']);
+  alt('ipo-closed', 'Closed', ['ipo-subscribe', 'ipo-closed'], false, 'negative');
+  feature('watch', 'Watchlist', ['watchlist', 'watch-edit', 'watch-add', 'watch-search', 'watch-saved']);
+  for (const id of ['watchlist', 'watch-add', 'watch-search']) tabs(id);
+  feature('alerts', 'Alerts', ['alerts', 'alert-new', 'alert-price', 'alert-review', 'alert-saved']);
+  feature('transfer', 'Transfers', ['transfer', 'transfer-from', 'transfer-amount', 'transfer-sign', 'transfer-done']);
+  feature('reports', 'Reports', ['reports', 'report-year', 'report-tax', 'report-download', 'report-sent']);
+  feature('settings', 'Settings', ['settings', 'profile', 'security', 'devices', 'device', 'settings-saved']);
+  feature('news', 'News', ['news', 'article', 'related', 'author', 'author-follow']);
+
+  // the ways no flow declares: "Buy" alone on every product card, "Buy | Sell" side by side on a position
+  for (const id of ['card-stock', 'card-bond', 'card-etf', 'card-fund', 'card-cert'])
+    spot(id, 'order-form', 'Buy', { x: 16, y: 660, w: 343, h: 48 });
+  spot('position', 'order-form', 'Buy', { x: 16, y: 600, w: 168, h: 48 });
+  spot('position', 'order-limit', 'Sell', { x: 191, y: 600, w: 168, h: 48 });
+
+  return { ...finish(flows, links), tabbed };
+};

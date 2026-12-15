@@ -66,6 +66,18 @@ const SATELLITE_FILES = [
 const MODEL_FILES = personalPlaces(MODEL_SETTINGS_PATH);
 // the tool's packages: linked from outside the project (file: dependencies), the dev server must be allowed to serve them
 const PACKAGES_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+/**
+ * What the dev server compiles as soon as it starts, before anyone asks: the board loads every screen when it opens,
+ * and compiling a project of a hundred screens and more on that first request made the first open take seconds (more
+ * in Docker, where every file is read through the container's mount). Files a project does not have are skipped.
+ */
+/** The project's files the virtual module loads, as globs from the project's root (the module and the warmup share them). */
+const PROJECT_GLOBS = {
+  screens: '/screens/**/*.screen.{tsx,jsx}',
+  flows: '/flows/**/*.flow.{ts,tsx,js}',
+  docs: '/design-system/**/*.docs.{tsx,jsx}',
+} as const;
+export const WARMUP = ['./src/main.{ts,tsx,js,jsx}', ...Object.values(PROJECT_GLOBS).map((g) => `.${g}`)];
 // the version of the Orbito running this server, for comparing with the one that last updated the project
 const ENGINE_VERSION = toolVersion(resolve(PACKAGES_ROOT, '..'));
 
@@ -149,13 +161,18 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       root = c.root;
       dev = c.command === 'serve';
     },
-    config(userConfig) {
+    config(userConfig, { command }) {
       const projectRoot = resolve(userConfig.root ?? process.cwd());
+      // only a dev server that people open warms up: not a build, not `orbito export` (a server in middleware mode)
+      const warm = command === 'serve' && !userConfig.server?.middlewareMode;
 
       return {
         // one React for the project and the linked tool packages
         resolve: { dedupe: ['react', 'react-dom'] },
-        server: { fs: { allow: [searchForWorkspaceRoot(projectRoot), PACKAGES_ROOT] } },
+        server: {
+          fs: { allow: [searchForWorkspaceRoot(projectRoot), PACKAGES_ROOT] },
+          ...(warm ? { warmup: { clientFiles: WARMUP } } : {}),
+        },
       };
     },
     resolveId(id) {
@@ -193,9 +210,9 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `import { loadProject } from '@uncool-pro/orbito-core';`,
         // loaded one by one: a file that throws while loading becomes a problem on the board, not an empty page
         `const settle = async (files) => Object.fromEntries(await Promise.all(Object.entries(files).map(([file, load]) => load().then((m) => [file, m], (e) => [file, { loadError: String(e) }]))));`,
-        `const screens = await settle(import.meta.glob('/screens/**/*.screen.{tsx,jsx}'));`,
-        `const pages = await settle(import.meta.glob('/flows/**/*.flow.{ts,tsx,js}'));`,
-        `const docs = Object.values(await settle(import.meta.glob('/design-system/**/*.docs.{tsx,jsx}'))).map((m) => m.default).filter(Boolean);`,
+        `const screens = await settle(import.meta.glob(${json(PROJECT_GLOBS.screens)}));`,
+        `const pages = await settle(import.meta.glob(${json(PROJECT_GLOBS.flows)}));`,
+        `const docs = Object.values(await settle(import.meta.glob(${json(PROJECT_GLOBS.docs)}))).map((m) => m.default).filter(Boolean);`,
         `const { project, problems } = loadProject(config, screens, pages);`,
         // the project's version against this engine, first among the problems
         `problems.unshift(...${json([...projectVersionProblems(root), ...statusProblems(root), ...mountProblems(root), ...sealedProblems(root), ...satelliteProblems])});`,

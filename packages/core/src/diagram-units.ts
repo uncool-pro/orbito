@@ -15,6 +15,9 @@ export type Ctx = {
   allLabels: boolean;
 };
 
+/** An arrow's label is cut past this many characters (with an ellipsis); the whole of it is the arrow's `title`. */
+export const MAX_LABEL = 26;
+
 /** The width of a text when the view does not measure it: an average letter of the diagram's type. */
 export const estimate = (text: string) => text.length * 6.4;
 

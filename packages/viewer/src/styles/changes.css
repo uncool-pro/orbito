@@ -7,16 +7,7 @@
   top: 12px;
   left: 12px;
   z-index: 5;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: min(560px, calc(100% - 24px));
   font-family: var(--pd-font);
-}
-.pd-changes__top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
 }
 .pd-changes__switch {
   display: inline-flex;
@@ -29,6 +20,9 @@
   backdrop-filter: blur(12px);
 }
 .pd-changes__switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 28px;
   padding: 0 12px;
   border: 0;
@@ -47,69 +41,16 @@
   color: var(--pd-ink);
   box-shadow: var(--pd-shadow-card);
 }
-.pd-changes__count {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 500 12px var(--pd-font);
-  color: var(--pd-muted);
-}
-.pd-changes__note {
-  white-space: nowrap;
-  font: 500 12px var(--pd-font);
-  color: var(--pd-accent-strong);
-}
-.pd-changes__list {
-  list-style: none;
-  margin: 0;
-  padding: 6px;
-  max-height: 76px;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border-radius: var(--pd-r-md);
+/* how many changes wait, on Latest */
+.pd-changes__n {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
   background: var(--pd-accent-soft);
-  border: 1px solid var(--pd-panel-line);
-}
-.pd-changes__list li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 4px 0 8px;
-  font-size: 13px;
   color: var(--pd-accent-strong);
-}
-.pd-changes__jump {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 0 8px 0 0;
-  border: 0;
-  border-radius: var(--pd-r-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.pd-changes__jump:hover {
-  background: var(--pd-surface);
-}
-.pd-changes__list li b {
-  color: var(--pd-ink);
-  font-weight: 600;
-}
-.pd-changes__list li .pd-muted {
-  font-size: 12px;
-}
-.pd-changes__list li .pd-changes__state {
-  margin-left: auto;
-}
-.pd-changes__list li .pd-btn {
-  text-decoration: none;
+  font: 600 11px / 18px var(--pd-font);
+  text-align: center;
 }
 .pd-changes__state {
   display: inline-flex;
@@ -378,38 +319,28 @@
   padding: 32px 24px;
   color: var(--pd-muted);
 }
-.pd-review__tabs {
+/* which screen of the change: back, "3 of 30" with the list, next */
+.pd-review__step {
   display: flex;
-  gap: 4px;
-  padding: 12px 24px 0;
-  overflow-x: auto;
-}
-.pd-review__tabs button {
-  display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  padding: 6px 12px;
-  border: 0;
+  padding: 12px 24px 0;
+}
+.pd-review__step select {
+  min-width: 0;
+  max-width: min(480px, 100%);
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--pd-line);
   border-radius: var(--pd-r-sm);
-  background: transparent;
-  color: var(--pd-muted);
+  background: var(--pd-surface);
+  color: var(--pd-ink);
   font: 600 13px var(--pd-font);
-  cursor: pointer;
+}
+.pd-review__step .pd-review__of {
+  font: 500 12px var(--pd-font);
+  color: var(--pd-muted);
   white-space: nowrap;
-}
-.pd-review__tabs button b {
-  font-weight: 600;
-}
-.pd-review__tabs button small {
-  font-size: 12px;
-  color: var(--pd-faint);
-}
-.pd-review__tabs button:hover {
-  background: var(--pd-hover);
-}
-.pd-review__tabs button.is-on {
-  background: var(--pd-accent-soft);
-  color: var(--pd-accent-strong);
 }
 /* the toolbar: how to compare, which side, how big */
 .pd-review__bar {
@@ -610,4 +541,165 @@
 .pd-review__saves svg {
   flex: none;
   margin-top: 2px;
+}
+
+/* ---- the right panel: what waits for review (ReviewQueue) */
+.pd-queue h4:not(:where([data-pd-content] *)) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pd-queue__sub {
+  margin: 4px 0 0;
+  font: 600 12px var(--pd-font);
+  color: var(--pd-muted);
+}
+.pd-queue__list,
+.pd-queue__screens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pd-queue__change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: var(--pd-accent-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pd-queue__change:hover {
+  background: var(--pd-hover);
+}
+.pd-queue__change .pd-changes__state {
+  margin-left: auto;
+}
+.pd-queue__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.pd-queue__name b {
+  overflow: hidden;
+  color: var(--pd-ink);
+  font: 600 13px var(--pd-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-queue__name small {
+  color: var(--pd-muted);
+  font-size: 12px;
+}
+.pd-queue__problem {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-warn-soft);
+  color: var(--pd-ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.pd-queue__problem.is-error {
+  background: var(--pd-danger-soft);
+}
+.pd-queue__problem .pd-dot {
+  flex: none;
+  margin-top: 4px;
+  background: var(--pd-warn);
+}
+.pd-queue__problem.is-error .pd-dot {
+  background: var(--pd-danger);
+}
+.pd-queue__ds {
+  font-size: 12px;
+  color: var(--pd-accent-strong);
+}
+.pd-queue__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: var(--pd-muted);
+  font: 500 12px var(--pd-font);
+  cursor: pointer;
+}
+.pd-queue__back:hover {
+  background: var(--pd-hover);
+  color: var(--pd-ink);
+}
+/* the name of an opened change: a heading of the panel's level, read as a title */
+.pd-insp.pd-queue .pd-queue__title {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 600 15px var(--pd-font);
+  color: var(--pd-ink);
+}
+.pd-queue__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 12px;
+}
+.pd-queue__actions {
+  display: flex;
+  gap: 8px;
+}
+.pd-queue__actions .pd-btn {
+  text-decoration: none;
+}
+.pd-queue__screens li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pd-queue__screen {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: var(--pd-ink);
+  font: 500 13px var(--pd-font);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pd-queue__screen:hover {
+  background: var(--pd-hover);
+}
+.pd-queue__screen small {
+  color: var(--pd-muted);
+  font-size: 11px;
+}
+.pd-queue__screen.is-missing {
+  color: var(--pd-muted);
+  cursor: default;
+}
+.pd-queue__compare {
+  flex: none;
+  font-size: 12px;
+  color: var(--pd-accent-strong);
 }

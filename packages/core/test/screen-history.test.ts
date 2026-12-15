@@ -100,6 +100,33 @@ describe('the changes waiting for approval', () => {
     expect(changes([page('p', [flow('F', ['a'], [version('x', 'X', [{ id: 'b' }], 'merged')])])]).list).toEqual([]);
   });
 
+  it('knows the changes a page or one feature shows, a change declared elsewhere included', () => {
+    const names = (list: { name: string }[]) => list.map((c) => c.name);
+    // a page that only shows the replaced screen still lists the change; another change touches only one feature
+    const other = page('other', [flow('O1', ['detail']), flow('O2', ['cart'])]);
+    const withOther = changes([...pages, other]);
+
+    expect(names(all.on('shop'))).toEqual(['After the hi-fi audits', 'Shorter labels']);
+    expect(names(all.on('account'))).toEqual(['After the hi-fi audits', 'Hi-fi for the sitter flow']);
+    expect(names(withOther.on('other'))).toEqual(['After the hi-fi audits', 'Shorter labels']);
+    expect(names(withOther.on('other', 'O2'))).toEqual([]);
+    expect(names(all.on('account', 'A1'))).toEqual(['After the hi-fi audits', 'Hi-fi for the sitter flow']);
+    expect(all.on('nowhere')).toEqual([]);
+  });
+
+  it('knows the page a screen of a change is seen on, this page first, a new screen where it is declared', () => {
+    const withOther = changes([...pages, page('other', [flow('O1', ['detail'])])]);
+    const change = byName('After the hi-fi audits', withOther);
+
+    expect(withOther.pageOf(change, 'detail-v3')).toBe('shop');
+    expect(withOther.pageOf(change, 'detail-v3', 'other')).toBe('other');
+    expect(withOther.pageOf(change, 'profile-v3', 'shop')).toBe('account');
+    // a new screen is in no flow: the page that declares its change
+    expect(withOther.pageOf(change, 'coupon')).toBe('shop');
+    expect(withOther.pageOf(change, 'coupon', 'account')).toBe('account');
+    expect(withOther.pageOf(change, 'nothing')).toBeUndefined();
+  });
+
   it('finds a change by its status key and knows status keys of changes', () => {
     expect(all.find('change:copy')?.name).toBe('Shorter labels');
     expect(all.find('change:nothing')).toBeUndefined();

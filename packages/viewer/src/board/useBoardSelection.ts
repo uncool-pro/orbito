@@ -33,21 +33,30 @@ export const useBoardSelection = ({
   camera: BoardCamera;
   layout: BoardLayout;
   /** What the view drawn shows where: the approved screen whose place a card shows, the version shown in a place. */
-  inView: Pick<ChangesInView, 'placeOf' | 'shownIn'>;
+  inView: Pick<ChangesInView, 'view' | 'placeOf' | 'shownIn'>;
   setActive: (key: string | null) => void;
   flashCard: (key: string) => void;
 }) => {
   const { bringIntoView, follow } = camera;
-  const { selected, select, focusTick, inspectorOpen, togglePanel, commentsOn, openComments, chooseVersion } =
-    useShell();
+  const {
+    selected,
+    select,
+    focusTick,
+    inspectorOpen,
+    togglePanel,
+    commentsOn,
+    openComments,
+    chooseVersion,
+    setChangeView,
+  } = useShell();
   const layoutRef = useRef(layout);
   const inViewRef = useRef(inView);
 
   layoutRef.current = layout;
   inViewRef.current = inView;
 
-  // a change picked in the bar over the board: the camera goes to its first changed screen, showing that change's
-  // version there (whatever the card showed before), and the card flashes once
+  // a change picked in the right panel: the camera goes to its screen (or its first one), showing that change's version
+  // there (whatever the card showed before, Latest if the board showed Approved), and the card flashes once
   /** The screen of a change the camera goes to once the layout shows it (after a version was chosen on its card). */
   const [landing, setLanding] = useState<string | null>(null);
   const land = useCallback(
@@ -61,14 +70,28 @@ export const useBoardSelection = ({
     [camera, bringIntoView, select, inspectorOpen, togglePanel, flashCard],
   );
   const jumpToChange = useCallback(
-    (change: Change) => {
+    (change: Change, screen?: string): boolean => {
       const cards = layoutRef.current.cards;
 
-      for (const s of change.screens) {
+      // one screen of the change when it is named, else its first one the board can show
+      for (const s of change.screens.filter((x) => screen === undefined || x.id === screen)) {
         if (s.missing) continue;
+        // Approved draws no screen of a change: Latest, with this change's version in its place (the switch clears the
+        // choices on the cards first, then this one is made)
+        if (inViewRef.current.view === 'approved') {
+          setChangeView('latest');
+          if (s.replaces !== undefined) chooseVersion(s.replaces, s.id);
+          setLanding(s.id);
+
+          return true;
+        }
         const own = cards.find((c) => c.screenId === s.id);
 
-        if (own) return land(own);
+        if (own) {
+          land(own);
+
+          return true;
+        }
         // its place shows another version (the approved one, or another change's): show this change's there first
         const place = s.replaces;
 
@@ -76,20 +99,22 @@ export const useBoardSelection = ({
           chooseVersion(place, s.id);
           setLanding(s.id);
 
-          return;
+          return true;
         }
       }
+
+      return false;
     },
-    [land, chooseVersion],
+    [land, chooseVersion, setChangeView],
   );
   // the version chosen for the jump is laid out: before the paint, so the camera and the card arrive together
   useLayoutEffect(() => {
     if (!landing) return;
     const card = layout.cards.find((c) => c.screenId === landing);
 
-    if (!card) return;
+    // one try, on the layout of the view and versions asked for: a screen this board does not draw is not waited for
     setLanding(null);
-    land(card);
+    if (card) land(card);
   }, [landing, layout, land]);
 
   // ---- keyboard: Esc leaves the selection and the active screen (the camera's keys are the camera's)

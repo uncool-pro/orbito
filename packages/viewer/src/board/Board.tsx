@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-import { flowStatusId, layoutBoard, linkSources, statusOf, STATUSES } from '@uncool-pro/orbito-core';
-import type { BoardLayout, Card, Page, Status } from '@uncool-pro/orbito-core';
+import { flowStatusId, linkSources, statusOf } from '@uncool-pro/orbito-core';
+import type { BoardLayout, Card, Page } from '@uncool-pro/orbito-core';
 
 import { setInspectorExtra, useShell } from '../app/shell/state';
 
@@ -9,13 +9,13 @@ import { useViewer } from '../app/context';
 import { useT } from '../i18n';
 import { useStatuses } from '../status';
 import { Measure, useMeasureOn } from '../app/Measure';
-import { FeaturePills } from '../app/StatusChip';
 import { useSettings } from '../settings';
-import { canvasHash } from '../app/routes';
 import { makeMeasure } from '../flows/measure';
 import { BoardCard } from './BoardCard';
 import { useCardFocus } from './cardFocus';
+import { layoutBoardOnce } from './layoutCache';
 import { BoardOver, BoardUnder } from './BoardDrawing';
+import { ReviewQueue } from '../app/shell/ReviewQueue';
 import { ChangesBar } from './ChangesBar';
 import { useBoardHover } from './hover';
 import { useBoardCamera } from './useBoardCamera';
@@ -51,7 +51,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   // Until the probe has found the links the cards stand in their places without arrows
   const layout: BoardLayout = useMemo(
     () =>
-      layoutBoard({
+      layoutBoardOnce({
         pages: project.pages,
         page: viewPage,
         flowKey,
@@ -106,59 +106,14 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     return 'idle';
   };
 
-  const counts = useMemo(() => {
-    const n = new Map<Status, number>();
-
-    page.flows.forEach((f) => {
-      const st = statusOf(statuses, flowStatusId(page.key, f.key)).status;
-
-      if (st) n.set(st, (n.get(st) ?? 0) + 1);
-    });
-
-    return n;
-  }, [page, statuses]);
-
-  // the inspector shows the page summary when nothing is selected
-  const screensCount = new Set(layout.cards.map((c) => c.screenId)).size;
-
+  // with nothing selected, the right panel shows what waits for review on this page (or in the feature in the address)
   useEffect(() => {
     setInspectorExtra(
-      <section className="pd-insp">
-        <h4>{t.summary}</h4>
-        <p className="pd-muted">{links ? t.featuresSummary(layout.fields.length, screensCount) : t.detecting}</p>
-        <ul className="pd-insp__features">
-          {/* the features as the board draws them (as declared): each with the flows that branch off it */}
-          {layout.fields.flatMap((field) =>
-            field.flows.map((key, i) => {
-              const f = page.flows.find((q) => q.key === key);
-
-              return f ? (
-                <li key={f.key} className={i ? 'is-branch' : undefined}>
-                  <a href={canvasHash('board', page.key, f.key)}>
-                    {f.name} <small className="pd-insp__key">{f.key}</small>
-                  </a>
-                  <span className="pd-insp__pills">
-                    <FeaturePills id={flowStatusId(page.key, f.key)} entry={flowStatus(f.key)} />
-                  </span>
-                </li>
-              ) : null;
-            }),
-          )}
-        </ul>
-        {team.workStatus && (
-          <ul className="pd-insp__counts">
-            {STATUSES.filter((st) => counts.get(st)).map((st: Status) => (
-              <li key={st}>
-                <i className={`pd-dot pd-status--${st}`} /> {t.statusLabels[st]} <b>{counts.get(st)}</b>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>,
+      <ReviewQueue key={`${page.key}/${flowKey ?? ''}`} page={page} flowKey={flowKey} onJump={jumpToChange} />,
     );
 
     return () => setInspectorExtra(null);
-  }, [counts, screensCount, layout.fields, links, t, page, flowStatus, team.workStatus]);
+  }, [page, flowKey, jumpToChange]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the board is a canvas the pointer works on; its keys are listened to on the window
@@ -175,7 +130,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
       <div ref={dots} className="pd-dots" aria-hidden="true" />
       {page.flows.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
       {measuring && <Measure host={root} on="board" />}
-      <ChangesBar page={page} onJump={jumpToChange} />
+      <ChangesBar />
 
       <div ref={world} className="pd-world" style={{ width: layout.w, height: layout.h }}>
         <BoardUnder layout={layout} />

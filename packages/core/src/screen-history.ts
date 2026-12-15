@@ -164,6 +164,16 @@ export type Changes = {
   decisionOf: (statuses: StatusFile, change: Change) => ChangeDecision | 'review';
   /** What happens to the screens of a change when it is approved, and to the ones it replaced. */
   onApproval: (change: Change) => ApprovalPlan;
+  /**
+   * The changes a page shows, or one feature of it: declared in it, or with a screen its flows show or replace. A new
+   * screen counts where its change is declared (it is in no flow until a view puts it there).
+   */
+  on: (page: string, flow?: string) => Change[];
+  /**
+   * The page where a screen of a change is seen: `prefer` when that page shows it, else the first page whose flows
+   * show it or the screen it replaces, else the first page that declares the change.
+   */
+  pageOf: (change: Change, screenId: string, prefer?: string) => string | undefined;
   /** What the project should know: open changes that share a key. */
   problems: ProjectProblem[];
 };
@@ -408,8 +418,34 @@ export const changes = (
     };
   };
 
+  // does a page (or one feature of it) show a screen of a change: the screen itself or the one it replaces
+  const shows = (page: Page, screen: ChangeScreen, flow?: string) =>
+    page.flows.some(
+      (f) =>
+        (flow === undefined || f.key === flow) &&
+        (f.screens.includes(screen.id) || (screen.replaces !== undefined && f.screens.includes(screen.replaces))),
+    );
+  const declaredOn = (change: Change, page: string, flow?: string) =>
+    change.declared.some((d) => d.page === page && (flow === undefined || d.flow === flow));
+
   return {
     list,
+    on: (key, flow) => {
+      const page = pages.find((p) => p.key === key);
+
+      return page ? list.filter((c) => declaredOn(c, key, flow) || c.screens.some((s) => shows(page, s, flow))) : [];
+    },
+    pageOf: (change, screenId, prefer) => {
+      const screen = change.screens.find((s) => s.id === screenId);
+
+      if (!screen) return undefined;
+      const preferred = pages.find((p) => p.key === prefer);
+
+      if (preferred && shows(preferred, screen)) return preferred.key;
+      if (prefer !== undefined && screen.replaces === undefined && declaredOn(change, prefer)) return prefer;
+
+      return pages.find((p) => shows(p, screen))?.key ?? change.declared[0]?.page;
+    },
     find: (id) => byId.get(id),
     of: (id) => own.get(id),
     touching: (id) => touchingOf.get(id) ?? [],
