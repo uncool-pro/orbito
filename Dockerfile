@@ -1,7 +1,15 @@
 # Orbito as one sealed image: the engine and its packages live here, never on the person's computer.
 # The project's folders are mounted from outside (see templates/base/compose.yaml). Details: DOCKER.md
 # Debian 13 (trixie) with Node 24 LTS, pinned by digest: the image changes only through a pull request here
-FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4
+FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7
+
+# Debian's security fixes that came out after the base image was built (a release is scanned and stops on a high or
+# critical vulnerability that already has a fix: 0.9.80-beta.1 stopped on libc). Nothing new is installed, the lists
+# go away again
+RUN apt-get update \
+  && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+  && apt-get clean \
+  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /orbito
 COPY package.json package-lock.json ./
