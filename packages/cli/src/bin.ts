@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import { analyzeProject } from './analyze.ts';
 import { moveToRelease } from './releases.ts';
 import { exportSite } from './export.ts';
-import { checkProjectFlows } from './flows-check.ts';
+import { checkProjectFlows, LINKS_ON_THE_BOARD } from './flows-check.ts';
 import { MODEL_SETTINGS_PATH, PERSONAL_SATELLITES } from '@uncool-pro/orbito-core';
 import type { ModelMode } from '@uncool-pro/orbito-core';
 
@@ -81,6 +81,7 @@ const checkFlowsCmd = async () => {
         `
 ${report.pages.length} pages · ${paint(33, `${c.warnings} warnings`)}, ${paint(31, `${c.issues} readability issues`)}, ${c.info} info${c.info && !flag('verbose') ? ' (--verbose to list)' : ''}`,
       );
+      console.log(LINKS_ON_THE_BOARD);
     }
     process.exitCode = report.counts.warnings > 0 || report.counts.issues > 0 ? 1 : 0;
   } catch (e) {

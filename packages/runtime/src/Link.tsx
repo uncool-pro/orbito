@@ -84,7 +84,7 @@ type LinkProps = LinkTarget & {
   as?: ElementType;
   className?: string;
   style?: CSSProperties;
-  /** Accessible name; also the arrow's label when the element has no text. */
+  /** Accessible name; also the arrow's label on the board and in Flows, in place of the element's own text. */
   label?: string;
 };
 

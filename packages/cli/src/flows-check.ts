@@ -19,7 +19,13 @@ import { insideForReal, walkFiles } from './files.ts';
 export type FlowsReport = {
   pages: { key: string; warnings: DiagramWarning[]; issues: ReadabilityIssue[] }[];
   counts: { warnings: number; issues: number; info: number };
+  /** The links between screens are not read here, so neither are the arrows they make and their labels: the board checks those. */
+  links: 'not-checked';
 };
+
+/** What the command line leaves to the board, said with every report. */
+export const LINKS_ON_THE_BOARD =
+  'Links between screens are not checked here: the command line does not render screens. The arrows they make and their labels are checked on the board: in Flows, the chip "N to check" and the list in the right panel.';
 
 /** Screen ids (the file name) and their titles, read from the files without running them. */
 export const readScreens = (root: string): Map<string, string> => {
@@ -54,7 +60,7 @@ export const readPages = async (root: string): Promise<Page[]> => {
 export const checkProjectFlows = async (root: string): Promise<FlowsReport> => {
   const screens = readScreens(root);
   const pages = await readPages(root);
-  const report: FlowsReport = { pages: [], counts: { warnings: 0, issues: 0, info: 0 } };
+  const report: FlowsReport = { pages: [], counts: { warnings: 0, issues: 0, info: 0 }, links: 'not-checked' };
 
   for (const page of pages) {
     const result = checkFlows(
