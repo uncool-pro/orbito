@@ -15,12 +15,13 @@ const frameOf = (page: Page, side: 'before' | 'after') =>
   page.locator(`.pd-review__side${side === 'after' ? '.is-latest' : ':not(.is-latest)'} .pd-review__frame`);
 
 test.describe('the big compare', () => {
-  test('a phone screen opens side by side, each side fitted to half the width, and Swap shows one at a time', async ({
+  test('a phone screen opens side by side, each side fitted to half the width, with no way to flip', async ({
     page,
   }) => {
     await open(page, MOBILE);
-    await expect(page.getByRole('button', { name: 'Side by side' })).toHaveAttribute('aria-pressed', 'true');
     await expect(visibleSide(page)).toHaveCount(2);
+    // one way per kind of screen: no switch of modes, and nothing to flip
+    await expect(page.getByRole('button', { name: 'Before', exact: true })).toHaveCount(0);
     const stage = (await page.locator('.pd-review__stage').boundingBox())!;
     const before = (await frameOf(page, 'before').boundingBox())!;
     const after = (await frameOf(page, 'after').boundingBox())!;
@@ -30,19 +31,12 @@ test.describe('the big compare', () => {
     expect(after.x).toBeGreaterThanOrEqual(stage.x + stage.width / 2);
     expect(Math.round(before.width)).toBe(Math.round(after.width));
     expect(before.height).toBeGreaterThan(460);
-
-    await page.getByRole('button', { name: 'Swap' }).click();
-    await expect(visibleSide(page)).toHaveCount(1);
-    await expect(visibleSide(page)).toHaveClass(/is-latest/);
-    await page.getByRole('button', { name: 'Before', exact: true }).click();
-    await expect(visibleSide(page)).not.toHaveClass(/is-latest/);
   });
 
-  test('a web screen opens in Swap, fitted to the whole width, and flips with the arrow keys and Space', async ({
+  test('a web screen is shown one at a time, fitted to the width, and flips with buttons, arrows and Space', async ({
     page,
   }) => {
     await open(page, WEB);
-    await expect(page.getByRole('button', { name: 'Swap' })).toHaveAttribute('aria-pressed', 'true');
     await expect(visibleSide(page)).toHaveCount(1);
     await expect(visibleSide(page)).toHaveClass(/is-latest/);
     const stage = (await page.locator('.pd-review__stage').boundingBox())!;
@@ -62,9 +56,10 @@ test.describe('the big compare', () => {
     await expect(visibleSide(page)).not.toHaveClass(/is-latest/);
     await page.keyboard.press('Space');
     await expect(visibleSide(page)).toHaveClass(/is-latest/);
-    // the choice of mode is kept from one screen to the next of the change, and Side by side puts both on the page
-    await page.getByRole('button', { name: 'Side by side' }).click();
-    await expect(page.locator('.pd-review__side:not(.is-off)')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Before', exact: true }).click();
+    await expect(visibleSide(page)).not.toHaveClass(/is-latest/);
+    await page.getByRole('button', { name: 'After', exact: true }).click();
+    await expect(visibleSide(page)).toHaveClass(/is-latest/);
   });
 
   test('100% shows the screen at its real size and scrolls; Fit comes back; plus and minus zoom', async ({ page }) => {

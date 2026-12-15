@@ -22,7 +22,11 @@ const CAPTION = 48; // a side's caption above its screen
 const FRAME_PAD = 3; // a screen's frame is outlined in the accent colour, and the outline needs room inside its box
 const MIN_K = 0.1;
 const MAX_K = 4;
-/** Screens narrower than this are phones: before and after fit side by side; wider ones are looked at one at a time. */
+/**
+ * Screens narrower than this are phones: before and after fit side by side. Wider ones (a tablet, the web) are
+ * looked at one at a time, flipped with Before / After, the arrows or Space: side by side they would be too small
+ * to read. One way per kind of screen, never a choice (Jakub, 15.12.2026).
+ */
 const NARROW = 600;
 
 const fitK = (vp: Viewport, w: number, h: number) => Math.min(1, w / vp.width, h / vp.height);
@@ -89,9 +93,10 @@ const Side = ({
 
 /**
  * The review of one change: its screens one tab each, the approved screen (what developers see) against the latest one
- * (after the change), what changed, and the decision. The screens get the whole room of the page. Side by side puts
- * before and after next to each other, each fitted to half the width (the default for phones); Swap shows one at a time,
- * fitted to the full area, and flips with a toggle or with ← → and Space (the default for wide screens). Fit, 100% and
+ * (after the change), what changed, and the decision. The screens get the whole room of the page. A phone's
+ * before and after stand side by side, each fitted to half the width; a wider screen (a tablet, the web) is shown
+ * one at a time, fitted to the full area, and flips with Before / After or with ← → and Space. The kind of screen
+ * decides, there is no switch. Fit, 100% and
  * the plus and minus zoom; a screen bigger than its room scrolls (the two sides together). The screens are rendered
  * untouched and only scaled from outside; the decision goes to `.orbito/status.json` like every status of the board.
  */
@@ -102,7 +107,6 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
   const change = changes.find(changeId);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState('');
-  const [chosenMode, setMode] = useState<Mode | null>(null);
   const [swapSide, setSwapSide] = useState<'before' | 'after'>('after');
   const [zoom, setZoom] = useState<Zoom>('fit');
   const titles = useFindingTitles(change?.report);
@@ -124,7 +128,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
     : approved
       ? vp(approved)
       : project.viewports[project.config.defaultViewport ?? 'mobile']!;
-  const mode: Mode = chosenMode ?? ((viewport?.width ?? 0) < NARROW ? 'side' : 'swap');
+  const mode: Mode = (viewport?.width ?? 0) < NARROW ? 'side' : 'swap';
 
   // the room the screens have: measured before the first paint, then whenever the window or the layout changes it
   // biome-ignore lint/correctness/useExhaustiveDependencies: the stage is there once the change is, so a change that shows up later (an edit of the flows) measures it again
@@ -245,20 +249,6 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
           ))}
         </nav>
         <div className="pd-review__bar">
-          {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}
-          <div className="pd-vseg pd-vseg--lg" role="group" aria-label={t.reviewMode}>
-            {(['side', 'swap'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={mode === m}
-                className={mode === m ? 'is-on' : ''}
-                onClick={() => setMode(m)}
-              >
-                {m === 'side' ? t.reviewSideBySide : t.reviewSwap}
-              </button>
-            ))}
-          </div>
           {mode === 'swap' && (
             <>
               {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}

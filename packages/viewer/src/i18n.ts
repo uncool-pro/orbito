@@ -406,8 +406,6 @@ const en = {
   reviewBoard: 'Board',
   reviewNoChange: 'No such change. It may be approved already, or its versions are closed.',
   reviewMode: 'How to compare',
-  reviewSideBySide: 'Side by side',
-  reviewSwap: 'Swap',
   reviewBefore: 'Before',
   reviewAfter: 'After',
   reviewFlipHint: 'Press ← → or Space to flip',

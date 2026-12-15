@@ -326,13 +326,10 @@ test.describe('changes waiting for approval', () => {
     await expect(tabs).toHaveCount(2);
     await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'page');
     await expect(tabs.nth(1)).not.toHaveAttribute('aria-current', /.*/);
-    // the way you look at the screens stays from tab to tab
-    await page.getByRole('button', { name: 'Swap' }).click();
     await tabs.nth(1).click();
     await expect(page).toHaveURL(/#\/review\/change%3Acare-notes\/watered-v2$/);
     await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page');
     await expect(tabs.nth(0)).not.toHaveAttribute('aria-current', /.*/);
-    await expect(page.getByRole('button', { name: 'Swap' })).toHaveAttribute('aria-pressed', 'true');
     // a reload opens the same tab
     await page.reload();
     await expect(page.locator('.pd-review__tabs button[aria-current="page"]')).toContainText('Watered');
