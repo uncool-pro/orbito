@@ -602,7 +602,7 @@ test.describe('the flows diagram', () => {
     await expect(page.locator('.pd-dg-legend')).toHaveCount(0);
   });
 
-  test('the checks in the right panel are short: one line when all is well, the notes about links stay for Claude', async ({
+  test('the checks in the right panel are short: one line when all is well, the rest folded', async ({
     page,
   }) => {
     await page.goto('/#/flows/plants');
@@ -610,8 +610,14 @@ test.describe('the flows diagram', () => {
 
     await expect(checks).toContainText('Diagram checks');
     await expect(checks).toContainText('Matches the screens, reads cleanly');
-    // no sentence per link the diagram leaves out: only their number, and where Claude reads them
+    // no sentence per link the diagram leaves out: at most a folded line with their number
     await expect(checks).not.toContainText('no flow goes from one to the other');
+    // whether the prototype can be clicked through is one folded line, apart from the diagram's checks
+    const proto = checks.locator('details.pd-proto');
+    await expect(proto.locator('summary')).toContainText('Clicking through');
+    await expect(proto).not.toHaveAttribute('open', /.*/);
+    await proto.locator('summary').click();
+    await expect(proto).toContainText('every screen can be reached');
     // whatever is in the panel stays inside it
     const panel = await checks.boundingBox();
     for (const el of await checks.locator('p, button').all()) {

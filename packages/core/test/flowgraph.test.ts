@@ -46,6 +46,47 @@ describe('computeFlowGraph', () => {
     expect(g.missingSteps).toEqual([{ flow: 'N', from: 'error', to: 'stuck' }]);
   });
 
+  it('reports no flow as not connected when every flow is reached', () => {
+    expect(g.notConnected).toEqual([]);
+  });
+
+  it('counts a screen reached from the start of another page as reachable', () => {
+    // 'orphan' is reached from 'home', the start of another page: the prototype gets there
+    const all = new Map([...screens, ['home', scr('home')]]);
+    const withHome: LinkMap = { ...links, home: [to('orphan')] };
+    const page = computeFlowGraph({ scope: ids, flows, links: withHome, screens: all, viewports: BUILT_IN_VIEWPORTS });
+    const across = computeFlowGraph({
+      scope: ids,
+      flows,
+      links: withHome,
+      screens: all,
+      starts: ['home'],
+      viewports: BUILT_IN_VIEWPORTS,
+    });
+
+    expect(page.unreachable).toContain('orphan');
+    expect(across.unreachable).not.toContain('orphan');
+    // the starts of other pages never move this page's own layout
+    expect(across.nodes.map((n) => [n.id, n.x, n.y])).toEqual(page.nodes.map((n) => [n.id, n.x, n.y]));
+  });
+
+  it('shows a flow nothing leads to as not connected, not as screens nobody can reach, and still checks its steps', () => {
+    const more = new Map([...screens, ['pin-1', scr('pin-1')], ['pin-2', scr('pin-2')], ['pin-3', scr('pin-3')]]);
+    const own: LinkMap = { ...links, 'pin-1': [], 'pin-2': [to('pin-3')], 'pin-3': [to('pin-2')] };
+    const apart = [...flows, { key: 'E', name: 'pin errors', path: 'negative' as const, screens: ['pin-1', 'pin-2', 'pin-3'] }];
+    const r = computeFlowGraph({
+      scope: [...ids, 'pin-1', 'pin-2', 'pin-3'],
+      flows: apart,
+      links: own,
+      screens: more,
+      viewports: BUILT_IN_VIEWPORTS,
+    });
+
+    expect(r.notConnected).toEqual(['E']);
+    expect(r.unreachable.sort()).toEqual(['orphan', 'stuck']);
+    expect(r.missingSteps).toContainEqual({ flow: 'E', from: 'pin-1', to: 'pin-2' });
+  });
+
   it('lays screens out by distance from the entry, going back drawn below', () => {
     const lvl = Object.fromEntries(g.nodes.map((n) => [n.id, n.level]));
 
