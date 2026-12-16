@@ -156,14 +156,17 @@ export const computeFlowGraph = ({ scope, flows, links, screens, starts }: FlowG
 
   // the prototype starts on any page: a screen reached from another page's start is reachable
   reach([...entries, ...(starts ?? []).filter((s) => screens.has(s))]);
-  // a flow nothing leads to yet (designed on its own, not linked into the app): one start of its own, all its screens
-  const notConnected = flows.filter((f) => {
+  // a flow nothing leads to yet (designed on its own, not linked into the app): one start of its own, all its screens;
+  // in page order, so a flow that leaves from such a flow is reached through it and is not one itself
+  const notConnected: Flow[] = [];
+
+  flows.forEach((f) => {
     const own = f.screens.filter((s) => inScope.has(s));
 
-    return own.length > 0 && !own.some((s) => reached.has(s));
+    if (own.length === 0 || own.some((s) => reached.has(s))) return;
+    notConnected.push(f);
+    reach(own);
   });
-
-  reach(notConnected.flatMap((f) => f.screens.filter((s) => inScope.has(s))));
   const unreachable = ids.filter((id) => !reached.has(id));
   const missingSteps: FlowGraph['missingSteps'] = [];
 

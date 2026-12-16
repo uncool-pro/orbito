@@ -83,6 +83,16 @@ describe('computeFlowGraph', () => {
     });
 
     expect(r.notConnected).toEqual(['E']);
+    // a flow that leaves from one nothing leads to is reached through it
+    const branch = computeFlowGraph({
+      scope: [...ids, 'pin-1', 'pin-2', 'pin-3'],
+      flows: [...apart, { key: 'F', name: 'retry', path: 'alternative' as const, screens: ['pin-3', 'pin-1'] }],
+      links: own,
+      screens: more,
+      viewports: BUILT_IN_VIEWPORTS,
+    });
+
+    expect(branch.notConnected).toEqual(['E']);
     expect(r.unreachable.sort()).toEqual(['orphan', 'stuck']);
     expect(r.missingSteps).toContainEqual({ flow: 'E', from: 'pin-1', to: 'pin-2' });
   });

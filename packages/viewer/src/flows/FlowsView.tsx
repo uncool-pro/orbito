@@ -263,7 +263,8 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       .filter((id) => !flowGraph.deadEnds.includes(id))
       .forEach((id) => add(flowOf(id), `u${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.unreachable]));
     flowGraph.missingSteps.forEach((m) =>
-      add(flows.find((f) => f.key === m.flow), `m${m.flow}${m.from}`, m.from, [
+      // an alternative flow through this feature's screens is still named, even on the feature's own view
+      add(page.flows.find((f) => f.key === m.flow), `m${m.flow}${m.from}`, m.from, [
         <b key="b">
           {code(m.from)} → {code(m.to)}
         </b>,
@@ -346,9 +347,12 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
         {flowGraph && (
           <details className="pd-findings__fold pd-proto">
             <summary>
-              {t.protoChecks} <span className={`pd-count${findings ? '' : ' is-ok'}`}>{findings || '✓'}</span>
+              {t.protoChecks}{' '}
+              <span className={`pd-count${findings || notConnected.length ? '' : ' is-ok'}`}>
+                {findings || notConnected.length || '✓'}
+              </span>
             </summary>
-            <p className="pd-muted">{findings ? t.protoNote : t.noFindings}</p>
+            <p className="pd-muted">{findings || notConnected.length ? t.protoNote : t.noFindings}</p>
             {notConnected.map((f) => (
               <button
                 key={`n${f.key}`}
