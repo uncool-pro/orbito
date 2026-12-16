@@ -53,8 +53,14 @@ export type FlowGraph = {
   edges: FlowEdge[];
   /** Screens with no way out: no link forward and no back link. */
   deadEnds: string[];
-  /** Screens in scope that cannot be reached from the entry screens. */
+  /** Screens in scope that cannot be reached from the entry screens (a screen of a flow nothing leads to is not one). */
   unreachable: string[];
+  /**
+   * Flows in scope (by key) that nothing leads to yet: no screen of theirs is reached from where the prototype starts,
+   * e.g. a flow designed on its own before it is linked into the app. Each one counts as a start of its own, so its
+   * screens are not reported one by one as unreachable; the steps inside it are still checked.
+   */
+  notConnected: string[];
   /** Consecutive screens of a flow with no link between them. */
   missingSteps: { flow: string; from: string; to: string }[];
   /** Links that leave the scope (to screens shown elsewhere), by source screen. */
@@ -67,6 +73,11 @@ export type FlowGraphInput = {
   /** Screens to draw (e.g. all screens of a page, or of one flow). */
   scope: string[];
   flows: Flow[];
+  /**
+   * Where the prototype starts, across the whole project: the first screen of every happy flow on every page. A screen
+   * reached from another page is reachable. Without it, only the happy flows of `flows` are starts.
+   */
+  starts?: string[];
   links: LinkMap;
   screens: Map<string, Screen>;
   viewports: Record<string, Viewport>;
@@ -108,7 +119,7 @@ export const orthoPath = (pts: Pt[], r: number = FG.radius): string => {
   return `${d} L${last[0]} ${last[1]}`;
 };
 
-export const computeFlowGraph = ({ scope, flows, links, screens }: FlowGraphInput): FlowGraph => {
+export const computeFlowGraph = ({ scope, flows, links, screens, starts }: FlowGraphInput): FlowGraph => {
   const inScope = new Set(scope.filter((id) => screens.has(id)));
   const ids = [...inScope];
 
@@ -126,19 +137,36 @@ export const computeFlowGraph = ({ scope, flows, links, screens }: FlowGraphInpu
   ];
 
   if (!entries.length && ids[0]) entries.push(flows[0]?.screens.find((s) => inScope.has(s)) ?? ids[0]);
-  const reached = new Set(entries);
-  const queue = [...entries];
+  const reached = new Set<string>();
+  const reach = (from: string[]) => {
+    const queue = from.filter((s) => !reached.has(s));
 
-  while (queue.length) {
-    const id = queue.shift()!;
+    queue.forEach((s) => reached.add(s));
+    while (queue.length) {
+      const id = queue.shift()!;
 
-    targetsOf(links, id).forEach((t) => {
-      if (!reached.has(t)) {
-        reached.add(t);
-        queue.push(t);
-      }
-    });
-  }
+      targetsOf(links, id).forEach((t) => {
+        if (!reached.has(t)) {
+          reached.add(t);
+          queue.push(t);
+        }
+      });
+    }
+  };
+
+  // the prototype starts on any page: a screen reached from another page's start is reachable
+  reach([...entries, ...(starts ?? []).filter((s) => screens.has(s))]);
+  // a flow nothing leads to yet (designed on its own, not linked into the app): one start of its own, all its screens;
+  // in page order, so a flow that leaves from such a flow is reached through it and is not one itself
+  const notConnected: Flow[] = [];
+
+  flows.forEach((f) => {
+    const own = f.screens.filter((s) => inScope.has(s));
+
+    if (own.length === 0 || own.some((s) => reached.has(s))) return;
+    notConnected.push(f);
+    reach(own);
+  });
   const unreachable = ids.filter((id) => !reached.has(id));
   const missingSteps: FlowGraph['missingSteps'] = [];
 
@@ -401,6 +429,7 @@ export const computeFlowGraph = ({ scope, flows, links, screens }: FlowGraphInpu
     edges,
     deadEnds,
     unreachable,
+    notConnected: notConnected.map((f) => f.key),
     missingSteps,
     exits,
     w: width + 60,

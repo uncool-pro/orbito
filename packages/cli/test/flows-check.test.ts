@@ -101,3 +101,12 @@ describe('orbito check flows', () => {
     expect((await checkProjectFlows(root)).counts).toEqual({ warnings: 0, issues: 0, info: 0 });
   });
 });
+
+describe('orbito check flows says what it leaves to the board', () => {
+  it('marks the links between screens as not checked', async () => {
+    flows("{ key: 'p', name: 'P', flows: [] }");
+    const report = await checkProjectFlows(root);
+
+    expect(report.links).toBe('not-checked');
+  });
+});

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import {
   buildDiagram,
@@ -79,6 +80,16 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
   const notes = useMemo(() => diagram?.warnings.filter((w) => w.severity === 'info') ?? [], [diagram]);
   const problems = warnings.length + issues.length;
   // dead ends and unreachable screens: the declared states are not steps, so they are left out of the flows the graph reads
+  const starts = useMemo(
+    () =>
+      project.pages.flatMap((p) =>
+        flowsWithoutStates(p.flows)
+          .filter((f) => (f.path ?? 'happy') === 'happy')
+          .map((f) => f.screens[0])
+          .filter((s): s is string => !!s),
+      ),
+    [project.pages],
+  );
   const flowGraph = useMemo(() => {
     const flows = flowsWithoutStates(page.flows);
 
@@ -88,10 +99,11 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
           flows,
           links,
           screens: byId,
+          starts,
           viewports: project.viewports,
         })
       : null;
-  }, [links, page, flowKey, byId, project.viewports]);
+  }, [links, page, flowKey, byId, project.viewports, starts]);
   const code = useCallback((id: string) => byId.get(id)?.code ?? id, [byId]);
   const focus = useCallback((id: string) => select(id, { focus: true }), [select]);
 
@@ -229,8 +241,59 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
   const findings = flowGraph
     ? flowGraph.deadEnds.length + flowGraph.unreachable.length + flowGraph.missingSteps.length
     : 0;
+  /** The click-through findings, one group per flow of this page (or of the feature shown), in page order. */
+  const protoGroups = useMemo(() => {
+    if (!flowGraph) return [];
+    const flows = page.flows.filter((f) => !flowKey || f.key === flowKey);
+    const flowOf = (id: string) =>
+      flows.find((f) => f.screens.includes(id)) ?? flows.find((f) => f.states?.some((st) => st.screen === id));
+    const groups = new Map<
+      string,
+      { key: string; name: string; items: { key: string; focus: string; node: ReactNode }[] }
+    >();
+    const add = (flow: { key: string; name: string } | undefined, key: string, focusOn: string, node: ReactNode) => {
+      const k = flow?.key ?? '';
+      const group = groups.get(k) ?? { key: k, name: flow?.name ?? t.otherScreens, items: [] };
+
+      group.items.push({ key, focus: focusOn, node });
+      groups.set(k, group);
+    };
+
+    flowGraph.deadEnds.forEach((id) => add(flowOf(id), `d${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.deadEnd]));
+    flowGraph.unreachable
+      .filter((id) => !flowGraph.deadEnds.includes(id))
+      .forEach((id) => add(flowOf(id), `u${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.unreachable]));
+    flowGraph.missingSteps.forEach((m) =>
+      // an alternative flow through this feature's screens is still named, even on the feature's own view
+      add(
+        page.flows.find((f) => f.key === m.flow),
+        `m${m.flow}${m.from}`,
+        m.from,
+        [
+          <b key="b">
+            {code(m.from)} → {code(m.to)}
+          </b>,
+          ' ',
+          t.missingStep,
+        ],
+      ),
+    );
+    const order = new Map(flows.map((f, i) => [f.key, i]));
+
+    return [...groups.values()].sort((a, b) => (order.get(a.key) ?? 1e9) - (order.get(b.key) ?? 1e9));
+  }, [flowGraph, page.flows, flowKey, code, t]);
+  const notConnected = useMemo(
+    () => (flowGraph?.notConnected ?? []).flatMap((k) => page.flows.filter((f) => f.key === k)),
+    [flowGraph, page.flows],
+  );
 
   useEffect(() => {
+    const item = (i: { key: string; focus: string; node: ReactNode }) => (
+      <button key={i.key} type="button" className="pd-finding" onClick={() => focus(i.focus)}>
+        {i.node}
+      </button>
+    );
+
     setInspectorExtra(
       <section className="pd-insp pd-findings">
         <h3>
@@ -264,38 +327,80 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
             {i.message}
           </p>
         ))}
-        {/* the notes about links the diagram does not draw are for Claude (npm run check:flows), only their number is here */}
-        {notes.length > 0 && <p className="pd-muted">{t.diagramNotDrawn(notes.length)}</p>}
-        <h3>
-          {t.findings} {flowGraph && <span className={`pd-count${findings ? '' : ' is-ok'}`}>{findings || '✓'}</span>}
-        </h3>
-        {flowGraph && findings === 0 && <p className="pd-muted">{t.noFindings}</p>}
-        {flowGraph?.deadEnds.map((id) => (
-          <button key={`d${id}`} type="button" className="pd-finding" onClick={() => focus(id)}>
-            <b>{code(id)}</b> {t.deadEnd}
-          </button>
-        ))}
-        {flowGraph?.unreachable
-          .filter((id) => !flowGraph.deadEnds.includes(id))
-          .map((id) => (
-            <button key={`u${id}`} type="button" className="pd-finding" onClick={() => focus(id)}>
-              <b>{code(id)}</b> {t.unreachable}
-            </button>
-          ))}
-        {flowGraph?.missingSteps.map((m) => (
-          <button key={`m${m.flow}${m.from}`} type="button" className="pd-finding" onClick={() => focus(m.from)}>
-            <b>
-              {m.flow}: {code(m.from)} → {code(m.to)}
-            </b>{' '}
-            {t.missingStep}
-          </button>
-        ))}
+        {/* links the diagram leaves out on purpose (navigation no flow follows): nothing is wrong, so they stay folded */}
+        {notes.length > 0 && (
+          <details className="pd-findings__fold">
+            <summary>{t.diagramNotDrawn(notes.length)}</summary>
+            {notes.map((w) =>
+              w.screen && byId.has(w.screen) ? (
+                <button
+                  key={`${w.kind}${w.screen}${w.message}`}
+                  type="button"
+                  className="pd-finding is-info"
+                  onClick={() => focus(w.screen as string)}
+                >
+                  {w.message}
+                </button>
+              ) : (
+                <p key={`${w.kind}${w.message}`} className="pd-finding is-info">
+                  {w.message}
+                </p>
+              ),
+            )}
+          </details>
+        )}
+        {/* whether the prototype can be clicked through: for whoever wires the links, folded so it never shouts */}
+        {flowGraph && (
+          <details className="pd-findings__fold pd-proto">
+            <summary>
+              {t.protoChecks}{' '}
+              <span className={`pd-count${findings || notConnected.length ? '' : ' is-ok'}`}>
+                {findings || notConnected.length || '✓'}
+              </span>
+            </summary>
+            <p className="pd-muted">{findings || notConnected.length ? t.protoNote : t.noFindings}</p>
+            {notConnected.map((f) => (
+              <button
+                key={`n${f.key}`}
+                type="button"
+                className="pd-finding is-info"
+                onClick={() => f.screens[0] && focus(f.screens[0])}
+              >
+                <b>{f.name}</b> {t.notConnected}
+              </button>
+            ))}
+            {protoGroups.length === 1
+              ? protoGroups[0]!.items.map(item)
+              : protoGroups.map((g) => (
+                  <details key={`g${g.key}`} className="pd-findings__group">
+                    <summary>
+                      {g.name} <span className="pd-count">{g.items.length}</span>
+                    </summary>
+                    {g.items.map(item)}
+                  </details>
+                ))}
+          </details>
+        )}
         <p className="pd-findings__note">{t.flowsNote}</p>
       </section>,
     );
 
     return () => setInspectorExtra(null);
-  }, [diagram, warnings, notes, issues, problems, flowGraph, findings, t, code, focus, byId, nameOf]);
+  }, [
+    diagram,
+    warnings,
+    notes,
+    issues,
+    problems,
+    flowGraph,
+    findings,
+    protoGroups,
+    notConnected,
+    t,
+    focus,
+    byId,
+    nameOf,
+  ]);
 
   const field = diagram?.fields[0];
   const focusFlow = level === 'feature' && field && field.flows.length > 1 ? flowKey : undefined;

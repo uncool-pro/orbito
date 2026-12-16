@@ -19,11 +19,16 @@
   cursor: default;
   transition: opacity 0.12s;
 }
+/* the whole name in at most two lines: the layout gives a longer name a wider card (nameCard in core) */
 .pd-dg-card > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 .pd-dg-card.is-state,
 .pd-dg-card.is-error {
@@ -244,6 +249,61 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
+}
+/* folded lists: the undrawn links and the click-through checks, one line each until opened */
+.pd-findings__fold,
+.pd-findings__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pd-findings__fold > summary,
+.pd-findings__group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--pd-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pd-findings__fold > summary::-webkit-details-marker,
+.pd-findings__group > summary::-webkit-details-marker {
+  display: none;
+}
+.pd-findings__fold > summary::before,
+.pd-findings__group > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.pd-findings__fold[open] > summary::before,
+.pd-findings__group[open] > summary::before {
+  transform: rotate(45deg);
+}
+.pd-proto > summary {
+  margin: 6px 0 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
+}
+.pd-findings__group {
+  padding-left: 14px;
+}
+.pd-findings__group > summary {
+  color: var(--pd-ink);
+}
+.pd-finding.is-info {
+  border-color: var(--pd-panel-line);
+  background: var(--pd-hover);
+}
+.pd-finding.is-info b {
+  color: var(--pd-ink);
 }
 .pd-findings__note {
   margin: auto 0 0;

@@ -180,6 +180,23 @@ test.describe
       expect(errors).toEqual([]);
     });
 
+    test('lets a screen start a worker from a blob, which reaches no other site', async ({ page }) => {
+      await openBoard(page);
+      // what a chart or map library does: a worker from a blob, which answers, then tries the web
+      const result = await page.evaluate(
+        () =>
+          new Promise<{ answer: string; web: string }>((resolve, reject) => {
+            const code =
+              "onmessage = async () => { let web = 'reached'; try { await fetch('https://example.com/'); } catch { web = 'blocked'; } postMessage({ answer: 'ok', web }); };";
+            const worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+            worker.onmessage = (e) => resolve(e.data);
+            worker.onerror = (e) => reject(new Error(e.message || 'the worker did not start'));
+            worker.postMessage('go');
+          }),
+      );
+      expect(result).toEqual({ answer: 'ok', web: 'blocked' });
+    });
+
     test('shows a change made from outside the container by itself', async ({ page }) => {
       await openBoard(page);
       const screens = readdirSync(join(project, 'screens'), { recursive: true, encoding: 'utf8' }).filter((f) =>

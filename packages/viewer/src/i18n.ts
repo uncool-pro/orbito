@@ -177,6 +177,11 @@ const en = {
   deadEnd: 'dead end: no way forward or back',
   unreachable: 'cannot be reached from the start',
   missingStep: 'flow step with no link between the screens',
+  protoChecks: 'Clicking through',
+  protoNote:
+    'Whether every step can be clicked in the prototype. For whoever wires the links: nothing here changes the diagram.',
+  notConnected: 'is not connected to the app yet: nothing leads to it',
+  otherScreens: 'Other screens',
   flowsNote:
     'Drawn from the links in the screens, so it changes with the mockups. Hover a screen to see its connections, double-click to open it.',
   levels: { atoms: 'Atoms', molecules: 'Molecules', organisms: 'Organisms', templates: 'Templates' },
@@ -309,7 +314,7 @@ const en = {
   diagramToCheck: (n: number) => `${n} to check`,
   diagramClear: 'Matches the screens, reads cleanly',
   // one short line per warning, after the screen's name; the long notes about links left out stay for Claude
-  diagramNotDrawn: (n: number) => `${n === 1 ? '1 link is' : `${n} links are`} not drawn (see npm run check:flows)`,
+  diagramNotDrawn: (n: number) => `${n === 1 ? '1 link is' : `${n} links are`} not drawn: no flow follows them`,
   diagramLine: {
     'missing-screen': 'is not a screen any more',
     'bad-state': 'is a state of a step this feature does not have',
