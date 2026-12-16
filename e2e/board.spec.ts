@@ -602,9 +602,7 @@ test.describe('the flows diagram', () => {
     await expect(page.locator('.pd-dg-legend')).toHaveCount(0);
   });
 
-  test('the checks in the right panel are short: one line when all is well, the rest folded', async ({
-    page,
-  }) => {
+  test('the checks in the right panel are short: one line when all is well, the rest folded', async ({ page }) => {
     await page.goto('/#/flows/plants');
     const checks = page.locator('.pd-findings');
 

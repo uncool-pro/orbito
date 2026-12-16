@@ -247,7 +247,10 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     const flows = page.flows.filter((f) => !flowKey || f.key === flowKey);
     const flowOf = (id: string) =>
       flows.find((f) => f.screens.includes(id)) ?? flows.find((f) => f.states?.some((st) => st.screen === id));
-    const groups = new Map<string, { key: string; name: string; items: { key: string; focus: string; node: ReactNode }[] }>();
+    const groups = new Map<
+      string,
+      { key: string; name: string; items: { key: string; focus: string; node: ReactNode }[] }
+    >();
     const add = (flow: { key: string; name: string } | undefined, key: string, focusOn: string, node: ReactNode) => {
       const k = flow?.key ?? '';
       const group = groups.get(k) ?? { key: k, name: flow?.name ?? t.otherScreens, items: [] };
@@ -256,21 +259,24 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       groups.set(k, group);
     };
 
-    flowGraph.deadEnds.forEach((id) =>
-      add(flowOf(id), `d${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.deadEnd]),
-    );
+    flowGraph.deadEnds.forEach((id) => add(flowOf(id), `d${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.deadEnd]));
     flowGraph.unreachable
       .filter((id) => !flowGraph.deadEnds.includes(id))
       .forEach((id) => add(flowOf(id), `u${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.unreachable]));
     flowGraph.missingSteps.forEach((m) =>
       // an alternative flow through this feature's screens is still named, even on the feature's own view
-      add(page.flows.find((f) => f.key === m.flow), `m${m.flow}${m.from}`, m.from, [
-        <b key="b">
-          {code(m.from)} → {code(m.to)}
-        </b>,
-        ' ',
-        t.missingStep,
-      ]),
+      add(
+        page.flows.find((f) => f.key === m.flow),
+        `m${m.flow}${m.from}`,
+        m.from,
+        [
+          <b key="b">
+            {code(m.from)} → {code(m.to)}
+          </b>,
+          ' ',
+          t.missingStep,
+        ],
+      ),
     );
     const order = new Map(flows.map((f, i) => [f.key, i]));
 
@@ -380,7 +386,21 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     );
 
     return () => setInspectorExtra(null);
-  }, [diagram, warnings, notes, issues, problems, flowGraph, findings, protoGroups, notConnected, t, focus, byId, nameOf]);
+  }, [
+    diagram,
+    warnings,
+    notes,
+    issues,
+    problems,
+    flowGraph,
+    findings,
+    protoGroups,
+    notConnected,
+    t,
+    focus,
+    byId,
+    nameOf,
+  ]);
 
   const field = diagram?.fields[0];
   const focusFlow = level === 'feature' && field && field.flows.length > 1 ? flowKey : undefined;

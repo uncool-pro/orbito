@@ -274,7 +274,7 @@
 }
 .pd-findings__fold > summary::before,
 .pd-findings__group > summary::before {
-  content: '';
+  content: "";
   flex: none;
   width: 6px;
   height: 6px;

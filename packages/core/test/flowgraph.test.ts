@@ -73,7 +73,10 @@ describe('computeFlowGraph', () => {
   it('shows a flow nothing leads to as not connected, not as screens nobody can reach, and still checks its steps', () => {
     const more = new Map([...screens, ['pin-1', scr('pin-1')], ['pin-2', scr('pin-2')], ['pin-3', scr('pin-3')]]);
     const own: LinkMap = { ...links, 'pin-1': [], 'pin-2': [to('pin-3')], 'pin-3': [to('pin-2')] };
-    const apart = [...flows, { key: 'E', name: 'pin errors', path: 'negative' as const, screens: ['pin-1', 'pin-2', 'pin-3'] }];
+    const apart = [
+      ...flows,
+      { key: 'E', name: 'pin errors', path: 'negative' as const, screens: ['pin-1', 'pin-2', 'pin-3'] },
+    ];
     const r = computeFlowGraph({
       scope: [...ids, 'pin-1', 'pin-2', 'pin-3'],
       flows: apart,
