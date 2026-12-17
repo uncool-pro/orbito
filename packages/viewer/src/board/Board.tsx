@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-import { flowStatusId, linkSources, statusOf } from '@uncool-pro/orbito-core';
+import { flowStatusId, linkSources, STAGES, STATUSES, statusOf } from '@uncool-pro/orbito-core';
 import type { BoardLayout, Card, Page } from '@uncool-pro/orbito-core';
 
-import { setInspectorExtra, useShell } from '../app/shell/state';
+import { setInspectorExtra, useSeat, useShell } from '../app/shell/state';
+import { useStageLabel } from '../app/StatusChip';
 
 import { useViewer } from '../app/context';
 import { useT } from '../i18n';
@@ -20,6 +21,7 @@ import { ChangesBar } from './ChangesBar';
 import { useBoardHover } from './hover';
 import { useBoardCamera } from './useBoardCamera';
 import { useBoardSelection } from './useBoardSelection';
+import { pillsRoom } from './pillRoom';
 import { cardUi } from './view';
 
 /**
@@ -47,6 +49,13 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const ui = useMemo(() => cardUi(changes, changeView, inView), [changes, changeView, inView]);
   // a feature a change touches keeps the room for its interface in Approved too: the switch never moves a field
   const room = useCallback((id: string) => changes.touching(id).length > 0, [changes]);
+  // the room beside each feature's name card for the pills the team turned on: a narrow feature widens its field
+  const { stages } = useSeat();
+  const stageLabel = useStageLabel();
+  const headBeside = pillsRoom(measure, [
+    team.workStatus ? [t.noStatus, ...STATUSES.map((s) => t.statusLabels[s])] : [],
+    team.handoverStages && stages ? [t.noStage, ...STAGES.map(stageLabel)] : [],
+  ]);
   // the board is the flows diagram drawn with live screens: one field per feature, the same engine as the Flows view.
   // Until the probe has found the links the cards stand in their places without arrows
   const layout: BoardLayout = useMemo(
@@ -63,8 +72,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
         measure,
         ui,
         room,
+        headBeside,
       }),
-    [project, viewPage, flowKey, byId, viewLinks, shared, measure, ui, room],
+    [project, viewPage, flowKey, byId, viewLinks, shared, measure, ui, room, headBeside],
   );
 
   const root = useRef<HTMLDivElement>(null);

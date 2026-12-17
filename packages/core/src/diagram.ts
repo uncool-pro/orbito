@@ -133,6 +133,11 @@ export type DiagramCards = {
   space?: Partial<DiagramSpace>;
   /** `all`: every arrow carries its label, on a page too (the board). By default a page labels only the ways between features. */
   labels?: 'all';
+  /**
+   * Room in px kept beside every feature's name card for what the view draws there (the board's work status and
+   * handover stage): a field is never narrower than its name card and this, so they are never squeezed. Nothing: 0.
+   */
+  headBeside?: number;
 };
 
 export type DiagramWarning = {
@@ -291,6 +296,7 @@ export const buildDiagram = (input: DiagramInput, options: DiagramOptions): Diag
     measure: input.measure ?? estimate,
     S,
     allLabels: cards?.labels === 'all',
+    headBeside: Math.max(0, cards?.headBeside ?? 0),
   };
   /** A screen's card with the room around it for its interface. */
   const boxOf = (screen: string): Size => {
