@@ -57,8 +57,7 @@ export const parseColour = (value: string): Rgba | null => {
   return [Number(fn[1]), Number(fn[2]), Number(fn[3]), Math.round(alpha * 100) / 100];
 };
 
-const sameColour = (a: Rgba, b: Rgba) =>
-  a.every((x, i) => Math.abs(x - (b[i] as number)) <= (i === 3 ? 0.02 : 1));
+const sameColour = (a: Rgba, b: Rgba) => a.every((x, i) => Math.abs(x - (b[i] as number)) <= (i === 3 ? 0.02 : 1));
 
 /** A length in px from `12px` or `0.75rem` (16 px to the rem); null for anything else. */
 export const parsePx = (value: string): number | null => {
@@ -98,9 +97,9 @@ export type TokenIndex = {
  * token, `var(--color-green-600)`, is what that one holds); without it a token is taken as written.
  */
 export const tokenIndex = (tokens: Record<string, Token[]>, resolved?: (name: string) => string): TokenIndex => {
-  const valueOf = (t: Token) => (resolved?.(t.name) || t.value).trim();
+  const tokenValue = (t: Token) => (resolved?.(t.name) || t.value).trim();
   const colours = (tokens.color ?? []).flatMap((t) => {
-    const c = parseColour(valueOf(t));
+    const c = parseColour(tokenValue(t));
 
     return c ? [{ name: t.name, c }] : [];
   });
@@ -108,7 +107,7 @@ export const tokenIndex = (tokens: Record<string, Token[]>, resolved?: (name: st
     const m = new Map<number, string>();
 
     for (const t of tokens[group] ?? []) {
-      const n = parsePx(valueOf(t));
+      const n = parsePx(tokenValue(t));
 
       if (n !== null && !m.has(n)) m.set(n, t.name);
     }
@@ -130,7 +129,7 @@ export const tokenIndex = (tokens: Record<string, Token[]>, resolved?: (name: st
 
     return [{ name: t.name, size, lh, weight }];
   });
-  const shadows = (tokens.shadow ?? []).map((t) => ({ name: t.name, v: valueOf(t).replace(/\s+/g, ' ') }));
+  const shadows = (tokens.shadow ?? []).map((t) => ({ name: t.name, v: tokenValue(t).replace(/\s+/g, ' ') }));
 
   return {
     colour: (value) => {
@@ -162,8 +161,7 @@ const sides = (label: string, values: number[], tokens: TokenIndex): InspectLine
   if (values.every((v) => v === 0)) return [];
   const names = values.map((v) => (v === 0 ? undefined : tokens.space(v)));
 
-  if (values.every((v) => v === values[0]))
-    return [{ label, value: `${px(values[0] as number)}`, token: names[0] }];
+  if (values.every((v) => v === values[0])) return [{ label, value: `${px(values[0] as number)}`, token: names[0] }];
   const value = values.map(px).join(' · ');
   const token = names.some(Boolean) ? names.map((n, i) => n ?? px(values[i] as number)).join(' · ') : undefined;
 
@@ -189,7 +187,9 @@ export const inspectLines = (s: Computed, tokens: TokenIndex): InspectLine[] => 
         : {
             label: 'gap',
             value: gaps.map(px).join(' · '),
-            token: gaps.some((g) => tokens.space(g)) ? gaps.map((g) => tokens.space(g) ?? px(g)).join(' · ') : undefined,
+            token: gaps.some((g) => tokens.space(g))
+              ? gaps.map((g) => tokens.space(g) ?? px(g)).join(' · ')
+              : undefined,
           },
     );
   const corner = s.borderRadius.split(' ')[0] ?? '';

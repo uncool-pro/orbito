@@ -120,7 +120,8 @@ const en = {
   dsbState: 'State',
   dsbHowToUse: 'How to use',
   dsbSet: (name: string) => `${name}: every variant in every state`,
-  dsbNotes: (n: number) => (n === 1 ? '1 note from the design-system check' : `${n} notes from the design-system check`),
+  dsbNotes: (n: number) =>
+    n === 1 ? '1 note from the design-system check' : `${n} notes from the design-system check`,
   dsbPickedHint: 'Hover another part to see the distance. Esc lets go.',
   dsbPanelHint:
     'Click any part of a component on the board: its size, padding, corners, colours and type show here, named by their tokens. Hold Alt (Option) to measure.',

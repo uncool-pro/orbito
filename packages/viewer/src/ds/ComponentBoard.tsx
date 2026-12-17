@@ -74,7 +74,11 @@ export const ComponentBoard = ({
   const fit = useCallback((): Camera => {
     const box = content.current;
 
-    return fitIn({ x: 0, y: 0, w: box?.offsetWidth ?? 1, h: box?.offsetHeight ?? 1 }, freeArea(root.current), FIT_MAX_K);
+    return fitIn(
+      { x: 0, y: 0, w: box?.offsetWidth ?? 1, h: box?.offsetHeight ?? 1 },
+      freeArea(root.current),
+      FIT_MAX_K,
+    );
   }, []);
   /** The first view: the whole board when it is readable, else its top left corner at a readable size. */
   const opening = useCallback((): Camera => {
@@ -148,7 +152,6 @@ export const ComponentBoard = ({
   }, [canvas, fit, opening]);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the board is a canvas the pointer works on; its keys are listened to on the window
     <div ref={root} className="pd-dsb">
       <div ref={dots} className="pd-dots" aria-hidden="true" />
       <div ref={world} className="pd-dsb__world">
@@ -432,15 +435,7 @@ const Cell = ({ name, variant, state, v }: { name: string; variant: string; stat
   </div>
 );
 
-const Row = ({
-  name,
-  row,
-  states,
-}: {
-  name: string;
-  row: VariantGrid<Variant>['rows'][number];
-  states: string[];
-}) => (
+const Row = ({ name, row, states }: { name: string; row: VariantGrid<Variant>['rows'][number]; states: string[] }) => (
   <>
     <span className="pd-dsb__row">
       <b>{row.name}</b>

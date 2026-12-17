@@ -83,7 +83,16 @@ describe('inspecting an element of a component', () => {
   });
 
   test('says only what the element has, and shows a value no token holds as it is', () => {
-    const lines = inspectLines(computed({ paddingTop: '8px', paddingRight: '8px', paddingBottom: '8px', paddingLeft: '8px', color: 'rgb(1, 2, 3)' }), index);
+    const lines = inspectLines(
+      computed({
+        paddingTop: '8px',
+        paddingRight: '8px',
+        paddingBottom: '8px',
+        paddingLeft: '8px',
+        color: 'rgb(1, 2, 3)',
+      }),
+      index,
+    );
 
     expect(lines.map((l) => l.label)).toEqual(['size', 'padding', 'text', 'type']);
     expect(lines[1]).toEqual({ label: 'padding', value: '8', token: 'space-2' });
@@ -93,7 +102,11 @@ describe('inspecting an element of a component', () => {
   test('reads the gap the children run along, both of a grid, and a round corner in %', () => {
     const gap = (over: Partial<Computed>) => inspectLines(computed(over), index).find((l) => l.label === 'gap');
 
-    expect(gap({ display: 'flex', columnGap: '8px', rowGap: '24px' })).toEqual({ label: 'gap', value: '8', token: 'space-2' });
+    expect(gap({ display: 'flex', columnGap: '8px', rowGap: '24px' })).toEqual({
+      label: 'gap',
+      value: '8',
+      token: 'space-2',
+    });
     expect(gap({ display: 'flex', flexDirection: 'column', columnGap: '8px', rowGap: '24px' })?.token).toBe('space-6');
     expect(gap({ display: 'grid', columnGap: '8px', rowGap: '24px' })).toEqual({
       label: 'gap',
@@ -117,7 +130,10 @@ describe('inspecting an element of a component', () => {
   test('keeps the opacity of a colour and of the element', () => {
     expect(showColour('rgba(0, 0, 0, 0.5)')).toBe('#000000 · 50%');
     expect(index.colour('rgba(0, 0, 0, 0.5)')).toBe('color-veil');
-    const lines = inspectLines(computed({ opacity: '0.4', borderWidth: '1px', borderColor: 'rgba(0, 0, 0, 0)' }), index);
+    const lines = inspectLines(
+      computed({ opacity: '0.4', borderWidth: '1px', borderColor: 'rgba(0, 0, 0, 0)' }),
+      index,
+    );
 
     // a border nobody can see is not a border
     expect(lines.map((l) => l.label)).toEqual(['size', 'text', 'type', 'opacity']);
@@ -138,7 +154,13 @@ describe('the pages of the catalog', () => {
 
   test('foundations first in a designer’s order, then the components by name, the templates apart', () => {
     const pages = catalogPages(
-      [c('Toggle', 'atoms'), c('Card', 'organisms'), c('Screen', 'templates'), c('Avatar', 'atoms'), c('Field', 'molecules')],
+      [
+        c('Toggle', 'atoms'),
+        c('Card', 'organisms'),
+        c('Screen', 'templates'),
+        c('Avatar', 'atoms'),
+        c('Field', 'molecules'),
+      ],
       ['motion', 'space', 'color', 'brand', 'type'],
     );
 

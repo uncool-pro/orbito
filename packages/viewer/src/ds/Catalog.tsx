@@ -39,7 +39,12 @@ export const Catalog = ({ section }: { section?: string }) => {
     // a component is a board of its own, not a page that scrolls
     if (c)
       return (
-        <ComponentBoard key={c.name} c={c} docs={ds.docs.find((d) => d.component === c.name)} issues={issuesOf(c.name)} />
+        <ComponentBoard
+          key={c.name}
+          c={c}
+          docs={ds.docs.find((d) => d.component === c.name)}
+          issues={issuesOf(c.name)}
+        />
       );
     content = <p>{t.notFound}</p>;
   }

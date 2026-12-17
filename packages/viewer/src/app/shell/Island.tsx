@@ -250,11 +250,11 @@ export const Island = ({
     mode === 'ds'
       ? { href: canvasHash(to, 'page' in back ? back.page : undefined, 'flow' in back ? back.flow : undefined) }
       : shown
-      ? {
-          href: canvasFromScreen(to, page, shown, parseRoute(lastCanvasHash())),
-          onClick: () => focusOnArrival(shown, select),
-        }
-      : { href: canvasHash(to, page?.key, flow?.key) };
+        ? {
+            href: canvasFromScreen(to, page, shown, parseRoute(lastCanvasHash())),
+            onClick: () => focusOnArrival(shown, select),
+          }
+        : { href: canvasHash(to, page?.key, flow?.key) };
 
   return (
     <div className="pd-island" data-pd-ui role="toolbar" aria-label={t.views}>

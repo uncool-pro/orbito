@@ -73,7 +73,12 @@ test.describe('design-system catalog', () => {
       'Filled',
     ]);
     await expect(board.locator('.pd-dsb__col')).toHaveText(['Default', 'Empty', 'Focused', 'Filled']);
-    await expect(board.locator('.pd-dsb__grid .pd-dsb__row')).toHaveText([/Plain/, /Opens a picker/, /With hint/, /Error/]);
+    await expect(board.locator('.pd-dsb__grid .pd-dsb__row')).toHaveText([
+      /Plain/,
+      /Opens a picker/,
+      /With hint/,
+      /Error/,
+    ]);
     expect(await board.locator('.pd-dsb__cell [data-pd-content]').count()).toBeGreaterThanOrEqual(6);
     await expect(board.locator('.pd-dsb__guide.is-do')).toHaveCount(3);
     await expect(board.locator('.pd-dsb__guide.is-dont')).toHaveCount(2);
@@ -88,10 +93,40 @@ test.describe('design-system catalog', () => {
     const live = page.locator('.pd-dsb__cell[data-variant="Opens a picker"] .pd-dsb__live').first();
 
     await expect(live).toBeVisible();
-    const box = (await live.boundingBox())!;
+    // it opens at a readable size, so part of the set can sit under the right panel: fit the whole component first,
+    // then wait until the camera has stopped and the middle of the field is really the field (not a panel over it).
+    // Shift+1 again while it is not: on a cold start the key can come before the board listens to it.
+    let box = (await live.boundingBox())!;
+    let stillFor = 0;
+
+    await page.keyboard.press('Shift+Digit1');
+    await expect
+      .poll(
+        async () => {
+          const now = (await live.boundingBox())!;
+          const still =
+            Math.abs(now.x - box.x) < 0.5 && Math.abs(now.y - box.y) < 0.5 && Math.abs(now.width - box.width) < 0.5;
+          const onIt = await live.evaluate(
+            (el, [x, y]) => {
+              const hit = document.elementFromPoint(x, y)?.closest('[data-pd-dscell]');
+
+              return hit === el.closest('[data-pd-dscell]');
+            },
+            [now.x + now.width / 2, now.y + now.height / 2] as const,
+          );
+
+          if (!onIt && still) await page.keyboard.press('Shift+Digit1');
+          stillFor = still && onIt ? stillFor + 1 : 0;
+          box = now;
+
+          return stillFor >= 3;
+        },
+        { intervals: [100] },
+      )
+      .toBe(true);
 
     // a real click in the middle of the field (the component is inert: the click inspects, it presses nothing)
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.75);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     const panel = page.locator('.pd-dsb-panel');
 
     await expect(panel.locator('h4')).toHaveText('Inspect');
