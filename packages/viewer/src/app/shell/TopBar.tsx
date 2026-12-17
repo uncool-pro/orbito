@@ -15,7 +15,17 @@ import { useShell } from './state';
 import { isPage, pageOfScreen } from './common';
 import { Icon } from '../icons';
 
-export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey?: string }) => {
+export const TopBar = ({
+  mode,
+  page,
+  flowKey,
+  dsSection,
+}: {
+  mode: Mode;
+  page?: Page;
+  flowKey?: string;
+  dsSection?: string;
+}) => {
   const { project, problems, ds, team } = useViewer();
   const { togglePanel } = useShell();
   const t = useT();
@@ -75,7 +85,7 @@ export const TopBar = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowK
       <a className={`pd-health-pill${issues ? ' is-warn' : ''}`} href={dsHash('health')} title={t.health}>
         {issues ? `${issues} ${t.issuesShort}` : `✓ ${t.health}`}
       </a>
-      {!isPage(mode) && (
+      {!isPage(mode, dsSection) && (
         <button
           type="button"
           className="pd-iconbtn"

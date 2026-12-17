@@ -6,7 +6,12 @@ import type { Page, Project } from '@uncool-pro/orbito-core';
 import type { Mode } from '../routes';
 
 /** Modes that are full pages of their own: no canvas island, no screen inspector. */
-export const isPage = (mode: Mode) => mode === 'ds' || mode === 'satellites' || mode === 'settings';
+/** A component of the design system is a board (it pans, zooms and has the right panel); the rest of the catalog is a page. */
+export const isDsBoard = (section?: string) => !!section && section !== 'health' && !section.startsWith('tokens/');
+
+/** A view that is a page to read (no canvas, no right panel, no island), not a board to move around. */
+export const isPage = (mode: Mode, dsSection?: string) =>
+  (mode === 'ds' && !isDsBoard(dsSection)) || mode === 'satellites' || mode === 'settings';
 
 /** The page a screen belongs to: the first page with a flow (or a version) that lists it. */
 export const pageOfScreen = (project: Project<ComponentType>, id: string): Page | undefined =>

@@ -16,6 +16,7 @@ import { Island } from './Island';
 import { Welcome } from '../Welcome';
 import { CommentBubble } from '../Comments';
 import { Icon } from '../icons';
+import { useViewer } from '../context';
 import { isHideUiKey, popoverOwnsKeys } from './panels';
 
 /** `nothingToZoom`: the view has no canvas or screen to zoom (an address of a screen that does not exist). */
@@ -36,11 +37,14 @@ type ShellProps = {
 export const Shell = ({ mode, page, flowKey, dsSection, nothingToZoom, children }: ShellProps) => {
   const { drawerOpen, inspectorOpen, selected, codeWidth, toggleBothPanels } = useShell();
   const seat = useSeat();
+  const { ds } = useViewer();
+  // only a component the design system has is a board: a stale address is the catalog's "not found" page, with its way back
+  const board = ds.report.components.some((c) => c.name === dsSection) ? dsSection : undefined;
 
   // Ctrl+\ (Cmd+\) hides and shows both side panels in the board, the flows and the prototype, like Figma's Show/Hide UI.
   // Not while typing, and not while a dialog or a menu has the keyboard. No delay, no animation: the classes change at once.
   useEffect(() => {
-    if (isPage(mode)) return;
+    if (isPage(mode, board)) return;
     const onKey = (e: KeyboardEvent) => {
       if (!isHideUiKey(e) || isTextField(e.target) || popoverOwnsKeys(e.target)) return;
       e.preventDefault();
@@ -50,26 +54,26 @@ export const Shell = ({ mode, page, flowKey, dsSection, nothingToZoom, children 
     window.addEventListener('keydown', onKey);
 
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, toggleBothPanels]);
+  }, [mode, board, toggleBothPanels]);
   // when the seat puts code in the right panel, it is as wide as the person dragged it
-  const wide = seat.inspector === 'code' && selected && !isPage(mode);
+  const wide = seat.inspector === 'code' && selected && !isPage(mode, board) && mode !== 'ds';
   const width = wide ? ({ '--pd-insp-w': `${codeWidth}px` } as CSSProperties) : undefined;
 
   return (
     <div
-      className={`pd-shell${drawerOpen ? '' : ' no-drawer'}${inspectorOpen && !isPage(mode) ? '' : ' no-inspector'}`}
+      className={`pd-shell${drawerOpen ? '' : ' no-drawer'}${inspectorOpen && !isPage(mode, board) ? '' : ' no-inspector'}`}
       style={width}
     >
-      <TopBar mode={mode} page={page} flowKey={flowKey} />
+      <TopBar mode={mode} page={page} flowKey={flowKey} dsSection={board} />
       <Welcome />
       <CommentBubble />
       {drawerOpen && <Drawer mode={mode} page={page} flowKey={flowKey} dsSection={dsSection} />}
       <main className="pd-main">
-        {isPage(mode) && mode !== 'settings' && <BackBar />}
+        {isPage(mode, board) && mode !== 'settings' && <BackBar />}
         {children}
-        {!isPage(mode) && <Island mode={mode} page={page} flowKey={flowKey} canZoom={!nothingToZoom} />}
+        {!isPage(mode, board) && <Island mode={mode} page={page} flowKey={flowKey} canZoom={!nothingToZoom} />}
       </main>
-      {inspectorOpen && !isPage(mode) && <Inspector mode={mode} page={page} flowKey={flowKey} />}
+      {inspectorOpen && !isPage(mode, board) && <Inspector mode={mode} page={page} flowKey={flowKey} />}
     </div>
   );
 };

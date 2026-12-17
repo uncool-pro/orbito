@@ -59,8 +59,8 @@ export const distances = (a: Box, b: Box): Line[] => {
   return out;
 };
 
-/** The deepest element of `root` under the point, the last painted one winning; for screens on the board, which are inert to the pointer. */
-const deepestAt = (root: Element, x: number, y: number): Element | null => {
+/** The deepest element of `root` under the point, the last painted one winning; for screens on the board and components in the catalog, which are inert to the pointer. */
+export const deepestAt = (root: Element, x: number, y: number): Element | null => {
   let found: Element | null = null;
   const walk = (el: Element) => {
     for (const c of el.children) {
@@ -80,7 +80,7 @@ const deepestAt = (root: Element, x: number, y: number): Element | null => {
 
 /** How much a screen is scaled on the page (a page zoomed out in the prototype, a card on the board): drawn width over its own. */
 const scaleOf = (el: Element) => {
-  const screen = el.closest<HTMLElement>('.pd-card__inner, .pd-stage__frame');
+  const screen = el.closest<HTMLElement>('.pd-card__inner, .pd-stage__frame, .pd-dsb__live');
 
   return screen?.offsetWidth ? screen.getBoundingClientRect().width / screen.offsetWidth : 1;
 };
@@ -105,22 +105,9 @@ export const useMeasureOn = (): boolean => {
  * still selects the screen.
  */
 export const Measure = ({ host, on }: { host: RefObject<HTMLElement | null>; on: 'prototype' | 'board' }) => {
-  const { ds } = useViewer();
   const [hovered, setHovered] = useState<Element | null>(null);
   const [picked, setPicked] = useState<Element | null>(null);
   const [, redraw] = useState(0);
-  const layer = useRef<SVGSVGElement>(null);
-  const spacing = useMemo(() => {
-    const byPx = new Map<number, string>();
-
-    for (const tk of ds.report.tokens.space ?? []) {
-      const m = /^(-?[\d.]+)(px|rem)$/.exec(tk.value.trim());
-
-      if (m) byPx.set(Math.round(Number(m[1]) * (m[2] === 'rem' ? 16 : 1)), tk.name);
-    }
-
-    return byPx;
-  }, [ds]);
 
   useEffect(() => {
     const el = host.current;
@@ -194,6 +181,34 @@ export const Measure = ({ host, on }: { host: RefObject<HTMLElement | null>; on:
     };
   }, [host, on]);
 
+  return <MeasureLayer hovered={hovered} picked={picked} />;
+};
+
+/** The spacing tokens by their size in px: a distance that equals one is named by it. */
+const useSpacing = () => {
+  const { ds } = useViewer();
+
+  return useMemo(() => {
+    const byPx = new Map<number, string>();
+
+    for (const tk of ds.report.tokens.space ?? []) {
+      const m = /^(-?[\d.]+)(px|rem)$/.exec(tk.value.trim());
+
+      if (m) byPx.set(Math.round(Number(m[1]) * (m[2] === 'rem' ? 16 : 1)), tk.name);
+    }
+
+    return byPx;
+  }, [ds]);
+};
+
+/**
+ * What measuring draws over the view: the hovered element with its size, and its distances to the picked element (or,
+ * with none picked, to the element around it), in the design's own pixels. Shared by the prototype, the board and the
+ * catalog, which each decide what is hovered and picked. It stays mounted, so the layer knows where it is.
+ */
+export const MeasureLayer = ({ hovered, picked }: { hovered: Element | null; picked: Element | null }) => {
+  const spacing = useSpacing();
+  const layer = useRef<SVGSVGElement>(null);
   const origin = layer.current?.getBoundingClientRect();
 
   if (!origin || !hovered) return <svg ref={layer} className="pd-measure" aria-hidden="true" />;

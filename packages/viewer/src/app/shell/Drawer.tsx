@@ -12,7 +12,7 @@ import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, pickScree
 import type { Mode } from '../routes';
 import { useShell } from './state';
 import { Icon } from '../icons';
-import { CATALOG_LEVELS } from '../../ds/model';
+import { catalogPages } from '../../ds/model';
 
 /** The two tabs are the two places of the tool: the project (board, flows, prototype) and the design-system catalog. A tab
  * opens its place, not only its tree: Design system opens the catalog, Project leads back to the board or flows you left. */
@@ -329,6 +329,10 @@ const DsTree = ({ section }: { section?: string }) => {
   const t = useT();
   const { report } = ds;
   const issuesOf = (name: string) => report.issues.some((i) => i.component === name && i.severity !== 'info');
+  const pages = catalogPages(
+    report.components,
+    Object.keys(report.tokens).filter((g) => report.tokens[g]?.length),
+  );
 
   return (
     <nav className="pd-tree" aria-label={t.designSystem}>
@@ -343,12 +347,21 @@ const DsTree = ({ section }: { section?: string }) => {
           <span className="pd-count is-ok">✓</span>
         )}
       </a>
-      {CATALOG_LEVELS.map((level) => {
-        const list = report.components.filter((c) => c.level === level);
-
-        return list.length ? (
-          <div key={level}>
-            <h4>{t.levels[level]}</h4>
+      <h4>{t.foundations}</h4>
+      {pages.foundations.map((g) => (
+        <a key={g} className={`pd-tree__item${section === `tokens/${g}` ? ' is-on' : ''}`} href={dsHash(`tokens/${g}`)}>
+          {t.groups[g] ?? g} <small>{report.tokens[g]?.length}</small>
+        </a>
+      ))}
+      {(
+        [
+          [t.components, pages.components],
+          [t.templates, pages.templates],
+        ] as const
+      ).map(([heading, list]) =>
+        list.length ? (
+          <div key={heading}>
+            <h4>{heading}</h4>
             {list.map((c) => (
               <a key={c.name} className={`pd-tree__item${section === c.name ? ' is-on' : ''}`} href={dsHash(c.name)}>
                 {c.name}
@@ -356,14 +369,8 @@ const DsTree = ({ section }: { section?: string }) => {
               </a>
             ))}
           </div>
-        ) : null;
-      })}
-      <h4>{t.foundations}</h4>
-      {Object.keys(report.tokens).map((g) => (
-        <a key={g} className={`pd-tree__item${section === `tokens/${g}` ? ' is-on' : ''}`} href={dsHash(`tokens/${g}`)}>
-          {t.groups[g] ?? g} <small>{report.tokens[g]?.length}</small>
-        </a>
-      ))}
+        ) : null,
+      )}
     </nav>
   );
 };

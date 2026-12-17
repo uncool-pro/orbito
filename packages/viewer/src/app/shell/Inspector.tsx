@@ -41,6 +41,14 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
   const s = selected ? screens.get(selected) : undefined;
   const feature = featureOf(page, flowKey, s?.id);
 
+  // a component of the design system: the catalog's board says what is picked (a screen selected on the board is not it)
+  if (mode === 'ds')
+    return (
+      <aside className="pd-inspector" data-pd-ui aria-label={t.details}>
+        {extra}
+      </aside>
+    );
+
   if (s && seat.inspector === 'code')
     return (
       <aside className="pd-inspector pd-inspector--code" data-pd-ui aria-label={t.code}>
