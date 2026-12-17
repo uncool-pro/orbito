@@ -427,6 +427,7 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     byId,
     nameOf,
     plain,
+    page.key,
     page.name,
     page.flows,
     flowKey,

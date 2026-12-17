@@ -9,7 +9,5 @@ export type NoteSection = { heading: string; lines: string[] };
 export const notesText = (title: string, sections: NoteSection[]): string =>
   [
     title,
-    ...sections
-      .filter((s) => s.lines.length)
-      .flatMap((s) => ['', `${s.heading}:`, ...s.lines.map((l) => `- ${l}`)]),
+    ...sections.filter((s) => s.lines.length).flatMap((s) => ['', `${s.heading}:`, ...s.lines.map((l) => `- ${l}`)]),
   ].join('\n');

@@ -380,7 +380,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 8px;
-  font: 12px/1.4 var(--pd-mono);
+  font: 12px / 1.4 var(--pd-mono);
   color: var(--pd-ink);
   background: var(--pd-hover);
   border: 1px solid var(--pd-panel-line);
