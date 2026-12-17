@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type MouseEvent, type ReactNode, useRef, useState } from 'react';
 import { useT } from '../../i18n';
 import { Icon } from '../icons';
 
@@ -23,14 +23,18 @@ export const AiNotes = ({
   const t = useT();
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   const [manual, setManual] = useState('');
+  const fold = useRef<HTMLDetailsElement>(null);
 
   if (count === 0) return null;
 
-  const copy = () => {
+  const copy = (e: MouseEvent) => {
+    // a button in the summary: copying never opens or closes the fold
+    e.preventDefault();
     const value = text();
     const failed = () => {
       setManual(value);
       setCopied('no');
+      if (fold.current) fold.current.open = true;
     };
 
     // the Clipboard API first; a browser that refuses it (no permission, an embedded view) still copies a selection
@@ -41,22 +45,22 @@ export const AiNotes = ({
   };
 
   return (
-    <details className="pd-ainotes" data-pd-ui>
+    <details ref={fold} className="pd-ainotes" data-pd-ui>
       <summary>
         {t.aiNotes} <span className={`pd-count${broken ? ' is-error' : ''}`}>{count}</span>
+        <button type="button" className="pd-ainotes__copy" onClick={copy} title={t.aiNotesCopyTip}>
+          <Icon name={copied === 'yes' ? 'check' : 'copy'} size={12} />
+          {copied === 'yes' ? t.aiNotesCopied : copied === 'no' ? t.aiNotesCopyFailed : t.aiNotesCopy}
+        </button>
       </summary>
       <p className="pd-muted">{t.aiNotesNote}</p>
-      <button type="button" className="pd-ainotes__copy" onClick={copy}>
-        <Icon name={copied === 'yes' ? 'check' : 'copy'} size={14} />
-        {copied === 'yes' ? t.aiNotesCopied : copied === 'no' ? t.aiNotesCopyFailed : t.aiNotesCopy}
-      </button>
       {copied === 'no' && (
         <textarea
           className="pd-ainotes__manual"
           readOnly
           rows={6}
           value={manual}
-          aria-label={t.aiNotesCopy}
+          aria-label={t.aiNotesCopyTip}
           ref={(el) => el?.select()}
         />
       )}

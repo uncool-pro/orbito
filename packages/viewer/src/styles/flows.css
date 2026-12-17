@@ -199,16 +199,27 @@
   font-size: 13px;
   color: var(--pd-ink);
 }
+/* one note for the AI: a light row the full width of the panel, a click shows its screen */
 .pd-finding {
+  margin: 0;
   text-align: left;
   font: inherit;
-  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 5px 8px;
+  border: 0;
   border-radius: var(--pd-r-sm);
-  border: 1px solid var(--pd-panel-line);
-  background: var(--pd-hover);
+  background: none;
   color: var(--pd-ink);
+}
+button.pd-finding {
   cursor: pointer;
-  line-height: 1.4;
+}
+button.pd-finding:hover {
+  background: var(--pd-hover);
+}
+.pd-finding b {
+  font-weight: 600;
 }
 /* long names and messages wrap inside the panel, they never run past it */
 .pd-finding,
@@ -220,43 +231,6 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-}
-/* the groups inside the notes for the AI, one line each until opened */
-.pd-findings__group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.pd-findings__group > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  list-style: none;
-  color: var(--pd-muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.pd-findings__group > summary::-webkit-details-marker {
-  display: none;
-}
-.pd-findings__group > summary::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(-45deg);
-}
-.pd-findings__group[open] > summary::before {
-  transform: rotate(45deg);
-}
-.pd-findings__group {
-  padding-left: 14px;
-}
-.pd-findings__group > summary {
-  color: var(--pd-ink);
 }
 .pd-findings__note {
   margin: 0;

@@ -176,8 +176,6 @@ const en = {
   unreachable: 'cannot be reached from the start',
   missingStep: 'flow step with no link between the screens',
   protoChecks: 'Clicking through',
-  protoNote:
-    'Whether every step can be clicked in the prototype. For whoever wires the links: nothing here changes the diagram.',
   notConnected: 'is not connected to the app yet: nothing leads to it',
   otherScreens: 'Other screens',
   flowsNote:
@@ -408,10 +406,11 @@ const en = {
   queueDs: (n: number) => (n === 1 ? '1 design-system issue' : `${n} design-system issues`),
   // what Orbito found for the person's AI to fix in the files: folded at the bottom of a panel, copied as plain text
   aiNotes: 'Notes for your AI',
-  aiNotesNote: 'What your AI fixes in the files. Nothing here needs your decision: copy it and paste it to your AI.',
-  aiNotesCopy: 'Copy for your AI',
+  aiNotesNote: 'Fixes your AI makes in the files, nothing for you to decide. Copy them and paste them to your AI.',
+  aiNotesCopy: 'Copy',
+  aiNotesCopyTip: 'Copy these notes as plain text, to paste to your AI',
   aiNotesCopied: 'Copied',
-  aiNotesCopyFailed: 'Could not copy: the text is below, selected',
+  aiNotesCopyFailed: 'Copy it below',
   aiNotesTitle: (where: string) => `Orbito notes for ${where}`,
   aiNotesDiagram: 'The diagram',
   aiNotesNotDrawn: 'Links the diagram does not draw (fine, unless a flow should follow them)',
