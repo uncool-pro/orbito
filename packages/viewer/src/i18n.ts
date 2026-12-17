@@ -107,7 +107,7 @@ const en = {
   noDocs: (name: string) => `${name} has no docs yet. Add ${name}.docs.tsx next to the component.`,
   noUsage: 'No usage note — say where this token goes.',
   dsIntro:
-    'The single reference for how screens are built: tokens hold every value, components are built level by level (atoms → molecules → organisms), and screens use only these components.',
+    'The single reference for how screens are built: the components, biggest first, each made of the smaller ones below it, then the foundations that hold every value. Screens use only these components.',
   tokenIntro:
     'Every value in the product comes from a token. The usage note says when to use it; text colours show their contrast on the backgrounds they are used on.',
   allRulesPass: 'All design-system rules pass.',
@@ -115,7 +115,6 @@ const en = {
   checkHint: 'Same check in the terminal: npm run check:ds',
   builtWith: 'Built with',
   variantsStates: 'Variants × states',
-  components: 'Components',
   variantsCount: (n: number) => (n === 1 ? '1 variant' : `${n} variants`),
   stylesCount: (n: number) => (n === 1 ? '1 style' : `${n} styles`),
   showVariant: 'Show variant',
@@ -173,7 +172,6 @@ const en = {
   zoomIn: 'Zoom in',
   flows: 'Flows',
   start: 'start',
-  noFindings: 'No dead ends, every screen can be reached and every flow step has a link.',
   deadEnd: 'dead end: no way forward or back',
   unreachable: 'cannot be reached from the start',
   missingStep: 'flow step with no link between the screens',
@@ -310,9 +308,6 @@ const en = {
   byItself: (seconds?: number) =>
     seconds ? `Goes on by itself after ${seconds} s` : 'Goes on by itself after a moment',
   openFeature: 'Open this feature',
-  diagramChecks: 'Diagram checks',
-  diagramToCheck: (n: number) => `${n} to check`,
-  diagramClear: 'Matches the screens, reads cleanly',
   // one short line per warning, after the screen's name; the long notes about links left out stay for Claude
   diagramNotDrawn: (n: number) => `${n === 1 ? '1 link is' : `${n} links are`} not drawn: no flow follows them`,
   diagramLine: {
@@ -411,6 +406,15 @@ const en = {
   queueNew: 'new',
   queueMissing: 'file missing',
   queueDs: (n: number) => (n === 1 ? '1 design-system issue' : `${n} design-system issues`),
+  // what Orbito found for the person's AI to fix in the files: folded at the bottom of a panel, copied as plain text
+  aiNotes: 'Notes for your AI',
+  aiNotesNote: 'What your AI fixes in the files. Nothing here needs your decision: copy it and paste it to your AI.',
+  aiNotesCopy: 'Copy for your AI',
+  aiNotesCopied: 'Copied',
+  aiNotesCopyFailed: 'Could not copy: the text is below, selected',
+  aiNotesTitle: (where: string) => `Orbito notes for ${where}`,
+  aiNotesDiagram: 'The diagram',
+  aiNotesNotDrawn: 'Links the diagram does not draw (fine, unless a flow should follow them)',
   versionShown: 'Version shown',
   versionApprovedTip: 'The approved screen',
   compare: 'Compare',

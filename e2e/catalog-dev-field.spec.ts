@@ -15,12 +15,19 @@ const colours = tokens.color ?? [];
 const typeStyles = tokens.type ?? [];
 
 test.describe('design-system catalog', () => {
-  test('the cover shows foundations and a live tile for every component, with the health beside the title', async ({
+  test('the cover shows the components biggest first, the foundations last, with the health beside the title', async ({
     page,
   }) => {
     await page.goto('/#/ds');
     await expect(page.getByRole('heading', { name: 'Design system', level: 1 })).toBeVisible();
     await expect(page.locator('.pd-healthpill')).toContainText('0 issues');
+    // people judge the bigger blocks first: the levels run from the biggest down, the foundations come last
+    const headings = await page.locator('.pd-ds h2').allTextContents();
+
+    expect(headings.at(-1)).toBe('Foundations');
+    expect(headings.indexOf('Organisms')).toBeGreaterThanOrEqual(0);
+    expect(headings.indexOf('Organisms')).toBeLessThan(headings.indexOf('Molecules'));
+    expect(headings.indexOf('Molecules')).toBeLessThan(headings.indexOf('Atoms'));
     await expect(page.locator('.pd-foundation')).toHaveCount(groups.length);
     await expect(page.locator('.pd-foundation').first()).toContainText(`${colours.length} tokens`);
     // each tile holds the component itself, inside the content marker, and leads to its page

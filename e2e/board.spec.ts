@@ -602,26 +602,15 @@ test.describe('the flows diagram', () => {
     await expect(page.locator('.pd-dg-legend')).toHaveCount(0);
   });
 
-  test('the checks in the right panel are short: one line when all is well, the rest folded', async ({ page }) => {
+  test('what Orbito finds in the flows is one folded line for the AI, at the bottom of the panel', async ({ page }) => {
     await page.goto('/#/flows/plants');
-    const checks = page.locator('.pd-findings');
+    const panel = page.locator('.pd-findings');
 
-    await expect(checks).toContainText('Diagram checks');
-    await expect(checks).toContainText('Matches the screens, reads cleanly');
-    // no sentence per link the diagram leaves out: at most a folded line with their number
-    await expect(checks).not.toContainText('no flow goes from one to the other');
-    // whether the prototype can be clicked through is one folded line, apart from the diagram's checks
-    const proto = checks.locator('details.pd-proto');
-    await expect(proto.locator('summary')).toContainText('Clicking through');
-    await expect(proto).not.toHaveAttribute('open', /.*/);
-    await proto.locator('summary').click();
-    await expect(proto).toContainText('every screen can be reached');
-    // whatever is in the panel stays inside it
-    const panel = await checks.boundingBox();
-    for (const el of await checks.locator('p, button').all()) {
-      const box = await el.boundingBox();
-      if (box) expect(box.x + box.width).toBeLessThanOrEqual(panel!.x + panel!.width + 1);
-    }
+    await expect(panel).toContainText('Drawn from the links in the screens');
+    // the demo is clean: no checks, no notes, nothing over the diagram
+    await expect(panel).not.toContainText('Diagram checks');
+    await expect(panel.locator('details.pd-ainotes')).toHaveCount(0);
+    await expect(panel).not.toContainText('no flow goes from one to the other');
   });
 
   test('hovering a card fades the rest at once, and leaving brings it back', async ({ page }) => {

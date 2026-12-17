@@ -13,9 +13,10 @@ import {
 import type { DiagramShow, FilterGroup, Page } from '@uncool-pro/orbito-core';
 
 import { useViewer } from '../app/context';
-import { Icon } from '../app/icons';
 import { canvasHash, openScreen } from '../app/routes';
 import { setInspectorExtra, setZoom, useShell } from '../app/shell/state';
+import { AiNotes } from '../app/shell/AiNotes';
+import { notesText } from '../app/shell/notesText';
 import { centerOn, fitRect, zoomAt } from '../canvas/camera';
 import type { Camera } from '../canvas/camera';
 import { CanvasController } from '../canvas/controller';
@@ -105,6 +106,11 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       : null;
   }, [links, page, flowKey, byId, project.viewports, starts]);
   const code = useCallback((id: string) => byId.get(id)?.code ?? id, [byId]);
+  /** A screen as the AI reads it: its code, name and id (the file name). */
+  const plain = useCallback(
+    (id: string) => (byId.has(id) ? `${code(id)} ${nameOf(id)} (${id})` : id),
+    [byId, code, nameOf],
+  );
   const focus = useCallback((id: string) => select(id, { focus: true }), [select]);
 
   useLayoutEffect(() => {
@@ -238,8 +244,11 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     [page.key],
   );
 
+  // a screen with no way in or out is both a dead end and unreachable: listed once, so counted once
   const findings = flowGraph
-    ? flowGraph.deadEnds.length + flowGraph.unreachable.length + flowGraph.missingSteps.length
+    ? flowGraph.deadEnds.length +
+      flowGraph.unreachable.filter((id) => !flowGraph.deadEnds.includes(id)).length +
+      flowGraph.missingSteps.length
     : 0;
   /** The click-through findings, one group per flow of this page (or of the feature shown), in page order. */
   const protoGroups = useMemo(() => {
@@ -249,20 +258,30 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       flows.find((f) => f.screens.includes(id)) ?? flows.find((f) => f.states?.some((st) => st.screen === id));
     const groups = new Map<
       string,
-      { key: string; name: string; items: { key: string; focus: string; node: ReactNode }[] }
+      { key: string; name: string; items: { key: string; focus: string; node: ReactNode; text: string }[] }
     >();
-    const add = (flow: { key: string; name: string } | undefined, key: string, focusOn: string, node: ReactNode) => {
+    const add = (
+      flow: { key: string; name: string } | undefined,
+      key: string,
+      focusOn: string,
+      node: ReactNode,
+      text: string,
+    ) => {
       const k = flow?.key ?? '';
       const group = groups.get(k) ?? { key: k, name: flow?.name ?? t.otherScreens, items: [] };
 
-      group.items.push({ key, focus: focusOn, node });
+      group.items.push({ key, focus: focusOn, node, text });
       groups.set(k, group);
     };
 
-    flowGraph.deadEnds.forEach((id) => add(flowOf(id), `d${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.deadEnd]));
+    flowGraph.deadEnds.forEach((id) =>
+      add(flowOf(id), `d${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.deadEnd], `${plain(id)} ${t.deadEnd}`),
+    );
     flowGraph.unreachable
       .filter((id) => !flowGraph.deadEnds.includes(id))
-      .forEach((id) => add(flowOf(id), `u${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.unreachable]));
+      .forEach((id) =>
+        add(flowOf(id), `u${id}`, id, [<b key="b">{code(id)}</b>, ' ', t.unreachable], `${plain(id)} ${t.unreachable}`),
+      );
     flowGraph.missingSteps.forEach((m) =>
       // an alternative flow through this feature's screens is still named, even on the feature's own view
       add(
@@ -276,12 +295,13 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
           ' ',
           t.missingStep,
         ],
+        `${plain(m.from)} → ${plain(m.to)}: ${t.missingStep}`,
       ),
     );
     const order = new Map(flows.map((f, i) => [f.key, i]));
 
     return [...groups.values()].sort((a, b) => (order.get(a.key) ?? 1e9) - (order.get(b.key) ?? 1e9));
-  }, [flowGraph, page.flows, flowKey, code, t]);
+  }, [flowGraph, page.flows, flowKey, code, plain, t]);
   const notConnected = useMemo(
     () => (flowGraph?.notConnected ?? []).flatMap((k) => page.flows.filter((f) => f.key === k)),
     [flowGraph, page.flows],
@@ -294,105 +314,111 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
       </button>
     );
 
+    const diagramLines = [
+      ...warnings.map((w) => ({
+        key: `${w.kind}${w.flow}${w.screen}${w.message}`,
+        screen: w.screen && byId.has(w.screen) ? w.screen : undefined,
+        node:
+          w.screen && t.diagramLine[w.kind]
+            ? [<b key="b">{nameOf(w.screen)}</b>, ' ', t.diagramLine[w.kind]]
+            : w.message,
+        text: w.screen && t.diagramLine[w.kind] ? `${plain(w.screen)} ${t.diagramLine[w.kind]}` : w.message,
+      })),
+      ...issues.map((i) => ({ key: `${i.kind}${i.ids.join()}`, screen: undefined, node: i.message, text: i.message })),
+    ];
+    const line = (l: { key: string; screen?: string; node: ReactNode }) =>
+      l.screen ? (
+        <button key={l.key} type="button" className="pd-finding" onClick={() => focus(l.screen as string)}>
+          {l.node}
+        </button>
+      ) : (
+        <p key={l.key} className="pd-finding">
+          {l.node}
+        </p>
+      );
+    const flowName = flowKey && page.flows.find((f) => f.key === flowKey)?.name;
+    const where = flowName ? `${page.name} / ${flowName}` : page.name;
+    const text = () =>
+      notesText(t.aiNotesTitle(where), [
+        { heading: t.aiNotesDiagram, lines: diagramLines.map((l) => l.text) },
+        {
+          heading: t.protoChecks,
+          lines: [
+            ...notConnected.map((f) => `${f.name} (${f.key}) ${t.notConnected}`),
+            ...protoGroups.flatMap((g) => g.items.map((i) => (g.key ? `${g.name}: ${i.text}` : i.text))),
+          ],
+        },
+        { heading: t.aiNotesNotDrawn, lines: notes.map((w) => w.message) },
+      ]);
+
+    // the person reads the diagram; what Orbito found in it is the AI's work: one folded line at the bottom
     setInspectorExtra(
       <section className="pd-insp pd-findings">
-        <h3>
-          {t.diagramChecks} <span className={`pd-count${problems ? '' : ' is-ok'}`}>{problems || '✓'}</span>
-        </h3>
-        {diagram && problems === 0 && (
-          <p className="pd-check-ok">
-            <Icon name="check" size={14} />
-            {t.diagramClear}
-          </p>
-        )}
-        {warnings.map((w) => {
-          const line =
-            w.screen && t.diagramLine[w.kind]
-              ? [<b key="b">{nameOf(w.screen)}</b>, ' ', t.diagramLine[w.kind]]
-              : w.message;
-          const key = `${w.kind}${w.flow}${w.screen}${w.message}`;
-
-          return w.screen && byId.has(w.screen) ? (
-            <button key={key} type="button" className="pd-finding" onClick={() => focus(w.screen as string)}>
-              {line}
-            </button>
-          ) : (
-            <p key={key} className="pd-finding">
-              {line}
-            </p>
-          );
-        })}
-        {issues.map((i) => (
-          <p key={`${i.kind}${i.ids.join()}`} className="pd-finding">
-            {i.message}
-          </p>
-        ))}
-        {/* links the diagram leaves out on purpose (navigation no flow follows): nothing is wrong, so they stay folded */}
-        {notes.length > 0 && (
-          <details className="pd-findings__fold">
-            <summary>{t.diagramNotDrawn(notes.length)}</summary>
-            {notes.map((w) =>
-              w.screen && byId.has(w.screen) ? (
+        <p className="pd-findings__note">{t.flowsNote}</p>
+        {/* the number counts what the AI has to fix; the links the diagram does not draw are not wrong, so they ride
+            along inside (with their own number) and never make the line appear on their own */}
+        <AiNotes key={`${page.key}/${flowKey ?? ''}`} count={problems + findings + notConnected.length} text={text}>
+          {diagramLines.length > 0 && (
+            <details className="pd-findings__group" open>
+              <summary>
+                {t.aiNotesDiagram} <span className="pd-count">{diagramLines.length}</span>
+              </summary>
+              {diagramLines.map(line)}
+            </details>
+          )}
+          {(findings > 0 || notConnected.length > 0) && (
+            <details className="pd-findings__group" open>
+              <summary>
+                {t.protoChecks} <span className="pd-count">{findings + notConnected.length}</span>
+              </summary>
+              <p className="pd-muted">{t.protoNote}</p>
+              {notConnected.map((f) => (
                 <button
-                  key={`${w.kind}${w.screen}${w.message}`}
+                  key={`n${f.key}`}
                   type="button"
-                  className="pd-finding is-info"
-                  onClick={() => focus(w.screen as string)}
+                  className="pd-finding"
+                  onClick={() => f.screens[0] && focus(f.screens[0])}
                 >
-                  {w.message}
+                  <b>{f.name}</b> {t.notConnected}
                 </button>
-              ) : (
-                <p key={`${w.kind}${w.message}`} className="pd-finding is-info">
-                  {w.message}
-                </p>
-              ),
-            )}
-          </details>
-        )}
-        {/* whether the prototype can be clicked through: for whoever wires the links, folded so it never shouts */}
-        {flowGraph && (
-          <details className="pd-findings__fold pd-proto">
-            <summary>
-              {t.protoChecks}{' '}
-              <span className={`pd-count${findings || notConnected.length ? '' : ' is-ok'}`}>
-                {findings || notConnected.length || '✓'}
-              </span>
-            </summary>
-            <p className="pd-muted">{findings || notConnected.length ? t.protoNote : t.noFindings}</p>
-            {notConnected.map((f) => (
-              <button
-                key={`n${f.key}`}
-                type="button"
-                className="pd-finding is-info"
-                onClick={() => f.screens[0] && focus(f.screens[0])}
-              >
-                <b>{f.name}</b> {t.notConnected}
-              </button>
-            ))}
-            {protoGroups.length === 1
-              ? protoGroups[0]!.items.map(item)
-              : protoGroups.map((g) => (
+              ))}
+              {protoGroups.map((g) =>
+                protoGroups.length === 1 ? (
+                  g.items.map(item)
+                ) : (
                   <details key={`g${g.key}`} className="pd-findings__group">
                     <summary>
                       {g.name} <span className="pd-count">{g.items.length}</span>
                     </summary>
                     {g.items.map(item)}
                   </details>
-                ))}
-          </details>
-        )}
-        <p className="pd-findings__note">{t.flowsNote}</p>
+                ),
+              )}
+            </details>
+          )}
+          {/* links the diagram leaves out on purpose (navigation no flow follows): nothing is wrong, so they stay folded */}
+          {notes.length > 0 && (
+            <details className="pd-findings__group">
+              <summary>{t.diagramNotDrawn(notes.length)}</summary>
+              {notes.map((w) =>
+                line({
+                  key: `${w.kind}${w.screen}${w.message}`,
+                  screen: w.screen && byId.has(w.screen) ? w.screen : undefined,
+                  node: w.message,
+                }),
+              )}
+            </details>
+          )}
+        </AiNotes>
       </section>,
     );
 
     return () => setInspectorExtra(null);
   }, [
-    diagram,
     warnings,
     notes,
     issues,
     problems,
-    flowGraph,
     findings,
     protoGroups,
     notConnected,
@@ -400,6 +426,11 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
     focus,
     byId,
     nameOf,
+    plain,
+    page.key,
+    page.name,
+    page.flows,
+    flowKey,
   ]);
 
   const field = diagram?.fields[0];
@@ -442,14 +473,6 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
           </div>
           <div className="pd-dg-bar" data-pd-ui>
             <FilterBar show={show} counts={diagram.counts} onToggle={toggle} legend={level === 'page'} />
-            {problems > 0 && (
-              <span
-                className="pd-dg-problems"
-                title={[...warnings.map((w) => w.message), ...issues.map((i) => i.message)].join('\n')}
-              >
-                {t.diagramToCheck(problems)}
-              </span>
-            )}
           </div>
           {diagram.fields.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
         </>

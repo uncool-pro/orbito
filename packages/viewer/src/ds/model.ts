@@ -1,3 +1,5 @@
+import { DS_LEVELS } from '@uncool-pro/orbito-core';
+
 /**
  * What the catalog works out from the project's tokens and component docs, apart from drawing it: the grid of variants
  * and states, the contrast notes under a colour, the numbers of a type style. Pure, so it is tested without a browser.
@@ -137,3 +139,9 @@ export const describeTypeStyle = (s: TypeStyle): string => {
 
   return `${s.weight} · ${measure} · ${s.family}`;
 };
+
+/**
+ * The order the catalog shows the levels in: the biggest blocks first. People judge a design system by its components
+ * (a card, a form, a screen template) and see the small parts working inside them; the foundations come last.
+ */
+export const CATALOG_LEVELS = [...DS_LEVELS].reverse();
