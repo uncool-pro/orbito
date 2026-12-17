@@ -132,14 +132,6 @@
 .pd-dg-filter .pd-dg-help button {
   padding: 0 6px;
 }
-.pd-dg-problems {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--pd-warn-soft);
-  color: var(--pd-warn);
-  font-size: 12px;
-  font-weight: 600;
-}
 .pd-dg-legend {
   position: absolute;
   right: 0;
@@ -207,30 +199,16 @@
   font-size: 13px;
   color: var(--pd-ink);
 }
-.pd-findings h3 {
-  margin: 6px 0 2px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  font-weight: 600;
-  color: var(--pd-muted);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .pd-finding {
   text-align: left;
   font: inherit;
   padding: 8px 10px;
   border-radius: var(--pd-r-sm);
-  border: 1px solid var(--pd-danger-soft);
-  background: var(--pd-danger-soft);
+  border: 1px solid var(--pd-panel-line);
+  background: var(--pd-hover);
   color: var(--pd-ink);
   cursor: pointer;
   line-height: 1.4;
-}
-.pd-finding b {
-  color: var(--pd-danger);
 }
 /* long names and messages wrap inside the panel, they never run past it */
 .pd-finding,
@@ -238,26 +216,17 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.pd-findings .pd-check-ok {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--pd-ok);
-}
 .pd-findings .pd-muted {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
 }
-/* folded lists: the undrawn links and the click-through checks, one line each until opened */
-.pd-findings__fold,
+/* the groups inside the notes for the AI, one line each until opened */
 .pd-findings__group {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.pd-findings__fold > summary,
 .pd-findings__group > summary {
   display: flex;
   align-items: center;
@@ -268,11 +237,9 @@
   font-size: 12px;
   line-height: 1.5;
 }
-.pd-findings__fold > summary::-webkit-details-marker,
 .pd-findings__group > summary::-webkit-details-marker {
   display: none;
 }
-.pd-findings__fold > summary::before,
 .pd-findings__group > summary::before {
   content: "";
   flex: none;
@@ -282,15 +249,8 @@
   border-bottom: 1.5px solid currentColor;
   transform: rotate(-45deg);
 }
-.pd-findings__fold[open] > summary::before,
 .pd-findings__group[open] > summary::before {
   transform: rotate(45deg);
-}
-.pd-proto > summary {
-  margin: 6px 0 2px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  font-weight: 600;
 }
 .pd-findings__group {
   padding-left: 14px;
@@ -298,15 +258,8 @@
 .pd-findings__group > summary {
   color: var(--pd-ink);
 }
-.pd-finding.is-info {
-  border-color: var(--pd-panel-line);
-  background: var(--pd-hover);
-}
-.pd-finding.is-info b {
-  color: var(--pd-ink);
-}
 .pd-findings__note {
-  margin: auto 0 0;
+  margin: 0;
   color: var(--pd-muted);
   font-size: 12px;
   line-height: 1.5;

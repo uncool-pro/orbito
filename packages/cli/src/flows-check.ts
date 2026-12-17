@@ -25,7 +25,7 @@ export type FlowsReport = {
 
 /** What the command line leaves to the board, said with every report. */
 export const LINKS_ON_THE_BOARD =
-  'Links between screens are not checked here: the command line does not render screens. The arrows they make and their labels are checked on the board: in Flows, the chip "N to check" and the list in the right panel.';
+  'Links between screens are not checked here: the command line does not render screens. The arrows they make and their labels are checked on the board: in Flows, "Notes for your AI" at the bottom of the right panel (the person opens it and copies the list for you).';
 
 /** Screen ids (the file name) and their titles, read from the files without running them. */
 export const readScreens = (root: string): Map<string, string> => {

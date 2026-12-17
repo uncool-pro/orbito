@@ -320,6 +320,73 @@
   padding: 16px;
   border-bottom: 1px solid var(--pd-panel-line);
 }
+/* the notes for the person's AI (`app/shell/AiNotes.tsx`): last in a panel, one quiet folded line until opened */
+.pd-ainotes {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pd-panel-line);
+}
+.pd-ainotes > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--pd-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pd-ainotes > summary::-webkit-details-marker {
+  display: none;
+}
+.pd-ainotes > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.pd-ainotes[open] > summary::before {
+  transform: rotate(45deg);
+}
+.pd-ainotes > .pd-muted {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pd-ainotes__copy {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--pd-ink);
+  background: var(--pd-panel);
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-sm);
+  cursor: pointer;
+}
+.pd-ainotes__copy:hover {
+  background: var(--pd-hover);
+}
+.pd-ainotes__manual {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  font: 12px/1.4 var(--pd-mono);
+  color: var(--pd-ink);
+  background: var(--pd-hover);
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-sm);
+  resize: vertical;
+}
 /* screen details: each section stands apart, a thin line and room above its heading */
 .pd-insp > section + section,
 .pd-insp > section + .pd-insp__meta {

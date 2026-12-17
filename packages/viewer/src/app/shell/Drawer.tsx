@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { boardFeatures, DS_LEVELS, flowStatusId, screenName, statusOf } from '@uncool-pro/orbito-core';
+import { boardFeatures, flowStatusId, screenName, statusOf } from '@uncool-pro/orbito-core';
 import type { Flow, Page } from '@uncool-pro/orbito-core';
 
 import { useT } from '../../i18n';
@@ -12,6 +12,7 @@ import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, pickScree
 import type { Mode } from '../routes';
 import { useShell } from './state';
 import { Icon } from '../icons';
+import { CATALOG_LEVELS } from '../../ds/model';
 
 /** The two tabs are the two places of the tool: the project (board, flows, prototype) and the design-system catalog. A tab
  * opens its place, not only its tree: Design system opens the catalog, Project leads back to the board or flows you left. */
@@ -342,13 +343,7 @@ const DsTree = ({ section }: { section?: string }) => {
           <span className="pd-count is-ok">✓</span>
         )}
       </a>
-      <h4>{t.foundations}</h4>
-      {Object.keys(report.tokens).map((g) => (
-        <a key={g} className={`pd-tree__item${section === `tokens/${g}` ? ' is-on' : ''}`} href={dsHash(`tokens/${g}`)}>
-          {t.groups[g] ?? g} <small>{report.tokens[g]?.length}</small>
-        </a>
-      ))}
-      {DS_LEVELS.map((level) => {
+      {CATALOG_LEVELS.map((level) => {
         const list = report.components.filter((c) => c.level === level);
 
         return list.length ? (
@@ -363,6 +358,12 @@ const DsTree = ({ section }: { section?: string }) => {
           </div>
         ) : null;
       })}
+      <h4>{t.foundations}</h4>
+      {Object.keys(report.tokens).map((g) => (
+        <a key={g} className={`pd-tree__item${section === `tokens/${g}` ? ' is-on' : ''}`} href={dsHash(`tokens/${g}`)}>
+          {t.groups[g] ?? g} <small>{report.tokens[g]?.length}</small>
+        </a>
+      ))}
     </nav>
   );
 };

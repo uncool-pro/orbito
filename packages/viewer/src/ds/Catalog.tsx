@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { DS_LEVELS, TOKEN_GROUPS } from '@uncool-pro/orbito-core';
+import { TOKEN_GROUPS } from '@uncool-pro/orbito-core';
 import type { ComponentDocs, DsComponent, DsIssue, Token } from '@uncool-pro/orbito-core';
 import { FrameContext } from '@uncool-pro/orbito-runtime';
 
@@ -11,7 +11,7 @@ import { useViewer } from '../app/context';
 import { Icon } from '../app/icons';
 import { useSeat } from '../app/shell/state';
 import { useT } from '../i18n';
-import { contrastNotes, describeTypeStyle, parseTypeStyle, usedWeights, variantGrid } from './model';
+import { CATALOG_LEVELS, contrastNotes, describeTypeStyle, parseTypeStyle, usedWeights, variantGrid } from './model';
 import type { ContrastNote, VariantGrid } from './model';
 
 type Variant = ComponentDocs<ReactNode>['variants'][number];
@@ -72,7 +72,6 @@ const Overview = () => {
   const t = useT();
   const { report } = ds;
   const groups = Object.keys(report.tokens).filter((g) => report.tokens[g]?.length);
-  const components = DS_LEVELS.flatMap((level) => report.components.filter((c) => c.level === level));
 
   return (
     <>
@@ -84,6 +83,43 @@ const Overview = () => {
         </div>
         <p className="pd-lead">{t.dsIntro}</p>
       </header>
+      {CATALOG_LEVELS.map((level) => {
+        const list = report.components.filter((c) => c.level === level);
+
+        return list.length ? (
+          <section key={level} className="pd-ds__level">
+            <h2>{t.levels[level]}</h2>
+            <div className="pd-gallery">
+              {list.map((c) => {
+                const docs = ds.docs.find((d) => d.component === c.name);
+                const first = docs?.variants[0];
+                const rows = docs ? variantGrid(docs.variants).rows.length : 0;
+
+                return (
+                  <a key={c.name} href={dsHash(c.name)} className="pd-gallery__item">
+                    <span
+                      className={`pd-gallery__stage pd-gallery__stage--${c.level}`}
+                      style={first ? { background: stageBackground(first) } : undefined}
+                    >
+                      {first ? (
+                        <span className="pd-gallery__live" inert>
+                          <Live c={c.name} v={first} />
+                        </span>
+                      ) : (
+                        <span className="pd-muted">{t.noDocsShort}</span>
+                      )}
+                    </span>
+                    <span className="pd-tilecaption">
+                      <b>{c.name}</b>
+                      <small>{rows > 1 ? t.variantsCount(rows) : t.level[c.level]}</small>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        ) : null;
+      })}
       <h2>{t.foundations}</h2>
       <div className="pd-foundations">
         {groups.map((g) => (
@@ -99,35 +135,6 @@ const Overview = () => {
             </span>
           </a>
         ))}
-      </div>
-      <h2>{t.components}</h2>
-      <div className="pd-gallery">
-        {components.map((c) => {
-          const docs = ds.docs.find((d) => d.component === c.name);
-          const first = docs?.variants[0];
-          const rows = docs ? variantGrid(docs.variants).rows.length : 0;
-
-          return (
-            <a key={c.name} href={dsHash(c.name)} className="pd-gallery__item">
-              <span
-                className={`pd-gallery__stage pd-gallery__stage--${c.level}`}
-                style={first ? { background: stageBackground(first) } : undefined}
-              >
-                {first ? (
-                  <span className="pd-gallery__live" inert>
-                    <Live c={c.name} v={first} />
-                  </span>
-                ) : (
-                  <span className="pd-muted">{t.noDocsShort}</span>
-                )}
-              </span>
-              <span className="pd-tilecaption">
-                <b>{c.name}</b>
-                <small>{rows > 1 ? t.variantsCount(rows) : t.level[c.level]}</small>
-              </span>
-            </a>
-          );
-        })}
       </div>
     </>
   );

@@ -8,6 +8,8 @@ import { useStatuses } from '../../status';
 import { useViewer } from '../context';
 import { Icon } from '../icons';
 import { canvasHash, dsHash, go, reviewHash } from '../routes';
+import { AiNotes } from './AiNotes';
+import { notesText } from './notesText';
 
 /** The change opened in the panel, per page, for this visit of the viewer. */
 const opened = new Map<string, string | null>();
@@ -23,7 +25,7 @@ type Jump = (change: Change, screen?: string) => boolean;
  * the board there, to Latest if it showed Approved.
  */
 export const ReviewQueue = ({ page, flowKey, onJump }: { page: Page; flowKey?: string; onJump: Jump }) => {
-  const { changes, problems, ds } = useViewer();
+  const { changes, problems, ds, project } = useViewer();
   const t = useT();
   const headingId = useId();
   // the change opened stays open while a screen of it is looked at (the panel shows the screen, then comes back)
@@ -38,6 +40,11 @@ export const ReviewQueue = ({ page, flowKey, onJump }: { page: Page; flowKey?: s
   const otherPages = changes.list.filter((c) => !onPage.includes(c));
   const change = open ? changes.find(open) : undefined;
   const dsIssues = ds.report.counts.error + ds.report.counts.warning;
+  // errors first, in the panel and in the copy alike: they break something on the board
+  const sorted = [...problems].sort((a, b) => (a.level === 'error' ? 0 : 1) - (b.level === 'error' ? 0 : 1));
+  const problemLines = sorted.map(
+    (p) => `${p.level === 'error' ? 'Error: ' : ''}${p.file ? `${p.file}: ` : ''}${p.message}`,
+  );
 
   if (change) return <ChangeDetail change={change} page={page} onBack={() => setOpen(null)} onJump={onJump} />;
 
@@ -60,28 +67,34 @@ export const ReviewQueue = ({ page, flowKey, onJump }: { page: Page; flowKey?: s
           <ChangeList list={otherPages} onOpen={setOpen} />
         </>
       )}
-      {problems.length > 0 && (
-        <>
-          <h5 className="pd-queue__sub">{t.queueProblems}</h5>
-          <ul className="pd-queue__list">
-            {problems.map((p, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: problems have no key of their own and keep their order
-              <li key={i} className={`pd-queue__problem is-${p.level}`}>
-                <i className="pd-dot" />
-                <span>
-                  {p.file && <b>{p.file} </b>}
-                  {p.message}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
       {dsIssues > 0 && (
         <a className="pd-queue__ds" href={dsHash('health')}>
           {t.queueDs(dsIssues)}
         </a>
       )}
+      {/* the project's problems are the AI's work (a flow naming a screen that is gone, a file that does not load): one
+          folded line at the bottom, never a list over the changes a person reviews */}
+      <AiNotes
+        key={page.key}
+        count={problems.length}
+        broken={problems.some((p) => p.level === 'error')}
+        text={() =>
+          notesText(t.aiNotesTitle(project.config.title), [{ heading: t.queueProblems, lines: problemLines }])
+        }
+      >
+        <ul className="pd-queue__list">
+          {sorted.map((p, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: problems have no key of their own and keep their order
+            <li key={i} className={`pd-queue__problem is-${p.level}`}>
+              <i className="pd-dot" />
+              <span>
+                {p.file && <b>{p.file} </b>}
+                {p.message}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </AiNotes>
     </section>
   );
 };
