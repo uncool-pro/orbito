@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { KeyboardEvent } from 'react';
 
 import type { ModelMode } from '@uncool-pro/orbito-core';
 
@@ -9,76 +10,64 @@ import type { ModelControl } from './modelMode';
 import { SATELLITES_HASH } from './routes';
 
 /**
- * The model mode, as a power switch: off is Optimal (as calm as the rest of the interface), on is High, where the track
- * burns warm: a hot core, a glow that breathes behind it and a few sparks rising. The choice is this person's, on this
- * computer (`modelMode.ts`). Three places show it, all from here: the capsule at the foot of the left panel, a card on the Satellites page
- * and a row in Settings. Everything that moves is opacity or transform on a small element (styles/models.css), it is
- * paused while the mode is Optimal, and it never reaches the board's screens.
+ * The model mode, as a choice between its two modes: Optimal and High, side by side, the one in use filled. Optimal is as
+ * calm as the rest of the interface; High is warm, with a soft glow that breathes behind it. The choice is this person's,
+ * on this computer (`modelMode.ts`). Three places show it, all from here: the foot of the left panel, the card on the
+ * Satellites page and a row in Settings. What moves is the opacity of one small element (styles/models.css), only while
+ * High is chosen, and it never reaches the board's screens.
  */
 
 const MODES: ModelMode[] = ['optimal', 'high'];
 
-/** Where each spark starts, in the order of the five `<i>` of the glow (styles/models.css gives each its own timing). */
-const SPARKS = [0, 1, 2, 3, 4];
-
-export const PowerSwitch = ({
+export const ModeChoice = ({
   control,
   size = 'sm',
-  labels = 'active',
   describedBy,
 }: {
   control: ModelControl;
   size?: 'sm' | 'lg';
-  /** `active`: the name of the mode in use after the switch; `both`: both names around it; `none`: the switch alone. */
-  labels?: 'active' | 'both' | 'none';
   describedBy?: string;
 }) => {
   const t = useT();
-  const { mode, locked, toggle } = control;
-  const high = mode === 'high';
-  const name = (m: ModelMode) => t.modelModes[m];
+  const { mode, locked, choose } = control;
+  // arrows move the choice, as in any group of radio buttons; the focus follows it
+  const onKey = (e: KeyboardEvent<HTMLSpanElement>) => {
+    const next = { ArrowLeft: 'optimal', ArrowUp: 'optimal', ArrowRight: 'high', ArrowDown: 'high' }[e.key] as
+      | ModelMode
+      | undefined;
+
+    if (!next) return;
+    e.preventDefault();
+    if (next !== mode) choose(next);
+    e.currentTarget.querySelector<HTMLElement>(`[data-mode="${next}"]`)?.focus();
+  };
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={high}
-      aria-disabled={locked ? true : undefined}
-      aria-label={`${t.modelsName}: ${name(mode)}`}
+    <span
+      role="radiogroup"
+      aria-label={t.modelsName}
       aria-describedby={describedBy}
-      className={`pd-power pd-power--${size}${high ? ' is-high' : ''}${locked ? ' is-locked' : ''}`}
-      onClick={toggle}
+      aria-disabled={locked ? true : undefined}
+      className={`pd-mode pd-mode--${size}${mode === 'high' ? ' is-high' : ''}${locked ? ' is-locked' : ''}`}
+      onKeyDown={onKey}
     >
-      {labels === 'both' && <span className={`pd-power__name${high ? '' : ' is-on'}`}>{name('optimal')}</span>}
-      {labels === 'active' && (
-        // the name first and the switch after it, at the end of the capsule as switches usually are; both names share one
-        // cell, so the capsule never changes width when the mode changes
-        <span className="pd-power__active">
-          {MODES.map((m) => (
-            <span key={m} className={m === mode ? 'is-on' : undefined}>
-              {name(m)}
-            </span>
-          ))}
-        </span>
-      )}
-      <span className="pd-power__body">
-        <span className="pd-ember" aria-hidden="true">
-          <span className="pd-ember__halo pd-ember__halo--wide" />
-          <span className="pd-ember__halo pd-ember__halo--near" />
-          {SPARKS.map((n) => (
-            <i key={n} className="pd-ember__spark" />
-          ))}
-        </span>
-        <span className="pd-power__track">
-          <span className="pd-power__fill" />
-          <span className="pd-power__core" />
-        </span>
-        <span className="pd-power__knob">
-          <Icon name="power" size={size === 'lg' ? 16 : 12} />
-        </span>
-      </span>
-      {labels === 'both' && <span className={`pd-power__name${high ? ' is-on' : ''}`}>{name('high')}</span>}
-    </button>
+      {MODES.map((m) => (
+        // biome-ignore lint/a11y/useSemanticElements: a segmented control; the buttons follow the ARIA radio group pattern
+        <button
+          key={m}
+          type="button"
+          role="radio"
+          aria-checked={m === mode}
+          tabIndex={m === mode ? 0 : -1}
+          data-mode={m}
+          className={`pd-mode__opt is-${m}${m === mode ? ' is-on' : ''}`}
+          onClick={() => m !== mode && choose(m)}
+        >
+          {m === 'high' && <span className="pd-mode__glow" aria-hidden="true" />}
+          <span className="pd-mode__name">{t.modelModes[m]}</span>
+        </button>
+      ))}
+    </span>
   );
 };
 
@@ -98,10 +87,10 @@ const Notes = ({ control, lock = true }: { control: ModelControl; lock?: boolean
 
   return (
     <>
-      {lock && control.locked === 'env' && <span className="pd-power__note">{t.modelsLockedEnv}</span>}
-      {lock && control.locked === 'readonly' && <span className="pd-power__note">{t.modelsLockedReadOnly}</span>}
+      {lock && control.locked === 'env' && <span className="pd-mode__note">{t.modelsLockedEnv}</span>}
+      {lock && control.locked === 'readonly' && <span className="pd-mode__note">{t.modelsLockedReadOnly}</span>}
       {control.error && (
-        <span className="pd-power__error" role="alert">
+        <span className="pd-mode__error" role="alert">
           {t.settingsSaveFailed}: {control.error}
         </span>
       )}
@@ -153,7 +142,7 @@ export const ModelCapsule = ({ showSwitch }: { showSwitch: boolean }) => {
           <Icon name="orbit" size={16} />
           {t.satellites}
         </a>
-        {showSwitch && <PowerSwitch control={control} describedBy="pd-models-tip" />}
+        {showSwitch && <ModeChoice control={control} describedBy="pd-models-tip" />}
       </span>
       {showSwitch && <Tip control={control} id="pd-models-tip" />}
     </div>
@@ -166,10 +155,12 @@ const ModeCell = ({ control, mode }: { control: ModelControl; mode: ModelMode })
   const on = control.mode === mode;
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: one half of the card's two-mode choice, the ARIA radio group pattern
     <button
       type="button"
       className={`pd-models-card__mode is-${mode}${on ? ' is-on' : ''}`}
-      aria-pressed={on}
+      role="radio"
+      aria-checked={on}
       aria-disabled={control.locked ? true : undefined}
       onClick={() => control.choose(mode)}
     >
@@ -197,9 +188,10 @@ export const ModelsCard = () => {
     <section className={`pd-models-card${mode === 'high' ? ' is-high' : ''}`} aria-labelledby="pd-models-title">
       <div className="pd-models-card__top">
         <h2 id="pd-models-title">{t.modelsName}</h2>
-        <ModeCell control={control} mode="optimal" />
-        <PowerSwitch control={control} size="lg" labels="none" />
-        <ModeCell control={control} mode="high" />
+        <div className="pd-models-card__modes" role="radiogroup" aria-labelledby="pd-models-title">
+          <ModeCell control={control} mode="optimal" />
+          <ModeCell control={control} mode="high" />
+        </div>
       </div>
       <div className="pd-models-card__foot">
         <p>
@@ -247,7 +239,7 @@ export const ModelsRow = () => {
         <p>{t.modelsRowNote}</p>
         <Notes control={control} />
       </div>
-      <PowerSwitch control={control} labels="both" describedBy="pd-set-models" />
+      <ModeChoice control={control} describedBy="pd-set-models" />
     </div>
   );
 };

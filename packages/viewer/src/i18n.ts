@@ -78,8 +78,8 @@ const en = {
     same
       ? `Your choice, only on this computer. The team default is ${teamDefault}.`
       : `Your choice, only on this computer. The team default stays ${teamDefault}.`,
-  modelsPress: (to: string) => `Press to switch to ${to}.`,
-  modelsLockedEnv: 'Set on this computer by ORBITO_MODELS, which wins over this switch.',
+  modelsPress: (to: string) => `Choose ${to} to switch.`,
+  modelsLockedEnv: 'Set on this computer by ORBITO_MODELS, which wins over this choice.',
   modelsLockedReadOnly:
     'Read-only here: change the mode on a board that runs from the project folder, or with orbito models.',
   modelsCardLead: 'How much care your AI takes in every step, and how many tokens it spends.',
