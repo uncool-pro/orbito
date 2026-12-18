@@ -26,10 +26,7 @@ test.describe('the rapid mode', () => {
     await expect(note).toContainText('From the sources');
     await expect(note.locator('b').first()).toHaveText('List');
     // the note never covers the screen: the screen moves aside
-    const [frame, panel] = await Promise.all([
-      page.locator('.pd-stage__frame').boundingBox(),
-      note.boundingBox(),
-    ]);
+    const [frame, panel] = await Promise.all([page.locator('.pd-stage__frame').boundingBox(), note.boundingBox()]);
 
     expect(frame!.x + frame!.width).toBeLessThanOrEqual(panel!.x);
     // a screen without a note: no button, and the open note says there is none yet
