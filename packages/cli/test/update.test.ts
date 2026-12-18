@@ -531,6 +531,22 @@ describe('orbito update', () => {
     expect(existsSync(join(root, '.claude'))).toBe(false);
   });
 
+  it("swaps the hi-fi screens' skill for its new name, hifi-screens, and saves a team's rules for the old one", () => {
+    satellite(tool, 'ui-design');
+    put(join(tool, 'satellites/ui-design/skills/ui-design/SKILL.md'), 'hi-fi v1');
+    run();
+    put(join(root, '.claude/skills/ui-design/LOCAL.md'), 'our hi-fi rules');
+    rmSync(join(tool, 'satellites/ui-design/skills/ui-design'), { recursive: true, force: true });
+    put(join(tool, 'satellites/ui-design/skills/hifi-screens/SKILL.md'), 'hi-fi v1');
+    const r = run();
+
+    expect(r.added).toEqual(['skill hifi-screens']);
+    expect(r.removed).toEqual(['skill ui-design']);
+    expect(existsSync(join(root, '.claude/skills/ui-design'))).toBe(false);
+    expect(read(join(root, '.claude/skills/hifi-screens/SKILL.md'))).toBe('hi-fi v1');
+    expect(read(join(root, '.orbito/backup/2026-10-26/.claude/skills/ui-design/LOCAL.md'))).toBe('our hi-fi rules');
+  });
+
   describe('the requirements satellite, which Orbito retired (its skills moved into UX Design)', () => {
     const REQ = 'satellites/requirements';
     const manifest = () => JSON.parse(read(join(root, MANIFEST))).satellites;

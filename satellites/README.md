@@ -47,7 +47,7 @@ Every skill says which layer it is in its front matter, with a flat key: `orbito
 | Agent | Model (optimal) | Competences (skills) |
 |---|---|---|
 | `ux-designer` | Opus high (`value-proposition`: Opus high) | `user-stories` (turn what the product manager brought into stories with acceptance criteria) · `prototype-scope` · `value-proposition` (audience, values, proof, personas) · `information-architecture` · `user-flows` (built from the stories and linked to them) · `wireframes` (designed and built in code) · `ux-writing` · `page-copy` · `tracker-notes` (a plain description of a feature for a ticket, and what changed against it; on request, nothing syncs by itself) |
-| `ui-designer` | Opus medium (`look-and-feel`: Opus high; `make-changes`: Sonnet high) | `look-and-feel` (asks for inspirations first) · `design-system` (also from scratch) · `ui-design` (hi-fi screens) · `make-changes` (a requested change: this screen, or the design system first) |
+| `ui-designer` | Opus medium (`look-and-feel`: Opus high; `make-changes`: Sonnet high) | `look-and-feel` (asks for inspirations first) · `design-system` (also from scratch) · `hifi-screens` (hi-fi screens) · `make-changes` (a requested change: this screen, or the design system first) |
 | `design-auditor` | Opus medium | `ux-audit` · `ui-audit` · `accessibility-audit` — every audit, never by the role that built the work |
 | `synthetic-user` | Sonnet high | one persona inside `synthetic-usability` (run by Orbito and the UX designer) |
 

@@ -51,7 +51,7 @@ Then run `npm run check:ds`: tokens first, with no component changed yet. Open `
 - **variants:** every variant and every state the component has, not only the happy one: default, pressed, selected, disabled, loading, error, empty, and the longest real label (it must fit or truncate on purpose). A variant a component has but the docs do not show is a gap that `check:ds` reports as a missing variant.
 
 ## Step 5. Prove it on the real flow
-Migrate the look & feel flow first (`ui-design`), then the rest. Look at the screenshots, not the code: hierarchy, rhythm, the three states of each list. Everything a screen cannot express with the system is a finding for the system: a missing variant, a missing token, a component that should exist. Fix it in the system and use it; the one-off with `// ds-exception: <why>` stays for the person to approve (`ui-design`).
+Migrate the look & feel flow first (`hifi-screens`), then the rest. Look at the screenshots, not the code: hierarchy, rhythm, the three states of each list. Everything a screen cannot express with the system is a finding for the system: a missing variant, a missing token, a component that should exist. Fix it in the system and use it; the one-off with `// ds-exception: <why>` stays for the person to approve (`hifi-screens`).
 
 ## Done means
 - `npm run check:ds`: 0 errors, 0 warnings, and exceptions only with a reason the person agreed to.

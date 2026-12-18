@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "dev",
-  "title": "Dev mode",
+  "title": "Dev",
   "description": "For developers and testers: the code behind each screen, measurements with their tokens, and a screen read as a hand-over.",
   "features": ["dev-mode"]
 }

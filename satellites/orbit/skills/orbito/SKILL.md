@@ -90,7 +90,7 @@ The person sees the same three layers in Orbito's skills map (`#/skills`).
 | deciding on findings, proposed changes, review with the client | lead | orbito, with the owner of the work | design-decisions |
 | visual direction, "make it look like…" | competence | ui-designer | look-and-feel |
 | tokens, components, importing a team's components | competence | ui-designer | design-system |
-| hi-fi screens, migrating lo-fi screens | competence | ui-designer | ui-design |
+| hi-fi screens, migrating lo-fi screens | competence | ui-designer | hifi-screens |
 | a change to the UI someone asks for ("make this bigger", "move this under the photo"), a comment on a screen that asks for or says how to change something | competence | ui-designer | make-changes |
 | consistency, "is it right?" | competence | design-auditor | ui-audit |
 | accessibility, WCAG | competence | design-auditor | accessibility-audit |

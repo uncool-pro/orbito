@@ -27,4 +27,4 @@ Run by **Orbito** (the lead), following `orbito` → "Start from what exists". N
 
 ## Notes
 - The current state stays on the board as the original; every change is a version waiting for approval, shown in the place of the screen it replaces (no separate lane): while it is open the approved and the new screen both exist, and a switcher above the card flips between them, so people compare before and after in the board's Latest view, or with the client on the review screen (**Compare** on the card); when it is approved, `approve-change` brings it in and git keeps the old screens.
-- When the visual direction itself changes, insert `look-and-feel` (ui-designer) before step 9 and `ui-design` after it.
+- When the visual direction itself changes, insert `look-and-feel` (ui-designer) before step 9 and `hifi-screens` after it.

@@ -120,6 +120,8 @@ const RETIRED_SKILLS = [
   'sales-copy',
   'ux-review',
   'requirements-sync',
+  // the hi-fi screens' skill had the name of its satellite, the UI Design moon
+  'ui-design',
 ];
 /** Skills that moved from the retired `requirements` satellite into `ux-design`: a team's own copy needs another name. */
 const MOVED_TO_UX = ['user-stories', 'prototype-scope', 'value-proposition'];

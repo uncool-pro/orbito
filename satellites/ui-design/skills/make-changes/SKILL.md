@@ -49,7 +49,7 @@ Examples (fictional, from the Leafy app):
 - "The soft green on the success banner is too pale to read" → the system: a colour token.
 - "This one banner should be red, not amber" → local only if the banner's role really differs there; then it is the `danger` variant the system already has, never a screen-level colour.
 
-**It could be both, or you cannot tell:** ask, with a recommendation, using the three options of `ui-design` ("Every visual change lands in the design system"): change the component (say how many screens use it), add a variant, or keep it as a one-off marked `// ds-exception: <why>`. Never decide a one-off silently.
+**It could be both, or you cannot tell:** ask, with a recommendation, using the three options of `hifi-screens` ("Every visual change lands in the design system"): change the component (say how many screens use it), add a variant, or keep it as a one-off marked `// ds-exception: <why>`. Never decide a one-off silently.
 
 ## 3a. A local detail: change the screen
 - Use only the design system's components and tokens; layout with its components and tokens (the screen's own blocks carry a `data-name`). No raw colours, spacing, fonts or `<button>`, no event handlers.

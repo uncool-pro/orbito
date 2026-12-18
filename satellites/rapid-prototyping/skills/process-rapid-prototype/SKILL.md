@@ -23,7 +23,7 @@ Run by **Orbito** (the lead). A rapid prototype is a clickable app made in days,
 | 8 | A look on top? | orbito | process-rapid-prototype | the decision, in the progress | **person decides** | stay without a look → 12; add a look now → 9; the look is already chosen → 11 |
 | 9 | Inspirations | ui-designer | look-and-feel | references: the person's own, or found with their yes, each with why it is good | — | |
 | 10 | The app in three looks | ui-designer | look-and-feel | three screens that show the app, each in three looks; the small design system of the chosen one | **person picks a look** | screens not built yet → 4; screens built → 11 |
-| 11 | The look on every screen | ui-designer | ui-design | every screen on the chosen look, through the design system | — | |
+| 11 | The look on every screen | ui-designer | hifi-screens | every screen on the chosen look, through the design system | — | |
 | 12 | Why each screen is so | ux-designer | screen-notes | a note next to every screen: what the sources say, why the screen is like this, what to say about it | — | |
 | 13 | Ready to show | orbito | process-rapid-prototype | the walk-through, the coverage counted, what was left out and the assumptions | **person accepts the prototype** | end |
 

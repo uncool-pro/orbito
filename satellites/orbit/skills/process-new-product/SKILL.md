@@ -22,7 +22,7 @@ Run by **Orbito** (the lead). Each step names the role (agent) and the competenc
 | 7 | Notes for the tracker | ux-designer | tracker-notes | what was approved and what changed against the tickets, as plain text to paste | the person takes it to the tracker, or skips |
 | 8 | Visual direction | ui-designer | look-and-feel | five variants of one flow; after the choice only the chosen one stays | **client picks a direction**, agrees to remove the others |
 | 9 | Design system | ui-designer | design-system | tokens, components, docs; `check:ds` clean | person approves the system |
-| 10 | Screens (hi-fi) | ui-designer | ui-design | lo-fi screens migrated, new ones in hi-fi | — |
+| 10 | Screens (hi-fi) | ui-designer | hifi-screens | lo-fi screens migrated, new ones in hi-fi | — |
 | 11 | Consistency | design-auditor | ui-audit | `reviews/…-ui-audit.md` | findings decided (`design-decisions`) |
 | 12 | Accessibility | design-auditor | accessibility-audit | `reviews/…-accessibility.md` | high findings fixed |
 | 13 | Would people understand it? | synthetic-user | synthetic-usability | signals per screen | findings decided (`design-decisions`) |

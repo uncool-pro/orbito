@@ -1,5 +1,5 @@
 ---
-name: ui-design
+name: hifi-screens
 description: UI designer's high-fidelity screens in Orbito — once the project design system is approved, lo-fi screens are migrated in place to the design system's components, carrying the direction's idea and not only its colours, keeping what lo-fi fixed and the build rules, with changes to words or structure going back to the UX designer as proposals; new screens are built hi-fi, judged on screenshots, and the design system grows where screens need it. Use after the design system is approved, when lo-fi screens wait for migration, and when a screen needs visual design rather than structure.
 orbito-kind: competence
 ---
