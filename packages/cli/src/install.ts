@@ -47,6 +47,7 @@ import {
   LOCAL_RULES,
   MANIFEST,
   mergeManifests,
+  AGENT_TOOLS,
   PROFILES,
 } from './manifest.ts';
 import type { InstalledSatellite, Manifest } from './manifest.ts';
@@ -516,6 +517,10 @@ export const installTeam = ({
   }
   // the two model profiles belong to the orbit; the settings that pick one (team and personal) are never touched
   copy(join(tool, SATELLITES_DIR, 'orbit', 'models.json'), join(root, PROFILES), 'model profiles');
+  // and what their tiers are in other agent tools: a team that corrects a model id keeps its version, Orbito's waits beside it
+  const agentTools = join(tool, SATELLITES_DIR, 'orbit', 'model-tools.json');
+
+  if (existsSync(agentTools)) copy(agentTools, join(root, AGENT_TOOLS), 'model tools');
   // everything whose scope is local stays out of `git status` (the managed block in `.git/info/exclude`), never out of `.gitignore`
   const localSatellites = new Set(on.filter(isLocal).map((s) => s.id));
   const localPaths = [

@@ -33,7 +33,7 @@ const en = {
   satellites: 'Satellites',
   skillsTitle: 'Orbito and its team',
   skillsLead:
-    'Who does what in this project, in three layers: Orbito leads and talks to you, runs a process that fits the project, and calls the roles for each step; every role has its competences (skills). Every role works on Opus, with more effort where a decision is made once and everything builds on it; only the synthetic users, many at once, run on Sonnet.',
+    'Who does what in this project, in three layers: Orbito leads and talks to you, runs a process that fits the project, and calls the roles for each step; every role has its competences (skills). Every role works on the strongest model (Opus in Claude, its equal in Codex, Gemini or Cursor), with more effort where a decision is made once and everything builds on it; only the synthetic users, many at once, run on a lighter one.',
   processesTitle: 'Processes Orbito runs',
   processesLead:
     'The recommended path for each kind of project: the steps, the role and competence of each step, and where you decide. Orbito adapts it to the project; any step can also be asked for on its own.',
@@ -48,8 +48,8 @@ const en = {
   modelsBadge: { optimal: 'Models: optimal', high: 'Models: high' } as Record<string, string>,
   modelsTip: {
     optimal:
-      'Opus for the work (high effort for strategic decisions: flows, value proposition, look & feel); Sonnet with high effort only for the synthetic personas, run many at once. Fewer tokens.',
-    high: 'Opus everywhere, one effort step up, very high effort for strategic decisions. More care in every step, more tokens.',
+      'The strongest model for the work (high effort for strategic decisions: flows, value proposition, look & feel); a lighter one with high effort only for the synthetic personas, run many at once. Fewer tokens.',
+    high: 'The strongest model everywhere, one effort step up, very high effort for strategic decisions. More care in every step, more tokens.',
   } as Record<string, string>,
   modelsSwitch: {
     optimal: 'Want more care in every step? Use the switch in the top bar, or tell Orbito: “switch to the high mode”.',
@@ -67,11 +67,12 @@ const en = {
   modelCopy: {
     optimal: {
       lead: 'Fewer tokens',
-      detail: 'Opus does the work; Sonnet with high effort plays the synthetic personas.',
+      detail:
+        'The strongest model does the work (Opus in Claude); a lighter one with high effort (Sonnet) plays the synthetic personas. In Codex, Gemini or Cursor, their equals.',
     },
     high: {
       lead: 'More care, more tokens',
-      detail: 'Opus everywhere, one effort step up, the most care on strategic decisions.',
+      detail: 'The strongest model everywhere, one effort step up, the most care on strategic decisions.',
     },
   } as Record<ModelMode, { lead: string; detail: string }>,
   modelsChoice: (same: boolean, teamDefault: string) =>

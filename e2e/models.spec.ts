@@ -292,9 +292,9 @@ test.describe('the models card and the settings row', () => {
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await expect.poll(() => mine().models).toBe('optimal');
     // what each mode does is one press away
-    await expect(card).not.toContainText('Sonnet with high effort');
+    await expect(card).not.toContainText('a lighter one with high effort');
     await card.getByRole('button', { name: /What each mode does/ }).click();
-    await expect(card).toContainText('Sonnet with high effort plays the synthetic personas.');
+    await expect(card).toContainText('a lighter one with high effort (Sonnet) plays the synthetic personas.');
     await expect(card).toContainText('one effort step up');
   });
 

@@ -1,5 +1,7 @@
 /**
- * `orbito models [optimal|high] [--team]` — shows or switches how the agents use models (see core `models.ts`).
+ * `orbito models [optimal|high] [--team] [--agent <tool>]` — shows or switches how the agents use models (see core
+ * `models.ts`); the models are named as the agent tool it runs in names them (`--agent`, `ORBITO_AGENT`, else found from the
+ * tool's own variable), so the same profile works in Claude Code, Codex, Gemini CLI or Cursor.
  * Without `--team` the choice is personal (`.orbito/local/models.json`, git-ignored); with `--team` it becomes the
  * team's default (`.orbito/settings.json`, committed). Nothing else changes: agent files stay as Orbito ships them.
  */
@@ -7,15 +9,23 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import { MODEL_SETTINGS_PATH, resolveMode, setModelMode, TEAM_SETTINGS_PATH } from '@uncool-pro/orbito-core';
-import type { ModelMode, ModelProfiles, ModeSource, OrbitoSettings } from '@uncool-pro/orbito-core';
+import type { AgentTools, ModelMode, ModelProfiles, ModeSource, OrbitoSettings } from '@uncool-pro/orbito-core';
 
 import { notAFileHint, readJson, readJsonState, readProjectJson, safeProjectFile } from './files.ts';
-import { PROFILES } from './manifest.ts';
+import { AGENT_TOOLS, PROFILES } from './manifest.ts';
 import { personalSource, readPersonalForWrite } from './personal.ts';
 
 export { PROFILES };
 
 export const TEAM_SETTINGS = TEAM_SETTINGS_PATH;
+
+/**
+ * What the tiers of the profiles are in each agent tool: the project's copy (`.orbito/model-tools.json`, refreshed by
+ * `orbito update`, kept when the team corrected it), or the tool's own (`satellites/orbit/model-tools.json`).
+ */
+export const readAgentTools = (root: string, toolOrbit: string): AgentTools | undefined =>
+  readProjectJson<AgentTools | undefined>(root, AGENT_TOOLS, undefined) ??
+  readJson<AgentTools | undefined>(join(toolOrbit, 'model-tools.json'), undefined);
 
 /** The profiles of the project (`.orbito/models.json`, refreshed by `orbito update`), or the tool's own. */
 export const readProfiles = (root: string, toolOrbit: string): ModelProfiles | undefined =>

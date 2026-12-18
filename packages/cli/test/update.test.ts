@@ -531,6 +531,27 @@ describe('orbito update', () => {
     expect(existsSync(join(root, '.claude'))).toBe(false);
   });
 
+  it('copies what the model tiers are in other agent tools, and keeps a table the team corrected', () => {
+    put(
+      join(tool, 'satellites/orbit/model-tools.json'),
+      '{ "tools": { "codex": { "name": "Codex", "models": { "opus": "a" }, "effort": true, "how": "-" } } }',
+    );
+    expect(run().added).toContain('model tools');
+    expect(read(join(root, '.orbito/model-tools.json'))).toContain('"opus": "a"');
+    put(
+      join(root, '.orbito/model-tools.json'),
+      '{ "tools": { "codex": { "name": "Codex", "models": { "opus": "ours" }, "effort": true, "how": "-" } } }',
+    );
+    put(
+      join(tool, 'satellites/orbit/model-tools.json'),
+      '{ "tools": { "codex": { "name": "Codex", "models": { "opus": "b" }, "effort": true, "how": "-" } } }',
+    );
+    const r = run();
+
+    expect(read(join(root, '.orbito/model-tools.json'))).toContain('"opus": "ours"');
+    expect(r.incoming).toContain('model tools');
+  });
+
   it("swaps the hi-fi screens' skill for its new name, hifi-screens, and saves a team's rules for the old one", () => {
     satellite(tool, 'ui-design');
     put(join(tool, 'satellites/ui-design/skills/ui-design/SKILL.md'), 'hi-fi v1');
