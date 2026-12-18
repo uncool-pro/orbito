@@ -458,11 +458,16 @@ test.describe('settings, stages and signed comments', () => {
     await expect
       .poll(() => Object.values(JSON.parse(readFileSync(STATUS_FILE, 'utf8')) as Record<string, { stage?: string }>))
       .toContainEqual(expect.objectContaining({ stage: 'ux' }));
-    // the stage is a Product mode thing; the Feature section of the right panel carries it too
+    // the Feature section of the right panel carries it too
     await cardOf(page, 'plant-list').click();
     await expect(page.locator('.pd-inspector')).toContainText('UX');
+    // Dev shows the same pills to read: what is ready, with no dropdown and no chevron, on the board and in the panel
     await chooseMode(page, 'Dev');
     await expect(page.getByLabel('Stage', { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Status', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.pd-field__head .pd-handover.pd-status--read').first()).toContainText('UX');
+    await expect(page.locator('.pd-inspector .pd-handover.pd-status--read')).toContainText('UX');
+    await expect(page.locator('.pd-status__caret')).toHaveCount(0);
   });
 });
 

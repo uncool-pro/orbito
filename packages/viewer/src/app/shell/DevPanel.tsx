@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 import { screenName } from '@uncool-pro/orbito-core';
 import type { Screen } from '@uncool-pro/orbito-core';
@@ -20,13 +20,23 @@ import { useShell } from './state';
  * it in the editor), what it is built with (chips to the component's page in the catalog), what `check:ds` says about it,
  * its states when the project names them, and its code, which takes the rest of the panel.
  */
-export const DevPanel = ({ screen: s, mode }: { screen: Screen<ComponentType>; mode: Mode }) => (
+export const DevPanel = ({
+  screen: s,
+  mode,
+  feature,
+}: {
+  screen: Screen<ComponentType>;
+  mode: Mode;
+  /** The feature the screen is in, with its pills to read (what is ready), as the right panel draws it. */
+  feature?: ReactNode;
+}) => (
   <>
     <div className="pd-insp pd-insp--devhead">
       <div className="pd-insp__head">
         <b>{screenName(s)}</b>
         <small className="pd-insp__key">{s.code}</small>
       </div>
+      {feature}
       <FileSection screen={s} />
       <BuiltWith screen={s} />
       <ChangedNote screen={s.id} />

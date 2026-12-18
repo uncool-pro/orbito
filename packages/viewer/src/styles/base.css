@@ -301,9 +301,6 @@ body {
   color: var(--pd-muted);
   font-family: var(--pd-font);
 }
-.pd-status:disabled {
-  cursor: default;
-}
 .pd-status i,
 .pd-dot {
   width: 7px;
@@ -390,7 +387,8 @@ body {
 .pd-warn {
   color: var(--pd-warn);
 }
-/* status of a feature: a native dropdown that looks like a tinted chip; the colour carries the meaning */
+/* status of a feature: a tinted chip, the colour carries the meaning; where it can be changed, a chevron and a native
+   dropdown laid invisibly over the whole chip (it opens in place, with the keyboard too), read-only just the text */
 .pd-status {
   display: inline-flex;
   align-items: center;
@@ -405,27 +403,35 @@ body {
   position: relative;
   padding: 3px 9px;
 }
-.pd-status select {
-  appearance: none;
-  -webkit-appearance: none;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  padding: 0 12px 0 0;
-  cursor: pointer;
-}
-.pd-status select:disabled {
+.pd-status--read {
   cursor: default;
 }
-.pd-status::after {
-  content: "▾";
+.pd-status__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the chevron: 14 px from the icon set, centred on the text; with the gap before it, it takes the 12 px the board keeps
+   for it (board/pillRoom.ts) */
+.pd-status__caret {
+  display: block;
+  flex: none;
+  margin: 0 -2px 0 -5px;
+  opacity: 0.8;
+}
+.pd-status select {
   position: absolute;
-  right: 8px;
-  font-size: 11px;
-  color: currentColor;
-  opacity: 0.6;
-  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  cursor: pointer;
 }
 .pd-status:focus-within {
   outline: 2px solid var(--pd-accent);
