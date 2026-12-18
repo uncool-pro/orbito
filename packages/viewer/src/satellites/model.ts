@@ -7,6 +7,7 @@ import { processGraph, processProgress, progressBelongsTo, purposeOf } from '@un
 import type {
   GraphStep,
   ProcessInfo,
+  ProcessProgress,
   ProcessStep,
   SatelliteCounts,
   SatelliteItem,
@@ -214,8 +215,14 @@ export const profileOf = (id: string, all: readonly SatelliteView[], team: Team 
  * when the file names another process (or none), so progress shows only on the process the project follows.
  */
 export const progressOf = (p: ProfileProcess, processState: string | null): Record<string, StepStatus> | null => {
-  if (!processState) return null;
-  const steps: GraphStep[] = p.steps.map((s) => ({
+  const progress = processProgressOf(p, processState);
+
+  return progress ? Object.fromEntries(Object.entries(progress.steps).map(([id, step]) => [id, step.status])) : null;
+};
+
+/** The steps of a process as the graph reads them (`process-graph.ts`), from what the skills map carries. */
+export const graphStepsOf = (p: Pick<ProfileProcess, 'steps'>): GraphStep[] =>
+  p.steps.map((s) => ({
     id: s.n.toLowerCase(),
     n: s.n,
     title: s.step,
@@ -224,10 +231,13 @@ export const progressOf = (p: ProfileProcess, processState: string | null): Reco
     output: s.output,
     ...(s.parallelGroup ? { parallelGroup: s.parallelGroup } : {}),
     ...(s.loopTo ? { loopTo: s.loopTo } : {}),
+    ...(s.next ? { next: s.next } : {}),
   }));
-  const progress = processProgress(processGraph(steps), processState);
 
-  if (!progress.tracked || !progressBelongsTo(progress, p.name)) return null;
+/** The project's progress in this process, with the roads taken; `null` when `.orbito/process.md` follows another one. */
+export const processProgressOf = (p: ProfileProcess, processState: string | null): ProcessProgress | null => {
+  if (!processState) return null;
+  const progress = processProgress(processGraph(graphStepsOf(p)), processState);
 
-  return Object.fromEntries(Object.entries(progress.steps).map(([id, step]) => [id, step.status]));
+  return progress.tracked && progressBelongsTo(progress, p.name) ? progress : null;
 };

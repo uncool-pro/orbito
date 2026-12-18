@@ -145,6 +145,26 @@ test.describe('satellites page', () => {
     await expect(page.locator('.pd-sats__list')).toBeVisible();
   });
 
+  test('what a satellite brings is folded, and its processes are maps that open at full size', async ({ page }) => {
+    await page.goto('/#/satellites/orbit');
+    const hood = page.locator('[data-pd-hood]');
+
+    await expect(hood).not.toHaveAttribute('open', '');
+    await hood.locator('summary').click();
+    await expect(page.locator('.pd-prof__section[data-section="processes"]')).toBeVisible();
+    // every step of the new product process is a card on its map
+    const map = page.locator('[data-pd-procmap="process-new-product"]').first();
+
+    await expect(map.locator('[data-pd-step]')).toHaveCount(13);
+    await map.click();
+    const dialog = page.locator('.pd-procmap__dialog[open]');
+
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-pd-step="1"]')).toContainText('1. Kickoff and sources');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.pd-procmap__dialog[open]')).toHaveCount(0);
+  });
+
   test('a satellite that does not exist says so and leads back', async ({ page }) => {
     await page.goto('/#/satellites/nope');
     await expect(page.locator('.pd-sats__missing h1')).toHaveText('No such satellite');
