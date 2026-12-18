@@ -460,3 +460,32 @@ test('a screen in the prototype is drawn the same zoomed in (150% and more) as a
     expect((await reached(page)).found).toEqual([]);
   }
 });
+
+test('a screen is drawn the same while the hints show over it', async ({ page }) => {
+  await page.goto('/#/s/plant-list');
+  await expect(page.locator('.pd-stage__frame[data-pd-content]')).toBeVisible();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const before = await drawn(page, '.pd-stage__frame[data-pd-content]');
+  const size = () =>
+    page.locator('.pd-stage__frame[data-pd-content]').evaluate((el) => el.innerHTML.length + el.outerHTML.length);
+  const html = await size();
+
+  // a click on an empty spot of the screen: every link is lit, in a layer of the viewer's own
+  const spot = await page.locator('.pd-stage__frame[data-pd-content]').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+
+    for (let y = r.top + 8; y < r.bottom - 8; y += 12)
+      for (let x = r.left + 4; x < r.right - 4; x += 12) {
+        const hit = document.elementFromPoint(x, y);
+
+        if (hit && el.contains(hit) && !hit.closest('[data-pd-to], [data-pd-back], [data-pd-href]')) return { x, y };
+      }
+
+    throw new Error('no empty spot');
+  });
+
+  await page.mouse.click(spot.x, spot.y);
+  await expect(page.locator('.pd-hints__box').first()).toBeVisible();
+  expectSameDrawing(await drawn(page, '.pd-stage__frame[data-pd-content]'), before);
+  expect(await size()).toBe(html);
+});

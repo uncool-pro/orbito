@@ -146,7 +146,13 @@ const post = async (scope: 'local' | 'team' | 'models', change: Record<string, u
 // only an answer to the newest request is applied, so a slow or failed earlier save never undoes a later one.
 const ledger = createLedger();
 
-type Field = 'local.name' | 'local.role' | 'team.handoverStages' | 'team.workStatus' | 'models.personal';
+type Field =
+  | 'local.name'
+  | 'local.role'
+  | 'local.prototypeHints'
+  | 'team.handoverStages'
+  | 'team.workStatus'
+  | 'models.personal';
 
 const getField = (s: Settings, field: Field): unknown => {
   const [group, key] = field.split('.') as ['local' | 'team' | 'models', string];
@@ -181,12 +187,13 @@ const saveFields = async (edits: [Field, unknown][], send: () => Promise<Wire>) 
   }
 };
 
-/** Saves the name and/or role of this person (an empty name or a `null` role takes it away). Rejects with the reason when it is refused. */
-export const saveLocal = async (change: { name?: string; role?: Role | null }) => {
+/** Saves the name, role and/or the hints switch of this person (an empty name or a `null` role takes it away). Rejects with the reason when it is refused. */
+export const saveLocal = async (change: { name?: string; role?: Role | null; prototypeHints?: boolean }) => {
   const edits: [Field, unknown][] = [];
 
   if (change.name !== undefined) edits.push(['local.name', change.name.trim() || undefined]);
   if (change.role !== undefined) edits.push(['local.role', change.role || undefined]);
+  if (change.prototypeHints !== undefined) edits.push(['local.prototypeHints', change.prototypeHints]);
   await saveFields(edits, () => post('local', change));
 };
 

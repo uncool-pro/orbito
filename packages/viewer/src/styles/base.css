@@ -54,6 +54,9 @@ body {
   /* the measure overlay (alt held over a screen): the box and the size text are --pd-alt, the lines and tags this red */
   --pd-measure: #e5484d;
   --pd-measure-fill: rgba(47, 111, 208, 0.08);
+  /* the hints in the prototype (a click that leads nowhere): the accent, very light, with a slightly stronger thin line */
+  --pd-hint-fill: rgba(108, 58, 245, 0.1);
+  --pd-hint-line: rgba(108, 58, 245, 0.38);
   /* the flows diagram: one colour per feature (line, light fill, light border), and the field the feature sits on */
   --pd-flow-teal: #0b8f8a;
   --pd-flow-teal-soft: #e2f4f2;

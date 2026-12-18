@@ -315,6 +315,9 @@ const en = {
   settingsRole: 'Role',
   settingsRoleNote:
     'One role. It shows next to your name in comments, and tells Claude which stage of a feature is yours.',
+  settingsHints: 'Show hints in the prototype',
+  settingsHintsNote:
+    'A click on a spot that leads nowhere lights everything that can be clicked on the screen, so a drawn screen does not look broken.',
   settingsProject: 'This project',
   settingsProjectNote: 'Shared with the team, saved in the repository',
   settingsWorkStatus: 'Work status',

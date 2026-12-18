@@ -265,3 +265,42 @@
   gap: 8px;
   text-decoration: none;
 }
+/* the hints: a click that leads nowhere lights every link of the screen, in a layer over it (nothing inside the screen is touched) */
+.pd-hints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+.pd-hints__show {
+  position: absolute;
+  inset: 0;
+  animation: pd-hints 900ms ease-out both;
+}
+.pd-hints__box {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--pd-hint-fill);
+  border: 1px solid var(--pd-hint-line);
+}
+/* fast in, a short hold, then out in one go */
+@keyframes pd-hints {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-hints__show {
+    animation: none;
+  }
+}

@@ -9,6 +9,7 @@ import { useT } from '../i18n';
 import { ORBIT_ID, isTopLevel } from '../satellites/model';
 import { canEditSettings, saveLocal, saveTeam, useSettings } from '../settings';
 import { useViewer } from './context';
+import { hintsOn } from './hintGeometry';
 import { Icon } from './icons';
 import { ModelsRow } from './ModelPower';
 import { go, lastCanvasHash, rememberSettings, SATELLITES_HASH } from './routes';
@@ -156,6 +157,14 @@ export const Settings = () => {
               </div>
               <p>{t.settingsRoleNote}</p>
             </div>
+            <Switch
+              id="pd-set-hints"
+              label={t.settingsHints}
+              note={t.settingsHintsNote}
+              on={hintsOn(local)}
+              disabled={!editable || !ready}
+              onChange={(on) => run(saveLocal({ prototypeHints: on }))}
+            />
             <ModelsRow />
             <p className="pd-set__file">
               {t.settingsFile} <code>{PERSONAL_FOLDER}/</code>

@@ -12,6 +12,7 @@ import { recall, remember } from '../remembered';
 import { useOpenCount } from '../comments';
 import { Icon } from './icons';
 import { ErrorBoundary } from './ErrorBoundary';
+import { Hints } from './Hints';
 import { Measure, useMeasureOn } from './Measure';
 import { useCopy } from './useCopy';
 import { useViewer } from './context';
@@ -386,6 +387,7 @@ export const ScreenView = ({ screen }: { screen: Screen<ComponentType> }) => {
       <div ref={stage} className={`pd-stage pd-stage--${vp.kind}`}>
         <Frame key={vp.key} screen={screen} vp={vp} zoom={zoom} />
         {measuring && <Measure key={`${screen.id}/${vp.key}`} host={stage} on="prototype" />}
+        <Hints stage={stage} />
         {panning && <PanPlate page={page} />}
       </div>
       {overlays.measure && <p className="pd-measure__hint">{t.measureHint}</p>}
