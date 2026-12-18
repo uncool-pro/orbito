@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Token } from '@uncool-pro/orbito-core';
 
 import {
+  isPlainColour,
   contrastLevel,
   contrastNotes,
   describeTypeStyle,
@@ -124,5 +125,17 @@ describe('type styles', () => {
     );
 
     expect(usedWeights([...styles, null])).toEqual(['Regular 400', 'Semibold 600', '750']);
+  });
+});
+
+describe('isPlainColour', () => {
+  it('tells a solid colour from a see-through one, whichever way its alpha is written', () => {
+    expect(isPlainColour('#121a15')).toBe(true);
+    expect(isPlainColour('rgba(18, 26, 21, 0.07)')).toBe(false);
+    expect(isPlainColour('rgb(0 0 0 / 40%)')).toBe(false);
+    expect(isPlainColour('rgb(0 0 0 / 100%)')).toBe(true);
+    expect(isPlainColour('white')).toBe(true);
+    expect(isPlainColour('transparent')).toBe(false);
+    expect(isPlainColour('#00000080')).toBe(false);
   });
 });

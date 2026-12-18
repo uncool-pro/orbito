@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 import type { Token } from '@uncool-pro/orbito-core';
@@ -21,10 +21,10 @@ import {
   sampleKind,
   usedWeights,
 } from './model';
-import type { ContrastNote, TypeStyle } from './model';
+import type { ContrastNote, SampleKind, TypeStyle } from './model';
 
 /** A token as the board shows it: what the samples and the table need besides the token itself. */
-type Ctx = { all: ReadonlyMap<string, Token>; fonts: ReadonlyMap<string, Token> };
+type Ctx = { all: ReadonlyMap<string, Token>; fonts: ReadonlyMap<string, Token>; type: readonly Token[] };
 
 const v = (tok: Token) => `var(--${tok.name})`;
 
@@ -47,6 +47,7 @@ export const FoundationBoard = ({ group }: { group: string }) => {
           .map((x) => [x.name, x]),
       ),
       fonts: new Map((report.tokens.font ?? []).map((x) => [x.name, x])),
+      type: report.tokens.type ?? [],
     }),
     [report.tokens],
   );
@@ -114,6 +115,8 @@ const FoundationCard = memo(function FoundationCard({ group, list, ctx }: { grou
 /** The sheet on the right: the samples of the group, then its table. */
 const Sheet = memo(function Sheet({ group, list, ctx }: { group: string; list: Token[]; ctx: Ctx }) {
   const t = useT();
+  // one kind for the whole group: the scale's layout and every drawing in it agree
+  const kind = sampleKind(group, list);
 
   return (
     <section className="pd-fnd" aria-label={groupTitle(t.groups, group)}>
@@ -124,9 +127,9 @@ const Sheet = memo(function Sheet({ group, list, ctx }: { group: string; list: T
       ) : (
         <>
           <h2 className="pd-fnd__label">{t.fndScale}</h2>
-          <div className={`pd-fnd__scale pd-fnd__scale--${sampleKind(group, list)}`}>
+          <div className={`pd-fnd__scale pd-fnd__scale--${kind}`}>
             {list.map((tok) => (
-              <Sample key={tok.name} group={group} tok={tok} ctx={ctx} />
+              <Sample key={tok.name} group={group} kind={kind} tok={tok} ctx={ctx} />
             ))}
           </div>
           <Table list={list} />
@@ -137,10 +140,10 @@ const Sheet = memo(function Sheet({ group, list, ctx }: { group: string; list: T
 });
 
 /** One step of a scale: the value drawn, its name and its value under it. */
-const Sample = ({ group, tok, ctx }: { group: string; tok: Token; ctx: Ctx }) => (
+const Sample = ({ group, kind, tok, ctx }: { group: string; kind: SampleKind; tok: Token; ctx: Ctx }) => (
   <button type="button" className="pd-fnd__sample" data-pd-token={tok.name}>
     <span className="pd-fnd__draw">
-      <Drawing group={group} tok={tok} ctx={ctx} />
+      <Drawing kind={kind} tok={tok} ctx={ctx} />
     </span>
     <b>{short(tok.name, group)}</b>
     <small>{tok.value}</small>
@@ -157,8 +160,8 @@ const short = (name: string, group: string) => {
 const isDuration = (value: string) => /^\d*\.?\d+m?s$/.test(value.trim());
 
 /** The value of a token drawn: what a designer would see on a foundations page of a design library. */
-const Drawing = ({ group, tok, ctx }: { group: string; tok: Token; ctx: Ctx }) => {
-  switch (sampleKind(group, [tok])) {
+const Drawing = ({ kind, tok, ctx }: { kind: SampleKind; tok: Token; ctx: Ctx }) => {
+  switch (kind) {
     case 'space':
       return (
         <>
@@ -180,13 +183,16 @@ const Drawing = ({ group, tok, ctx }: { group: string; tok: Token; ctx: Ctx }) =
       );
     case 'size': {
       // drawn at its size; a size wider than the sheet is cut at its edge, and the cut shows
-      const px = /^[\d.]+px$/.test(tok.value.trim()) ? Number.parseFloat(tok.value) : 0;
+      const px = toPx(tok.value);
       const cut = px > SIZE_MAX;
 
       return (
         <i
           className={`pd-fnd__size${cut ? ' is-cut' : ''}`}
-          style={{ width: cut ? SIZE_MAX : v(tok), height: `min(${v(tok)}, 64px)` }}
+          style={{
+            width: cut ? SIZE_MAX : `max(${v(tok)}, -1 * ${v(tok)})`,
+            height: `min(max(${v(tok)}, -1 * ${v(tok)}), 64px)`,
+          }}
         />
       );
     }
@@ -227,6 +233,13 @@ const Drawing = ({ group, tok, ctx }: { group: string; tok: Token; ctx: Ctx }) =
   }
 };
 
+/** A length in px, as far as it can be told without the page: px, and rem or em at 16px; a negative one as its size. */
+const toPx = (value: string) => {
+  const m = value.trim().match(/^(-?[\d.]+)(px|r?em)$/);
+
+  return m ? Math.abs(Number.parseFloat(m[1] as string)) * (m[2] === 'px' ? 1 : 16) : 0;
+};
+
 /** The widest a size is drawn on the sheet. */
 const SIZE_MAX = 880;
 
@@ -239,15 +252,24 @@ const Ground = () => (
 
 /** The type the project sets its text in, for a sample of letter spacing: its first type style. */
 const firstType = (ctx: Ctx) => {
-  const first = [...ctx.all.values()].find((x) => x.name.startsWith('text-') || /^\d{3}\s/.test(x.value));
+  const first = ctx.type[0];
 
   return first ? `var(--${first.name})` : undefined;
+};
+
+/** The easings CSS names, as the curves they stand for. */
+const EASINGS: Record<string, number[]> = {
+  ease: [0.25, 0.1, 0.25, 1],
+  linear: [0, 0, 1, 1],
+  'ease-in': [0.42, 0, 1, 1],
+  'ease-out': [0, 0, 0.58, 1],
+  'ease-in-out': [0.42, 0, 0.58, 1],
 };
 
 /** An easing as its curve, with a dot that runs along the time it takes. */
 const Curve = ({ tok }: { tok: Token }) => {
   const m = tok.value.match(/cubic-bezier\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)/);
-  const [x1, y1, x2, y2] = m ? m.slice(1).map(Number) : [0.25, 0.1, 0.25, 1];
+  const [x1, y1, x2, y2] = m ? m.slice(1).map(Number) : (EASINGS[tok.value.trim()] ?? EASINGS.ease!);
   const S = 96;
   const p = (x: number, y: number) => `${(x * S).toFixed(1)} ${((1 - y) * S).toFixed(1)}`;
 
@@ -425,7 +447,9 @@ const typePills = (s: TypeStyle) =>
  */
 const TokenLayer = ({ root, ctrl, group, list, ctx }: CanvasParts & { group: string; list: Token[]; ctx: Ctx }) => {
   const [picked, setPicked] = useState<string | null>(null);
+  const pickedNow = useRef<string | null>(null);
 
+  pickedNow.current = picked;
   useEffect(() => {
     const el = root.current;
 
@@ -438,11 +462,8 @@ const TokenLayer = ({ root, ctrl, group, list, ctx }: CanvasParts & { group: str
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || isTextField(e.target) || popoverOwnsKeys(e.target)) return;
-      setPicked((p) => {
-        if (p === null) go(lastCanvasHash());
-
-        return null;
-      });
+      if (pickedNow.current === null) go(lastCanvasHash());
+      else setPicked(null);
     };
 
     el.addEventListener('click', click);

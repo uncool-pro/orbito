@@ -151,10 +151,12 @@ export const isPlainColour = (value: string): boolean => {
   if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(x)) return true;
   const m = x.match(/^(?:rgb|hsl)a?\(([^)]*)\)$/i);
 
-  if (!m) return false;
+  if (!m) return !/^(transparent|#[0-9a-f]{4}|#[0-9a-f]{8})$/i.test(x) && !/\/\s*[\d.]+%?\s*\)$/.test(x);
   const parts = (m[1] as string).split(/[\s,/]+/).filter(Boolean);
+  const alpha = parts[3] ?? '1';
+  const a = alpha.endsWith('%') ? Number.parseFloat(alpha) / 100 : Number.parseFloat(alpha);
 
-  return parts.length === 3 || (parts.length === 4 && Number.parseFloat(parts[3] as string) >= 1);
+  return parts.length === 3 || (parts.length === 4 && a >= 1);
 };
 
 const isColour = (value: string) => /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\(|oklch\(|color\()/i.test(value.trim());

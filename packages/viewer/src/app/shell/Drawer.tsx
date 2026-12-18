@@ -355,25 +355,24 @@ const DsSection = ({
   useEffect(() => {
     if (here) setOpen(true);
   }, [here]);
-  const shown = open;
 
   if (!count) return null;
   return (
     <div className="pd-tree__section">
       <button
         type="button"
-        className={`pd-tree__heading${shown ? ' is-open' : ''}`}
-        aria-expanded={shown}
+        className={`pd-tree__heading${open ? ' is-open' : ''}`}
+        aria-expanded={open}
         onClick={() => {
-          setOpen(!shown);
-          remember(key, shown ? 'closed' : 'open');
+          setOpen(!open);
+          remember(key, open ? 'closed' : 'open');
         }}
       >
         <Icon name="chevron-right" size={14} />
         {heading}
         <small>{count}</small>
       </button>
-      {shown && children}
+      {open && children}
     </div>
   );
 };

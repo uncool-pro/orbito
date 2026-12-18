@@ -8,7 +8,7 @@ import { useT } from '../../i18n';
 import { go, lastCanvasHash, parseRoute } from '../routes';
 import type { Mode } from '../routes';
 import { useSeat, useShell } from './state';
-import { isPage } from './common';
+import { dsBoard, isPage } from './common';
 import { TopBar } from './TopBar';
 import { Drawer } from './Drawer';
 import { Inspector } from './Inspector';
@@ -38,8 +38,9 @@ export const Shell = ({ mode, page, flowKey, dsSection, nothingToZoom, children 
   const { drawerOpen, inspectorOpen, selected, codeWidth, toggleBothPanels } = useShell();
   const seat = useSeat();
   const { ds } = useViewer();
-  // only a component the design system has is a board: a stale address is the catalog's "not found" page, with its way back
-  const board = ds.report.components.some((c) => c.name === dsSection) ? dsSection : undefined;
+  // only a component or a token group the design system has is a board: a stale address is the catalog's "not found"
+  // page, with its way back
+  const board = dsBoard(ds.report, dsSection);
 
   // Ctrl+\ (Cmd+\) hides and shows both side panels in the board, the flows and the prototype, like Figma's Show/Hide UI.
   // Not while typing, and not while a dialog or a menu has the keyboard. No delay, no animation: the classes change at once.

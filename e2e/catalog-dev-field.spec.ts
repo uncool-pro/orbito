@@ -200,8 +200,15 @@ test.describe('design-system catalog', () => {
     // a click on a token picks it, and every place the token is drawn lights up
     await page.locator('.pd-swatch', { hasText: 'color-danger-soft' }).first().click();
     await expect(page.locator('.pd-swatch.is-picked')).toHaveCount(1);
+    // a foundation is a board: the right panel reads the picked token, the island zooms
+    await expect(page.locator('.pd-inspector')).toContainText('color-danger-soft');
+    await expect(page.locator('.pd-island')).toBeVisible();
+    // the first Esc lets the token go and stays on the page; the next one leads back
     await page.keyboard.press('Escape');
     await expect(page.locator('.is-picked')).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/ds\/tokens\/color$/);
+    await page.keyboard.press('Escape');
+    await expect(page).not.toHaveURL(/#\/ds\/tokens\//);
     await page.goto('/#/ds/tokens/type');
     await expect(page.locator('.pd-specimen')).toContainText('Bricolage Grotesque');
     await expect(page.locator('.pd-typestyle')).toHaveCount(typeStyles.length);
