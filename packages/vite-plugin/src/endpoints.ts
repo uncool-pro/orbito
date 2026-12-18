@@ -12,10 +12,15 @@
 //                                         (.orbito/local/settings.json) and their model mode (.orbito/local/models.json), and the name git knows
 //   POST /__orbito/settings {scope,set}   writes one of those three files (scope team, local or models), the fields the board may set, nothing else
 //   POST /__orbito/satellites {id,on}     switches one satellite on or off for this person (.orbito/local/satellites.json only)
+//   GET  /__orbito/export?version=<v>     the clickable prototype (approved or latest) as a zip download; built in the system's
+//                                         temporary folder, nothing written into the project (cli/src/prototype.ts)
 // Every one of them, and Vite's own /__open-in-editor, answers the board only: see `fromOtherSite`.
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
+
+import { isChangeView } from '@uncool-pro/orbito-core';
+import { buildPrototype } from '@uncool-pro/orbito-cli/prototype';
 
 import { changeComments, readComments } from './comments.ts';
 import type { CommentChange } from './comments.ts';
@@ -41,7 +46,7 @@ export type EndpointRequest = {
 export type EndpointResponse = {
   statusCode: number;
   setHeader(name: string, value: string): unknown;
-  end(body: string): unknown;
+  end(body: string | Buffer): unknown;
 };
 
 type Reply = (code: number, body: unknown, type?: string) => void;
@@ -123,9 +128,11 @@ export const fromOtherSite = ({ headers }: { headers: Headers }): boolean => {
 };
 
 /** Middleware for the dev server: the endpoints above, for the project in `root`. */
-export const devEndpoints =
-  (root: string, tool?: string) =>
-  (req: EndpointRequest, res: EndpointResponse, next: () => void): void => {
+export const devEndpoints = (root: string, tool?: string) => {
+  /** One export at a time: a build takes seconds and the memory of a whole Vite build; a second press waits for its turn. */
+  let exporting: Promise<unknown> = Promise.resolve();
+
+  return (req: EndpointRequest, res: EndpointResponse, next: () => void): void => {
     const url = new URL(req.url ?? '/', 'http://x');
     const reply: Reply = (code, body, type = 'application/json; charset=utf-8') => {
       res.statusCode = code;
@@ -243,7 +250,31 @@ export const devEndpoints =
 
         return reply(200, readStatus(root));
       }
+      // the prototype as a zip: the same build as `orbito export --prototype`, sent as a download
+      case '/__orbito/export': {
+        if (!only('GET')) return;
+        const version = url.searchParams.get('version') ?? 'latest';
+
+        if (!isChangeView(version)) return reply(400, { error: 'version is approved or latest' });
+        const run = exporting.then(() => buildPrototype({ root, version }));
+
+        exporting = run.catch(() => undefined);
+        run.then(
+          ({ zip, name }) => {
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/zip');
+            // the name is made of letters, digits and dashes only (`buildPrototype`), so it needs no quoting rules
+            res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(zip);
+          },
+          (e: unknown) => reply(500, { error: e instanceof Error ? e.message : String(e) }),
+        );
+
+        return;
+      }
       default:
         return next();
     }
   };
+};

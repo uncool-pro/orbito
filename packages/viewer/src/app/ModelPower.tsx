@@ -11,7 +11,7 @@ import { SATELLITES_HASH } from './routes';
 /**
  * The model mode, as a power switch: off is Optimal (as calm as the rest of the interface), on is High, where the track
  * burns warm: a hot core, a glow that breathes behind it and a few sparks rising. The choice is this person's, on this
- * computer (`modelMode.ts`). Three places show it, all from here: the top bar's capsule, a card on the Satellites page
+ * computer (`modelMode.ts`). Three places show it, all from here: the capsule at the foot of the left panel, a card on the Satellites page
  * and a row in Settings. Everything that moves is opacity or transform on a small element (styles/models.css), it is
  * paused while the mode is Optimal, and it never reaches the board's screens.
  */
@@ -137,8 +137,8 @@ const Tip = ({ control, id }: { control: ModelControl; id: string }) => {
 };
 
 /**
- * The top bar's one entry for satellites and models: the page's name, a link to it, and in the same capsule the power
- * switch. The tooltip opens on hover or keyboard focus of the whole capsule.
+ * The one entry for satellites and models, at the foot of the left panel next to Settings: the page's name, a link to it,
+ * and in the same row the power switch. The tooltip opens above it on hover or keyboard focus of the whole capsule.
  */
 export const ModelCapsule = ({ showSwitch }: { showSwitch: boolean }) => {
   const t = useT();
@@ -149,15 +149,11 @@ export const ModelCapsule = ({ showSwitch }: { showSwitch: boolean }) => {
     // a refused press keeps the tooltip open with the reason (`has-error`), so the person who clicked and moved on still sees it
     <div className={`pd-powercap${high ? ' is-high' : ''}${showSwitch && control.error ? ' has-error' : ''}`}>
       <span className="pd-powercap__pill">
-        <a className="pd-topnav" href={SATELLITES_HASH}>
+        <a className="pd-powercap__link" href={SATELLITES_HASH}>
+          <Icon name="orbit" size={16} />
           {t.satellites}
         </a>
-        {showSwitch && (
-          <>
-            <span className="pd-powercap__sep" aria-hidden="true" />
-            <PowerSwitch control={control} describedBy="pd-models-tip" />
-          </>
-        )}
+        {showSwitch && <PowerSwitch control={control} describedBy="pd-models-tip" />}
       </span>
       {showSwitch && <Tip control={control} id="pd-models-tip" />}
     </div>

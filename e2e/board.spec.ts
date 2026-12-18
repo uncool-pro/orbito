@@ -781,7 +781,7 @@ test.describe('pages of their own', () => {
 
   test('Esc leaves the satellites page', async ({ page }) => {
     await openBoard(page);
-    await page.locator('.pd-topnav').click();
+    await page.locator('.pd-powercap__link').click();
     await expect(page).toHaveURL(/#\/satellites$/);
     // the address changes before the page has drawn and started listening for Esc
     await expect(page.locator('.pd-sats')).toBeVisible();
@@ -793,7 +793,7 @@ test.describe('pages of their own', () => {
     page,
   }) => {
     await openBoard(page);
-    await page.locator('.pd-topnav').click();
+    await page.locator('.pd-powercap__link').click();
     await expect(page.locator('.pd-sats')).toBeVisible();
     // not a panel of the board: no top bar, no drawers, no island
     await expect(page.locator('.pd-shell')).toHaveCount(0);

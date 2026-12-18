@@ -427,24 +427,20 @@
   }
 }
 
-/* the top bar: the link to the satellites and the switch in one capsule; the tooltip opens under it on hover or focus */
+/* the foot of the left panel: the link to the satellites and the switch in one row, shaped like the Settings row under it;
+   the tooltip opens above it on hover or focus, inside the panel */
 .pd-powercap {
   position: relative;
-  flex: none;
-  display: inline-flex;
-  margin-left: auto;
-}
-/* the capsule takes the free room on its left, so the search sits right after it */
-.pd-powercap + .pd-search {
-  margin-left: 0;
+  display: flex;
 }
 .pd-powercap__pill {
-  display: inline-flex;
+  flex: 1;
+  display: flex;
   align-items: center;
-  height: 32px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--pd-surface-2);
+  min-width: 0;
+  height: 36px;
+  padding-right: 4px;
+  border-radius: var(--pd-r-sm);
   box-shadow: inset 0 0 0 1px transparent;
   transition:
     background 0.2s ease-out,
@@ -454,28 +450,32 @@
   background: var(--pd-ember-soft);
   box-shadow: inset 0 0 0 1px var(--pd-ember-line);
 }
-.pd-powercap__pill .pd-topnav {
-  padding: 3px 12px;
+.pd-powercap__link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--pd-r-sm);
+  color: var(--pd-ink);
+  font: 600 13px var(--pd-font);
+  text-decoration: none;
+  white-space: nowrap;
 }
-.pd-powercap__sep {
-  flex: none;
-  width: 1px;
-  height: 14px;
-  margin: 0 4px;
-  background: var(--pd-line);
-}
-.pd-powercap.is-high .pd-powercap__sep {
-  background: var(--pd-ember-line);
+.pd-powercap__link:hover {
+  background: var(--pd-hover);
 }
 .pd-powertip {
   position: absolute;
-  top: calc(100% + 8px);
+  bottom: calc(100% + 8px);
+  left: 0;
   right: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 288px;
   padding: 12px;
   border-radius: var(--pd-r-md);
   background: var(--pd-night);
@@ -484,7 +484,7 @@
   box-shadow: var(--pd-shadow-float);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-4px);
+  transform: translateY(4px);
   transition:
     opacity 0.12s,
     transform 0.12s,

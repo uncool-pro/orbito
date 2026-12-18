@@ -70,9 +70,10 @@ Linux only: files keep your user id, so set it first: `export ORBITO_UID=$(id -u
 | Flows check (the diagram of each page) | `docker compose run --rm tools check flows` | `npm run check:flows` |
 | Type check | `docker compose run --rm tools typecheck` | `npm run typecheck` |
 | One page as a static site | `docker compose run --rm export <screen-id>` (or set `site.screen` in `orbito.config.ts`) | `npm run export` |
+| The clickable prototype as a zip | the board's **Export** button, or `docker compose run --rm export --prototype --out site/prototype.zip` | **Export**, or `npx --no orbito export --prototype` |
 | Model mode | `docker compose run --rm admin models high` | `npx --no orbito models high` |
 
-The board as a static site (`npm run build`) is available only from the code for now.
+The board as a static site (`npm run build`) is available only from the code for now. The prototype's zip is static files for you to host or open in a browser; Orbito does not host or share it. In Docker the board builds it in the container's temporary folder and writes nothing into the project; from the command line it goes into `site/`, the one folder the `export` service may write.
 
 ## Update
 

@@ -225,26 +225,42 @@ test.describe('the models power switch', () => {
     expect(existsSync(MINE)).toBe(false);
   });
 
-  test('fits the top bar of a narrow board', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await board(page);
-    for (const high of [false, true]) {
-      if (high) await power(page).click();
-      const fits = await page.evaluate(() => {
-        const bar = document.querySelector('.pd-top') as HTMLElement;
-        const cap = document.querySelector('.pd-powercap') as HTMLElement;
-        const search = document.querySelector('.pd-search') as HTMLElement;
-        const a = cap.getBoundingClientRect();
-        const s = search.getBoundingClientRect();
+  test('sits at the foot of the left panel, next to Settings, and fits it; the top bar has room for Export', async ({
+    page,
+  }) => {
+    for (const width of [1440, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      await board(page);
+      await expect(page.locator('.pd-top .pd-powercap')).toHaveCount(0);
+      for (const high of [false, true]) {
+        if (high !== ((await power(page).getAttribute('aria-checked')) === 'true')) await power(page).click();
+        const fits = await page.evaluate(() => {
+          const foot = document.querySelector('.pd-drawer__foot') as HTMLElement;
+          const cap = document.querySelector('.pd-powercap') as HTMLElement;
+          const settings = document.querySelector('.pd-drawer__settings') as HTMLElement;
+          const bar = document.querySelector('.pd-top') as HTMLElement;
+          const exp = (document.querySelector('.pd-export') as HTMLElement).getBoundingClientRect();
+          const search = (document.querySelector('.pd-search') as HTMLElement).getBoundingClientRect();
+          const a = cap.getBoundingClientRect();
+          const f = foot.getBoundingClientRect();
 
-        return {
-          overflow: bar.scrollWidth > bar.clientWidth,
-          inside: a.left >= 0 && a.right <= window.innerWidth,
-          apart: a.right <= s.left,
-        };
-      });
+          return {
+            // the glow of High may spill past the switch, as it did in the top bar; the row itself stays inside the panel
+            inFoot: foot.contains(cap) && a.left >= f.left && a.right <= f.right,
+            aboveSettings: a.bottom <= settings.getBoundingClientRect().top,
+            barOverflow: bar.scrollWidth > bar.clientWidth,
+            exportApart: exp.right <= search.left,
+          };
+        });
 
-      expect(fits).toEqual({ overflow: false, inside: true, apart: true });
+        expect(fits).toEqual({
+          inFoot: true,
+          aboveSettings: true,
+          barOverflow: false,
+          exportApart: true,
+        });
+      }
+      await power(page).click();
     }
   });
 });
@@ -281,7 +297,7 @@ test.describe('the models card and the settings row', () => {
     await expect(card).toContainText('one effort step up');
   });
 
-  test('Settings > Only me has a Models row, and it agrees with the top bar', async ({ page }) => {
+  test('Settings > Only me has a Models row, and it agrees with the left panel', async ({ page }) => {
     await page.goto('/#/settings');
     const row = page.locator('.pd-set__row--models');
 

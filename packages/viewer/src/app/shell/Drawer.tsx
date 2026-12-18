@@ -6,13 +6,14 @@ import type { Flow, Page } from '@uncool-pro/orbito-core';
 
 import { useT } from '../../i18n';
 import { recall, remember } from '../../remembered';
-import { useSettings } from '../../settings';
+import { canEditSettings, useSettings } from '../../settings';
 import { useStatuses } from '../../status';
 import { useViewer } from '../context';
 import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, pickScreen, SETTINGS_HASH } from '../routes';
 import type { Mode } from '../routes';
 import { useSeat, useShell } from './state';
 import { Icon } from '../icons';
+import { ModelCapsule } from '../ModelPower';
 import { catalogPages, groupTitle } from '../../ds/model';
 
 /** The two tabs are the two places of the tool: the project (board, flows, prototype) and the design-system catalog. A tab
@@ -30,6 +31,7 @@ export const Drawer = ({
 }) => {
   const t = useT();
   const seat = useSeat();
+  const { team } = useViewer();
   const tab = mode === 'ds' ? 'ds' : 'project';
   const setTab = (to: 'project' | 'ds') => {
     if (to === tab) return;
@@ -64,8 +66,11 @@ export const Drawer = ({
       <div className={tab === 'project' ? 'pd-drawer__body pd-drawer__body--project' : 'pd-drawer__body'}>
         {tab === 'project' ? <ProjectTree mode={mode} page={page} flowKey={flowKey} /> : <DsTree section={dsSection} />}
       </div>
-      {/* the last entry of the panel, always: what is not about a screen or a feature lives here */}
+      {/* the last entries of the panel, always: what is not about a screen or a feature lives here. The satellites screen
+          is a screen of its own (the link opens it, it has its own way back); the switch beside it is the model mode, kept
+          on this computer */}
       <div className="pd-drawer__foot">
+        <ModelCapsule showSwitch={!!team || canEditSettings()} />
         <a className={`pd-drawer__settings${mode === 'settings' ? ' is-on' : ''}`} href={SETTINGS_HASH}>
           <Icon name="sliders-horizontal" size={16} />
           {t.settings}

@@ -5,17 +5,20 @@
  *   orbito check ds [--json] [--root <dir>] [--strict] [--verbose]   design-system rules; exit 1 on errors (--strict: also on warnings); --verbose also lists info
  *   orbito check flows [--json] [--root <dir>]                         flows against the project: screens that are gone, states and hints that point nowhere, and whether the diagram can be read; exit 1 on a warning or a readability issue
  *   orbito export [<screen-id>] [--out <dir>] [--root <dir>]          one screen as a static site (default: site.screen from orbito.config.ts)
+ *   orbito export --prototype [--version approved|latest] [--out <file.zip>] [--root <dir>]   the clickable prototype as a zip of static files (default: latest, into the current folder)
  *   orbito models [optimal|high] [--team] [--root <dir>]               show or switch how the agents use models, for you (or --team: the team's default)
  *   orbito update [--pull [--beta | --version <x>]] [--no-install] [--json] [--root <dir>]   refresh the project's Orbito skills, agents and commands (--pull: move Orbito to the newest stable release first; --beta: the newest beta; --version: that release)
  *   orbito use [--beta | --version <x>]                              move this Orbito folder to a released version (after cloning it), then run npm ci there
  */
-import { resolve } from 'node:path';
+import { existsSync, statSync, writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 
 import { analyzeProject } from './analyze.ts';
 import { moveToRelease } from './releases.ts';
 import { exportSite } from './export.ts';
+import { buildPrototype } from './prototype.ts';
 import { checkProjectFlows, LINKS_ON_THE_BOARD } from './flows-check.ts';
-import { MODEL_SETTINGS_PATH, PERSONAL_SATELLITES } from '@uncool-pro/orbito-core';
+import { isChangeView, MODEL_SETTINGS_PATH, PERSONAL_SATELLITES } from '@uncool-pro/orbito-core';
 import type { ModelMode } from '@uncool-pro/orbito-core';
 
 import { currentMode, readProfiles, saveMode, TEAM_SETTINGS } from './models.ts';
@@ -97,6 +100,31 @@ const exportCmd = async (screen: string | undefined) => {
     console.log(
       `exported ${r.screen} (${r.file}) → ${r.out}/index.html, ${Math.round(r.bytes / 1024)} kB${r.copied ? `, ${r.copied} files from public/` : ''}`,
     );
+  } catch (e) {
+    console.error(paint(31, 'export failed: ') + (e instanceof Error ? e.message : String(e)));
+    process.exitCode = 1;
+  }
+};
+
+/** The prototype as a zip, written where the person asks (a .zip file, never over a folder), by default into the current folder. */
+const exportPrototypeCmd = async () => {
+  const version = opt('version') ?? 'latest';
+
+  try {
+    if (!isChangeView(version)) throw new Error('--version is approved or latest');
+    const out = opt('out');
+
+    if (out !== undefined && !/\.zip$/i.test(out)) throw new Error('--out names a .zip file');
+    if (out !== undefined && existsSync(out) && !statSync(out).isFile()) throw new Error(`${out} is not a file`);
+    const r = await buildPrototype({ root: resolve(opt('root') ?? process.cwd()), version });
+    const file = resolve(out ?? r.name);
+
+    writeFileSync(file, r.zip);
+    console.log(
+      `exported the prototype (${version}): ${r.screens} screens, ${r.files.length} files, ${Math.round(r.zip.length / 1024)} kB → ${relative(process.cwd(), file).startsWith(`..`) ? file : relative(process.cwd(), file)}`,
+    );
+    r.problems.forEach((p) => console.log(paint(33, `! not in the prototype, it does not load: ${p.file}`)));
+    console.log(paint(2, 'Static files to host yourself or open in a browser: Orbito does not host or share them.'));
   } catch (e) {
     console.error(paint(31, 'export failed: ') + (e instanceof Error ? e.message : String(e)));
     process.exitCode = 1;
@@ -220,13 +248,14 @@ const [cmd, sub] = args.filter(
 
 if (cmd === 'check' && sub === 'ds') checkDs();
 else if (cmd === 'check' && sub === 'flows') await checkFlowsCmd();
+else if (cmd === 'export' && flag('prototype')) await exportPrototypeCmd();
 else if (cmd === 'export') await exportCmd(sub);
 else if (cmd === 'update') updateCmd();
 else if (cmd === 'models') modelsCmd(sub);
 else if (cmd === 'use') useCmd();
 else {
   console.log(
-    'Usage: orbito check ds [--json] [--root <dir>] [--strict] [--verbose]\n       orbito export [<screen-id>] [--out <dir>] [--root <dir>]\n       orbito models [optimal|high] [--team] [--root <dir>]\n       orbito update [--pull [--beta | --version <x>]] [--no-install] [--root <dir>]\n       orbito use [--beta | --version <x>]',
+    'Usage: orbito check ds [--json] [--root <dir>] [--strict] [--verbose]\n       orbito export [<screen-id>] [--out <dir>] [--root <dir>]\n       orbito export --prototype [--version approved|latest] [--out <file.zip>] [--root <dir>]\n       orbito models [optimal|high] [--team] [--root <dir>]\n       orbito update [--pull [--beta | --version <x>]] [--no-install] [--root <dir>]\n       orbito use [--beta | --version <x>]',
   );
   process.exitCode = cmd ? 1 : 0;
 }
