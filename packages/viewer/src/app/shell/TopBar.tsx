@@ -11,7 +11,7 @@ import { canEditSettings } from '../../settings';
 import { useViewer } from '../context';
 import { canvasHash, canvasOf, dsHash, go, openScreen, parseRoute, SETTINGS_HASH } from '../routes';
 import type { Mode } from '../routes';
-import { useShell } from './state';
+import { useSeat, useShell } from './state';
 import { isPage, pageOfScreen } from './common';
 import { Icon } from '../icons';
 
@@ -28,6 +28,7 @@ export const TopBar = ({
 }) => {
   const { project, problems, ds, team } = useViewer();
   const { togglePanel } = useShell();
+  const seat = useSeat();
   const t = useT();
   const flow = page?.flows.find((f) => f.key === flowKey);
   const issues = problems.length + ds.report.counts.error + ds.report.counts.warning;
@@ -85,7 +86,7 @@ export const TopBar = ({
       <a className={`pd-health-pill${issues ? ' is-warn' : ''}`} href={dsHash('health')} title={t.health}>
         {issues ? `${issues} ${t.issuesShort}` : `✓ ${t.health}`}
       </a>
-      {!isPage(mode, dsSection) && (
+      {!isPage(mode, dsSection) && seat.inspector !== 'none' && (
         <button
           type="button"
           className="pd-iconbtn"

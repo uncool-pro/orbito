@@ -11,7 +11,7 @@ import { useStatuses } from '../../status';
 import { useViewer } from '../context';
 import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, pickScreen, SETTINGS_HASH } from '../routes';
 import type { Mode } from '../routes';
-import { useShell } from './state';
+import { useSeat, useShell } from './state';
 import { Icon } from '../icons';
 import { catalogPages, groupTitle } from '../../ds/model';
 
@@ -29,6 +29,7 @@ export const Drawer = ({
   dsSection?: string;
 }) => {
   const t = useT();
+  const seat = useSeat();
   const tab = mode === 'ds' ? 'ds' : 'project';
   const setTab = (to: 'project' | 'ds') => {
     if (to === tab) return;
@@ -37,26 +38,29 @@ export const Drawer = ({
 
   return (
     <aside className="pd-drawer" data-pd-ui>
-      <div className="pd-drawer__tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'project'}
-          className={tab === 'project' ? 'is-on' : ''}
-          onClick={() => setTab('project')}
-        >
-          {t.projectTab}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'ds'}
-          className={tab === 'ds' ? 'is-on' : ''}
-          onClick={() => setTab('ds')}
-        >
-          {t.designSystem}
-        </button>
-      </div>
+      {/* a seat that shows only the pages (the rapid mode) has no design-system tab: the catalog is not where its people work */}
+      {seat.drawer === 'trees' && (
+        <div className="pd-drawer__tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'project'}
+            className={tab === 'project' ? 'is-on' : ''}
+            onClick={() => setTab('project')}
+          >
+            {t.projectTab}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'ds'}
+            className={tab === 'ds' ? 'is-on' : ''}
+            onClick={() => setTab('ds')}
+          >
+            {t.designSystem}
+          </button>
+        </div>
+      )}
       <div className={tab === 'project' ? 'pd-drawer__body pd-drawer__body--project' : 'pd-drawer__body'}>
         {tab === 'project' ? <ProjectTree mode={mode} page={page} flowKey={flowKey} /> : <DsTree section={dsSection} />}
       </div>

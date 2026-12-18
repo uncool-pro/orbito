@@ -92,13 +92,13 @@ describe("Orbito's own satellites", () => {
     )
     .map((r) => r.satellite as Satellite);
 
-  it('add up: Product Design is one group of two, always on, and only the dev satellite switches on a feature', () => {
+  it('add up: Product Design is one group of two, always on, and Dev and Rapid Prototyping switch on a feature each', () => {
     const r = resolveSatellites({ official: shipped, choice: { satellites: [] } });
 
     expect(r.errors).toEqual([]);
     expect(r.groups).toEqual([{ id: 'product-design', members: ['ux-design', 'ui-design'], on: true }]);
     expect(r.features).toEqual([]);
-    expect(resolveSatellites({ official: shipped }).features).toEqual(['dev-mode']);
+    expect(resolveSatellites({ official: shipped }).features).toEqual(['dev-mode', 'rapid-mode']);
     expect(shipped.find((s) => s.id === 'dev')?.always).toBeUndefined();
   });
 

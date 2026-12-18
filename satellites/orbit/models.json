@@ -7,7 +7,8 @@
     "ui-designer/look-and-feel": { "model": "opus", "effort": "high" },
     "ui-designer/make-changes": { "model": "sonnet", "effort": "high" },
     "design-auditor": { "model": "opus", "effort": "medium" },
-    "synthetic-user": { "model": "sonnet", "effort": "high" }
+    "synthetic-user": { "model": "sonnet", "effort": "high" },
+    "project-manager": { "model": "sonnet", "effort": "medium" }
   },
   "high": {
     "orbito": { "model": "opus", "effort": "xhigh" },
@@ -17,6 +18,7 @@
     "ui-designer/look-and-feel": { "model": "opus", "effort": "xhigh" },
     "ui-designer/make-changes": { "model": "opus", "effort": "high" },
     "design-auditor": { "model": "opus", "effort": "high" },
-    "synthetic-user": { "model": "opus", "effort": "medium" }
+    "synthetic-user": { "model": "opus", "effort": "medium" },
+    "project-manager": { "model": "sonnet", "effort": "high" }
   }
 }

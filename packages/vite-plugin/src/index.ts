@@ -32,6 +32,8 @@ import {
   PERSONAL_SATELLITES,
   PROJECT_FILE,
   parseRequirements,
+  SCREEN_NOTE_MAX,
+  screenNoteIdOf,
   TEAM_SETTINGS_PATH,
   tokensToCss,
 } from '@uncool-pro/orbito-core';
@@ -100,6 +102,23 @@ const readRequirements = (root: string): Requirement[] => {
     .sort()
     .flatMap((rel) => parseRequirements(rel, readFileSync(resolve(root, rel), 'utf8')));
 };
+
+/**
+ * The notes next to the screens (`screens/**\/<id>.why.md`), by screen id: why each screen is like this, for whoever
+ * presents a rapid prototype. Read as text, cut at a size a person reads; never part of an exported prototype.
+ */
+const readScreenNotes = (root: string): Record<string, string> =>
+  Object.fromEntries(
+    walkFiles(root, resolve(root, 'screens'), { match: /\.why\.md$/ })
+      .map((f) => relative(root, f).split(sep).join('/'))
+      .sort()
+      .flatMap((rel) => {
+        const id = screenNoteIdOf(rel);
+        const text = id ? readProjectText(root, rel) : null;
+
+        return id && text ? [[id, text.slice(0, SCREEN_NOTE_MAX)]] : [];
+      }),
+  );
 
 export type OrbitoOptions = {
   /** The project config file, relative to the Vite root (default `orbito.config.ts`). */
@@ -219,7 +238,8 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(readProjectText(root, FONTS_FILE) ?? '')}, docs };`,
         `const team = ${json(readTeam(root))};`,
         `const requirements = ${json(readRequirements(root))};`,
-        `export default { project, problems, statuses: ${json(readStatus(root))}, comments: ${json(readComments(root))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)}, processState: ${json(processState)}, settings: { team: ${json(settings.team)} } };`,
+        `const notes = ${json(readScreenNotes(root))};`,
+        `export default { project, problems, statuses: ${json(readStatus(root))}, comments: ${json(readComments(root))}, dev: ${dev}, ds, team, requirements, notes, satellites: ${json(satellites)}, processState: ${json(processState)}, settings: { team: ${json(settings.team)} } };`,
       ].join('\n');
     },
     configureServer(server) {
@@ -286,6 +306,7 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         rel === PROJECT_FILE ||
         rel === PROCESS_FILE ||
         /^requirements\/.*\.md$/.test(rel) ||
+        /^screens\/.*\.why\.md$/.test(rel) ||
         rel === 'design-system/tokens.json' ||
         rel === FONTS_FILE
       ) {

@@ -11,21 +11,21 @@ import type { IconName } from '../icons';
  * A seat is data, a short list of choices the shell reads (`useSeat()`); there is no code to load and no `if (dev)`
  * in the components. A new seat is one more entry here, with its label in `i18n.ts`.
  */
-export type SeatId = 'product' | 'dev';
+export type SeatId = 'product' | 'dev' | 'rapid';
 
 export type Seat = {
   id: SeatId;
   /** Key of the label in the interface texts (`i18n.ts`). */
-  label: 'seatProduct' | 'seatDev';
+  label: 'seatProduct' | 'seatDev' | 'seatRapid';
   /** Key of the longer description, shown as the hint of the switch. */
-  hint: 'seatProductHint' | 'seatDevHint';
+  hint: 'seatProductHint' | 'seatDevHint' | 'seatRapidHint';
   icon: IconName;
   /** A satellite feature that has to be on for this seat to exist; none means always there. */
   feature?: SatelliteFeature;
-  /** What the left drawer shows. */
-  drawer: 'trees';
-  /** The right panel: what the screen is and was agreed on it, or its code. */
-  inspector: 'screen' | 'code';
+  /** What the left drawer shows: the project and the design system (`trees`), or only the project's pages (`pages`). */
+  drawer: 'trees' | 'pages';
+  /** The right panel: what the screen is and was agreed on it, its code, or none (the screens take the room). */
+  inspector: 'screen' | 'code' | 'none';
   /**
    * The pills the team turned on for a feature (work status, handover stage): changed here (`edit`, Product) or only
    * shown (`read`, Dev: a developer sees what is ready, the trio decides it).
@@ -33,6 +33,8 @@ export type Seat = {
   pills: 'edit' | 'read';
   /** What the seat draws over the canvas and the screens. */
   overlays: { measure: boolean; paths: boolean };
+  /** The prototype offers each screen's note, why it is like this (`<id>.why.md`), for whoever presents it. */
+  notes: boolean;
   /** Which screens the board and the prototype open on until the person chooses: everything waiting (`latest`) or what is approved. */
   changes: ChangeView;
 };
@@ -47,6 +49,7 @@ export const SEATS: readonly Seat[] = [
     inspector: 'screen',
     pills: 'edit',
     overlays: { measure: false, paths: false },
+    notes: false,
     changes: 'latest',
   },
   {
@@ -59,7 +62,22 @@ export const SEATS: readonly Seat[] = [
     inspector: 'code',
     pills: 'read',
     overlays: { measure: true, paths: true },
+    notes: false,
     changes: 'approved',
+  },
+  {
+    // a rapid prototype: the screens and the way through them, nothing of the product process around them
+    id: 'rapid',
+    label: 'seatRapid',
+    hint: 'seatRapidHint',
+    icon: 'zap',
+    feature: 'rapid-mode',
+    drawer: 'pages',
+    inspector: 'none',
+    pills: 'read',
+    overlays: { measure: false, paths: false },
+    notes: true,
+    changes: 'latest',
   },
 ];
 
@@ -72,13 +90,15 @@ export type SeatSource = readonly SatelliteView[] | null | undefined;
 
 /**
  * The seats this project offers. `product` always. A seat that needs a feature is offered exactly when that feature is
- * active, as `activeFeatures` (core) says: a satellite that is on for this person brings it (Dev brings `dev-mode`),
+ * active, as `activeFeatures` (core) says: a satellite that is on for this person brings it (Dev brings `dev-mode`,
+ * Rapid Prototyping `rapid-mode`),
  * the team's own version of that satellite keeps it, and a personal launch counts like a team choice. No other place
  * decides this. A project an older Orbito set up has no satellites list: there every seat is offered, as it was when
- * dev mode was a switch for everyone.
+ * dev mode was a switch for everyone (the rapid seat, which came later, is not).
  */
 export const availableSeats = (satellites: SeatSource): Seat[] => {
-  if (!satellites) return [...SEATS];
+  // the rapid mode came with satellites: a project from before them keeps the two seats it had
+  if (!satellites) return SEATS.filter((seat) => seat.feature !== 'rapid-mode');
   const active = new Set<string>(activeFeatures(satellites));
 
   return SEATS.filter((seat) => !seat.feature || active.has(seat.feature));

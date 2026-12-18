@@ -1,12 +1,24 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { gateOf, parseProcessSteps, processGraph, processProgress, progressBelongsTo } from '../src/process-graph.ts';
 
-const skills = join(__dirname, '../../../satellites/orbit/skills');
-const real = (name: string) => readFileSync(join(skills, `process-${name}`, 'SKILL.md'), 'utf8');
+const satellites = join(__dirname, '../../../satellites');
+/** Every process skill Orbito ships, in whichever satellite brings it: its name → its folder. */
+const processDirs = new Map(
+  readdirSync(satellites).flatMap((sat) => {
+    const dir = join(satellites, sat, 'skills');
+
+    return existsSync(dir)
+      ? readdirSync(dir)
+          .filter((d) => d.startsWith('process-'))
+          .map((d) => [d, join(dir, d)] as const)
+      : [];
+  }),
+);
+const real = (name: string) => readFileSync(join(processDirs.get(`process-${name}`)!, 'SKILL.md'), 'utf8');
 const table = (rows: string[]) =>
   ['| # | Step | Role | Skill | Output | Gate |', '|---|---|---|---|---|---|', ...rows].join('\n');
 
@@ -14,12 +26,12 @@ describe('parseProcessSteps on the real process skills', () => {
   const counts: Record<string, number> = {
     'new-product': 13,
     redesign: 11,
-    'rapid-prototype': 8,
+    'rapid-prototype': 13,
     'landing-page': 11,
   };
 
   it('finds every process skill', () => {
-    const found = readdirSync(skills).filter((d) => d.startsWith('process-'));
+    const found = [...processDirs.keys()];
 
     expect(found.map((d) => d.slice(8)).sort()).toEqual(Object.keys(counts).sort());
   });
@@ -38,7 +50,8 @@ describe('parseProcessSteps on the real process skills', () => {
       }
       const graph = processGraph(steps);
 
-      expect(graph.edges.filter((e) => e.kind !== 'loop')).toHaveLength(count - 1);
+      // a process without choices is a row: each step leads to the next
+      if (!steps.some((s) => s.next)) expect(graph.edges.filter((e) => e.kind !== 'loop')).toHaveLength(count - 1);
     });
   }
 
@@ -63,11 +76,18 @@ describe('parseProcessSteps on the real process skills', () => {
     expect(steps[9]!.gate).toBeUndefined();
   });
 
-  it('marks the conditional step of the rapid prototype', () => {
+  it('reads the choices of the rapid prototype: which comes first, a look on top, where the three looks lead', () => {
     const steps = parseProcessSteps(real('rapid-prototype')).steps;
+    const roads = steps.filter((s) => s.next).map((s) => [s.n, s.next!.map((r) => r.to)]);
 
-    expect(steps.filter((s) => s.optional).map((s) => s.n)).toEqual(['7']);
-    expect(steps[1]!.skills).toEqual(['process-rapid-prototype']);
+    expect(roads).toEqual([
+      ['3', ['4', '9']],
+      ['8', ['12', '9', '11']],
+      ['10', ['4', '11']],
+      ['13', ['end']],
+    ]);
+    expect(steps[2]!.next![0]!.label).toBe('how it works first');
+    expect(steps[0]!.skills).toEqual(['process-rapid-prototype']);
   });
 
   it('takes only the Steps table of the landing page, not its funnel template', () => {
@@ -205,12 +225,12 @@ describe('loop marker in the Gate cell', () => {
     expect(parseProcessSteps(rows('x ↺ 4')).steps[2]!.loopTo).toBeUndefined();
   });
 
-  it('is used by the rapid prototype: the audit loop goes back from step 6 to step 5', () => {
+  it('is used by the rapid prototype: the audit loop goes back from step 7 to step 6', () => {
     const { steps, errors } = parseProcessSteps(real('rapid-prototype'));
 
     expect(errors).toEqual([]);
-    expect(steps.filter((s) => s.loopTo).map((s) => [s.n, s.loopTo])).toEqual([['6', '5']]);
-    expect(steps[5]!.gate?.text).toBe('audit clean');
+    expect(steps.filter((s) => s.loopTo).map((s) => [s.n, s.loopTo])).toEqual([['7', '6']]);
+    expect(steps[6]!.gate?.text).toBe('audit clean');
   });
 });
 

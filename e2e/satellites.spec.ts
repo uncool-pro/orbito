@@ -116,8 +116,8 @@ test.describe('satellites page', () => {
     expect(landed.x).toBeLessThan(610);
     expect(landed.y).toBeLessThan(380);
     // each satellite in its own hue: the same orb on the orbit and in its row
-    await expect(page.locator('.pd-orbit__sat[data-satellite="dev"] .pd-orb')).toHaveClass(/is-red/);
-    await expect(page.locator('.pd-sats__list [data-satellite="dev"] .pd-orb')).toHaveClass(/is-red/);
+    await expect(page.locator('.pd-orbit__sat[data-satellite="dev"] .pd-orb')).toHaveClass(/is-blue/);
+    await expect(page.locator('.pd-sats__list [data-satellite="dev"] .pd-orb')).toHaveClass(/is-blue/);
     await expect(page.locator('.pd-sats__list [data-satellite="product-design"] .pd-orb')).toHaveClass(/is-cyan/);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });

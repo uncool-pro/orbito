@@ -13,6 +13,7 @@ import { useOpenCount } from '../comments';
 import { Icon } from './icons';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Hints } from './Hints';
+import { ScreenNote, ScreenNoteToggle, useScreenNoteOpen } from './ScreenNote';
 import { Measure, useMeasureOn } from './Measure';
 import { useCopy } from './useCopy';
 import { useViewer } from './context';
@@ -327,7 +328,8 @@ const PanPlate = ({ page }: { page: RefObject<HTMLDivElement | null> }) => {
 export const ScreenView = ({ screen }: { screen: Screen<ComponentType> }) => {
   const { project } = useViewer();
   const { select, commentsOn, openComments } = useShell();
-  const { overlays } = useSeat();
+  const { overlays, notes } = useSeat();
+  const note = useScreenNoteOpen();
   const measuring = useMeasureOn();
   const t = useT();
   const { sizes, store } = sizesOf(screen, project.viewports, t.phoneLabel);
@@ -356,10 +358,14 @@ export const ScreenView = ({ screen }: { screen: Screen<ComponentType> }) => {
   };
 
   return (
-    <div ref={page} className={`pd-screen-page${overlays.measure || overlays.paths ? ' is-dev' : ''}`}>
+    <div
+      ref={page}
+      className={`pd-screen-page${overlays.measure || overlays.paths ? ' is-dev' : ''}${notes && note.open ? ' has-note' : ''}`}
+    >
       <div className="pd-sizebar">
         {overlays.paths && <DevPath file={screen.file} />}
         <div className="pd-sizebar__end">
+          {notes && <ScreenNoteToggle screen={screen.id} open={note.open} onClick={() => note.toggle()} />}
           <CommentsToggle
             open={commentsOpen}
             onClick={() => openComments(commentsOpen ? null : screen.id)}
@@ -390,6 +396,7 @@ export const ScreenView = ({ screen }: { screen: Screen<ComponentType> }) => {
         <Hints stage={stage} />
         {panning && <PanPlate page={page} />}
       </div>
+      {notes && note.open && <ScreenNote screen={screen.id} onClose={() => note.toggle(false)} />}
       {overlays.measure && <p className="pd-measure__hint">{t.measureHint}</p>}
     </div>
   );

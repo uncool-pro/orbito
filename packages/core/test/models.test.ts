@@ -71,10 +71,13 @@ describe('the profiles Orbito ships (satellites/orbit/models.json)', () => {
   const atLeast = (c: { model: string; effort?: string }, model: string, effort: string) =>
     (c.model === 'opus' || c.model === model) && EFFORT.indexOf(c.effort ?? 'medium') >= EFFORT.indexOf(effort);
 
-  it('never go below Sonnet with high effort', () => {
+  it('never go below Sonnet with high effort, except the project manager, who only keeps the record', () => {
     Object.values(shipped).forEach((profile) =>
-      Object.values(profile).forEach((c) => expect(c.model === 'opus' || atLeast(c, 'sonnet', 'high')).toBe(true)),
+      Object.entries(profile)
+        .filter(([role]) => role !== 'project-manager')
+        .forEach(([, c]) => expect(c.model === 'opus' || atLeast(c, 'sonnet', 'high')).toBe(true)),
     );
+    expect(shipped.optimal['project-manager']).toEqual({ model: 'sonnet', effort: 'medium' });
   });
 
   it('run the strategic work on Opus with high effort, very high in the high mode', () => {

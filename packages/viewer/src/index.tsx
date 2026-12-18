@@ -43,6 +43,8 @@ export type LoadedProject = {
   satellites?: SatelliteView[];
   /** `.orbito/process.md` as text: the design process state and its progress; absent before 0.9.80, `null` without the file. */
   processState?: string | null;
+  /** The notes next to the screens (`<id>.why.md`), by screen id; absent before 0.9.80. */
+  notes?: Record<string, string>;
   /** The team's settings (`.orbito/settings.json`), read-only in a build; the person's own come from the dev server. Absent before 0.9.72. */
   settings?: { team?: unknown };
 };
@@ -117,6 +119,7 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
       team: loaded.team ?? null,
       satellites: loaded.satellites ?? null,
       processState: loaded.processState ?? null,
+      notes: loaded.notes ?? {},
       dev: loaded.dev,
       links,
       sources: links ? linkSources(links) : new Map(),

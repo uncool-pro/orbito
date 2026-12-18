@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -8,7 +8,19 @@ import { checkDiagram } from '../src/diagram-check.ts';
 import { processDiagramInput } from '../src/process-diagram.ts';
 import { nextOf, parseProcessSteps, processGraph, processProgress } from '../src/process-graph.ts';
 
-const skills = join(__dirname, '../../../satellites/orbit/skills');
+const satellites = join(__dirname, '../../../satellites');
+/** Every process skill Orbito ships, in whichever satellite brings it: its name → its folder. */
+const processDirs = new Map(
+  readdirSync(satellites).flatMap((sat) => {
+    const dir = join(satellites, sat, 'skills');
+
+    return existsSync(dir)
+      ? readdirSync(dir)
+          .filter((d) => d.startsWith('process-'))
+          .map((d) => [d, join(dir, d)] as const)
+      : [];
+  }),
+);
 const table = (rows: string[]) =>
   ['| # | Step | Role | Skill | Output | Gate | Next |', '|---|---|---|---|---|---|---|', ...rows].join('\n');
 
@@ -136,8 +148,8 @@ describe('a process drawn as a flows diagram', () => {
   });
 
   it('draws every real process skill readably', () => {
-    for (const dir of readdirSync(skills).filter((d) => d.startsWith('process-'))) {
-      const { steps } = parseProcessSteps(readFileSync(join(skills, dir, 'SKILL.md'), 'utf8'));
+    for (const [dir, path] of processDirs) {
+      const { steps } = parseProcessSteps(readFileSync(join(path, 'SKILL.md'), 'utf8'));
       const input = processDiagramInput(processGraph(steps), dir);
       const d = buildDiagram(input, {
         level: 'feature',

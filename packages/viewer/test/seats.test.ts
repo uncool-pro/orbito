@@ -64,6 +64,22 @@ describe('which seats a project offers', () => {
     expect(ids(project({ personal: { off: ['dev'] } }))).toEqual(['product']);
   });
 
+  it('offers the rapid seat when Rapid Prototyping is on, never to a project from before satellites', () => {
+    const rapid = sat('rapid-prototyping', { features: ['rapid-mode'] });
+    const withRapid = (input: { choice?: SatelliteChoice; personal?: SatellitePersonal }) =>
+      satelliteViews({ resolved: resolveSatellites({ official: [...official, rapid], ...input }), contents: {} });
+
+    expect(ids(withRapid({}))).toEqual(['product', 'dev', 'rapid']);
+    expect(ids(withRapid({ choice: { satellites: ['rapid-prototyping'] } }))).toEqual(['product', 'rapid']);
+    expect(ids(withRapid({ personal: { off: ['rapid-prototyping'] } }))).toEqual(['product', 'dev']);
+    expect(ids(null)).not.toContain('rapid');
+  });
+
+  it('gives the rapid seat no right panel, only the pages on the left, and the notes in the prototype', () => {
+    expect(seatById('rapid')).toMatchObject({ drawer: 'pages', inspector: 'none', notes: true });
+    expect(seatById('product').notes).toBe(false);
+  });
+
   it('offers dev to a person who launched it for themselves (.orbito/local/satellites.json)', () => {
     expect(ids(project({ choice: { satellites: [] }, personal: { satellites: ['dev'] } }))).toEqual(['product', 'dev']);
   });

@@ -35,6 +35,8 @@ export type ViewerState = {
   satellites: SatelliteView[] | null;
   /** `.orbito/process.md` as text (which process the project follows, and how far it got); `null` without the file. */
   processState: string | null;
+  /** The note next to each screen that has one (`<id>.why.md`), as text, by screen id. */
+  notes: Record<string, string>;
   /** Links found by the probe; `null` while it runs. */
   links: LinkMap | null;
   /** The screens that lead to each screen (the links read the other way round); empty while the probe runs. */
