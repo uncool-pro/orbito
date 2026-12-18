@@ -3,7 +3,8 @@ import type { RefObject } from 'react';
 
 import { useViewer } from './context';
 import { lastPointer, useMeasureKey } from './measureKey';
-import { useSeat } from './shell/state';
+import { getPinned, setPinned, usePinned } from './pinned';
+import { useSeat, useShell } from './shell/state';
 
 type Box = { x: number; y: number; w: number; h: number };
 type Line = { x1: number; y1: number; x2: number; y2: number; value: number };
@@ -79,7 +80,7 @@ export const deepestAt = (root: Element, x: number, y: number): Element | null =
 };
 
 /** How much a screen is scaled on the page (a page zoomed out in the prototype, a card on the board): drawn width over its own. */
-const scaleOf = (el: Element) => {
+export const scaleOf = (el: Element) => {
   const screen = el.closest<HTMLElement>('.pd-card__inner, .pd-stage__frame, .pd-dsb__live');
 
   return screen?.offsetWidth ? screen.getBoundingClientRect().width / screen.offsetWidth : 1;
@@ -100,14 +101,40 @@ export const useMeasureOn = (): boolean => {
 /**
  * Hover an element of a screen to see its size and its distances to the edges of the element around it, in the
  * design's own pixels. A distance that equals a spacing token is named by the token, which is what the developer should
- * use. On the prototype a click picks an element, then hovering another shows the distance between the two (clicks pick
- * instead of navigating while measuring is on, in the Dev seat or with Alt held). On the board the screens are small copies: hovering measures, a click
- * still selects the screen.
+ * use.
+ *
+ * On the board a click on the selected screen pins the element under the pointer (`pin`, which the board's click asks
+ * before anything else it does): hovering another element then shows the distance between the two, and in the Dev mode
+ * the right panel reads the pinned element with its tokens. A click on the same element, outside the screen or on the
+ * empty board, Esc (the board's own Esc lets go of the pin first, so a menu or a bubble open over the board keeps its
+ * Esc), or measuring turning off lets go. A click on a screen that is not selected still selects it.
+ *
+ * The prototype only measures what is hovered: a click there always does what the screen does (it follows its links),
+ * whatever the mode.
  */
-export const Measure = ({ host, on }: { host: RefObject<HTMLElement | null>; on: 'prototype' | 'board' }) => {
+export const Measure = ({
+  host,
+  on,
+  pin,
+  moved,
+}: {
+  host: RefObject<HTMLElement | null>;
+  on: 'prototype' | 'board';
+  /** On the board: where the board's click asks whether it pinned (`true`: the click is taken). */
+  pin?: RefObject<((x: number, y: number) => boolean) | null>;
+  /** On the board: what follows the camera; the layer redraws there while it draws something. */
+  moved?: RefObject<Set<() => void>>;
+}) => {
   const [hovered, setHovered] = useState<Element | null>(null);
-  const [picked, setPicked] = useState<Element | null>(null);
+  const pinnedNow = usePinned();
+  const pinned = on === 'board' && pinnedNow?.isConnected ? pinnedNow : null;
+  const { selected } = useShell();
   const [, redraw] = useState(0);
+  const drawn = useRef(false);
+  const selectedRef = useRef(selected);
+
+  drawn.current = !!hovered || !!pinned;
+  selectedRef.current = selected;
 
   useEffect(() => {
     const el = host.current;
@@ -127,18 +154,82 @@ export const Measure = ({ host, on }: { host: RefObject<HTMLElement | null>; on:
     // the camera moves the screens: measure again once the pointer moves
     const clear = () => setHovered(null);
 
+    // the active screen scrolls inside its card: what is drawn moves with it
+    const scroll = () => {
+      if (drawn.current) redraw((n) => n + 1);
+    };
+
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerleave', clear);
     el.addEventListener('wheel', clear, { passive: true });
     el.addEventListener('pointerdown', clear);
+    el.addEventListener('scroll', scroll, true);
 
     return () => {
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerleave', clear);
       el.removeEventListener('wheel', clear);
       el.removeEventListener('pointerdown', clear);
+      el.removeEventListener('scroll', scroll, true);
     };
   }, [host, on]);
+
+  // pinning, on the board only
+  useEffect(() => {
+    if (on !== 'board' || !pin) return;
+    const slot = pin;
+
+    slot.current = (x, y) => {
+      const under = document.elementFromPoint(x, y);
+      // the screen selected however it was (a click, the left panel, the search), not a small reference card
+      const card = under?.closest<HTMLElement>('[data-pd-card]');
+      const screen =
+        card && selectedRef.current && card.dataset.screen === selectedRef.current
+          ? card.querySelector('.pd-card__inner')
+          : null;
+      const r = screen?.getBoundingClientRect();
+      const inside =
+        !!r && !under?.closest('[data-pd-ui]') && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+
+      if (!screen || !inside) {
+        setPinned(null);
+
+        return false;
+      }
+      const hit = deepestAt(screen, x, y) ?? screen.firstElementChild;
+
+      setPinned(hit && getPinned() !== hit ? hit : null);
+
+      return true;
+    };
+    return () => {
+      slot.current = null;
+      setPinned(null);
+    };
+  }, [on, pin]);
+
+  // another screen selected (the left panel, the search): the pin was on the one before
+  useEffect(() => {
+    const p = getPinned();
+
+    if (p && (!p.isConnected || p.closest<HTMLElement>('[data-pd-card]')?.dataset.screen !== selected)) setPinned(null);
+  }, [selected]);
+
+  // the layer follows the camera only while it draws something
+  useEffect(() => {
+    const set = moved?.current;
+
+    if (!set) return;
+    const f = () => {
+      if (drawn.current) redraw((n) => n + 1);
+    };
+
+    set.add(f);
+
+    return () => {
+      set.delete(f);
+    };
+  }, [moved]);
 
   useEffect(() => {
     const root = on === 'prototype' ? host.current?.querySelector<HTMLElement>('.pd-stage__frame') : null;
@@ -152,36 +243,21 @@ export const Measure = ({ host, on }: { host: RefObject<HTMLElement | null>; on:
 
     if (under && root.contains(under) && under !== root) setHovered(under);
     const leave = () => setHovered(null);
-    const click = (e: MouseEvent) => {
-      const target = inside(e);
-
-      if (!target) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setPicked((p) => (p === target ? null : target));
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPicked(null);
-    };
     // the screen scrolls inside its frame: the boxes move with it
     const scroll = () => redraw((n) => n + 1);
 
     root.addEventListener('pointermove', move);
     root.addEventListener('pointerleave', leave);
-    root.addEventListener('click', click, true);
     root.addEventListener('scroll', scroll, true);
-    window.addEventListener('keydown', key);
 
     return () => {
       root.removeEventListener('pointermove', move);
       root.removeEventListener('pointerleave', leave);
-      root.removeEventListener('click', click, true);
       root.removeEventListener('scroll', scroll, true);
-      window.removeEventListener('keydown', key);
     };
   }, [host, on]);
 
-  return <MeasureLayer hovered={hovered} picked={picked} />;
+  return <MeasureLayer hovered={hovered ?? pinned} picked={pinned} />;
 };
 
 /** The spacing tokens by their size in px: a distance that equals one is named by it. */

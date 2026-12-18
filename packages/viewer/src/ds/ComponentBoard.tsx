@@ -19,7 +19,7 @@ import { placeWorld } from '../canvas/place';
 import { placeDots } from '../board/dots';
 import { isTextField } from '../dom';
 import { useT } from '../i18n';
-import { computedOf, inspectLines, tokenIndex } from './inspect';
+import { InspectList } from './InspectList';
 import { variantGrid } from './model';
 import type { VariantGrid } from './model';
 
@@ -483,36 +483,7 @@ const ComponentPanel = ({
   grid: VariantGrid<Variant>;
   picked: Picked | null;
 }) => {
-  const { ds } = useViewer();
   const t = useT();
-  const index = useMemo(() => {
-    const css = getComputedStyle(document.documentElement);
-    // a colour as the browser computes it (rgb), however the token writes it (hsl, a name, another token)
-    const probe = document.createElement('i');
-    const colours = new Set((ds.report.tokens.color ?? []).map((t) => t.name));
-
-    probe.hidden = true;
-    document.body.append(probe);
-    const resolved = new Map(
-      [...colours].map((name) => {
-        probe.style.color = '';
-        probe.style.color = `var(--${name})`;
-
-        return [name, getComputedStyle(probe).color];
-      }),
-    );
-
-    probe.remove();
-
-    return tokenIndex(ds.report.tokens, (name) => resolved.get(name) ?? css.getPropertyValue(`--${name}`));
-  }, [ds]);
-  const lines = useMemo(() => {
-    if (!picked) return [];
-    const live = picked.el.closest<HTMLElement>('.pd-dsb__live');
-    const scale = live?.offsetWidth ? live.getBoundingClientRect().width / live.offsetWidth : 1;
-
-    return inspectLines(computedOf(picked.el, scale), index);
-  }, [picked, index]);
 
   if (!picked)
     return (
@@ -523,29 +494,13 @@ const ComponentPanel = ({
         <p className="pd-insp__fine">{grid.rows.length > 0 ? t.dsbPanelHint : t.noDocs(c.name)}</p>
       </section>
     );
-  const text = picked.el.textContent?.trim().replace(/\s+/g, ' ') ?? '';
-
   return (
     <section className="pd-insp pd-dsb-panel" aria-label={t.dsbInspect}>
       <h4>{t.dsbInspect}</h4>
       <p className="pd-insp__featurename">
         {c.name} <small className="pd-tree__code">{[picked.variant, picked.state].filter(Boolean).join(' · ')}</small>
       </p>
-      <p className="pd-insp__fine">
-        <code>{picked.el.tagName.toLowerCase()}</code>
-        {text && ` “${text.length > 40 ? `${text.slice(0, 40)}…` : text}”`}
-      </p>
-      <dl className="pd-dsb-inspect">
-        {lines.map((l) => (
-          <div key={l.label} className="pd-dsb-inspect__row">
-            <dt>{t.dsbLine[l.label as keyof typeof t.dsbLine] ?? l.label}</dt>
-            <dd>
-              <span>{l.value}</span>
-              {l.token && <code className="pd-dsb-inspect__token">{l.token}</code>}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <InspectList el={picked.el} />
       <p className="pd-insp__fine">{t.dsbPickedHint}</p>
     </section>
   );

@@ -87,6 +87,7 @@ export const useBoardCamera = ({
   viewKey,
   active,
   wheelZooms,
+  moved,
 }: {
   root: RefObject<HTMLDivElement | null>;
   world: RefObject<HTMLDivElement | null>;
@@ -99,6 +100,8 @@ export const useBoardCamera = ({
   /** The key of the card whose screen the wheel scrolls, if any. */
   active: RefObject<string | null>;
   wheelZooms: boolean;
+  /** What follows the camera besides the world and the dots (the measuring layer): told after every move. */
+  moved?: RefObject<Set<() => void>>;
 }) => {
   const { canvas } = useShell();
   const ctrl = useRef<CanvasController | null>(null);
@@ -197,6 +200,8 @@ export const useBoardCamera = ({
     let saveTimer = 0;
     const { place, release } = placeWorld(world.current!);
     const grid = placeDots(dots.current!);
+    // one set for the board's life (Board.tsx keeps it in a ref): read once
+    const followers = moved?.current;
     let far = false;
     let tagScale = 0;
     const controller: CanvasController = new CanvasController(el, {
@@ -219,6 +224,7 @@ export const useBoardCamera = ({
           world.current?.setAttribute('data-far-k', String(tag));
         }
         grid.place(c);
+        for (const f of followers ?? []) f();
         setZoom(c.k);
         mountVisible(c);
         window.clearTimeout(saveTimer);
@@ -283,7 +289,7 @@ export const useBoardCamera = ({
       ctrl.current = null;
       canvas.current = null;
     };
-  }, [viewKey, fitAll, fitWidth, refit, mountVisible, canvas, root, world, dots, active]);
+  }, [viewKey, fitAll, fitWidth, refit, mountVisible, canvas, root, world, dots, active, moved]);
 
   // new cards (a version chosen on a card, a new screen) may appear in view: the first step before the next paint
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the layout changes; mountVisible reads it from a ref

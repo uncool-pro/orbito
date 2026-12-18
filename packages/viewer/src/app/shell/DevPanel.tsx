@@ -3,7 +3,9 @@ import type { ComponentType, ReactNode } from 'react';
 import { screenName } from '@uncool-pro/orbito-core';
 import type { Screen } from '@uncool-pro/orbito-core';
 
+import { InspectList } from '../../ds/InspectList';
 import { CodePanel } from '../CodePanel';
+import { usePinned } from '../pinned';
 import { openInEditor, pathOnComputer, revealFile, useDevEnv, vscodeLink } from '../../dev';
 import { useT } from '../../i18n';
 import { useViewer } from '../context';
@@ -36,6 +38,7 @@ export const DevPanel = ({
         <b>{screenName(s)}</b>
         <small className="pd-insp__key">{s.code}</small>
       </div>
+      {mode === 'board' && <PinnedInspect screen={s.id} />}
       {feature}
       <FileSection screen={s} />
       <BuiltWith screen={s} />
@@ -45,6 +48,26 @@ export const DevPanel = ({
     <CodePanel screen={s} />
   </>
 );
+
+/**
+ * The element pinned on this screen on the board, read with its tokens: what a developer checks (is the right token
+ * used). Without a pin, one line saying how to get one.
+ */
+const PinnedInspect = ({ screen }: { screen: string }) => {
+  const t = useT();
+  const pinned = usePinned();
+  const here = pinned?.isConnected && pinned.closest<HTMLElement>('[data-pd-card]')?.dataset.screen === screen;
+
+  if (!pinned || !here) return <p className="pd-insp__fine">{t.pinToInspect}</p>;
+
+  return (
+    <section className="pd-dsb-panel" aria-label={t.dsbInspect}>
+      <h4>{t.dsbInspect}</h4>
+      <InspectList el={pinned} />
+      <p className="pd-insp__fine">{t.pinnedHint}</p>
+    </section>
+  );
+};
 
 /** The file, to copy or open in the editor; outside a container also in the file manager. */
 const FileSection = ({ screen: s }: { screen: Screen<ComponentType> }) => {

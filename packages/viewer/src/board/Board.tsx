@@ -81,6 +81,9 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
   const dots = useRef<HTMLDivElement>(null);
   // the active card and the flashing one: owned by useCardFocus, read by the camera and the drawing, set by the selection
   const { active, activeRef, setActive, flash, flashCard } = useCardFocus(layout.cards);
+  // measuring on the board: what follows the camera, and the pin the board's click asks first (app/Measure.tsx)
+  const moved = useRef(new Set<() => void>());
+  const pin = useRef<((x: number, y: number) => boolean) | null>(null);
   const { mounted, camera } = useBoardCamera({
     root,
     world,
@@ -90,6 +93,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     viewKey: `pd.view.${page.key}.${flowKey ?? '*'}`,
     active: activeRef,
     wheelZooms: options.wheelZooms,
+    moved,
   });
   const { jumpToChange, onClick, onDoubleClick } = useBoardSelection({
     camera,
@@ -97,6 +101,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     inView,
     setActive,
     flashCard,
+    pin,
   });
   // the screen under the pointer, the screens it leads to and comes from, and the arrows of the feature that touch it;
   // or the arrow under the pointer and its two ends
@@ -138,7 +143,7 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     >
       <div ref={dots} className="pd-dots" aria-hidden="true" />
       {page.flows.length === 0 && <div className="pd-empty">{t.noFlows}</div>}
-      {measuring && <Measure host={root} on="board" />}
+      {measuring && <Measure host={root} on="board" pin={pin} moved={moved} />}
       <ChangesBar />
 
       <div ref={world} className="pd-world" style={{ width: layout.w, height: layout.h }}>

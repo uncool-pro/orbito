@@ -126,6 +126,8 @@ const en = {
   dsbPanelHint:
     'Click any part of a component on the board: its size, padding, corners, colours and type show here, named by their tokens. Hold Alt (Option) to measure.',
   dsbInspect: 'Inspect',
+  pinnedHint: 'Hover another element to see the distance. A click outside the screen or Esc lets go.',
+  pinToInspect: 'Click an element of the screen on the board to read it here with its tokens.',
   dsbLine: {
     size: 'Size',
     padding: 'Padding',
