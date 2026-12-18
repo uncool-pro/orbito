@@ -59,6 +59,12 @@ test.describe('design-system catalog', () => {
     await fnd.click();
     await expect(fnd).toHaveAttribute('aria-expanded', 'true');
     await expect(section('Foundations').locator('.pd-tree__item').first()).toContainText('Colour');
+    // on a foundation's own page the section is open, and a click still folds it
+    await section('Foundations').locator('.pd-tree__item').first().click();
+    await expect(page).toHaveURL(/#\/ds\/tokens\//);
+    await expect(fnd).toHaveAttribute('aria-expanded', 'true');
+    await fnd.click();
+    await expect(fnd).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('a component is a board: its documentation beside every variant in every state, live', async ({ page }) => {
@@ -176,6 +182,15 @@ test.describe('design-system catalog', () => {
 
     await expect(page.locator('.pd-swatch')).toHaveCount(colours.length);
     await expect(ink).toContainText(colours.find((c) => c.name === 'color-ink-muted')?.value ?? '');
+    // a see-through colour is shown half on white, half over the grid
+    const veil = colours.find((c) => /rgba\(.*,\s*0?\.\d+\)/.test(c.value));
+    if (veil) {
+      const chip = page.locator('.pd-swatch', { hasText: veil.name }).first().locator('.pd-swatch__chip');
+      await expect(chip).toHaveClass(/is-see-through/);
+      expect(await chip.evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(
+        /linear-gradient.*conic-gradient/,
+      );
+    }
     const pair = page
       .locator('.pd-fnd__pair', { hasText: 'color-ink-muted' })
       .filter({ hasText: 'on color-bg ·' })

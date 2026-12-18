@@ -503,7 +503,7 @@ const TokenPanel = ({ group, tok, count, ctx }: { group: string; tok?: Token; co
         <code>{tok.name}</code>
       </p>
       {sampleKind(group, [tok]) === 'colour' && (
-        <span className="pd-fnd__panelchip">
+        <span className={`pd-fnd__panelchip${isPlainColour(tok.value) ? '' : ' is-see-through'}`}>
           <i style={{ background: v(tok) }} />
         </span>
       )}

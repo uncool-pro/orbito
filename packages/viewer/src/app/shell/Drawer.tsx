@@ -327,7 +327,8 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
 
 /**
  * One section of the design-system tree (components, templates, foundations) under a heading that folds it. Folded or
- * open is remembered on this computer; a section opens by itself while you are on one of its pages.
+ * open is remembered on this computer; a section opens by itself when you arrive on one of its pages, and a click folds it
+ * there too.
  */
 const DsSection = ({
   id,
@@ -350,7 +351,11 @@ const DsSection = ({
 
     return saved === null ? !closed : saved === 'open';
   });
-  const shown = open || here;
+  // a section opens by itself when you arrive on one of its pages; after that a click folds it like any other
+  useEffect(() => {
+    if (here) setOpen(true);
+  }, [here]);
+  const shown = open;
 
   if (!count) return null;
   return (

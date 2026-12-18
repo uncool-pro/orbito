@@ -678,8 +678,12 @@
   height: 96px;
   background: var(--pd-surface);
 }
-.pd-swatch__chip.is-see-through {
-  background: repeating-conic-gradient(var(--pd-line) 0 25%, var(--pd-surface) 0 50%) 0 0 / 16px 16px;
+/* a see-through colour: on white on the left, as it sits on a screen, and over the grid on the right, so the see-through shows */
+.pd-swatch__chip.is-see-through,
+.pd-fnd__panelchip.is-see-through {
+  background:
+    linear-gradient(90deg, var(--pd-surface) 0 50%, transparent 50%),
+    repeating-conic-gradient(var(--pd-line) 0 25%, var(--pd-surface) 0 50%) 0 0 / 16px 16px;
 }
 .pd-swatch__chip i {
   display: block;
@@ -828,7 +832,7 @@
   overflow: hidden;
   border: 1px solid var(--pd-panel-line);
   border-radius: var(--pd-r-md);
-  background: repeating-conic-gradient(var(--pd-line) 0 25%, var(--pd-surface) 0 50%) 0 0 / 16px 16px;
+  background: var(--pd-surface);
 }
 .pd-fnd__panelchip i {
   display: block;
