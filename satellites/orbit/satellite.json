@@ -2,6 +2,6 @@
   "schema": 1,
   "id": "orbit",
   "title": "Orbit",
-  "description": "Orbito itself: the lead that talks to you, the processes it runs, the decisions and feedback, and the quality checks (audits and synthetic users). Always on.",
+  "description": "Orbito itself: it talks you through the work, keeps the plan and the decisions, and checks quality before you see anything. Always on.",
   "always": true
 }

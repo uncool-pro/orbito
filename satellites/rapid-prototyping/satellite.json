@@ -2,6 +2,6 @@
   "schema": 1,
   "id": "rapid-prototyping",
   "title": "Rapid Prototyping",
-  "description": "A clickable app in days, to show a client, for a sales meeting, a workshop or discovery. You bring the material and decide what goes in; Orbito builds the screens, checks them and writes next to each why it is so, so whoever presents is ready. Its own mode keeps the screens and the way through them, without the product process around them.",
+  "description": "A clickable app in days, for a client meeting, a sale or a workshop. You bring the material and decide what goes in; next to every screen Orbito writes why it is so, so whoever presents is ready.",
   "features": ["rapid-mode"]
 }

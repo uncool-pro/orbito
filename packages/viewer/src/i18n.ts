@@ -378,19 +378,14 @@ const en = {
   diagramHelp: 'How to read the diagram',
   // satellites page (#/satellites)
   orbitTitle: 'Your orbit',
-  statSatellites: 'satellites',
-  statRoles: 'roles',
-  statSkills: 'skills',
-  statProcesses: 'processes',
-  orbitNote:
-    'The numbers count everything your AI works by: the orbit’s own lead, quality checks and processes, plus every satellite that is on.',
+  statSatellites: 'satellites on your orbit',
   orbitGraphicLabel: 'Your orbit: your product, and the satellites that are on',
   planetYour: 'your',
   planetProduct: 'product',
   orbitRing: 'the orbit',
   satellitesTitle: 'Satellites',
   satellitesLead:
-    'Each satellite brings roles, skills and processes your AI works by. Switch one on to put it on your orbit. It changes only your orbit; your teammates choose their own.',
+    'Each satellite is a way of working with your AI, for one kind of job. Switch one on to put it on your orbit; it changes only your orbit, your teammates choose their own.',
   createOwn: 'Create your own',
   orbitLine: 'the orbit',
   alwaysOn: 'Always on',

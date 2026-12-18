@@ -2,6 +2,6 @@
   "schema": 1,
   "id": "dev",
   "title": "Dev mode",
-  "description": "For testers and developers: the board shows the code behind each screen, and a skill that reads a screen as a hand-over.",
+  "description": "For developers and testers: the code behind each screen, measurements with their tokens, and a screen read as a hand-over.",
   "features": ["dev-mode"]
 }

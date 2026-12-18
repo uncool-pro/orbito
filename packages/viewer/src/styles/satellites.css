@@ -419,12 +419,6 @@
   --orb-deep: var(--pd-hue-sky-deep);
   --orb-glow: var(--pd-hue-sky-glow);
 }
-.pd-sats__note {
-  margin: 0;
-  max-width: 440px;
-  font: 12px / 1.5 var(--pd-font);
-  color: var(--pd-night-muted);
-}
 
 /* right half */
 .pd-sats__side {
@@ -538,10 +532,6 @@
   font-size: 13px;
   line-height: 1.45;
   color: var(--pd-muted);
-}
-.pd-sat__counts {
-  font-size: 12px;
-  color: var(--pd-faint);
 }
 .pd-sat__chev {
   flex: none;
