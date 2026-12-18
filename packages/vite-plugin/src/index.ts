@@ -57,7 +57,7 @@ const COMMENTS_DIR = 'comments';
 const FONTS_FILE = 'design-system/fonts.css';
 /** The profiles behind the model mode, shown on the skills map: a change reloads the board (the person's own choice of mode is pushed instead, see `settingsChanged`). */
 const SETTINGS_FILES = ['.orbito/models.json'];
-/** The team's and the person's choice of satellites (in a project not updated yet, also the old place), and what was installed: a change reloads the board. */
+/** The team's and the person's choice of satellites (in a project not updated yet, also the old place), and what was installed: a change is pushed to the board in place. */
 const SATELLITE_FILES = [
   '.orbito/satellites.json',
   ...personalPlaces(PERSONAL_SATELLITES),
@@ -171,6 +171,13 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
 
     return true;
   };
+  /** The satellites and the team they bring, as the board reads them, pushed to the open board (no reload). */
+  const pushSatellites = (server: ViteDevServer) =>
+    refresh(server, {
+      type: 'custom',
+      event: 'orbito:satellites',
+      data: { satellites: readSatelliteViews(root, resolve(PACKAGES_ROOT, '..')).satellites, team: readTeam(root) },
+    });
   const pushComments = (server: ViteDevServer) =>
     refresh(server, { type: 'custom', event: 'orbito:comments', data: readComments(root) });
 
@@ -262,12 +269,14 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
 
       server.watcher.on('add', (file) => {
         if (settingsChanged(server, settingFile(file))) return;
-        if (createdLater.includes(resolve(file))) reload(server);
+        if (SATELLITE_FILES.includes(settingFile(file))) pushSatellites(server);
+        else if (createdLater.includes(resolve(file))) reload(server);
       });
       // the personal file is removed when nothing is left in it: the board must see that too
       server.watcher.on('unlink', (file) => {
         if (settingsChanged(server, settingFile(file))) return;
-        if (createdLater.includes(resolve(file))) reload(server);
+        if (SATELLITE_FILES.includes(settingFile(file))) pushSatellites(server);
+        else if (createdLater.includes(resolve(file))) reload(server);
       });
       // a comments file added or removed (the first comment on a screen, the last one gone, or Claude): push them all
       const commentsDir = resolve(root, COMMENTS_DIR);
@@ -298,11 +307,15 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
 
         return [];
       }
+      // a satellite switched on or off, or its description changed: the open board takes the list and the team in place
+      if (SATELLITE_FILES.includes(rel) || /^satellites\/.*\/satellite\.json$/.test(rel)) {
+        pushSatellites(server);
+
+        return [];
+      }
       // text and values the board cannot take in place: the model mode, the stories, the tokens and the typefaces
       if (
         SETTINGS_FILES.includes(rel) ||
-        SATELLITE_FILES.includes(rel) ||
-        /^satellites\/.*\/satellite\.json$/.test(rel) ||
         rel === PROJECT_FILE ||
         rel === PROCESS_FILE ||
         /^requirements\/.*\.md$/.test(rel) ||

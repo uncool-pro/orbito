@@ -7,11 +7,11 @@ import { Icon } from '../app/icons';
 import { launchSatellite } from '../app/launch';
 import { useT } from '../i18n';
 
-/** How long the switch keeps showing the person's choice while the project reloads before the data says it too. */
+/** How long the switch keeps showing the person's choice before the pushed data says it too. */
 const WAIT_FOR_DATA = 3000;
 
 /**
- * The person's launch of one satellite. The switch shows the choice at once and keeps it until the reloaded project says
+ * The person's launch of one satellite. The switch shows the choice at once and keeps it until the pushed project says
  * the same (the state always comes from the data, never from here); a refusal puts it back and keeps the message.
  */
 export const useLaunch = (s: SatelliteView) => {

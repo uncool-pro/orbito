@@ -18,6 +18,7 @@ import { App, useHash } from './app/App';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import { setFavicon } from './app/Logo';
 import { ViewerContext } from './app/context';
+import { usePushedSatellites } from './app/satellitesLive';
 import { ShellProvider } from './app/shell/state';
 import type { DsData, ViewerState } from './app/context';
 import { parseRoute } from './app/routes';
@@ -109,6 +110,8 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
 
     return { screens, changes: changes(loaded.project.pages, { exists: (id) => screens.has(id) }) };
   }, [loaded]);
+  // a satellite switched on or off arrives in place (no reload): its list and the team it brings
+  const pushed = usePushedSatellites();
   const value = useMemo((): ViewerState => {
     const { screens } = ofProject;
 
@@ -116,8 +119,8 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
       project: loaded.project,
       problems: loaded.problems,
       ds: loaded.ds,
-      team: loaded.team ?? null,
-      satellites: loaded.satellites ?? null,
+      team: pushed ? pushed.team : (loaded.team ?? null),
+      satellites: pushed ? pushed.satellites : (loaded.satellites ?? null),
       processState: loaded.processState ?? null,
       notes: loaded.notes ?? {},
       dev: loaded.dev,
@@ -132,7 +135,7 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
         return s ? screenName(s) : id;
       },
     };
-  }, [loaded, links, ofProject]);
+  }, [loaded, links, ofProject, pushed]);
 
   return (
     <ViewerContext.Provider value={value}>
