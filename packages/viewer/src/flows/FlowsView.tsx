@@ -358,20 +358,20 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
         {/* the number counts what the AI has to fix; the links the diagram does not draw are not wrong, so they ride
             along inside (with their own number) and never make the line appear on their own */}
         <AiNotes key={`${page.key}/${flowKey ?? ''}`} count={problems + findings + notConnected.length} text={text}>
+          {/* plain sections, never folds inside the fold: the panel is narrow, every indent costs a line of text */}
           {diagramLines.length > 0 && (
-            <details className="pd-findings__group" open>
-              <summary>
+            <div className="pd-ainotes__section">
+              <h5>
                 {t.aiNotesDiagram} <span className="pd-count">{diagramLines.length}</span>
-              </summary>
+              </h5>
               {diagramLines.map(line)}
-            </details>
+            </div>
           )}
           {(findings > 0 || notConnected.length > 0) && (
-            <details className="pd-findings__group" open>
-              <summary>
+            <div className="pd-ainotes__section">
+              <h5>
                 {t.protoChecks} <span className="pd-count">{findings + notConnected.length}</span>
-              </summary>
-              <p className="pd-muted">{t.protoNote}</p>
+              </h5>
               {notConnected.map((f) => (
                 <button
                   key={`n${f.key}`}
@@ -382,23 +382,17 @@ export const FlowsPage = ({ page, flowKey }: { page: Page; flowKey?: string }) =
                   <b>{f.name}</b> {t.notConnected}
                 </button>
               ))}
-              {protoGroups.map((g) =>
-                protoGroups.length === 1 ? (
-                  g.items.map(item)
-                ) : (
-                  <details key={`g${g.key}`} className="pd-findings__group">
-                    <summary>
-                      {g.name} <span className="pd-count">{g.items.length}</span>
-                    </summary>
-                    {g.items.map(item)}
-                  </details>
-                ),
-              )}
-            </details>
+              {protoGroups.map((g) => (
+                <div key={`g${g.key}`} className="pd-ainotes__group">
+                  {protoGroups.length > 1 && <p className="pd-ainotes__flow">{g.name}</p>}
+                  {g.items.map(item)}
+                </div>
+              ))}
+            </div>
           )}
           {/* links the diagram leaves out on purpose (navigation no flow follows): nothing is wrong, so they stay folded */}
           {notes.length > 0 && (
-            <details className="pd-findings__group">
+            <details className="pd-ainotes__more">
               <summary>{t.diagramNotDrawn(notes.length)}</summary>
               {notes.map((w) =>
                 line({

@@ -140,6 +140,41 @@ export const describeTypeStyle = (s: TypeStyle): string => {
   return `${s.weight} · ${measure} · ${s.family}`;
 };
 
+/** The foundations in the order a designer reads them: colour and type first, then space and shape, then the rest. */
+const FOUNDATION_ORDER = ['color', 'type', 'font', 'space', 'radius', 'shadow', 'motion'];
+
+export type CatalogPages<C> = {
+  /** Token groups, `FOUNDATION_ORDER` first, then any group of the project's own in the order it gives them. */
+  foundations: string[];
+  /** Atoms, molecules and organisms in one list, by name: a designer looks a component up by what it is called. */
+  components: C[];
+  /** Whole layouts, by name: they are not parts to build with, so they stand apart. */
+  templates: C[];
+};
+
+/**
+ * The pages of the catalog's left panel, the way a designer's library is laid out: foundations first, then one page per
+ * component, by name. The atomic levels stay what the design system is built on (a component builds only on its own level
+ * or lower ones); a page shows its level, the list does not split by it.
+ */
+export const catalogPages = <C extends { name: string; level: string }>(
+  components: readonly C[],
+  groups: readonly string[],
+): CatalogPages<C> => {
+  const rank = (g: string) => {
+    const i = FOUNDATION_ORDER.indexOf(g);
+
+    return i < 0 ? FOUNDATION_ORDER.length : i;
+  };
+  const byName = (a: C, b: C) => a.name.localeCompare(b.name, 'en');
+
+  return {
+    foundations: [...groups].sort((a, b) => rank(a) - rank(b)),
+    components: components.filter((c) => c.level !== 'templates').sort(byName),
+    templates: components.filter((c) => c.level === 'templates').sort(byName),
+  };
+};
+
 /**
  * The order the catalog shows the levels in: the biggest blocks first. People judge a design system by its components
  * (a card, a form, a screen template) and see the small parts working inside them; the foundations come last.

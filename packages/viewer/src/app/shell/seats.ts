@@ -26,8 +26,11 @@ export type Seat = {
   drawer: 'trees';
   /** The right panel: what the screen is and was agreed on it, or its code. */
   inspector: 'screen' | 'code';
-  /** Whether features show their handover stage (when the team turned stages on): a Product thing. */
-  stages: boolean;
+  /**
+   * The pills the team turned on for a feature (work status, handover stage): changed here (`edit`, Product) or only
+   * shown (`read`, Dev: a developer sees what is ready, the trio decides it).
+   */
+  pills: 'edit' | 'read';
   /** What the seat draws over the canvas and the screens. */
   overlays: { measure: boolean; paths: boolean };
   /** Which screens the board and the prototype open on until the person chooses: everything waiting (`latest`) or what is approved. */
@@ -42,7 +45,7 @@ export const SEATS: readonly Seat[] = [
     icon: 'monitor',
     drawer: 'trees',
     inspector: 'screen',
-    stages: true,
+    pills: 'edit',
     overlays: { measure: false, paths: false },
     changes: 'latest',
   },
@@ -54,7 +57,7 @@ export const SEATS: readonly Seat[] = [
     feature: 'dev-mode',
     drawer: 'trees',
     inspector: 'code',
-    stages: false,
+    pills: 'read',
     overlays: { measure: true, paths: true },
     changes: 'approved',
   },

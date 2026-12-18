@@ -86,6 +86,85 @@ test.describe('board', () => {
     await expect(page.locator('.pd-code__text')).toContainText('defineScreen');
   });
 
+  test('dev mode: a click on the selected screen pins an element and the right panel reads its tokens', async ({
+    page,
+  }) => {
+    await openBoard(page);
+    await chooseMode(page, 'Dev');
+    const card = cardOf(page, 'plant-list');
+    const { x, y } = await centre(page, 'plant-list');
+    const inspect = page.locator('.pd-inspector').getByRole('region', { name: 'Inspect' });
+
+    await page.mouse.click(x, y);
+    await expect(card).toHaveClass(/pd-card--active/);
+    await expect(page.locator('.pd-inspector')).toContainText('Click an element of the screen');
+    await expect(inspect).toHaveCount(0);
+    // the second click pins the element under the pointer: the panel reads it, named by the tokens it uses
+    await page.mouse.click(x, y);
+    await expect(inspect).toBeVisible();
+    await expect(inspect.locator('.pd-dsb-inspect__row').first()).toBeVisible();
+    await expect(inspect.locator('.pd-dsb-inspect__token').first()).toBeVisible();
+    // another element: the status bar at the top of the screen
+    const top = (await card.locator('.pd-card__inner').boundingBox())!;
+
+    await page.mouse.move(x, top.y + 12);
+    await expect(page.locator('.pd-measure__picked')).toHaveCount(1);
+    // Esc lets go of the pin and keeps the screen selected; the next Esc leaves the selection
+    await page.keyboard.press('Escape');
+    await expect(inspect).toHaveCount(0);
+    await expect(card).toHaveClass(/pd-card--active/);
+    await page.keyboard.press('Escape');
+    await expect(card).not.toHaveClass(/pd-card--active/);
+    // a click on the empty board lets go too
+    await page.mouse.click(x, y);
+    await page.mouse.click(x, y);
+    await expect(inspect).toBeVisible();
+    // a point of the board with nothing on it (no card, no panel, no control)
+    const empty = await page.evaluate(() => {
+      const r = document.querySelector('.pd-board')!.getBoundingClientRect();
+
+      for (let y = r.top + 80; y < r.bottom - 80; y += 20)
+        for (let x = r.left + 20; x < r.right - 20; x += 20) {
+          const el = document.elementFromPoint(x, y);
+
+          if (el?.closest('.pd-board') && !el.closest('[data-pd-card], [data-pd-ui], a, button, aside, nav'))
+            return { x, y };
+        }
+
+      return null;
+    });
+
+    if (!empty) throw new Error('no empty point on the board');
+    await page.mouse.click(empty.x, empty.y);
+    await expect(page.locator('.pd-measure__picked')).toHaveCount(0);
+    await expect(card).not.toHaveClass(/pd-card--active/);
+  });
+
+  test('dev mode: a screen picked in the left panel pins on the first click on it, and the wheel then scrolls it', async ({
+    page,
+  }) => {
+    await openBoard(page);
+    await chooseMode(page, 'Dev');
+    const card = cardOf(page, 'plant-list');
+    const scroller = card.locator('[data-pd-scroll]').first();
+    const inspect = page.locator('.pd-inspector').getByRole('region', { name: 'Inspect' });
+
+    await page.locator('.pd-tree__screen', { hasText: 'PL-01' }).first().click();
+    await expect(page.locator('.pd-insp__head')).toContainText('List');
+    await expect(card).not.toHaveClass(/pd-card--active/);
+    const { x, y } = await centre(page, 'plant-list');
+
+    await page.mouse.click(x, y);
+    await expect(inspect).toBeVisible();
+    // the pinned screen is the active one, as after any click on it: the wheel scrolls it, the board stays
+    await expect(card).toHaveClass(/pd-card--active/);
+    await page.mouse.wheel(0, 200);
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await expect(inspect).toHaveCount(0);
+    await expect(card).toHaveClass(/pd-card--active/);
+  });
+
   test('the wheel scrolls a clicked screen, and moves the board again after Esc', async ({ page }) => {
     await openBoard(page);
     const card = cardOf(page, 'plant-list');
@@ -458,11 +537,16 @@ test.describe('settings, stages and signed comments', () => {
     await expect
       .poll(() => Object.values(JSON.parse(readFileSync(STATUS_FILE, 'utf8')) as Record<string, { stage?: string }>))
       .toContainEqual(expect.objectContaining({ stage: 'ux' }));
-    // the stage is a Product mode thing; the Feature section of the right panel carries it too
+    // the Feature section of the right panel carries it too
     await cardOf(page, 'plant-list').click();
     await expect(page.locator('.pd-inspector')).toContainText('UX');
+    // Dev shows the same pills to read: what is ready, with no dropdown and no chevron, on the board and in the panel
     await chooseMode(page, 'Dev');
     await expect(page.getByLabel('Stage', { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Status', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.pd-field__head .pd-handover.pd-status--read').first()).toContainText('UX');
+    await expect(page.locator('.pd-inspector .pd-handover.pd-status--read')).toContainText('UX');
+    await expect(page.locator('.pd-status__caret')).toHaveCount(0);
   });
 });
 
@@ -558,9 +642,9 @@ test.describe('prototype sizes and dev mode', () => {
 
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await expect(page.locator('.pd-measure__box')).toBeVisible();
-    // a click picks the element to measure from, it does not navigate
+    // the prototype never pins: a click follows the screen's link, in the Dev mode too
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page).toHaveURL(/#\/s\/plant-list$/);
+    await expect(page).not.toHaveURL(/#\/s\/plant-list$/);
   });
 });
 

@@ -187,7 +187,8 @@ export const placeFeature = (
   return {
     ...shown,
     local,
-    w: Math.max(S.pad * 2 + cw, S.pad * 2 + headW),
+    // the field holds its cards, and its name card with what the view draws beside it
+    w: Math.max(S.pad * 2 + cw, S.pad * 2 + headW + c.headBeside),
     h: S.pad + S.headH + S.headGap + ch + S.pad,
     headW,
     cell,

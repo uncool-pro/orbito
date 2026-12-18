@@ -232,11 +232,6 @@
 .pd-field__head .pd-status i {
   flex: none;
 }
-.pd-field__head .pd-status select {
-  min-width: 0;
-  max-width: 100%;
-  text-overflow: ellipsis;
-}
 .pd-board--live .pd-dg-head {
   position: relative;
   flex: none;

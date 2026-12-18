@@ -39,29 +39,132 @@ test.describe('design-system catalog', () => {
     await expect(page).toHaveURL(/#\/ds\/Button$/);
   });
 
-  test('a component with states shows variants as rows and states as columns, every cell live', async ({ page }) => {
-    await page.goto('/#/ds/Field');
-    await expect(page.getByRole('heading', { name: 'Variants × states' })).toBeVisible();
-    await expect(page.locator('.pd-vgrid__col')).toHaveText(['Default', 'Empty', 'Focused', 'Filled']);
-    await expect(page.locator('.pd-vgrid__row')).toHaveText([/Plain/, /Opens a picker/, /With hint/, /Error/]);
-    expect(await page.locator('.pd-vgrid__cell [data-pd-content]').count()).toBeGreaterThanOrEqual(6);
-    // do and don't are cards, one for each line
-    await expect(page.locator('.pd-guidecol.is-do .pd-guide')).toHaveCount(3);
-    await expect(page.locator('.pd-guidecol.is-dont .pd-guide')).toHaveCount(2);
+  test('the left panel lists the pages like a design library: foundations, then components by name, templates apart', async ({
+    page,
+  }) => {
+    await page.goto('/#/ds');
+    const tree = page.locator('.pd-tree');
+
+    await expect(tree.locator('h4')).toHaveText(['Foundations', 'Components', 'Templates']);
+    const components = await tree
+      .locator('h4', { hasText: 'Components' })
+      .locator('..')
+      .locator('.pd-tree__item')
+      .allTextContents();
+
+    expect(components.length).toBeGreaterThanOrEqual(10);
+    expect(components).toEqual([...components].sort((a, b) => a.localeCompare(b, 'en')));
+    await expect(tree.locator('h4', { hasText: 'Templates' }).locator('..').locator('.pd-tree__item')).toHaveText([
+      'AdminPage',
+      'PhoneScreen',
+    ]);
   });
 
-  test('a component without states keeps tiles, and the large one follows the switch', async ({ page }) => {
-    await page.goto('/#/ds/Button');
-    await expect(page.getByRole('heading', { name: 'Variants', exact: true })).toBeVisible();
-    await expect(page.locator('.pd-vgrid')).toHaveCount(0);
-    await expect(page.locator('.pd-variant')).toHaveCount(9);
-    const hero = page.locator('.pd-hero__stage');
+  test('a component is a board: its documentation beside every variant in every state, live', async ({ page }) => {
+    await page.goto('/#/ds/Field');
+    const board = page.locator('.pd-dsb');
 
-    await expect(hero).toContainText('Save plant');
-    await page.locator('.pd-segmented').getByRole('button', { name: 'Secondary', exact: true }).click();
-    await expect(hero).toContainText('Edit');
-    // the old "used on screens" list is gone for good
-    await expect(page.getByText(/used on screens/i)).toHaveCount(0);
+    await expect(board.locator('.pd-dsb__title')).toHaveText('Field');
+    // the properties as pills: the variants and the states
+    await expect(board.locator('.pd-dsb__props dd').nth(1).locator('.pd-dsb__pill')).toHaveText([
+      'Default',
+      'Empty',
+      'Focused',
+      'Filled',
+    ]);
+    await expect(board.locator('.pd-dsb__col')).toHaveText(['Default', 'Empty', 'Focused', 'Filled']);
+    await expect(board.locator('.pd-dsb__grid .pd-dsb__row')).toHaveText([
+      /Plain/,
+      /Opens a picker/,
+      /With hint/,
+      /Error/,
+    ]);
+    expect(await board.locator('.pd-dsb__cell [data-pd-content]').count()).toBeGreaterThanOrEqual(6);
+    await expect(board.locator('.pd-dsb__guide.is-do')).toHaveCount(3);
+    await expect(board.locator('.pd-dsb__guide.is-dont')).toHaveCount(2);
+    // it pans and zooms like the board of screens, from the island
+    await expect(page.locator('.pd-island')).toContainText('Fit');
+  });
+
+  test('a click on a part of a component inspects it with its tokens; hovering another measures; Esc lets go', async ({
+    page,
+  }) => {
+    await page.goto('/#/ds/Field');
+    const live = page.locator('.pd-dsb__cell[data-variant="Opens a picker"] .pd-dsb__live').first();
+
+    await expect(live).toBeVisible();
+    // it opens at a readable size, so part of the set can sit under the right panel: fit the whole component first,
+    // then wait until the camera has stopped and the middle of the field is really the field (not a panel over it).
+    // Shift+1 again while it is not: on a cold start the key can come before the board listens to it.
+    let box = (await live.boundingBox())!;
+    let stillFor = 0;
+
+    await page.keyboard.press('Shift+Digit1');
+    await expect
+      .poll(
+        async () => {
+          const now = (await live.boundingBox())!;
+          const still =
+            Math.abs(now.x - box.x) < 0.5 && Math.abs(now.y - box.y) < 0.5 && Math.abs(now.width - box.width) < 0.5;
+          const onIt = await live.evaluate(
+            (el, [x, y]) => {
+              const hit = document.elementFromPoint(x, y)?.closest('[data-pd-dscell]');
+
+              return hit === el.closest('[data-pd-dscell]');
+            },
+            [now.x + now.width / 2, now.y + now.height / 2] as const,
+          );
+
+          if (!onIt && still) await page.keyboard.press('Shift+Digit1');
+          stillFor = still && onIt ? stillFor + 1 : 0;
+          box = now;
+
+          return stillFor >= 3;
+        },
+        { intervals: [100] },
+      )
+      .toBe(true);
+
+    // a real click in the middle of the field (the component is inert: the click inspects, it presses nothing)
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const panel = page.locator('.pd-dsb-panel');
+
+    await expect(panel.locator('h4')).toHaveText('Inspect');
+    await expect(panel).toContainText('Opens a picker');
+    await expect(panel.locator('.pd-dsb-inspect__row').first()).toContainText('Size');
+    // at least one value is named by the token that holds it
+    expect(await panel.locator('.pd-dsb-inspect__token').count()).toBeGreaterThan(0);
+    // hovering another part draws the distance from the picked one
+    await page.mouse.move(box.x + 4, box.y + 4);
+    await expect(page.locator('.pd-measure__picked')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel.locator('h4')).not.toHaveText('Inspect');
+  });
+
+  test('from a component board, Esc and the island lead back to the page you came from', async ({ page }) => {
+    await page.goto('/#/flows/plants');
+    await expect(page.locator('.pd-flows')).toBeVisible();
+    await page.goto('/#/ds/Field');
+    await expect(page.locator('.pd-dsb__title')).toHaveText('Field');
+    // Board in the island goes to the page you left, not the first one
+    await expect(page.locator('.pd-island a', { hasText: 'Board' })).toHaveAttribute('href', '#/board/plants');
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/#\/flows\/plants$/);
+  });
+
+  test('an address of a component that is not there is a page with its way back, not an empty board', async ({
+    page,
+  }) => {
+    await page.goto('/#/ds/NoSuchThing');
+    await expect(page.locator('.pd-dsb')).toHaveCount(0);
+    await expect(page.locator('.pd-backbar__link')).toBeVisible();
+  });
+
+  test('a component without states lays its variants out as tiles', async ({ page }) => {
+    await page.goto('/#/ds/Button');
+    await expect(page.locator('.pd-dsb__grid.is-tiles .pd-dsb__tile')).toHaveCount(9);
+    await expect(page.locator('.pd-dsb__col')).toHaveCount(0);
+    await expect(page.locator('.pd-dsb__tile').first()).toContainText('Save plant');
   });
 
   test('colours are swatches with their value, usage and contrast; typography is a specimen', async ({ page }) => {

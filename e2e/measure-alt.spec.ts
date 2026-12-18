@@ -90,12 +90,11 @@ test.describe('hold Alt to measure', () => {
     await page.keyboard.up('Alt');
   });
 
-  test('in the prototype a click picks an element instead of navigating while Alt is held', async ({ page }) => {
+  test('in the prototype Alt measures what is hovered, and a click still follows the link', async ({ page }) => {
     await page.goto('/#/s/plant-list');
     const stage = page.locator('.pd-stage');
 
     await expect(page.locator('.pd-stage__frame')).toBeVisible();
-    // a link of the screen: it navigates without Alt, and only picks with it
     const link = page.locator('.pd-stage__frame [data-pd-to]').first();
     const box = await link.boundingBox();
 
@@ -108,18 +107,36 @@ test.describe('hold Alt to measure', () => {
     await page.keyboard.down('Alt');
     await expect(page.locator('.pd-measure__box')).toBeVisible();
     await expect(stage.locator('.pd-measure__size')).toBeVisible();
-    await page.mouse.click(x, y);
-    await expect(page).toHaveURL(/#\/s\/plant-list$/);
-    // the picked element is outlined once the pointer is on another one: the distance between the two
-    const other = await page.locator('.pd-stage__frame [data-pd-to]').nth(1).boundingBox();
-
-    if (!other) throw new Error('the screen has a single link');
-    await page.mouse.move(other.x + other.width / 2, other.y + other.height / 2);
-    await expect(page.locator('.pd-measure__picked')).toHaveCount(1);
-    await page.keyboard.up('Alt');
-    await expect(page.locator('.pd-measure')).toHaveCount(0);
+    // nothing is pinned in the prototype: a click there is the screen's own (its links), never a pick
     await page.mouse.click(x, y);
     await expect(page).not.toHaveURL(/#\/s\/plant-list$/);
+    await expect(page.locator('.pd-measure__picked')).toHaveCount(0);
+    await page.keyboard.up('Alt');
+  });
+
+  test('on the board Alt and a click on the selected screen pin an element; the next hover measures from it', async ({
+    page,
+  }) => {
+    await openBoard(page);
+    const card = cardOf(page, 'plant-list');
+    const { x, y } = await centre(page, 'plant-list');
+
+    // the first click selects the screen, as always
+    await page.mouse.click(x, y);
+    await expect(card).toHaveClass(/pd-card--active/);
+    await page.mouse.move(x, y);
+    await page.keyboard.down('Alt');
+    await page.mouse.click(x, y);
+    // still the same screen selected, and nothing else opened
+    await expect(page.locator('.pd-insp__head')).toContainText('List');
+    // another element: the status bar at the top of the screen
+    const top = (await card.locator('.pd-card__inner').boundingBox())!;
+
+    await page.mouse.move(x, top.y + 12);
+    await expect(page.locator('.pd-measure__picked')).toHaveCount(1);
+    await page.keyboard.up('Alt');
+    // measuring off lets go of the pin
+    await expect(page.locator('.pd-measure')).toHaveCount(0);
   });
 
   test('the Dev seat keeps measuring on without Alt', async ({ page }) => {

@@ -42,9 +42,9 @@ describe('the registry', () => {
     expect(seatById('dev')).toMatchObject({ inspector: 'code', overlays: { measure: true, paths: true } });
   });
 
-  it('shows handover stages in the product seat only', () => {
-    expect(seatById('product').stages).toBe(true);
-    expect(seatById('dev').stages).toBe(false);
+  it('changes the pills of a feature in the product seat and only shows them in dev', () => {
+    expect(seatById('product').pills).toBe('edit');
+    expect(seatById('dev').pills).toBe('read');
   });
 });
 

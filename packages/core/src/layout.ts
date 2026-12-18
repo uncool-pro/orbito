@@ -140,6 +140,11 @@ export type BoardInput = {
    * in Approved), so switching what the board shows never moves a field. Nothing: only `ui` decides.
    */
   room?: (screen: string) => boolean;
+  /**
+   * Room in px the board keeps beside every feature's name card for its pills (work status, handover stage), so a
+   * narrow feature widens its field instead of squeezing them. Nothing: no room (no pills are shown).
+   */
+  headBeside?: number;
 };
 
 const EVERYTHING = { states: true, loops: true, errors: true, other: true };
@@ -247,6 +252,7 @@ export const layoutBoard = (b: BoardInput): BoardLayout => {
     inset: (id) => ({ ...bands(id), drawn: ui ? ui(id) : { above: true, below: true } }),
     space: BOARD_SPACE,
     labels: 'all',
+    headBeside: b.headBeside,
   };
   const d = buildDiagram(input, {
     level: b.flowKey ? 'feature' : 'page',

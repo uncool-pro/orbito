@@ -25,6 +25,7 @@ const ctx = (level: 'page' | 'feature' = 'page'): Ctx => ({
   measure: estimate,
   S: DIAGRAM_SPACE,
   allLabels: false,
+  headBeside: 0,
 });
 
 describe('the structure phases', () => {

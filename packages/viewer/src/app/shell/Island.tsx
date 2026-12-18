@@ -241,16 +241,20 @@ export const Island = ({
   const flow = page?.flows.find((f) => f.key === flowKey);
   const firstScreen = selected ?? flow?.screens[0] ?? page?.flows[0]?.screens[0];
   // the view options are the board's and the diagram's; the prototype zooms too (its screen, from the same buttons)
-  const canZoom = zoomable && (mode === 'board' || mode === 'flows' || mode === 'prototype');
+  const canZoom = zoomable && (mode === 'board' || mode === 'flows' || mode === 'prototype' || mode === 'ds');
   // from the prototype, a canvas opens on the screen shown: its whole page, the screen selected and in view
   const shown = mode === 'prototype' ? selected : null;
+  const back = parseRoute(lastCanvasHash());
   const toCanvas = (to: Canvas) =>
-    shown
-      ? {
-          href: canvasFromScreen(to, page, shown, parseRoute(lastCanvasHash())),
-          onClick: () => focusOnArrival(shown, select),
-        }
-      : { href: canvasHash(to, page?.key, flow?.key) };
+    // from the catalog, back to the page and feature you left, in the view you pick
+    mode === 'ds'
+      ? { href: canvasHash(to, 'page' in back ? back.page : undefined, 'flow' in back ? back.flow : undefined) }
+      : shown
+        ? {
+            href: canvasFromScreen(to, page, shown, parseRoute(lastCanvasHash())),
+            onClick: () => focusOnArrival(shown, select),
+          }
+        : { href: canvasHash(to, page?.key, flow?.key) };
 
   return (
     <div className="pd-island" data-pd-ui role="toolbar" aria-label={t.views}>
@@ -266,7 +270,7 @@ export const Island = ({
           {t.prototype}
         </a>
       </div>
-      {mode !== 'prototype' && <ViewMenu mode={mode} />}
+      {mode !== 'prototype' && mode !== 'ds' && <ViewMenu mode={mode} />}
       {canZoom && (
         <div className="pd-island__zoom">
           <button type="button" onClick={() => canvas.current?.zoomBy(0.8)} aria-label={t.zoomOut}>

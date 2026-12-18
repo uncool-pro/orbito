@@ -188,6 +188,29 @@ describe('layoutBoard: the board is the flows diagram with live screens', () => 
     expect(start(switched).y).toBe(card(switched, 'c').y);
   });
 
+  it('widens a narrow field to hold its name card and the pills beside it, and leaves a wide one as it is', () => {
+    const flows: Flow[] = [
+      { key: 'F1', name: 'A feature with a rather long name', screens: ['a'] },
+      { key: 'F2', name: 'w', screens: ['b', 'c', 'd', 'e'] },
+    ];
+    const page = { key: 'p', name: 'P', flows };
+    const lay = (headBeside?: number) =>
+      layoutBoard({ pages: [page], page, screens, viewports: BUILT_IN_VIEWPORTS, links: {}, headBeside });
+    const field = (l: BoardLayout, key: string) => l.fields.find((x) => x.key === key)!;
+    const plain = lay();
+    const pills = lay(300);
+    const narrow = field(pills, 'F1');
+    const pad = narrow.head.x - narrow.x;
+
+    // without the room the one card and the name card set the field, and the pills would be squeezed into the rest
+    expect(field(plain, 'F1').w).toBeLessThan(pad * 2 + field(plain, 'F1').head.w + 300);
+    // with it the field holds the name card and the room beside it, at the same distance from both edges
+    expect(narrow.w).toBe(pad * 2 + narrow.head.w + 300);
+    expect(narrow.head).toEqual(field(plain, 'F1').head);
+    // a field already wider than its name card and the pills does not move
+    expect(field(pills, 'F2').w).toBe(field(plain, 'F2').w);
+  });
+
   it('keeps no room for a version switch or a tag in a feature where no card has one', () => {
     const flows: Flow[] = [
       { key: 'F1', name: 'f', screens: ['a', 'b'] },

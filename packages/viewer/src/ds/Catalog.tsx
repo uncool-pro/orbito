@@ -1,18 +1,17 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { TOKEN_GROUPS } from '@uncool-pro/orbito-core';
-import type { ComponentDocs, DsComponent, DsIssue, Token } from '@uncool-pro/orbito-core';
+import type { ComponentDocs, DsIssue, Token } from '@uncool-pro/orbito-core';
 import { FrameContext } from '@uncool-pro/orbito-runtime';
 
 import { dsHash } from '../app/routes';
 import { ErrorBoundary } from '../app/ErrorBoundary';
 import { useViewer } from '../app/context';
 import { Icon } from '../app/icons';
-import { useSeat } from '../app/shell/state';
 import { useT } from '../i18n';
+import { ComponentBoard } from './ComponentBoard';
 import { CATALOG_LEVELS, contrastNotes, describeTypeStyle, parseTypeStyle, usedWeights, variantGrid } from './model';
-import type { ContrastNote, VariantGrid } from './model';
+import type { ContrastNote } from './model';
 
 type Variant = ComponentDocs<ReactNode>['variants'][number];
 
@@ -37,11 +36,17 @@ export const Catalog = ({ section }: { section?: string }) => {
   else {
     const c = report.components.find((x) => x.name === section);
 
-    content = c ? (
-      <ComponentPage key={c.name} c={c} docs={ds.docs.find((d) => d.component === c.name)} issues={issuesOf(c.name)} />
-    ) : (
-      <p>{t.notFound}</p>
-    );
+    // a component is a board of its own, not a page that scrolls
+    if (c)
+      return (
+        <ComponentBoard
+          key={c.name}
+          c={c}
+          docs={ds.docs.find((d) => d.component === c.name)}
+          issues={issuesOf(c.name)}
+        />
+      );
+    content = <p>{t.notFound}</p>;
   }
 
   return (
@@ -256,190 +261,6 @@ const IssueRow = ({ issue: i }: { issue: DsIssue }) => (
       </small>
     )}
   </li>
-);
-
-// ---- components
-
-const ComponentPage = ({ c, docs, issues }: { c: DsComponent; docs?: ComponentDocs<ReactNode>; issues: DsIssue[] }) => {
-  const { overlays } = useSeat();
-  const t = useT();
-  const grid = variantGrid(docs?.variants ?? []);
-  const guide: { do?: string[]; dont?: string[] } = docs?.guidelines ?? {};
-  const usage = !!(guide.do?.length || guide.dont?.length);
-
-  return (
-    <>
-      <header className="pd-ds__head">
-        <div className="pd-ds__title">
-          <h1>{c.name}</h1>
-          <span className="pd-pill">{t.level[c.level]}</span>
-        </div>
-        {docs ? <p className="pd-lead">{docs.description}</p> : <p className="pd-lead pd-muted">{t.noDocs(c.name)}</p>}
-        {overlays.paths && <code className="pd-ds-file">{c.file}</code>}
-      </header>
-      {grid.rows.length > 0 && (
-        <div className={`pd-showcase${usage ? ' has-guides' : ''}`}>
-          <Hero component={c.name} grid={grid} />
-          {usage && (
-            <div className="pd-guides">
-              <GuideColumn kind="do" items={guide.do} />
-              <GuideColumn kind="dont" items={guide.dont} />
-            </div>
-          )}
-        </div>
-      )}
-      {grid.rows.length > 0 && (
-        <>
-          <h2 id="pd-variants">{grid.hasStates ? t.variantsStates : t.variants}</h2>
-          {grid.hasStates ? (
-            <VariantTable component={c.name} grid={grid} />
-          ) : (
-            <VariantTiles component={c.name} grid={grid} />
-          )}
-        </>
-      )}
-      <h2 id="pd-used">{t.relations}</h2>
-      <dl className="pd-relations">
-        <dt>{t.builtFrom}</dt>
-        <dd>
-          {c.uses.length ? (
-            c.uses.map((n) => <Chip key={n} name={n} />)
-          ) : (
-            <span className="pd-muted">{t.onlyTokens}</span>
-          )}
-        </dd>
-        <dt>{t.usedByComponents}</dt>
-        <dd>
-          {c.usedBy.length ? c.usedBy.map((n) => <Chip key={n} name={n} />) : <span className="pd-muted">—</span>}
-        </dd>
-      </dl>
-      {issues.length > 0 && (
-        <>
-          <h2 id="pd-comp-health">{t.health}</h2>
-          <ul className="pd-issues">
-            {issues.map((i, n) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the report lists issues in a fixed order and has no ids
-              <IssueRow key={n} issue={i} />
-            ))}
-          </ul>
-        </>
-      )}
-    </>
-  );
-};
-
-type Grid = VariantGrid<Variant>;
-
-/** The component itself, large, on its background; with more than one variant a switch picks which one. */
-const Hero = ({ component, grid }: { component: string; grid: Grid }) => {
-  const t = useT();
-  const [picked, setPicked] = useState(0);
-  const row = grid.rows[Math.min(picked, grid.rows.length - 1)]!;
-  const v = row.cells.find(Boolean)!;
-
-  return (
-    <figure className="pd-hero">
-      <div className="pd-hero__stage" style={{ backgroundColor: stageBackground(v) }}>
-        <Live c={component} v={v} />
-      </div>
-      {grid.rows.length > 1 && (
-        <fieldset className="pd-segmented" aria-label={t.showVariant}>
-          {grid.rows.map((r, i) => (
-            <button
-              key={r.name}
-              type="button"
-              className={i === picked ? 'is-on' : ''}
-              aria-pressed={i === picked}
-              onClick={() => setPicked(i)}
-            >
-              {r.name}
-            </button>
-          ))}
-        </fieldset>
-      )}
-    </figure>
-  );
-};
-
-/** Do / don't as cards: one card for each line the docs give. */
-const GuideColumn = ({ kind, items }: { kind: 'do' | 'dont'; items?: string[] }) => {
-  const t = useT();
-
-  if (!items?.length) return null;
-
-  return (
-    <div className={`pd-guidecol is-${kind}`}>
-      {items.map((x) => (
-        <article key={x} className="pd-guide">
-          <b className="pd-guide__label">
-            <Icon name={kind === 'do' ? 'check' : 'x'} size={14} />
-            {kind === 'do' ? t.do : t.dont}
-          </b>
-          <p className="pd-guide__text">{x}</p>
-        </article>
-      ))}
-    </div>
-  );
-};
-
-/** Variants as rows, states as columns, every cell the component itself. */
-const VariantTable = ({ component, grid }: { component: string; grid: Grid }) => (
-  <div className="pd-vgrid">
-    <table className="pd-vgrid__table">
-      <thead>
-        <tr>
-          <th scope="col" className="pd-vgrid__corner" />
-          {grid.states.map((s) => (
-            <th key={s} scope="col" className="pd-vgrid__col">
-              {s}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {grid.rows.map((r) => (
-          <tr key={r.name}>
-            <th scope="row" className="pd-vgrid__row">
-              <b>{r.name}</b>
-              {r.note && <small>{r.note}</small>}
-            </th>
-            {r.cells.map((v, i) => (
-              <td key={grid.states[i]} className="pd-vgrid__cell" style={{ background: stageBackground(v) }}>
-                {v ? <Live c={component} v={v} /> : <span className="pd-muted">—</span>}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
-
-/** A component with no states: its variants as tiles. */
-const VariantTiles = ({ component, grid }: { component: string; grid: Grid }) => (
-  <div className="pd-variants">
-    {grid.rows.map((r) => {
-      const v = r.cells[0]!;
-
-      return (
-        <figure key={r.name} className="pd-variant">
-          <figcaption>
-            <b>{r.name}</b>
-            {r.note && <small>{r.note}</small>}
-          </figcaption>
-          <div className="pd-variant__stage" style={{ background: stageBackground(v) }}>
-            <Live c={component} v={v} />
-          </div>
-        </figure>
-      );
-    })}
-  </div>
-);
-
-const Chip = ({ name }: { name: string }) => (
-  <a className="pd-chip" href={dsHash(name)}>
-    <b>{name}</b>
-  </a>
 );
 
 // ---- tokens

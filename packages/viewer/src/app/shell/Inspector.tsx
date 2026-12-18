@@ -11,7 +11,7 @@ import { useStatuses } from '../../status';
 import { useViewer } from '../context';
 import { canvasHash, canvasOf, screenHash } from '../routes';
 import type { Mode } from '../routes';
-import { FeaturePills } from '../StatusChip';
+import { FeaturePills, usePillsEditable } from '../StatusChip';
 import { useCopy } from '../useCopy';
 import { ChangedNote } from './ChangedNote';
 import { DevPanel } from './DevPanel';
@@ -41,10 +41,22 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
   const s = selected ? screens.get(selected) : undefined;
   const feature = featureOf(page, flowKey, s?.id);
 
+  // a component of the design system: the catalog's board says what is picked (a screen selected on the board is not it)
+  if (mode === 'ds')
+    return (
+      <aside className="pd-inspector" data-pd-ui aria-label={t.details}>
+        {extra}
+      </aside>
+    );
+
   if (s && seat.inspector === 'code')
     return (
       <aside className="pd-inspector pd-inspector--code" data-pd-ui aria-label={t.code}>
-        <DevPanel screen={s} mode={mode} />
+        <DevPanel
+          screen={s}
+          mode={mode}
+          feature={feature && <FeatureSection page={feature.page} flow={feature.flow} />}
+        />
       </aside>
     );
 
@@ -74,7 +86,7 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
 const FeatureSection = ({ page, flow }: { page: Page; flow: Flow }) => {
   const t = useT();
   const { team } = useSettings();
-  const { stages } = useSeat();
+  const editable = usePillsEditable();
   const statuses = useStatuses();
   const id = flowStatusId(page.key, flow.key);
   const entry = statusOf(statuses, id);
@@ -85,12 +97,12 @@ const FeatureSection = ({ page, flow }: { page: Page; flow: Flow }) => {
       <p className="pd-insp__featurename">
         {flow.name} <small className="pd-tree__code">{flow.key}</small>
       </p>
-      {(team.workStatus || (team.handoverStages && stages)) && (
+      {(team.workStatus || team.handoverStages) && (
         <div className="pd-insp__pills">
           <FeaturePills id={id} entry={entry} />
         </div>
       )}
-      {team.handoverStages && stages && <p className="pd-insp__fine">{t.stageHint}</p>}
+      {team.handoverStages && editable && <p className="pd-insp__fine">{t.stageHint}</p>}
       {entry.note && (
         <p className="pd-insp__guard">
           <b>{t.featureNote}</b> {entry.note}

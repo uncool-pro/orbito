@@ -6,6 +6,7 @@ import type { BoardLayout, Card, Change, ChangesInView } from '@uncool-pro/orbit
 import { openScreen } from '../app/routes';
 import { useShell } from '../app/shell/state';
 import { isTextField } from '../dom';
+import { getPinned, setPinned } from '../app/pinned';
 import { outsideScreens } from '../notation/light';
 import type { BoardCamera } from './useBoardCamera';
 import { standingFor } from './view';
@@ -28,6 +29,7 @@ export const useBoardSelection = ({
   inView,
   setActive,
   flashCard,
+  pin,
 }: {
   /** What the selection asks of the camera. */
   camera: BoardCamera;
@@ -36,6 +38,8 @@ export const useBoardSelection = ({
   inView: Pick<ChangesInView, 'view' | 'placeOf' | 'shownIn'>;
   setActive: (key: string | null) => void;
   flashCard: (key: string) => void;
+  /** While measuring: a click on the selected screen pins an element of it (`true`: the click is taken); see Measure. */
+  pin?: React.RefObject<((x: number, y: number) => boolean) | null>;
 }) => {
   const { bringIntoView, follow } = camera;
   const {
@@ -121,6 +125,15 @@ export const useBoardSelection = ({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTextField(e.target) || !camera.ready() || e.key !== 'Escape') return;
+      // a pinned element first (app/Measure.tsx): the next Esc leaves the selection; a pin whose screen is gone is let go
+      const pinned = getPinned();
+
+      setPinned(null);
+      if (pinned?.isConnected) {
+        e.preventDefault();
+
+        return;
+      }
       setActive(null);
       select(null);
       e.preventDefault();
@@ -203,7 +216,16 @@ export const useBoardSelection = ({
 
       return;
     }
+    // measuring: a click on the selected screen pins the element under it (any other click lets go and goes on)
+    const pinnedNow = pin?.current?.(e.clientX, e.clientY);
     const card = cardAt(e);
+
+    if (pinnedNow) {
+      // the pinned screen becomes the active one, as any click on it does: the wheel scrolls it
+      if (card?.dataset.pdCard) setActive(card.dataset.pdCard);
+
+      return;
+    }
 
     if (card === undefined) return;
     if (card?.dataset.screen) {

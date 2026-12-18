@@ -601,12 +601,13 @@
   color: var(--pd-muted);
   font-size: 12px;
 }
+/* a project problem, inside the notes for the AI: a light row like the Flows notes; only an error, which breaks
+   something on the board, keeps a colour */
 .pd-queue__problem {
   display: flex;
   gap: 8px;
-  padding: 8px;
+  padding: 5px 8px;
   border-radius: var(--pd-r-sm);
-  background: var(--pd-warn-soft);
   color: var(--pd-ink);
   font-size: 12px;
   line-height: 1.4;
@@ -616,8 +617,8 @@
 }
 .pd-queue__problem .pd-dot {
   flex: none;
-  margin-top: 4px;
-  background: var(--pd-warn);
+  margin-top: 5px;
+  background: var(--pd-muted);
 }
 .pd-queue__problem.is-error .pd-dot {
   background: var(--pd-danger);

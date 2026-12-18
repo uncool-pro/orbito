@@ -13,6 +13,8 @@ export type Ctx = {
   measure: (text: string) => number;
   S: DiagramSpace;
   allLabels: boolean;
+  /** Room kept beside every feature's name card (see `DiagramCards.headBeside`). */
+  headBeside: number;
 };
 
 /** An arrow's label is cut past this many characters (with an ellipsis); the whole of it is the arrow's `title`. */
