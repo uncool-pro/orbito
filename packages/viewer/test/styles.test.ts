@@ -126,7 +126,6 @@ describe('design-system ratchets', () => {
     // the plain text a project's own content starts from; never the tool's scale (e2e/untouched-screens)
     'base.css [data-pd-content] 16': 'content reset',
     // the big "Aa" of the type specimen in the design-system catalog: a glyph on display, not interface text
-    'catalog.css .pd-specimen__aa 72': 'display glyph of the specimen',
   };
 
   it('keeps every font size on the 11 / 12 / 13 / 15 / 18 / 30 scale', () => {

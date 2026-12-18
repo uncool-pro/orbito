@@ -140,6 +140,99 @@ export const describeTypeStyle = (s: TypeStyle): string => {
   return `${s.weight} · ${measure} · ${s.family}`;
 };
 
+/** A token group's title: the interface's name for a group it knows, else the project's own key, capitalised. */
+export const groupTitle = (names: Readonly<Record<string, string>>, group: string): string =>
+  names[group] ?? `${group.charAt(0).toUpperCase()}${group.slice(1)}`.replace(/[-_]/g, ' ');
+
+/** A colour that is drawn as it is: a hex value, `rgb()` or `hsl()` with no transparency. */
+export const isPlainColour = (value: string): boolean => {
+  const x = value.trim();
+
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(x)) return true;
+  const m = x.match(/^(?:rgb|hsl)a?\(([^)]*)\)$/i);
+
+  if (!m) return false;
+  const parts = (m[1] as string).split(/[\s,/]+/).filter(Boolean);
+
+  return parts.length === 3 || (parts.length === 4 && Number.parseFloat(parts[3] as string) >= 1);
+};
+
+const isColour = (value: string) => /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\(|oklch\(|color\()/i.test(value.trim());
+
+/** What colours do, in the order a designer reads them; a colour of none of these keeps the group its name gives it. */
+const ROLES: [string, RegExp][] = [
+  ['surfaces', /^(bg|background|surface|canvas|skeleton|bar|veil|overlay|backdrop|scrim|page|card)$/],
+  ['text', /^(ink|text|fg|foreground|on)$/],
+  ['lines', /^(line|border|divider|stroke|outline|separator)$/],
+  ['states', /^(danger|error|success|warning|info|positive|negative|critical|caution|focus)$/],
+];
+
+export type ColourRole = { key: string; tokens: Token[] };
+
+/**
+ * Colours in groups by what they do: surfaces, text (also any colour that names the backgrounds it sits on), lines,
+ * then the project's own families (`color-plant-…` → plant) in the order they first appear, and states last. The role
+ * is the first word of the name after `color-`.
+ */
+export const colourRoles = (tokens: readonly Token[]): ColourRole[] => {
+  const groups = new Map<string, Token[]>();
+  const roleOf = (tok: Token) => {
+    const word = tok.name.replace(/^colou?r-/, '').split(/[-_]/)[0] ?? tok.name;
+    const known = ROLES.find(([, re]) => re.test(word))?.[0];
+
+    return known ?? (tok.on?.length ? 'text' : word);
+  };
+
+  for (const tok of tokens) groups.set(roleOf(tok), [...(groups.get(roleOf(tok)) ?? []), tok]);
+  const rank = (key: string) => {
+    const i = ROLES.findIndex(([k]) => k === key);
+
+    return i < 0 ? ROLES.length - 1.5 : i === ROLES.length - 1 ? ROLES.length : i;
+  };
+
+  return [...groups.entries()].map(([key, list]) => ({ key, tokens: list })).sort((a, b) => rank(a.key) - rank(b.key));
+};
+
+export type SampleKind =
+  | 'colour'
+  | 'space'
+  | 'radius'
+  | 'shadow'
+  | 'motion'
+  | 'size'
+  | 'tracking'
+  | 'font'
+  | 'filter'
+  | 'value';
+
+/**
+ * How a token is drawn on its foundation's page: by the group when Orbito knows it, else by what its values look like
+ * (colours as swatches, lengths as sizes, times and easings as motion, filters on a ground that shows them), else as the
+ * value written out.
+ */
+export const sampleKind = (group: string, tokens: readonly Token[]): SampleKind => {
+  const g = group.toLowerCase();
+
+  if (g === 'color' || g === 'colour') return 'colour';
+  if (g === 'space' || g === 'spacing') return 'space';
+  if (g === 'radius' || g === 'radii') return 'radius';
+  if (g === 'shadow' || g === 'elevation') return 'shadow';
+  if (g === 'motion' || g === 'duration' || g === 'easing') return 'motion';
+  if (g === 'size' || g === 'sizes' || g === 'sizing') return 'size';
+  if (g === 'tracking' || g === 'letter-spacing') return 'tracking';
+  if (g === 'font') return 'font';
+  if (g === 'effect' || g === 'filter' || g === 'blur') return 'filter';
+  const values = tokens.map((x) => x.value.trim());
+  const all = (re: RegExp) => values.length > 0 && values.every((x) => re.test(x));
+
+  if (values.length > 0 && values.every(isColour)) return 'colour';
+  if (all(/^-?[\d.]+(px|rem)$/)) return 'size';
+  if (all(/^(\d*\.?\d+m?s|cubic-bezier\(.*\)|ease(-in|-out|-in-out)?|linear)$/)) return 'motion';
+  if (all(/^(blur|brightness|contrast|saturate|grayscale|sepia|hue-rotate|invert|opacity)\(/)) return 'filter';
+
+  return 'value';
+};
+
 /** The foundations in the order a designer reads them: colour and type first, then space and shape, then the rest. */
 const FOUNDATION_ORDER = ['color', 'type', 'font', 'space', 'radius', 'shadow', 'motion'];
 

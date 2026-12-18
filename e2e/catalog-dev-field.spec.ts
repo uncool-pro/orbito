@@ -39,25 +39,26 @@ test.describe('design-system catalog', () => {
     await expect(page).toHaveURL(/#\/ds\/Button$/);
   });
 
-  test('the left panel lists the pages like a design library: foundations, then components by name, templates apart', async ({
+  test('the left panel lists the pages like a design library: components by name first, templates apart, foundations folded last', async ({
     page,
   }) => {
     await page.goto('/#/ds');
     const tree = page.locator('.pd-tree');
+    const section = (name: string) =>
+      tree.locator('.pd-tree__section', { has: page.locator('.pd-tree__heading', { hasText: name }) });
 
-    await expect(tree.locator('h4')).toHaveText(['Foundations', 'Components', 'Templates']);
-    const components = await tree
-      .locator('h4', { hasText: 'Components' })
-      .locator('..')
-      .locator('.pd-tree__item')
-      .allTextContents();
+    await expect(tree.locator('.pd-tree__heading')).toHaveText([/^Components/, /^Templates/, /^Foundations/]);
+    const components = await section('Components').locator('.pd-tree__item').allTextContents();
 
     expect(components.length).toBeGreaterThanOrEqual(10);
     expect(components).toEqual([...components].sort((a, b) => a.localeCompare(b, 'en')));
-    await expect(tree.locator('h4', { hasText: 'Templates' }).locator('..').locator('.pd-tree__item')).toHaveText([
-      'AdminPage',
-      'PhoneScreen',
-    ]);
+    await expect(section('Templates').locator('.pd-tree__item')).toHaveText(['AdminPage', 'PhoneScreen']);
+    // foundations start folded and open with a click; a foundation's own page opens them
+    const fnd = tree.locator('.pd-tree__heading', { hasText: 'Foundations' });
+    await expect(fnd).toHaveAttribute('aria-expanded', 'false');
+    await fnd.click();
+    await expect(fnd).toHaveAttribute('aria-expanded', 'true');
+    await expect(section('Foundations').locator('.pd-tree__item').first()).toContainText('Colour');
   });
 
   test('a component is a board: its documentation beside every variant in every state, live', async ({ page }) => {
@@ -167,17 +168,30 @@ test.describe('design-system catalog', () => {
     await expect(page.locator('.pd-dsb__tile').first()).toContainText('Save plant');
   });
 
-  test('colours are swatches with their value, usage and contrast; typography is a specimen', async ({ page }) => {
+  test('a foundation is a board: colours grouped by role with contrast pairs, a token click lights where it is used', async ({
+    page,
+  }) => {
     await page.goto('/#/ds/tokens/color');
     const ink = page.locator('.pd-swatch', { hasText: 'color-ink-muted' }).first();
 
     await expect(page.locator('.pd-swatch')).toHaveCount(colours.length);
     await expect(ink).toContainText(colours.find((c) => c.name === 'color-ink-muted')?.value ?? '');
-    await expect(ink.locator('.pd-contrast').first()).toContainText(/\d+\.\d:1 on color-bg · AA/);
+    const pair = page
+      .locator('.pd-fnd__pair', { hasText: 'color-ink-muted' })
+      .filter({ hasText: 'on color-bg ·' })
+      .first();
+    await expect(pair).toContainText(/on color-bg · \d+\.\d+:1/);
+    await expect(pair).toContainText(/AA/);
+    // a click on a token picks it, and every place the token is drawn lights up
+    await page.locator('.pd-swatch', { hasText: 'color-danger-soft' }).first().click();
+    await expect(page.locator('.pd-swatch.is-picked')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.is-picked')).toHaveCount(0);
     await page.goto('/#/ds/tokens/type');
     await expect(page.locator('.pd-specimen')).toContainText('Bricolage Grotesque');
     await expect(page.locator('.pd-typestyle')).toHaveCount(typeStyles.length);
-    await expect(page.locator('.pd-typestyle').first()).toContainText('800 · 60');
+    await expect(page.locator('.pd-typestyle').first()).toContainText('Weight 800');
+    await expect(page.locator('.pd-typestyle').first()).toContainText('Size 60px');
   });
 });
 
