@@ -169,3 +169,19 @@ describe('the pages of the catalog', () => {
     expect(pages.templates.map((x) => x.name)).toEqual(['Screen']);
   });
 });
+
+describe('which catalog section is a board', () => {
+  test('a component the system has and a token group with tokens are boards; anything else is a page', async () => {
+    const { dsBoard, isPage } = await import('../src/app/shell/common');
+    const report = { components: [{ name: 'Button' }], tokens: { color: [tok('color-ink', '#000')], size: [] } };
+
+    expect(dsBoard(report, 'Button')).toBe('Button');
+    expect(dsBoard(report, 'tokens/color')).toBe('tokens/color');
+    expect(dsBoard(report, 'tokens/size')).toBeUndefined();
+    expect(dsBoard(report, 'tokens/nothing')).toBeUndefined();
+    expect(dsBoard(report, 'Gone')).toBeUndefined();
+    expect(dsBoard(report, 'health')).toBeUndefined();
+    expect(isPage('ds', dsBoard(report, 'tokens/color'))).toBe(false);
+    expect(isPage('ds', dsBoard(report, 'health'))).toBe(true);
+  });
+});

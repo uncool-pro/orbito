@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { TOKEN_GROUPS } from '@uncool-pro/orbito-core';
 import type { ComponentDocs, DsIssue, Token } from '@uncool-pro/orbito-core';
 import { FrameContext } from '@uncool-pro/orbito-runtime';
 
@@ -10,8 +9,8 @@ import { useViewer } from '../app/context';
 import { Icon } from '../app/icons';
 import { useT } from '../i18n';
 import { ComponentBoard } from './ComponentBoard';
-import { CATALOG_LEVELS, contrastNotes, describeTypeStyle, parseTypeStyle, usedWeights, variantGrid } from './model';
-import type { ContrastNote } from './model';
+import { FoundationBoard } from './FoundationBoard';
+import { CATALOG_LEVELS, groupTitle, variantGrid } from './model';
 
 type Variant = ComponentDocs<ReactNode>['variants'][number];
 
@@ -32,8 +31,13 @@ export const Catalog = ({ section }: { section?: string }) => {
 
   if (!section) content = <Overview />;
   else if (section === 'health') content = <Issues issues={report.issues} />;
-  else if (section.startsWith('tokens/')) content = <TokenGroup group={section.slice(7)} />;
-  else {
+  else if (section.startsWith('tokens/')) {
+    const group = section.slice(7);
+
+    // a foundation is a board too: its samples and its table, like a page of a design library
+    if (report.tokens[group]?.length) return <FoundationBoard key={group} group={group} />;
+    content = <p>{t.notFound}</p>;
+  } else {
     const c = report.components.find((x) => x.name === section);
 
     // a component is a board of its own, not a page that scrolls
@@ -133,7 +137,7 @@ const Overview = () => {
               <FoundationPreview group={g} tokens={report.tokens[g]!} />
             </span>
             <span className="pd-tilecaption">
-              <b>{t.groups[g] ?? g}</b>
+              <b>{groupTitle(t.groups, g)}</b>
               <small>
                 {g === 'type' ? t.stylesCount(report.tokens[g]!.length) : t.tokensCount(report.tokens[g]!.length)}
               </small>
@@ -262,176 +266,3 @@ const IssueRow = ({ issue: i }: { issue: DsIssue }) => (
     )}
   </li>
 );
-
-// ---- tokens
-
-const TokenGroup = ({ group }: { group: string }) => {
-  const { report } = useViewer().ds;
-  const t = useT();
-  const list = report.tokens[group] ?? [];
-  const all = new Map(
-    Object.values(report.tokens)
-      .flat()
-      .map((x) => [x.name, x]),
-  );
-  const known = (TOKEN_GROUPS as readonly string[]).includes(group);
-
-  return (
-    <>
-      <header className="pd-ds__head">
-        <div className="pd-ds__title">
-          <h1>{t.groups[group] ?? group}</h1>
-          <span className="pd-pill">{group === 'type' ? t.stylesCount(list.length) : t.tokensCount(list.length)}</span>
-        </div>
-        <p className="pd-lead">{t.tokenIntro}</p>
-      </header>
-      {group === 'color' ? (
-        <Swatches list={list} all={all} />
-      ) : group === 'type' ? (
-        <TypeSpecimen list={list} fonts={new Map((report.tokens.font ?? []).map((x) => [x.name, x]))} />
-      ) : (
-        <div className={`pd-tokentable pd-tokentable--${known ? group : 'other'}`}>
-          {list.map((tok) => (
-            <div key={tok.name} className="pd-tokenrow">
-              <span className="pd-tokenrow__preview">
-                <TokenPreview group={group} token={tok} />
-              </span>
-              <span className="pd-tokenrow__name">
-                <b>{tok.name}</b>
-                <code>{tok.value}</code>
-              </span>
-              <span className="pd-tokenrow__usage">
-                {tok.usage ? <span>{tok.usage}</span> : <span className="pd-warn">{t.noUsage}</span>}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
-  );
-};
-
-/** Colours as swatches: the colour itself, then its name, value, what it is for and, for text colours, its contrast. */
-const Swatches = ({ list, all }: { list: Token[]; all: Map<string, Token> }) => {
-  const t = useT();
-
-  return (
-    <div className="pd-swatches">
-      {list.map((tok) => (
-        <article key={tok.name} className="pd-swatch">
-          <span className="pd-swatch__chip">
-            <i style={{ background: `var(--${tok.name})` }} />
-          </span>
-          <div className="pd-swatch__body">
-            <code className="pd-swatch__name">{tok.name}</code>
-            <code className="pd-swatch__value" title={tok.value}>
-              {tok.value}
-            </code>
-            {tok.usage ? (
-              <p className="pd-swatch__usage">{tok.usage}</p>
-            ) : (
-              <p className="pd-swatch__usage pd-warn">{t.noUsage}</p>
-            )}
-            {contrastNotes(tok, all).map((n) => (
-              <ContrastLine key={n.on} token={tok} note={n} bg={all.get(n.on)} />
-            ))}
-          </div>
-        </article>
-      ))}
-    </div>
-  );
-};
-
-const ContrastLine = ({ token, note, bg }: { token: Token; note: ContrastNote; bg?: Token }) => {
-  const t = useT();
-
-  return (
-    <span className={`pd-contrast${note.level === 'fail' ? ' is-fail' : note.level === null ? ' is-unknown' : ''}`}>
-      {note.ratio !== null && bg && (
-        <i
-          className="pd-contrast__aa"
-          style={{ background: bg.value, color: token.value }}
-          title={`${token.name} ${t.contrastOn} ${note.on}`}
-        >
-          Aa
-        </i>
-      )}
-      {note.ratio !== null ? `${note.ratio.toFixed(1)}:1 ` : ''}
-      {t.contrastOn} {note.on}
-      {' · '}
-      {note.level === 'fail' ? t.contrastFail : (note.level ?? t.notMeasured)}
-    </span>
-  );
-};
-
-/** Typography: the typeface as a specimen, then each style as a line of text with its numbers. */
-const TypeSpecimen = ({ list, fonts }: { list: Token[]; fonts: Map<string, Token> }) => {
-  const t = useT();
-  const styles = list.map((tok) => parseTypeStyle(tok.value, fonts));
-  const face = [...fonts.values()][0];
-  const family = face ? `var(--${face.name})` : undefined;
-  const name = styles.find(Boolean)?.family;
-  const weights = usedWeights(styles);
-
-  return (
-    <>
-      {name && (
-        <section className="pd-specimen" aria-label={t.typeface}>
-          <span className="pd-specimen__aa" style={{ fontFamily: family ?? name }} aria-hidden="true">
-            Aa
-          </span>
-          <div className="pd-specimen__text" style={{ fontFamily: family ?? name }}>
-            <b>{name}</b>
-            <span>{t.specimenUpper}</span>
-            <span>{t.specimenLower}</span>
-            {weights.length > 0 && <small>{weights.join(' · ')}</small>}
-          </div>
-        </section>
-      )}
-      <div className="pd-typestyles">
-        {list.map((tok, i) => (
-          <div key={tok.name} className="pd-typestyle">
-            <span className="pd-typestyle__sample" style={{ font: `var(--${tok.name})` }}>
-              {t.specimenSentence}
-            </span>
-            <span className="pd-typestyle__info">
-              <code>{tok.name}</code>
-              <small>{styles[i] ? describeTypeStyle(styles[i]!) : tok.value}</small>
-              {tok.usage ? <span>{tok.usage}</span> : <span className="pd-warn">{t.noUsage}</span>}
-            </span>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-};
-
-const isDuration = (v: string) => /^\d*\.?\d+m?s$/.test(v.trim());
-
-const TokenPreview = ({ group, token }: { group: string; token: Token }) => {
-  const t = useT();
-  const v = `var(--${token.name})`;
-
-  switch (group) {
-    case 'font':
-      return (
-        <span className="pd-type-sample" style={{ fontFamily: v, fontSize: 28 }}>
-          Aa Bb 123
-        </span>
-      );
-    case 'space':
-      return <span className="pd-space-bar" style={{ width: v }} />;
-    case 'radius':
-      return <span className="pd-radius-box" style={{ borderRadius: v }} />;
-    case 'shadow':
-      return <span className="pd-shadow-box" style={{ boxShadow: v }} />;
-    case 'motion':
-      return (
-        <span className="pd-motion" title={t.hoverToPlay}>
-          <i style={isDuration(token.value) ? { transitionDuration: v } : { transitionTimingFunction: v }} />
-        </span>
-      );
-    default:
-      return null;
-  }
-};

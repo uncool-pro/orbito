@@ -323,127 +323,494 @@
   letter-spacing: 0.07em;
   font-weight: 600;
 }
-/* colours: a card for each, the colour first */
-.pd-swatches {
+/* ---- a foundation as a board (ds/FoundationBoard.tsx): the card on the left, a sheet on the right with the values
+   drawn as samples, then the table of tokens. The samples are the catalog's own drawing, set with the project's tokens */
+.pd-fnd__page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 1040px;
+}
+/* the head: the name and what the group is for, its numbers beside them */
+.pd-fnd__head {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: 1fr 400px;
+  gap: 40px;
+  align-items: start;
+  padding: 32px 40px;
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-lg);
+  background: var(--pd-panel);
+  box-shadow: var(--pd-shadow-card);
+}
+.pd-fnd {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 36px 40px 40px;
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-lg);
+  background: var(--pd-panel);
+  box-shadow: var(--pd-shadow-card);
+}
+.pd-fnd__label {
+  align-self: flex-start;
+  margin: 12px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--pd-surface-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pd-fnd__label:first-child {
+  margin-top: 0;
+}
+.pd-fnd__group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* everything that reads a token is a button: plain, the picked one ringed in the accent */
+.pd-fnd button[data-pd-token] {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pd-fnd [data-pd-token].is-picked {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 3px;
+}
+/* the scale: a row of samples, each with its step and its value under it */
+.pd-fnd__scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 32px 28px;
+  padding: 28px;
+  border-radius: var(--pd-r-md);
+  background: var(--pd-surface-2);
+}
+.pd-fnd__sample {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+}
+.pd-fnd__sample:hover {
+  background: var(--pd-hover);
+}
+.pd-fnd__sample b {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pd-fnd__sample small {
+  max-width: 160px;
+  font-family: var(--pd-mono);
+  font-size: 11px;
+  color: var(--pd-muted);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.pd-fnd__draw {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 64px;
+}
+/* spacing: a box as wide as the value, an arrow under it */
+.pd-fnd__space {
+  display: block;
+  height: 96px;
+  min-width: 1px;
+  border: 1px solid var(--pd-accent);
+  background: var(--pd-accent-soft);
+}
+.pd-fnd__arrow {
+  display: block;
+  position: relative;
+  height: 1px;
+  min-width: 1px;
+  background: var(--pd-accent);
+}
+.pd-fnd__arrow::before,
+.pd-fnd__arrow::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 7px;
+  background: var(--pd-accent);
+}
+.pd-fnd__arrow::before {
+  left: 0;
+}
+.pd-fnd__arrow::after {
+  right: 0;
+}
+/* radius: equal squares, only the corner changes */
+.pd-fnd__radius {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border: 1.5px solid var(--pd-accent);
+  background: var(--pd-accent-soft);
+}
+/* elevation: a card lifted off the sheet by the shadow */
+.pd-fnd__scale--shadow {
+  gap: 48px;
+  padding: 48px;
+}
+.pd-fnd__shadow {
+  display: block;
+  width: 144px;
+  height: 104px;
+  border-radius: var(--pd-r-md);
+  background: var(--pd-surface);
+}
+/* motion: a dot that crosses its track in the time, or along the curve's easing */
+.pd-fnd__motion {
+  display: block;
+  position: relative;
+  width: 160px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--pd-line);
+}
+.pd-fnd__motion > i {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pd-accent);
+  animation: pd-fnd-cross 0.9s ease-in-out infinite alternate;
+}
+.pd-fnd__motion.is-eased > i {
+  animation-duration: 1.2s;
+}
+@keyframes pd-fnd-cross {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(140px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-fnd__motion > i {
+    animation: none;
+  }
+}
+.pd-fnd__curve {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.pd-fnd__curve svg {
+  fill: none;
+  stroke-linecap: round;
+}
+.pd-fnd__curve-base {
+  stroke: var(--pd-line);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.pd-fnd__curve-line {
+  stroke: var(--pd-accent);
+  stroke-width: 2;
+}
+/* sizes: drawn at their size, the tall ones held to a strip */
+.pd-fnd__size {
+  display: block;
+  min-width: 1px;
+  border: 1px solid var(--pd-accent);
+  border-radius: var(--pd-r-xs);
+  background: var(--pd-accent-soft);
+}
+/* a size wider than the sheet: its cut edge is dashed */
+.pd-fnd__size.is-cut {
+  border-right-style: dashed;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.pd-fnd__tracking,
+.pd-fnd__font {
+  color: var(--pd-ink);
+  white-space: nowrap;
+}
+/* effects: a glass laid over a ground with stripes, so a blur or a filter shows */
+.pd-fnd__effect {
+  display: block;
+  position: relative;
+  width: 176px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: var(--pd-r-md);
+}
+.pd-fnd__effect-ground {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(135deg, var(--pd-accent-soft) 0 12px, var(--pd-surface) 12px 24px);
+  color: var(--pd-accent-strong);
+  font-size: 30px;
+  font-weight: 700;
+}
+/* a filter: the right half shows the picture after it */
+.pd-fnd__effect-after {
+  position: absolute;
+  inset: 0 0 0 50%;
+  overflow: hidden;
+}
+.pd-fnd__effect-after > .pd-fnd__effect-ground {
+  left: -88px;
+  width: 176px;
+}
+.pd-fnd__effect.is-split::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--pd-ink);
+}
+.pd-fnd__effect-glass {
+  position: absolute;
+  inset: 20px 28px;
+  border-radius: var(--pd-r-sm);
+  border: 1px solid var(--pd-panel-line);
+}
+.pd-fnd__value {
+  font-family: var(--pd-mono);
+  font-size: 12px;
+}
+/* the table: the name as a pill, the values as pills, what it is for */
+.pd-fnd__table {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-md);
+  overflow: hidden;
+}
+.pd-fnd__tr {
+  display: grid;
+  grid-template-columns: 240px 240px 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 16px;
+  border: 0;
+  border-top: 1px solid var(--pd-panel-line);
+  background: transparent;
+  font-size: 13px;
+}
+.pd-fnd__tr.is-head {
+  border-top: 0;
+  background: var(--pd-surface-2);
+  color: var(--pd-muted);
+  font-weight: 600;
+}
+.pd-fnd button.pd-fnd__tr:hover {
+  background: var(--pd-hover);
+}
+.pd-fnd [data-pd-token].pd-fnd__tr.is-picked {
+  outline-offset: -2px;
+}
+.pd-fnd__name,
+.pd-fnd__val {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--pd-r-sm);
+  font-family: var(--pd-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pd-fnd__name {
+  border: 1px solid var(--pd-line);
+  color: var(--pd-ink);
+}
+.pd-fnd__val {
+  border: 1px solid var(--pd-accent-ring);
+  color: var(--pd-accent-strong);
+}
+.pd-fnd__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pd-fnd__use {
+  color: var(--pd-muted);
+  line-height: 1.45;
+}
+/* colours: swatches in groups, then text on its backgrounds */
+.pd-fnd__swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
 .pd-swatch {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--pd-panel-line);
   border-radius: var(--pd-r-md);
-  overflow: hidden;
+  background: var(--pd-panel);
+}
+.pd-swatch:hover {
+  border-color: var(--pd-line);
 }
 /* a checker under the colour, so a translucent one shows what it lets through */
 .pd-swatch__chip {
   display: block;
-  height: 88px;
-  border-bottom: 1px solid var(--pd-panel-line);
+  height: 96px;
+  background: var(--pd-surface);
+}
+/* a see-through colour: on white on the left, as it sits on a screen, and over the grid on the right, so the see-through shows */
+.pd-swatch__chip.is-see-through,
+.pd-fnd__panelchip.is-see-through {
   background:
-    conic-gradient(var(--pd-surface-2) 25%, var(--pd-surface) 0 50%, var(--pd-surface-2) 0 75%, var(--pd-surface) 0) 0 0
-    / 16px 16px;
+    linear-gradient(90deg, var(--pd-surface) 0 50%, transparent 50%),
+    repeating-conic-gradient(var(--pd-line) 0 25%, var(--pd-surface) 0 50%) 0 0 / 16px 16px;
 }
 .pd-swatch__chip i {
   display: block;
   height: 100%;
+  box-shadow: inset 0 -1px 0 var(--pd-panel-line);
 }
 .pd-swatch__body {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 4px;
-  padding: 12px;
-  min-width: 0;
+  padding: 12px 14px 14px;
 }
 .pd-swatch__name {
-  font: 600 12px var(--pd-mono);
+  font-family: var(--pd-mono);
+  font-size: 12px;
+  font-weight: 600;
 }
 .pd-swatch__value {
-  max-width: 100%;
-  font: 12px var(--pd-mono);
+  font-family: var(--pd-mono);
+  font-size: 11px;
   color: var(--pd-muted);
   overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 .pd-swatch__usage {
-  margin: 4px 0 0;
-  font-size: 13px;
+  margin-top: 4px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--pd-muted);
 }
-.pd-contrast {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pd-ok);
+.pd-fnd__pairs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+/* the pair is drawn in the project's own colours: its text on its background */
+.pd-fnd__pair {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-md);
+}
+.pd-fnd__pair-aa {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+}
+.pd-fnd__pair-level {
+  align-self: start;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pd-fnd__pair-note {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+.pd-fnd__pair-note code {
+  font-family: var(--pd-mono);
+}
+.pd-fnd__pair-note small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.pd-fnd__pair.is-fail .pd-fnd__pair-level::before {
+  content: "! ";
 }
 .pd-contrast.is-fail {
   color: var(--pd-danger);
 }
-.pd-contrast.is-unknown {
-  color: var(--pd-muted);
-  font-weight: 400;
-}
-.pd-contrast__aa {
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: var(--pd-r-xs);
-  box-shadow: 0 0 0 1px var(--pd-panel-line);
-}
-/* typography: the typeface as a specimen, each style as a line of text with its numbers */
-.pd-specimen {
-  display: flex;
-  align-items: center;
-  gap: 40px;
-  padding: 24px 32px;
-  margin-bottom: 8px;
+/* typography: the typeface on light and on dark, then each style with its numbers */
+.pd-fnd__faces {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
   border: 1px solid var(--pd-panel-line);
   border-radius: var(--pd-r-md);
-  background: var(--pd-surface-2);
 }
-/* a drawing of the project's typeface, not text of the interface: it is not on the interface's type scale */
-.pd-specimen__aa {
-  font-size: 72px;
-  font-weight: 700;
-  line-height: 1;
-}
-.pd-specimen__text {
+.pd-fnd__face {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+  gap: 6px;
+  padding: 32px 36px;
   font-size: 15px;
+  line-height: 1.5;
+}
+.pd-fnd__face b {
+  margin-bottom: 8px;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.pd-fnd__face.is-light {
+  background: var(--pd-surface);
   color: var(--pd-ink);
 }
-.pd-specimen__text b {
-  font-size: 18px;
+.pd-fnd__face.is-dark {
+  background: var(--pd-night);
+  color: var(--pd-night-ink);
 }
-.pd-specimen__text small {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pd-muted);
-}
-.pd-typestyles {
+.pd-fnd__types {
   display: flex;
   flex-direction: column;
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-md);
+  overflow: hidden;
 }
 .pd-typestyle {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
-  gap: 24px;
+  grid-template-columns: 1fr 320px;
+  gap: 32px;
   align-items: center;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--pd-panel-line);
+  padding: 20px 20px;
+  border: 0;
+  border-top: 1px solid var(--pd-panel-line);
+  background: transparent;
+}
+.pd-typestyle:first-child {
+  border-top: 0;
+}
+.pd-typestyle:hover {
+  background: var(--pd-hover);
+}
+.pd-fnd [data-pd-token].pd-typestyle.is-picked {
+  outline-offset: -2px;
 }
 .pd-typestyle__sample {
   min-width: 0;
@@ -453,113 +820,23 @@
 .pd-typestyle__info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 12px;
-  line-height: 1.45;
-  color: var(--pd-muted);
 }
-.pd-typestyle__info code {
-  font: 600 12px var(--pd-mono);
-  color: var(--pd-ink);
-}
-/* the other groups: one table each, a row for every token */
-.pd-tokentable {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--pd-panel-line);
-}
-.pd-tokenrow {
-  display: grid;
-  grid-template-columns: 96px minmax(180px, 240px) 1fr;
-  gap: 20px;
-  align-items: center;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--pd-panel-line);
-  font-size: 13px;
-}
-.pd-tokentable--font .pd-tokenrow {
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px) minmax(0, 0.8fr);
-}
-.pd-tokenrow__preview {
-  display: flex;
-  align-items: center;
-  min-width: 0;
+/* the right panel: the picked token's colour, large */
+.pd-fnd__panelchip {
+  display: block;
+  height: 72px;
+  margin: 4px 0 8px;
   overflow: hidden;
-}
-.pd-tokenrow__name {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.pd-tokenrow__name code {
-  color: var(--pd-muted);
-  font: 12px var(--pd-mono);
-  word-break: break-all;
-}
-.pd-tokenrow__usage {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  line-height: 1.45;
-}
-.pd-type-sample {
-  color: var(--pd-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pd-space-bar {
-  flex: none;
-  height: 20px;
-  min-width: 1px;
-  background: var(--pd-accent);
-  border-radius: 3px;
-}
-.pd-radius-box,
-.pd-shadow-box {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  background: var(--pd-accent-soft);
-  border: 1px solid var(--pd-accent);
-}
-.pd-shadow-box {
-  background: var(--pd-surface);
-  border: 0;
+  border: 1px solid var(--pd-panel-line);
   border-radius: var(--pd-r-md);
+  background: var(--pd-surface);
 }
-.pd-motion {
-  flex: none;
-  width: 88px;
-  height: 32px;
-  border-radius: 16px;
-  background: var(--pd-surface-2);
-  position: relative;
-}
-.pd-motion i {
-  position: absolute;
-  left: 5px;
-  top: 5px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--pd-accent);
-  transition: transform 300ms ease;
-}
-.pd-tokenrow:hover .pd-motion i {
-  transform: translateX(56px);
-}
-@media (max-width: 760px) {
-  .pd-ds__main {
-    padding: 24px 16px 64px;
-  }
-  .pd-tokenrow,
-  .pd-tokentable--font .pd-tokenrow,
-  .pd-typestyle {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
+.pd-fnd__panelchip i {
+  display: block;
+  height: 100%;
 }
 /* ---- a component as a board (ds/ComponentBoard.tsx): a documentation card on the left, the component set on the right,
    on a canvas that pans and zooms like the board of screens. The components are inside `data-pd-content`: every rule

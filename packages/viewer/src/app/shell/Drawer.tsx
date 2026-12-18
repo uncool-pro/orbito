@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { boardFeatures, flowStatusId, screenName, statusOf } from '@uncool-pro/orbito-core';
 import type { Flow, Page } from '@uncool-pro/orbito-core';
@@ -12,7 +13,7 @@ import { canvasHash, canvasOf, dsHash, go, lastCanvasHash, openScreen, pickScree
 import type { Mode } from '../routes';
 import { useShell } from './state';
 import { Icon } from '../icons';
-import { catalogPages } from '../../ds/model';
+import { catalogPages, groupTitle } from '../../ds/model';
 
 /** The two tabs are the two places of the tool: the project (board, flows, prototype) and the design-system catalog. A tab
  * opens its place, not only its tree: Design system opens the catalog, Project leads back to the board or flows you left. */
@@ -324,6 +325,58 @@ const ProjectTree = ({ mode, page, flowKey }: { mode: Mode; page?: Page; flowKey
   );
 };
 
+/**
+ * One section of the design-system tree (components, templates, foundations) under a heading that folds it. Folded or
+ * open is remembered on this computer; a section opens by itself when you arrive on one of its pages, and a click folds it
+ * there too.
+ */
+const DsSection = ({
+  id,
+  heading,
+  count,
+  closed = false,
+  here = false,
+  children,
+}: {
+  id: string;
+  heading: string;
+  count: number;
+  closed?: boolean;
+  here?: boolean;
+  children: ReactNode;
+}) => {
+  const key = `pd.dsTree.${id}`;
+  const [open, setOpen] = useState(() => {
+    const saved = recall(key);
+
+    return saved === null ? !closed : saved === 'open';
+  });
+  // a section opens by itself when you arrive on one of its pages; after that a click folds it like any other
+  useEffect(() => {
+    if (here) setOpen(true);
+  }, [here]);
+
+  if (!count) return null;
+  return (
+    <div className="pd-tree__section">
+      <button
+        type="button"
+        className={`pd-tree__heading${open ? ' is-open' : ''}`}
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+          remember(key, open ? 'closed' : 'open');
+        }}
+      >
+        <Icon name="chevron-right" size={14} />
+        {heading}
+        <small>{count}</small>
+      </button>
+      {open && children}
+    </div>
+  );
+};
+
 const DsTree = ({ section }: { section?: string }) => {
   const { ds } = useViewer();
   const t = useT();
@@ -347,30 +400,40 @@ const DsTree = ({ section }: { section?: string }) => {
           <span className="pd-count is-ok">✓</span>
         )}
       </a>
-      <h4>{t.foundations}</h4>
-      {pages.foundations.map((g) => (
-        <a key={g} className={`pd-tree__item${section === `tokens/${g}` ? ' is-on' : ''}`} href={dsHash(`tokens/${g}`)}>
-          {t.groups[g] ?? g} <small>{report.tokens[g]?.length}</small>
-        </a>
-      ))}
-      {(
-        [
-          [t.components, pages.components],
-          [t.templates, pages.templates],
-        ] as const
-      ).map(([heading, list]) =>
-        list.length ? (
-          <div key={heading}>
-            <h4>{heading}</h4>
-            {list.map((c) => (
-              <a key={c.name} className={`pd-tree__item${section === c.name ? ' is-on' : ''}`} href={dsHash(c.name)}>
-                {c.name}
-                {issuesOf(c.name) && <i className="pd-dot pd-status--changes" />}
-              </a>
-            ))}
-          </div>
-        ) : null,
-      )}
+      {/* the way a designer works: the components first, whole layouts apart, the foundations under them, folded */}
+      <DsSection id="components" heading={t.components} count={pages.components.length}>
+        {pages.components.map((c) => (
+          <a key={c.name} className={`pd-tree__item${section === c.name ? ' is-on' : ''}`} href={dsHash(c.name)}>
+            {c.name}
+            {issuesOf(c.name) && <i className="pd-dot pd-status--changes" />}
+          </a>
+        ))}
+      </DsSection>
+      <DsSection id="templates" heading={t.templates} count={pages.templates.length}>
+        {pages.templates.map((c) => (
+          <a key={c.name} className={`pd-tree__item${section === c.name ? ' is-on' : ''}`} href={dsHash(c.name)}>
+            {c.name}
+            {issuesOf(c.name) && <i className="pd-dot pd-status--changes" />}
+          </a>
+        ))}
+      </DsSection>
+      <DsSection
+        id="foundations"
+        heading={t.foundations}
+        count={pages.foundations.length}
+        closed
+        here={!!section?.startsWith('tokens/')}
+      >
+        {pages.foundations.map((g) => (
+          <a
+            key={g}
+            className={`pd-tree__item${section === `tokens/${g}` ? ' is-on' : ''}`}
+            href={dsHash(`tokens/${g}`)}
+          >
+            {groupTitle(t.groups, g)} <small>{report.tokens[g]?.length}</small>
+          </a>
+        ))}
+      </DsSection>
     </nav>
   );
 };

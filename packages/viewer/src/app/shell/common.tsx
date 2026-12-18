@@ -6,8 +6,23 @@ import type { Page, Project } from '@uncool-pro/orbito-core';
 import type { Mode } from '../routes';
 
 /** Modes that are full pages of their own: no canvas island, no screen inspector. */
-/** A component of the design system is a board (it pans, zooms and has the right panel); the rest of the catalog is a page. */
-export const isDsBoard = (section?: string) => !!section && section !== 'health' && !section.startsWith('tokens/');
+/**
+ * A component or a foundation of the design system is a board (it pans, zooms and has the right panel); the rest of the
+ * catalog is a page. The shell passes only a section the design system has (`dsBoard`), so a stale address is a page.
+ */
+export const isDsBoard = (section?: string) => !!section && section !== 'health';
+
+/** The catalog section that is a board: a component the design system has, or a token group with tokens in it. */
+export const dsBoard = (
+  report: { components: { name: string }[]; tokens: Record<string, unknown[] | undefined> },
+  section?: string,
+) => {
+  if (!section) return undefined;
+  if (section.startsWith('tokens/'))
+    return report.tokens[section.slice('tokens/'.length)]?.length ? section : undefined;
+
+  return report.components.some((c) => c.name === section) ? section : undefined;
+};
 
 /** A view that is a page to read (no canvas, no right panel, no island), not a board to move around. */
 export const isPage = (mode: Mode, dsSection?: string) =>
