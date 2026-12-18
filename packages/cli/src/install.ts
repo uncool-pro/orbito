@@ -390,6 +390,28 @@ export const installTeam = ({
     (after.satellites as Record<string, InstalledSatellite>)[s.id] = entry;
     if (on.includes(s)) result.satellites.push(s.id);
   }
+  // the process the project follows comes with a satellite that is off: it would go without a word, so say how to keep it
+  const following = /^process\s*:\s*`?(process-[a-z0-9-]+)`?\s*$/im.exec(
+    readProjectText(root, '.orbito/process.md') ?? '',
+  )?.[1];
+
+  if (following && !items.some((i) => i.kind === 'skill' && i.name === following.toLowerCase())) {
+    const holder = all.find((s) =>
+      existsSync(
+        join(
+          (s.source === 'official' ? official.dirs : local.dirs).get(s.id) ?? '',
+          'skills',
+          following.toLowerCase(),
+          'SKILL.md',
+        ),
+      ),
+    );
+
+    if (holder)
+      result.warnings.push(
+        `the project follows ${following} (.orbito/process.md), which comes with the ${holder.title} satellite, and that satellite is off, so the process is not installed: add "${holder.id}" to .orbito/satellites.json (for the team) or switch it on for yourself on the Satellites page, then update again`,
+      );
+  }
   // Orbito's version of a replaced satellite stays in the Orbito folder, for the team to compare with its own
   for (const [id, by] of Object.entries(replaced)) {
     const path = official.dirs.get(id) as string;

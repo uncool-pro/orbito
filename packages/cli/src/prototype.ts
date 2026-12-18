@@ -178,6 +178,12 @@ const configFileOf = (root: string): string | false =>
 export const buildPrototype = async ({ root: given, version }: PrototypeOptions): Promise<PrototypeZip> => {
   const root = resolve(given);
   const vite = await import('vite');
+
+  // the build below is Vite 8's (Rolldown): an older Vite would ignore it and build something else
+  if (Number.parseInt(vite.version, 10) < 8)
+    throw new Error(
+      `Exporting the prototype needs Vite 8 or newer; this project has Vite ${vite.version}. Update vite in package.json.`,
+    );
   // one fresh folder for everything this export writes: Vite's cache, the build, nothing in the project (read-only in a container)
   const work = mkdtempSync(join(tmpdir(), 'orbito-prototype-'));
   const configFile = configFileOf(root);

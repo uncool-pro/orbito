@@ -113,6 +113,20 @@ export const initSettings = (initial: { team?: unknown } | undefined, canEdit: b
 const hot = (import.meta as unknown as { hot?: { on: (event: string, cb: (data: Wire) => void) => void } }).hot;
 
 hot?.on('orbito:settings', (w) => set(fromWire({ ...w, gitName: state.gitName }, true, state)));
+/**
+ * A satellite switched on or off brings its roles: the team the dev server pushes with the satellites replaces the one a
+ * flip of the model switch left here, so the skills map and the profiles read the same team.
+ */
+export const withSatellitesTeam = (s: Settings, team: Team | null): Settings => {
+  const { teamInfo: _old, ...rest } = s;
+
+  return team ? { ...rest, teamInfo: team } : rest;
+};
+const satellitesHot = (
+  import.meta as unknown as { hot?: { on: (event: string, cb: (d: { team: Team | null }) => void) => void } }
+).hot;
+
+satellitesHot?.on('orbito:satellites', (d) => set(withSatellitesTeam(state, d.team)));
 
 export const useSettings = (): Settings =>
   useSyncExternalStore(

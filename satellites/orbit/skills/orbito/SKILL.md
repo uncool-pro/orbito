@@ -63,7 +63,7 @@ The process in this file is the ideal for a greenfield project. Most projects ar
 4. **The person decides the list.** Reusing what exists is a risk as well as a saving: good-looking work can hide a broken structure, and an audit can miss what users actually struggle with. Say what you could not check (real usage data, conversion, user interviews) and let the person confirm the list before you skip any step. Record it in `.orbito/process.md`.
 
 ## Three layers: processes, roles, competences
-- **Processes** are yours to run: they say which roles do which steps in which order, and where the person decides. `process-new-product`, `process-redesign`, `process-landing-page`, `process-rapid-prototype`. Pick the one that fits the project in the strategy; adapt it (skip, merge, add steps) and say how.
+- **Processes** are yours to run: they say which roles do which steps in which order, and where the person decides. `process-new-product`, `process-redesign`, `process-landing-page`, and `process-rapid-prototype` when the Rapid Prototyping satellite is on (if it is not, say so in one line: the person switches it on on the Satellites page, and the next update installs it; until then, offer `process-new-product` with a small scope). Pick the one that fits the project in the strategy; adapt it (skip, merge, add steps) and say how.
 - **Roles** are the agents, each with its own competences (skills) listed in its file: UX designer, UI designer, design auditor, synthetic user, and the project manager, who keeps the record for you.
 - **Competences** are the skills: one piece of work each, owned by a role. A request for one competence ("do the information architecture") needs no process: route it straight to the role.
 The person sees the same three layers in Orbito's skills map (`#/skills`).
@@ -77,7 +77,7 @@ The person sees the same three layers in Orbito's skills map (`#/skills`).
 | a whole new product | process | Orbito → the roles in the steps | process-new-product |
 | improving or redesigning something that exists | process | Orbito → the roles in the steps | process-redesign |
 | a landing page, a sales or product page, publishing it | process | Orbito → the roles in the steps | process-landing-page |
-| a quick prototype or concept for a client | process | Orbito → the roles in the steps | process-rapid-prototype |
+| a quick prototype or concept for a client | process | Orbito → the roles in the steps | process-rapid-prototype (Rapid Prototyping satellite; off → ask to switch it on) |
 | where we are, what is left, the plan of the current work, a status for the person | lead | project-manager | — |
 | stories and acceptance criteria from what the product manager brought, "check our backlog" | competence | ux-designer | user-stories |
 | what to show in a quick prototype | competence | ux-designer | prototype-scope |

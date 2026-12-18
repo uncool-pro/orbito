@@ -15,8 +15,9 @@ import type { Hotspot, LinkMap } from './links.ts';
 import type { Flow } from './model.ts';
 import type { ProcessEdge, ProcessGraph } from './process-graph.ts';
 
-/** A loop's label: its gate when it is short enough for an arrow, else a plain "if not passed". */
+/** A road back's label: the name of its road when a choice names it, else its gate when short enough for an arrow, else a plain "if not passed". */
 const loopLabel = (e: ProcessEdge) => {
+  if (e.label) return `↺ ${e.label}`;
   const text = e.gate?.text ?? '';
 
   return text && text.length <= 28 ? `↺ ${text}` : '↺ if not passed';

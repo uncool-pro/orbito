@@ -8,8 +8,11 @@ import type { PersonSettings } from '@uncool-pro/orbito-core';
 
 /** What a link of the screen carries (`useLinkProps` in the runtime): a way to a screen, or back. */
 export const CLICKABLE = '[data-pd-to], [data-pd-back]';
-/** A link that goes elsewhere (a section of the page, another site): it does its own thing, so a click on it is not a miss, but it is not lit. */
-const HANDLED = `${CLICKABLE}, [data-pd-href]`;
+/**
+ * A link that goes elsewhere (a section of the page, another site), or a control the person uses in place (a field, a
+ * choice, a label that focuses one): it does its own thing, so a click on it is not a miss, but it is not lit.
+ */
+const HANDLED = `${CLICKABLE}, [data-pd-href], input, select, textarea, label, [contenteditable]`;
 
 /** On by default: only a person who turned it off in Settings has `false`. A build has no personal file, so the hints are on there. */
 export const hintsOn = (local: PersonSettings): boolean => local.prototypeHints !== false;

@@ -315,6 +315,18 @@ describe('orbito update', () => {
     expect(run().added).toEqual(expect.arrayContaining(['skill wireframes']));
   });
 
+  it('says so when the process the project follows comes with a satellite that is off', () => {
+    satellite(root, 'team-fast');
+    put(join(root, 'satellites/team-fast/skills/process-fast/SKILL.md'), 'ours');
+    put(join(root, '.orbito/process.md'), '# Process\n\n## Process progress\n\nProcess: process-fast\n- 1: done\n');
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": [] }');
+    const r = run();
+
+    expect(r.warnings.join('\n')).toMatch(/follows process-fast .*satellite is off.*"team-fast"/);
+    put(join(root, '.orbito/satellites.json'), '{ "satellites": ["team-fast"] }');
+    expect(run().warnings.join('\n')).not.toMatch(/process-fast/);
+  });
+
   it("installs the project's own satellite like Orbito's and records which satellite brought what", () => {
     satellite(root, 'team-banking');
     put(join(root, 'satellites/team-banking/skills/kyc-flows/SKILL.md'), 'ours');

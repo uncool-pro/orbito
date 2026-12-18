@@ -26,6 +26,11 @@ describe('which clicks lead somewhere', () => {
     expect(leadsSomewhere(el(['data-pd-href']))).toBe(true);
     expect(leadsSomewhere(el([]))).toBe(false);
   });
+
+  it('a click into a field or a choice is used in place, not a miss', () => {
+    for (const tag of ['input', 'select', 'textarea', 'label', '[contenteditable]'])
+      expect(leadsSomewhere(el([tag]))).toBe(true);
+  });
 });
 
 describe('the switch', () => {

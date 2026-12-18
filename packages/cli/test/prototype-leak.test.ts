@@ -31,6 +31,7 @@ const M = {
   versionNote: 'QZX_VERSION_NOTE_2e6c',
   report: 'QZX_REVIEW_REPORT_8b1d',
   docs: 'QZX_COMPONENT_DOCS_6c0a',
+  whyNote: 'QZX_WHY_NOTE_3d8e',
 };
 
 const screen = (meta: string, body: string) => `
@@ -66,6 +67,8 @@ export default { component: 'Label', description: '${M.docs}', guidelines: { do:
   'flows/main.flow.ts': `export default { key: 'main', name: '${M.pageName}', flows: [{ key: 'F1', name: '${M.flowName}', screens: ['start', 'second', 'third'],
     versions: [{ key: 'redo', name: '${M.versionName}', date: '2026-12-01', state: 'open', report: 'reviews/r.md', screens: [{ id: 'second-v2', replaces: 'second', note: '${M.versionNote}' }] }] }] };`,
   'reviews/r.md': `# ${M.report}`,
+  // the note next to a screen, shown only in the rapid mode of the board
+  'screens/start.why.md': `## From the sources\n${M.whyNote}\n`,
   'comments/start/c1.md': `---\nauthor: Ann\nstatus: open\n---\n${M.comment}\n`,
   'requirements/main.md': `# Main\n\n## ${M.requirementId} ${M.requirement}\n\nAs a person I want ${M.requirement}.\n`,
   '.orbito/status.json': JSON.stringify({

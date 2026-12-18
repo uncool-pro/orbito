@@ -147,6 +147,25 @@ describe('a process drawn as a flows diagram', () => {
     expect(checkDiagram(d)).toEqual([]);
   });
 
+  it('names a road back by its road, else by its gate', () => {
+    const table = [
+      '## Steps',
+      '| # | Step | Role | Skill | Output | Gate | Next |',
+      '|---|---|---|---|---|---|---|',
+      '| 1 | Plan | orbito | — | a plan | — | |',
+      '| 2 | Build | ux-designer | wireframes | screens | — | |',
+      '| 3 | Check | design-auditor | ux-audit | findings | audit clean ↺ 2 | |',
+      '| 4 | Show | orbito | — | the walk-through | **person decides** | ship → end; redo → 2 |',
+    ].join('\n');
+    const input = processDiagramInput(processGraph(parseProcessSteps(table).steps), 'Named');
+    const labels = Object.values(input.links ?? {})
+      .flat()
+      .map((h) => h.label);
+
+    expect(labels).toContain('↺ redo');
+    expect(labels).toContain('↺ audit clean');
+  });
+
   it('draws every real process skill readably', () => {
     for (const [dir, path] of processDirs) {
       const { steps } = parseProcessSteps(readFileSync(join(path, 'SKILL.md'), 'utf8'));

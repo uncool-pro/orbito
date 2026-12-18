@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { authorOf, currentSettings, initSettings, modeNow, saveLocal, saveModelMode, saveTeam } from '../src/settings';
+import {
+  authorOf,
+  currentSettings,
+  initSettings,
+  modeNow,
+  saveLocal,
+  saveModelMode,
+  saveTeam,
+  withSatellitesTeam,
+} from '../src/settings';
 import type { Settings } from '../src/settings';
 
 const reply = (body: unknown, ok = true) =>
@@ -152,5 +161,22 @@ describe("this person's model mode", () => {
     initSettings({}, true);
     expect(modeNow({ ...base, ready: false }, loaded)).toEqual({ mode: 'high', source: 'team' });
     expect(modeNow(base, null)).toEqual({ mode: 'optimal', source: 'default' });
+  });
+});
+
+describe('withSatellitesTeam', () => {
+  const base = { team: {}, local: {}, models: {}, ready: true } as Settings;
+  const team = (n: number) =>
+    ({ roles: [], skills: [], processes: [], n }) as unknown as NonNullable<Settings['teamInfo']>;
+
+  it('replaces the team a flip of the model switch left, so a satellite switched later is not hidden by it', () => {
+    expect(withSatellitesTeam({ ...base, teamInfo: team(1) }, team(2)).teamInfo).toEqual(team(2));
+  });
+
+  it('drops the kept team when the push has none, and keeps the rest of the settings', () => {
+    const next = withSatellitesTeam({ ...base, teamInfo: team(1) }, null);
+
+    expect(next).not.toHaveProperty('teamInfo');
+    expect(next.ready).toBe(true);
   });
 });

@@ -3,7 +3,7 @@
  * A group counts once (its moons are not rows and not satellites of their own), and so do extensions (they show inside
  * the official satellite they extend). The orbit is not a peer of the others: it is the line above the list.
  */
-import { processGraph, processProgress, progressBelongsTo, purposeOf } from '@uncool-pro/orbito-core';
+import { gateOf, processGraph, processProgress, progressBelongsTo, purposeOf } from '@uncool-pro/orbito-core';
 import type {
   GraphStep,
   ProcessInfo,
@@ -235,6 +235,7 @@ export const graphStepsOf = (p: Pick<ProfileProcess, 'steps'>): GraphStep[] =>
     role: s.role,
     skills: s.skill ? [s.skill] : [],
     output: s.output,
+    ...(gateOf(s.gate) ? { gate: gateOf(s.gate) } : {}),
     ...(s.parallelGroup ? { parallelGroup: s.parallelGroup } : {}),
     ...(s.loopTo ? { loopTo: s.loopTo } : {}),
     ...(s.next ? { next: s.next } : {}),

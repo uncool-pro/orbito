@@ -40,8 +40,9 @@ export const Drawer = ({
 
   return (
     <aside className="pd-drawer" data-pd-ui>
-      {/* a seat that shows only the pages (the rapid mode) has no design-system tab: the catalog is not where its people work */}
-      {seat.drawer === 'trees' && (
+      {/* a seat that shows only the pages (the rapid mode) has no design-system tab: the catalog is not where its people work;
+          reached anyway (the health pill), the tabs are there to lead back */}
+      {(seat.drawer === 'trees' || mode === 'ds') && (
         <div className="pd-drawer__tabs" role="tablist">
           <button
             type="button"
