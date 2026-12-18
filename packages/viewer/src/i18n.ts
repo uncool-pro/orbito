@@ -33,7 +33,7 @@ const en = {
   satellites: 'Satellites',
   skillsTitle: 'Orbito and its team',
   skillsLead:
-    'Who does what in this project, in three layers: Orbito leads and talks to you, runs a process that fits the project, and calls the roles for each step; every role has its competences (skills). Every role works on the strongest model (Opus in Claude, its equal in Codex, Gemini or Cursor), with more effort where a decision is made once and everything builds on it; only the synthetic users, many at once, run on a lighter one.',
+    'Who does what in this project, in three layers: Orbito leads and talks to you, runs a process that fits the project, and calls the roles for each step; every role has its competences (skills). Every role works on the strongest model (Opus in Claude, its equal in Codex, Gemini or Cursor), with more effort where a decision is made once and everything builds on it; routine changes people ask for and the record of the work run on a lighter one.',
   processesTitle: 'Processes Orbito runs',
   processesLead:
     'The recommended path for each kind of project: the steps, the role and competence of each step, and where you decide. Orbito adapts it to the project; any step can also be asked for on its own.',
@@ -48,7 +48,7 @@ const en = {
   modelsBadge: { optimal: 'Models: optimal', high: 'Models: high' } as Record<string, string>,
   modelsTip: {
     optimal:
-      'The strongest model for the work (high effort for strategic decisions: flows, value proposition, look & feel); a lighter one with high effort only for the synthetic personas, run many at once. Fewer tokens.',
+      'The strongest model for the work (high effort for strategic decisions: flows, value proposition, look & feel); a lighter one with high effort only for routine changes people ask for. Fewer tokens.',
     high: 'The strongest model everywhere, one effort step up, very high effort for strategic decisions. More care in every step, more tokens.',
   } as Record<string, string>,
   modelsSwitch: {
@@ -68,7 +68,7 @@ const en = {
     optimal: {
       lead: 'Fewer tokens',
       detail:
-        'The strongest model does the work (Opus in Claude); a lighter one with high effort (Sonnet) plays the synthetic personas. In Codex, Gemini or Cursor, their equals.',
+        'The strongest model does the work (Opus in Claude); a lighter one with high effort (Sonnet) makes routine changes. In Codex, Gemini or Cursor, their equals.',
     },
     high: {
       lead: 'More care, more tokens',

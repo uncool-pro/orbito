@@ -158,7 +158,7 @@ test.describe('satellites page', () => {
     // every step of the new product process is a card on its map
     const map = page.locator('[data-pd-procmap="process-new-product"]').first();
 
-    await expect(map.locator('[data-pd-step]')).toHaveCount(13);
+    await expect(map.locator('[data-pd-step]')).toHaveCount(12);
     await map.click();
     const dialog = page.locator('.pd-procmap__dialog[open]');
 

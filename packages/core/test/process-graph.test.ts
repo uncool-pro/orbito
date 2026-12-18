@@ -24,10 +24,10 @@ const table = (rows: string[]) =>
 
 describe('parseProcessSteps on the real process skills', () => {
   const counts: Record<string, number> = {
-    'new-product': 13,
+    'new-product': 12,
     redesign: 11,
     'rapid-prototype': 13,
-    'landing-page': 11,
+    'landing-page': 10,
   };
 
   it('finds every process skill', () => {
@@ -100,13 +100,7 @@ describe('parseProcessSteps on the real process skills', () => {
   it('draws one lane per role, in the order they first appear', () => {
     const graph = processGraph(parseProcessSteps(real('new-product')).steps);
 
-    expect(graph.lanes.map((l) => l.id)).toEqual([
-      'orbito',
-      'ux-designer',
-      'ui-designer',
-      'design-auditor',
-      'synthetic-user',
-    ]);
+    expect(graph.lanes.map((l) => l.id)).toEqual(['orbito', 'ux-designer', 'ui-designer', 'design-auditor']);
   });
 });
 

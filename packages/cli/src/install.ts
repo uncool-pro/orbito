@@ -123,11 +123,13 @@ const RETIRED_SKILLS = [
   'requirements-sync',
   // the hi-fi screens' skill had the name of its satellite, the UI Design moon
   'ui-design',
+  // synthetic users: nobody used them; a research satellite will do research properly
+  'synthetic-usability',
 ];
 /** Skills that moved from the retired `requirements` satellite into `ux-design`: a team's own copy needs another name. */
 const MOVED_TO_UX = ['user-stories', 'prototype-scope', 'value-proposition'];
 /** Agents whose work moved to other roles. */
-const RETIRED_AGENTS = ['prototyper', 'copywriter', 'business-analyst'];
+const RETIRED_AGENTS = ['prototyper', 'copywriter', 'business-analyst', 'synthetic-user'];
 
 /**
  * The retired skills and agents a project's own text still names, so the person's AI is not sent to something gone. A

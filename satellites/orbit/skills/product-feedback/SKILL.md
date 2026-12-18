@@ -29,7 +29,7 @@ What the person expected: <…>
 What helped / how it was solved: <…>
 Suggestion: <optional, one line>
 ```
-Stages: kickoff, requirements, architecture, flows, mockups, look & feel, design system, audits, synthetic users, rapid prototype, tool.
+Stages: kickoff, requirements, architecture, flows, mockups, look & feel, design system, audits, rapid prototype, tool.
 
 ## Anonymous by design
 Never write names of people, companies, clients or products; no screen content, data, copy, prices, file contents or file paths from the project; no quotes that identify the project. Describe the situation in general terms: "a list screen with filters", "a B2B dashboard", "a mobile app with a tab bar". If an entry cannot be written without identifying details, generalise it or skip it.

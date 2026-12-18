@@ -21,7 +21,7 @@ Orbito ships these:
 
 | Satellite | What | On |
 |---|---|---|
-| Orbit (`orbit`) | Orbito itself: the lead, the processes, decisions and feedback, the audits and synthetic users | always |
+| Orbit (`orbit`) | Orbito itself: the lead, the processes, decisions and feedback, the audits | always |
 | Product Design (`product-design`) | a group with two moons: UX Design (UX designer) and UI Design (UI designer) | always |
 | Dev mode (`dev`) | for developers and testers: the dev seat of the board and the `dev-handoff` skill | when chosen |
 

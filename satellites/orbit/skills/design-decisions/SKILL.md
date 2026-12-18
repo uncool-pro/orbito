@@ -1,6 +1,6 @@
 ---
 name: design-decisions
-description: Orbito deciding with the person what happens to findings and proposed changes — every finding from the UX, UI and accessibility audits and from synthetic users gets a decision (fix, defend with a reason, or ask), proposed changes to reviewed work become changes to approve (versions of the flow), and changes are reviewed with the client, before and after, until approved. Use when audit or synthetic-user findings come back, when someone proposes a change to approved work, and at every "review with the client" step.
+description: Orbito deciding with the person what happens to findings and proposed changes — every finding from the UX, UI and accessibility audits gets a decision (fix, defend with a reason, or ask), proposed changes to reviewed work become changes to approve (versions of the flow), and changes are reviewed with the client, before and after, until approved. Use when audit findings come back, when someone proposes a change to approved work, and at every "review with the client" step.
 orbito-kind: competence
 ---
 

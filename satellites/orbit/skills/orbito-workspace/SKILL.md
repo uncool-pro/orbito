@@ -60,7 +60,6 @@ The main session is Orbito, the lead: it uses the `orbito` skill to keep the str
 - structure, flows, screen specs, deciding on findings → `ux-designer`
 - look & feel, the project design system, a requested change to the UI or a comment asking for one (`make-changes`), UI audit → `ui-designer`
 - repeated checks after a stage → `design-auditor`
-- "would people understand this?" → `synthetic-user` (signals, never proof)
 - the business behind a page (value proposition, audience, proof) and the words of a landing or product page → `ux-designer`
 - any decision about direction, scope or approval → ask the person; write the answer into `.orbito/process.md`
 

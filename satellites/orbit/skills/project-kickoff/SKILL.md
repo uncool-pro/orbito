@@ -45,7 +45,7 @@ If `raw/` is empty and the person has nothing yet, skip this and ask as below.
 - **Requirements**: is there a functional backlog (user stories)? Where does it live (a tracker such as Jira, documents, nowhere yet)? Ideal: written stories. Missing: suggest a workshop with the client before designing; do not invent requirements.
 - **Platforms**: mobile, web or both (sets viewports).
 - **Visual guidelines**: brand book, examples, already designed screens, existing components (any technology), Figma files. If something exists, the design builds on it.
-- **Target group**: who the users are — needed later for synthetic users.
+- **Target group**: who the users are — needed later for the copy and the flows.
 - **Connectors**: is there a design tool to import from? A connector to the tracker is optional, on the person's side; mention it only if they ask, and never set one up for them. Without it they paste tickets in and paste notes out.
 - **Language** of the product and of the work.
 - **How the team uses models** — ask once, in plain words, with your recommendation:

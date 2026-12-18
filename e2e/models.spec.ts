@@ -294,7 +294,7 @@ test.describe('the models card and the settings row', () => {
     // what each mode does is one press away
     await expect(card).not.toContainText('a lighter one with high effort');
     await card.getByRole('button', { name: /What each mode does/ }).click();
-    await expect(card).toContainText('a lighter one with high effort (Sonnet) plays the synthetic personas.');
+    await expect(card).toContainText('a lighter one with high effort (Sonnet) makes routine changes.');
     await expect(card).toContainText('one effort step up');
   });
 

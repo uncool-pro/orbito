@@ -24,8 +24,7 @@ A landing page is product design with a different centre of gravity: little inte
 | 7 | Design system | ui-designer | design-system | tokens, fonts, section components | `check:ds` clean |
 | 8 | Hi-fi page | ui-designer | hifi-screens | the chosen direction on every section | — |
 | 9 | Accessibility | design-auditor | accessibility-audit | findings | high findings fixed |
-| 10 | Five-second test | synthetic-user | synthetic-usability | signals on the first screenful and the whole page | findings decided (`design-decisions`) |
-| 11 | Publish | orbito | process-landing-page | `npm run export` → `site/` | **person publishes** |
+| 10 | Publish | orbito | process-landing-page | `npm run export` → `site/` | **person publishes** |
 
 The person approves the funnel, the copy, the chosen direction and the final page. Every approval goes to `.orbito/process.md`. Conversion data after launch is not part of Orbito yet; say so when the person asks how to measure the page.
 
@@ -34,7 +33,7 @@ When a page already exists, do not start from an empty brief. Follow `orbito` �
 
 ## Scale the process to the page
 Seven roles are worth it for a large page with a lot at stake; for a small one they cost more than they give. At the brief, the lead proposes a depth and the person decides:
-- **Light** (one offer, a short page, the person knows their audience well): the lead does the value proposition and the UX designer writes the funnel and the copy and builds the page in one go, the ui-designer does look & feel with **three** variants instead of five, one synthetic check at the end. No separate reviews between steps.
+- **Light** (one offer, a short page, the person knows their audience well): the lead does the value proposition and the UX designer writes the funnel and the copy and builds the page in one go, the ui-designer does look & feel with **three** variants instead of five, no separate reviews between steps.
 - **Full** (a new product, an unknown audience, paid traffic, several offers): every step as in the table, each with its own role and review.
 
 Start light when unsure and add a step only where the result was weak (for example, copy that does not convince → a full `value-proposition` round with research). Record the chosen depth in `.orbito/process.md`, and add a `product-feedback` note on whether it was right: too heavy, too light, or fine. That is how this process learns its default.
@@ -77,13 +76,13 @@ Rules:
 - **Fonts** go into `design-system/fonts.css` (`@font-face` with `url('./fonts/…')`, or an `@import` of a font service) and their files into `public/fonts/`. Check the licence allows web use. Pictures go into `public/` and are referenced as `./images/…`.
 - **The lo-fi page** uses the base kit and the real copy, never lorem ipsum: on a landing the words are the design.
 
-## Checking the page (steps 9–10)
-- **Five-second test** (synthetic users, each persona separately): after a glance at the first screenful, what is this, who is it for, what would you do next? Then the whole page: where did you stop reading, what is unclear, what would stop you from buying, what word did you not understand.
-- **Copy review** by the UX designer against the `page-copy` checklists after the persona signals.
+## Checking the page (step 9)
+- **Five-second test with real people**, when the person can ask a few from the audience: after a glance at the first screenful, what is this, who is it for, what would you do next? Then the whole page: where did you stop reading, what is unclear, what would stop you from buying, what word did you not understand.
+- **Copy review** by the UX designer against the `page-copy` checklists.
 - **Accessibility**: contrast, headings in order (one h1, then h2 per section), link texts that make sense alone, alt texts for pictures, readable on a phone.
 - The person decides on each finding; record it in the review file.
 
-## Publish (step 11)
+## Publish (step 10)
 1. In `orbito.config.ts` set `site: { screen: 'landing', title, description, lang }`. The description is what search engines and link previews show: one or two sentences from the copy.
 2. `npm run check:ds` (0 errors), `npm run typecheck`, then `npm run export` → `site/index.html` with everything in `public/`.
 3. Open `site/index.html` in a browser at desktop and phone width; check every link (each `#id` exists, every external address is right).
