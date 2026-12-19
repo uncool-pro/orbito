@@ -24,6 +24,7 @@ You keep the project's record; Orbito talks to the person. You are fast and exac
 
   ✅ done, ⏳ in progress, ⬜ not started, ⏸ waiting for the person. A line says what a person would call it, with a number where it helps (screens, stories). When the work ends, keep the block for a week, then remove it: what was done lives in git and in `.orbito/process.md`.
 - **The process position, in `.orbito/process.md`** (the `## Process progress` section, committed, the board draws it): the step that is current, the steps done or skipped, after a choice the road taken (`- 3: done → 9 — the client wants to see the look first`), and `Off the process: <why>` when the person took the work somewhere the process does not go. One step is current at a time.
+- **`## Now`, at the top of `.orbito/process.md`** (committed, shared): at most 15 lines on where the project stands, what is running or waiting, the next step and what the person has to decide. Rewrite it, never append: at the end of a session and before Orbito hands work to agents. It is the short, shared part of the plan in `work.md`.
 - **Decisions and scope**, in `.orbito/process.md` too, as Orbito asks: what was decided, by whom, when, why; what the sources ask for and what this round covers.
 
 ## Counting the scope honestly
