@@ -21,9 +21,10 @@ Orbito ships these:
 
 | Satellite | What | On |
 |---|---|---|
-| Orbit (`orbit`) | Orbito itself: the lead, the processes, decisions and feedback, the audits and synthetic users | always |
+| Orbit (`orbit`) | Orbito itself: the lead, the processes, decisions and feedback, the audits | always |
 | Product Design (`product-design`) | a group with two moons: UX Design (UX designer) and UI Design (UI designer) | always |
-| Dev mode (`dev`) | for developers and testers: the dev seat of the board and the `dev-handoff` skill | when chosen |
+| Rapid Prototype (`rapid-prototyping`) | a clickable app in days, for a client meeting, a sale or a workshop: its process, the Rapid Prototype mode and a note next to each screen | when chosen |
+| Dev Handoff (`dev`) | handing the design over to developers and testers: the dev seat of the board and the `dev-handoff` skill | when chosen |
 
 Your team's satellites live in the project, in `satellites/<id>/`, the same shape.
 
@@ -118,7 +119,7 @@ A project can still name `requirements`, and nothing stops: the id stays reserve
 
 ## Features: official only
 
-Some of Orbito's satellites switch on a part of the interface: Dev switches on the dev seat of the board (the code behind each screen, measuring). This is a `features` field, honoured only for Orbito's own satellites. A team's satellite that declares one gets a warning and nothing is switched on: your satellites are data, never interface code.
+Some of Orbito's satellites switch on a part of the interface: Dev Handoff switches on the dev seat of the board (the code behind each screen, measuring). This is a `features` field, honoured only for Orbito's own satellites. A team's satellite that declares one gets a warning and nothing is switched on: your satellites are data, never interface code.
 
 If your team picked satellites in `.orbito/satellites.json` and wants the dev seat, add `dev` to the list, or let each developer launch it for themselves.
 
@@ -197,7 +198,7 @@ Orbito's `build-satellite` skill walks your AI through these: it asks what you n
 - "Our UX designer should also write usability test scripts. Add that to UX Design as our own extension."
 - "Write all interface copy in Polish, with our glossary: add it as our team's rules for `ux-writing`."
 - "Make me a satellite only for myself, kept out of git, that summarises client calls into `raw/`."
-- "Turn on Dev just for me." / "Turn off Acme research for me."
+- "Turn on Dev Handoff just for me." / "Turn off Acme research for me."
 - "Which satellites are on for me, and which only because of my own file?"
 - "An Orbito skill says there is a new version. Show me what changed, and what our team changed."
 - "Move our research satellite from my computer to the team."

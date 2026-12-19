@@ -37,7 +37,12 @@ export type TeamSettings = {
 export const DEFAULT_TEAM_SETTINGS: TeamSettings = { handoverStages: false, workStatus: false };
 
 /** What one person keeps on their own computer. */
-export type PersonSettings = { name?: string; role?: Role };
+export type PersonSettings = {
+  name?: string;
+  role?: Role;
+  /** The hints in the prototype (a click that leads nowhere lights what can be clicked). A missing field means on. */
+  prototypeHints?: boolean;
+};
 
 /** The longest name Orbito signs a comment with. */
 export const MAX_NAME = 80;
@@ -66,6 +71,7 @@ export const parsePersonSettings = (raw: unknown): PersonSettings => {
   return {
     ...(name && name.length <= MAX_NAME && !/[\r\n]/.test(name) ? { name } : {}),
     ...(isRole(o.role) ? { role: o.role } : {}),
+    ...(typeof o.prototypeHints === 'boolean' ? { prototypeHints: o.prototypeHints } : {}),
   };
 };
 
@@ -78,7 +84,7 @@ export const parseModelChoice = (raw: unknown): ModelMode | undefined => {
 
 /** What the board may change in a file: only these fields. For the person's file `null` takes a field away; the team's two switches take only true or false. */
 export type TeamChange = { handoverStages?: unknown; workStatus?: unknown };
-export type PersonChange = { name?: unknown; role?: unknown };
+export type PersonChange = { name?: unknown; role?: unknown; prototypeHints?: unknown };
 /** The file's content after a change, or the reason the change is refused. */
 /** `unusable`: the file holds valid JSON that is not an object; writing would lose it, so it is refused (the person fixes the file). */
 export type SettingsResult = { raw: Record<string, unknown> } | { error: string; unusable?: true };
@@ -120,12 +126,13 @@ export const setModelMode = (raw: unknown, mode: unknown): SettingsResult => {
   return { raw: { ...raw, models: mode } };
 };
 
-/** The content of `.orbito/local/settings.json` after a change: the name and the role, nothing else; the rest is kept. */
+/** The content of `.orbito/local/settings.json` after a change: the name, the role and the hints switch, nothing else; the rest is kept. */
 export const changePersonSettings = (raw: unknown, change: PersonChange): SettingsResult => {
   if (!isObject(raw)) return NOT_AN_OBJECT;
   const next = { ...raw };
 
-  if (isBlank(change.name) && isBlank(change.role)) return { error: 'nothing to change: send name or role' };
+  if (isBlank(change.name) && isBlank(change.role) && isBlank(change.prototypeHints))
+    return { error: 'nothing to change: send name, role or prototypeHints' };
   if (!isBlank(change.name)) {
     if (change.name === null || change.name === '') delete next.name;
     else {
@@ -141,6 +148,11 @@ export const changePersonSettings = (raw: unknown, change: PersonChange): Settin
     if (change.role === null) delete next.role;
     else if (!isRole(change.role)) return { error: `role must be one of: ${ROLES.join(', ')}` };
     else next.role = change.role;
+  }
+  if (!isBlank(change.prototypeHints)) {
+    if (change.prototypeHints === null) delete next.prototypeHints;
+    else if (typeof change.prototypeHints !== 'boolean') return { error: 'prototypeHints must be true or false' };
+    else next.prototypeHints = change.prototypeHints;
   }
 
   return { raw: next };

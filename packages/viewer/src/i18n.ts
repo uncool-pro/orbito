@@ -33,7 +33,7 @@ const en = {
   satellites: 'Satellites',
   skillsTitle: 'Orbito and its team',
   skillsLead:
-    'Who does what in this project, in three layers: Orbito leads and talks to you, runs a process that fits the project, and calls the roles for each step; every role has its competences (skills). Every role works on Opus, with more effort where a decision is made once and everything builds on it; only the synthetic users, many at once, run on Sonnet.',
+    'Who does what in this project, in three layers: Orbito leads and talks to you, runs a process that fits the project, and calls the roles for each step; every role has its competences (skills). Every role works on the strongest model (Opus in Claude, its equal in Codex, Gemini or Cursor), with more effort where a decision is made once and everything builds on it; routine changes people ask for and the record of the work run on a lighter one.',
   processesTitle: 'Processes Orbito runs',
   processesLead:
     'The recommended path for each kind of project: the steps, the role and competence of each step, and where you decide. Orbito adapts it to the project; any step can also be asked for on its own.',
@@ -48,8 +48,8 @@ const en = {
   modelsBadge: { optimal: 'Models: optimal', high: 'Models: high' } as Record<string, string>,
   modelsTip: {
     optimal:
-      'Opus for the work (high effort for strategic decisions: flows, value proposition, look & feel); Sonnet with high effort only for the synthetic personas, run many at once. Fewer tokens.',
-    high: 'Opus everywhere, one effort step up, very high effort for strategic decisions. More care in every step, more tokens.',
+      'The strongest model for the work (high effort for strategic decisions: flows, value proposition, look & feel); a lighter one with high effort only for routine changes people ask for. Fewer tokens.',
+    high: 'The strongest model everywhere, one effort step up, very high effort for strategic decisions. More care in every step, more tokens.',
   } as Record<string, string>,
   modelsSwitch: {
     optimal: 'Want more care in every step? Use the switch in the top bar, or tell Orbito: “switch to the high mode”.',
@@ -67,19 +67,20 @@ const en = {
   modelCopy: {
     optimal: {
       lead: 'Fewer tokens',
-      detail: 'Opus does the work; Sonnet with high effort plays the synthetic personas.',
+      detail:
+        'The strongest model does the work (Opus in Claude); a lighter one with high effort (Sonnet) makes routine changes. In Codex, Gemini or Cursor, their equals.',
     },
     high: {
       lead: 'More care, more tokens',
-      detail: 'Opus everywhere, one effort step up, the most care on strategic decisions.',
+      detail: 'The strongest model everywhere, one effort step up, the most care on strategic decisions.',
     },
   } as Record<ModelMode, { lead: string; detail: string }>,
   modelsChoice: (same: boolean, teamDefault: string) =>
     same
       ? `Your choice, only on this computer. The team default is ${teamDefault}.`
       : `Your choice, only on this computer. The team default stays ${teamDefault}.`,
-  modelsPress: (to: string) => `Press to switch to ${to}.`,
-  modelsLockedEnv: 'Set on this computer by ORBITO_MODELS, which wins over this switch.',
+  modelsPress: (to: string) => `Choose ${to} to switch.`,
+  modelsLockedEnv: 'Set on this computer by ORBITO_MODELS, which wins over this choice.',
   modelsLockedReadOnly:
     'Read-only here: change the mode on a board that runs from the project folder, or with orbito models.',
   modelsCardLead: 'How much care your AI takes in every step, and how many tokens it spends.',
@@ -283,10 +284,15 @@ const en = {
   seats: 'Mode',
   modeMenuTitle: 'Mode · how you work in the project',
   modeMenuFoot: 'Modes come from the satellites on your orbit. Your choice stays on this computer.',
-  seatProduct: 'Product',
+  seatProduct: 'Product Design',
   seatProductHint: 'Design: screens, flows and comments.',
-  seatDev: 'Dev',
+  seatDev: 'Dev Handoff',
   seatDevHint: 'Code instead of the screen, the files and components, measuring.',
+  seatRapid: 'Rapid Prototype',
+  seatRapidHint: 'The screens and the way through them, with a note on why each is so. No right panel.',
+  screenNote: 'Why this screen',
+  screenNoteNone: 'No note for this screen yet. Ask Orbito to write it.',
+  closeScreenNote: 'Close the note',
   views: 'Views',
   noStatus: 'No status',
   noStage: 'No stage',
@@ -315,6 +321,9 @@ const en = {
   settingsRole: 'Role',
   settingsRoleNote:
     'One role. It shows next to your name in comments, and tells Claude which stage of a feature is yours.',
+  settingsHints: 'Show hints in the prototype',
+  settingsHintsNote:
+    'A click on a spot that leads nowhere lights everything that can be clicked on the screen, so a drawn screen does not look broken.',
   settingsProject: 'This project',
   settingsProjectNote: 'Shared with the team, saved in the repository',
   settingsWorkStatus: 'Work status',
@@ -370,19 +379,14 @@ const en = {
   diagramHelp: 'How to read the diagram',
   // satellites page (#/satellites)
   orbitTitle: 'Your orbit',
-  statSatellites: 'satellites',
-  statRoles: 'roles',
-  statSkills: 'skills',
-  statProcesses: 'processes',
-  orbitNote:
-    'The numbers count everything your AI works by: the orbit’s own lead, quality checks and processes, plus every satellite that is on.',
+  statSatellites: 'satellites on your orbit',
   orbitGraphicLabel: 'Your orbit: your product, and the satellites that are on',
   planetYour: 'your',
   planetProduct: 'product',
   orbitRing: 'the orbit',
   satellitesTitle: 'Satellites',
   satellitesLead:
-    'Each satellite brings roles, skills and processes your AI works by. Switch one on to put it on your orbit. It changes only your orbit; your teammates choose their own.',
+    'Each satellite is a way of working with your AI, for one kind of job. Switch one on to put it on your orbit; it changes only your orbit, your teammates choose their own.',
   createOwn: 'Create your own',
   orbitLine: 'the orbit',
   alwaysOn: 'Always on',
@@ -412,6 +416,12 @@ const en = {
   processesOfSatellite: 'Processes it takes part in',
   processesOfSatelliteLead: 'Steps where one of its roles or skills works.',
   processFollowed: 'Your project follows it',
+  processHere: 'You are here',
+  openProcessMap: 'Open the map at full size',
+  closeProcessMap: 'Close the map',
+  processLeft: (why: string) => `Left the process on purpose: ${why}`,
+  underTheHood: 'How it works under the hood',
+  underTheHoodLead: 'Roles, skills and the processes it runs, drawn as maps',
   tagOfficial: 'Official',
   tagRules: "Your team's rules",
   tagUpdate: 'New version',
@@ -432,6 +442,13 @@ const en = {
   createStep3: 'It appears in this list',
   createStep3Text: 'Marked “Your team”. Switch it on to put it on your orbit; each person decides for their own.',
   // changes waiting for approval: Approved / Latest, the review screen, the decision
+  // the top bar's Export: the clickable prototype as a zip, in the view the board shows
+  exportPrototype: (view: string) => `Export prototype (${view})`,
+  exporting: 'Exporting…',
+  exportHint:
+    'Download the clickable prototype as a zip of static files: the screens and their links, nothing of Orbito, no comments or notes. Host it yourself or open index.html in a browser; Orbito does not host or share it.',
+  exportFailed: 'The export failed.',
+  exportDismiss: 'Close the message',
   viewApproved: 'Approved',
   viewLatest: 'Latest',
   viewApprovedHint: 'Only the approved screens: what developers see',

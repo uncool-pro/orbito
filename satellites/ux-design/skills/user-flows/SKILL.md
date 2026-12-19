@@ -1,6 +1,6 @@
 ---
 name: user-flows
-description: UX designer's user flows in Orbito — the path a person takes to get something done, drawn by UX (not taken from the story): happy path first, then alternative paths, then negative paths with errors and no dead ends; one goal per flow, built from the stories and linked to them both ways. Also how to declare the structure the flows diagram (#/flows) is drawn from — main path, states, branches, loops, ways out, layout hints — and keep it fresh with npm run check:flows. Use after the information architecture, whenever a story or task has to become a path, when screens change and the diagram may be stale, and when the flows diagram shows dead ends, unreachable screens or is hard to read.
+description: UX designer's user flows in Orbito — the path a person takes to get something done, drawn by UX (not taken from the story): happy path first, then alternative paths, then negative paths with errors and no dead ends; every path ends on a screen that shows its result, the first visit and the way back are paths too, and every hard requirement of the brief has a path; one goal per flow, built from the stories and linked to them both ways. Also how to declare the structure the flows diagram (#/flows) is drawn from — main path, states, branches, loops, ways out, layout hints — and keep it fresh with npm run check:flows. Use after the information architecture, whenever a story or task has to become a path, when screens change and the diagram may be stale, and when the flows diagram shows dead ends, unreachable screens or is hard to read.
 orbito-kind: competence
 ---
 
@@ -13,7 +13,7 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 A flow is the path a person takes to get something done. It does not come from the story; the UX designer draws it and questions the story on the way ("what looks fine in a story often works badly on a screen"). In Orbito a flow is a list of screens in `flows/*.flow.ts` with a `path`, and the diagram at `#/flows` is drawn from that structure and the links in the screens (see "The flows diagram" below).
 
 ## Order
-1. **Happy path** (`path: 'happy'`): the shortest sensible way to the goal when everything goes right.
+1. **Happy path** (`path: 'happy'`): the shortest sensible way to the goal when everything goes right. (With the person, call it the main path.)
 2. **Alternative paths** (`path: 'alternative'`): other ways round and interruptions — entering from another place (a reminder, a link, another tab), skipping a step, coming back later, changing your mind. Ask: where else can the person be around this path, and which interactions take them out of it?
 3. **Negative paths** (`path: 'negative'`): what happens when something fails — errors, no connection, no permission, empty data, timeouts, cancelling half way. Every negative path ends somewhere useful: retry, a way back, or a clear next step. No dead ends.
 
@@ -24,6 +24,10 @@ A flow is the path a person takes to get something done. It does not come from t
 - When the project keeps `requirements/`, keep a coverage table in `requirements/coverage.md`: `| Story | Flows | Screens | Status |` (screens are added in `wireframes`).
 - Links: `to` / `back` on design-system components; errors and automatic moves with `<Transition to on label />`, so negative paths are drawn too.
 - Keep one goal per flow. If a flow needs "and also", it is two flows.
+- **Every path ends with its result.** The last screen shows that the goal was reached (the reminder is set, the book is reserved for Friday) or why not. When the result is another look of an existing screen (the list, now with the new plant), it is a state of that step (`states`, `kind: 'other'`), never the same screen still in its "before" look.
+- **The first visit and coming back.** For each user group, ask how they arrive the first time (an invitation, a sign-up, the first start with no data) and how they come back later. Paths that all start "signed in, with data" skip the moment people decide whether to stay. Out of scope? Say so in the feature's note on the board, not only in a file.
+- **Hard requirements get a path.** What the brief insists on ("a booking must never get lost", "usable with one hand") has a path that shows it, or it is on the list of gaps for the person.
+- **A fix that adds a path** (a new way round, a new error) is a separate, named change to approve, shown to the client as a path, not hidden among changed screens.
 
 ## The flows diagram
 `#/flows` draws a page as a designer would: each feature a light field with a dark header card, screens as outlined cards with names, the main path in one row, states hanging under their step, dashed arrows between features, and one feature opened shows its loops and its ways out to other features. You give it **structure**, not coordinates; it lays the rest out. It is a view of the screens and links, never a separate drawing: nothing here is drawn by hand.
@@ -44,7 +48,7 @@ A flow is the path a person takes to get something done. It does not come from t
 
 ## Checking (before showing anyone)
 - Walk each path as the persona. Count the steps; question each one.
-- `npm run check:flows` is clean, and in `#/flows`: no dead ends, no unreachable screens, no flow step without a link. Alternative and negative paths join the happy path again or end with a clear outcome.
+- `npm run check:flows` is clean, and in `#/flows`: no dead ends, no unreachable screens, no flow step without a link. Every path, alternative and negative ones included, ends on a screen that shows its result or joins the main path again.
 - Each flow can be explained in one sentence, and every story in scope is attached to at least one flow.
 
 ## Pages

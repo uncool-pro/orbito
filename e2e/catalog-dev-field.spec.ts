@@ -222,7 +222,7 @@ test.describe('Dev panel', () => {
     page,
   }) => {
     await page.goto('/#/s/plant-list');
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     const panel = page.locator('.pd-inspector--code');
 
     await expect(panel).toBeVisible();
@@ -247,7 +247,7 @@ test.describe('Dev panel', () => {
 
   test('a chip leads to the component in the catalog', async ({ page }) => {
     await page.goto('/#/s/plant-list');
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     await page.locator('.pd-inspector--code a.pd-mini-chip', { hasText: 'AppBar' }).click();
     await expect(page).toHaveURL(/#\/ds\/AppBar$/);
   });

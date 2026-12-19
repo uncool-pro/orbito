@@ -187,6 +187,77 @@
   background: var(--pd-warn-soft);
   color: var(--pd-warn);
 }
+/* Export: the prototype as a zip (app/ExportButton.tsx). It takes the free room on its left, so the search sits right after it */
+.pd-export {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+}
+.pd-export + .pd-search {
+  margin-left: 0;
+}
+.pd-export__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pd-surface-2);
+  color: var(--pd-ink);
+  font: 600 13px var(--pd-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pd-export__btn:hover {
+  background: var(--pd-hover);
+}
+.pd-export__btn svg {
+  flex: none;
+  color: var(--pd-muted);
+}
+.pd-export__btn:disabled {
+  cursor: progress;
+  color: var(--pd-muted);
+}
+.pd-export__error {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 320px;
+  margin: 0;
+  padding: 10px 8px 10px 12px;
+  border-radius: var(--pd-r-md);
+  background: var(--pd-surface);
+  box-shadow: var(--pd-shadow-float);
+  color: var(--pd-ink);
+  font: 400 12px / 1.45 var(--pd-font);
+}
+.pd-export__error b {
+  color: var(--pd-danger);
+}
+.pd-export__close {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--pd-r-xs);
+  background: transparent;
+  color: var(--pd-muted);
+  cursor: pointer;
+}
+.pd-export__close:hover {
+  background: var(--pd-hover);
+  color: var(--pd-ink);
+}
 /* left panel */
 /* side panels float on the canvas as rounded cards, 8 px from the edges */
 .pd-drawer {
@@ -816,22 +887,6 @@
     display: none;
   }
 }
-/* top bar: the link to the satellites, inside the capsule with the model switch (styles/models.css) */
-.pd-topnav {
-  padding: 6px 12px;
-  border-radius: 999px;
-  font: 600 13px var(--pd-font);
-  color: var(--pd-ink);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.pd-topnav:hover {
-  background: var(--pd-hover);
-}
-.pd-topnav.is-on {
-  background: var(--pd-accent-soft);
-  color: var(--pd-accent);
-}
 /* details panel: features of the page with their status */
 .pd-mini-chip small,
 .pd-insp__title small {
@@ -1443,9 +1498,12 @@
   color: var(--pd-ink);
   font-size: 12px;
 }
-/* the last entry of the left panel: Settings */
+/* the last entries of the left panel: the satellites with the model switch (styles/models.css), then Settings */
 .pd-drawer__foot {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   padding: 8px;
   border-top: 1px solid var(--pd-panel-line);
 }

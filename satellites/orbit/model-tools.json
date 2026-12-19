@@ -1,0 +1,33 @@
+{
+  "checked": "2026-12-18",
+  "note": "The profiles in models.json name Anthropic's tiers: opus is the strongest model, sonnet the lighter one. This table says what each tier and effort is in another agent tool. Model ids change often: Orbito updates this file in its releases. A project gets a copy in .orbito/model-tools.json; a team that corrects an id there keeps its version, and the next update puts Orbito's beside it in .orbito/incoming/.",
+  "tools": {
+    "claude-code": {
+      "name": "Claude Code",
+      "detect": "CLAUDECODE",
+      "models": { "opus": "opus", "sonnet": "sonnet" },
+      "effort": true,
+      "how": "pass the model and effort to each agent you call"
+    },
+    "codex": {
+      "name": "Codex",
+      "models": { "opus": "gpt-6.3-astra", "sonnet": "gpt-6.2-sol" },
+      "effort": true,
+      "how": "give each sub-agent its model and model_reasoning_effort (a .codex/agents/<role>.toml, or the values when you spawn it)"
+    },
+    "gemini": {
+      "name": "Gemini CLI",
+      "detect": "GEMINI_CLI",
+      "models": { "opus": "gemini-3.1-pro-preview", "sonnet": "gemini-3.1-pro-preview" },
+      "effort": false,
+      "how": "give each sub-agent its model (model: in .gemini/agents/<role>.md); effort cannot be set per sub-agent"
+    },
+    "cursor": {
+      "name": "Cursor",
+      "detect": "CURSOR_AGENT",
+      "models": { "opus": "inherit", "sonnet": "inherit" },
+      "effort": false,
+      "how": "the person picks the model in Cursor (for the lead and the design work a strong one: Opus, GPT Astra, Gemini Pro); sub-agents follow it, since a model set per sub-agent is not always respected there"
+    }
+  }
+}

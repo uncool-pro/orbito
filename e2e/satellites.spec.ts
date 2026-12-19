@@ -1,3 +1,6 @@
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { expect, type Page, test } from '@playwright/test';
 
 test.describe('satellites page', () => {
@@ -116,8 +119,8 @@ test.describe('satellites page', () => {
     expect(landed.x).toBeLessThan(610);
     expect(landed.y).toBeLessThan(380);
     // each satellite in its own hue: the same orb on the orbit and in its row
-    await expect(page.locator('.pd-orbit__sat[data-satellite="dev"] .pd-orb')).toHaveClass(/is-red/);
-    await expect(page.locator('.pd-sats__list [data-satellite="dev"] .pd-orb')).toHaveClass(/is-red/);
+    await expect(page.locator('.pd-orbit__sat[data-satellite="dev"] .pd-orb')).toHaveClass(/is-blue/);
+    await expect(page.locator('.pd-sats__list [data-satellite="dev"] .pd-orb')).toHaveClass(/is-blue/);
     await expect(page.locator('.pd-sats__list [data-satellite="product-design"] .pd-orb')).toHaveClass(/is-cyan/);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -145,6 +148,26 @@ test.describe('satellites page', () => {
     await expect(page.locator('.pd-sats__list')).toBeVisible();
   });
 
+  test('what a satellite brings is folded, and its processes are maps that open at full size', async ({ page }) => {
+    await page.goto('/#/satellites/orbit');
+    const hood = page.locator('[data-pd-hood]');
+
+    await expect(hood).not.toHaveAttribute('open', '');
+    await hood.locator('summary').click();
+    await expect(page.locator('.pd-prof__section[data-section="processes"]')).toBeVisible();
+    // every step of the new product process is a card on its map
+    const map = page.locator('[data-pd-procmap="process-new-product"]').first();
+
+    await expect(map.locator('[data-pd-step]')).toHaveCount(12);
+    await map.click();
+    const dialog = page.locator('.pd-procmap__dialog[open]');
+
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-pd-step="1"]')).toContainText('1. Kickoff and sources');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.pd-procmap__dialog[open]')).toHaveCount(0);
+  });
+
   test('a satellite that does not exist says so and leads back', async ({ page }) => {
     await page.goto('/#/satellites/nope');
     await expect(page.locator('.pd-sats__missing h1')).toHaveText('No such satellite');
@@ -166,5 +189,44 @@ test.describe('satellites page', () => {
     await page.goto('/#/skills');
     await expect(page).toHaveURL(/#\/satellites$/);
     await expect(page.locator('.pd-sats')).toBeVisible();
+  });
+});
+
+test.describe('switching a satellite', () => {
+  // the switch writes only this person's file: take it away again
+  test.afterEach(() => rmSync(join(import.meta.dirname, '../demo/.orbito/local/satellites.json'), { force: true }));
+
+  test('takes effect in place: the page does not reload and the mode menu follows', async ({ page }) => {
+    await page.goto('/#/satellites');
+    await expect(page.locator('.pd-sats__list [data-satellite="rapid-prototyping"]')).toBeVisible();
+    // a mark on the window: a reload would wipe it
+    await page.evaluate(() => {
+      (window as unknown as { pdKept?: boolean }).pdKept = true;
+    });
+    const row = page.locator('.pd-sats__list [data-satellite="rapid-prototyping"]');
+
+    await row.getByRole('switch').click();
+    await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { pdKept?: boolean }).pdKept)).toBe(true);
+    await expect(page).toHaveURL(/#\/satellites$/);
+    // the board's mode menu follows (a change of address, never a load)
+    await page.evaluate(() => {
+      location.hash = '#/';
+    });
+    await page.getByRole('button', { name: /^Mode/ }).click();
+    await expect(page.getByRole('menuitemradio', { name: /^Rapid Prototype/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      location.hash = '#/satellites';
+    });
+
+    await row.getByRole('switch').click();
+    await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+    await page.evaluate(() => {
+      location.hash = '#/';
+    });
+    await page.getByRole('button', { name: /^Mode/ }).click();
+    await expect(page.getByRole('menuitemradio', { name: /^Rapid Prototype/ })).toHaveCount(1);
+    expect(await page.evaluate(() => (window as unknown as { pdKept?: boolean }).pdKept)).toBe(true);
   });
 });

@@ -8,13 +8,14 @@ Skills and agents ship in satellites: a folder `satellites/<id>/` with a `satell
 
 | Satellite | What |
 |---|---|
-| `orbit` | Orbito itself: the lead, the processes, the audits and synthetic users. Always on |
+| `orbit` | Orbito itself: the lead, the processes and the audits. Always on |
 | `product-design` | a group: UX Design and UI Design as one satellite with two moons, `ux-design` and `ui-design`. Always on (every interface needs both roles, even when one person plays both); the group has no skills of its own. Requirements are not a satellite: they stay in the team's tracker. The old `requirements` satellite is retired (its skills went to `ux-design`) |
 | `dev` | for testers and developers: switches on the dev seat of the board (feature `dev-mode`) and brings `dev-handoff` |
+| `rapid-prototyping` | a clickable app in days, for a client meeting, a workshop or discovery: switches on the rapid mode (feature `rapid-mode`: the screens and the way through them, no right panel, each screen's note in the prototype) and brings `process-rapid-prototype` and `screen-notes`. Uses the UX and UI designers of Product Design, which are always on |
 
 `satellite.json`: `id` (the folder name), `title`, `description`, and optional `always`, `requires`, `members`, `features`, `extends`, `scope`.
 - `members`: a group. Its members must exist, cannot be groups, and belong to one group at most. A group is on exactly when its members are; naming the group in a choice names its members.
-- `features`: parts of the interface the satellite switches on (known now: `dev-mode`). Honoured only for Orbito's own satellites; a team's satellite that declares one gets a warning and nothing happens.
+- `features`: parts of the interface the satellite switches on (known now: `dev-mode`, `rapid-mode`). Honoured only for Orbito's own satellites; a team's satellite that declares one gets a warning and nothing happens.
 - `extends`: a team's satellite adds its skills and agents to an Orbito satellite (`"extends": "ux-design"`). It is on whenever the parent is, shown inside the parent on the board as coming from the team, and may not use a name the parent has. It cannot be a group, cannot extend another extension and cannot extend a group.
 - `scope`: `team` (default; in git) or `local` (only on this computer; never committed). `local` needs `"schema": 2` so an older Orbito refuses it instead of committing it. Orbito keeps the folder and the skills it installs out of git (`.git/info/exclude`); change the field and update to move it. A file git already tracks has to leave git by hand (`git rm --cached`).
 
@@ -36,9 +37,9 @@ Every skill says which layer it is in its front matter, with a flat key: `orbito
 
 | Process | For |
 |---|---|
-| `process-new-product` | a new product (greenfield): stories → IA → flows → lo-fi → review and notes for the tracker → look & feel → design system → hi-fi → audits → synthetic users |
+| `process-new-product` | a new product (greenfield): stories → IA → flows → lo-fi → review and notes for the tracker → look & feel → design system → hi-fi → audits |
 | `process-redesign` | something that exists: sort and audit it → keep / fix / redo → changes as versions → notes for the tracker |
-| `process-rapid-prototype` | a vertical slice for a client: the UX designer picks 1–2 happy paths, UX builds them lo-fi with copy, a critical UX audit loops until clean; UI on top only with a look & feel |
+| `process-rapid-prototype` | (satellite `rapid-prototyping`) a clickable app in days, for a client: the person picks what goes in and which comes first, how it works (screens, audited until clean, a look on top if wanted) or how it looks (three screens in three looks); every screen gets its note, why it is so |
 | `process-landing-page` | a landing page that is both the mockup and the site: funnel → value proposition → page copy → lo-fi → look & feel → hi-fi → checks → static export |
 
 ## Roles and competences
@@ -46,11 +47,10 @@ Every skill says which layer it is in its front matter, with a flat key: `orbito
 | Agent | Model (optimal) | Competences (skills) |
 |---|---|---|
 | `ux-designer` | Opus high (`value-proposition`: Opus high) | `user-stories` (turn what the product manager brought into stories with acceptance criteria) · `prototype-scope` · `value-proposition` (audience, values, proof, personas) · `information-architecture` · `user-flows` (built from the stories and linked to them) · `wireframes` (designed and built in code) · `ux-writing` · `page-copy` · `tracker-notes` (a plain description of a feature for a ticket, and what changed against it; on request, nothing syncs by itself) |
-| `ui-designer` | Opus medium (`look-and-feel`: Opus high; `make-changes`: Sonnet high) | `look-and-feel` (asks for inspirations first) · `design-system` (also from scratch) · `ui-design` (hi-fi screens) · `make-changes` (a requested change: this screen, or the design system first) |
+| `ui-designer` | Opus medium (`look-and-feel`: Opus high; `make-changes`: Sonnet high) | `look-and-feel` (asks for inspirations first) · `design-system` (also from scratch) · `hifi-screens` (hi-fi screens) · `make-changes` (a requested change: this screen, or the design system first) |
 | `design-auditor` | Opus medium | `ux-audit` · `ui-audit` · `accessibility-audit` — every audit, never by the role that built the work |
-| `synthetic-user` | Sonnet high | one persona inside `synthetic-usability` (run by Orbito and the UX designer) |
 
-Model tiers are set in each agent's `model` and `effort` fields — the values in this repository are the **optimal** mode. The two modes are profiles in `satellites/orbit/models.json` (copied to a project's `.orbito/models.json`): **optimal** (the agent files' own values) and **high** (Opus everywhere, one effort step up, very high where the work is strategic). The mode is personal — `orbito models high` saves it in `.orbito/local/models.json`, git-ignored; `--team` sets the team's default in `.orbito/settings.json` — and Orbito passes the profile's model and effort each time it calls an agent, so agent files never change. A competence that needs more than the rest of its role's work gets its own line, `<role>/<skill>`. The floor and the steps: **Sonnet high** is the lowest anything runs on, and only for work that is repeated or run many times in parallel (synthetic personas) or routine (requested changes, `make-changes`); **Opus medium** is the default for the work itself; **Opus high** for strategic decisions made once that everything after builds on (the lead, information architecture and flows, the value proposition, look & feel) — **very high** (`xhigh`) for these in the high mode. Anything code can check (design-system rules, links, dead ends, contrast) is checked by code, not by a model.
+Model tiers are set in each agent's `model` and `effort` fields — the values in this repository are the **optimal** mode. The two modes are profiles in `satellites/orbit/models.json` (copied to a project's `.orbito/models.json`): **optimal** (the agent files' own values) and **high** (Opus everywhere, one effort step up, very high where the work is strategic). The mode is personal — `orbito models high` saves it in `.orbito/local/models.json`, git-ignored; `--team` sets the team's default in `.orbito/settings.json` — and Orbito passes the profile's model and effort each time it calls an agent, so agent files never change. A competence that needs more than the rest of its role's work gets its own line, `<role>/<skill>`. The floor and the steps: **Sonnet high** is the lowest anything runs on, and only for work that is repeated or routine (requested changes, `make-changes`); **Opus medium** is the default for the work itself; **Opus high** for strategic decisions made once that everything after builds on (the lead, information architecture and flows, the value proposition, look & feel) — **very high** (`xhigh`) for these in the high mode. Anything code can check (design-system rules, links, dead ends, contrast) is checked by code, not by a model.
 
 ## How the layers meet
 - A request for one competence ("do the information architecture") goes straight to its role; no process needed.

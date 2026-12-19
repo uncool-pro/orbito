@@ -3,10 +3,11 @@
  * A group counts once (its moons are not rows and not satellites of their own), and so do extensions (they show inside
  * the official satellite they extend). The orbit is not a peer of the others: it is the line above the list.
  */
-import { processGraph, processProgress, progressBelongsTo, purposeOf } from '@uncool-pro/orbito-core';
+import { gateOf, processGraph, processProgress, progressBelongsTo, purposeOf } from '@uncool-pro/orbito-core';
 import type {
   GraphStep,
   ProcessInfo,
+  ProcessProgress,
   ProcessStep,
   SatelliteCounts,
   SatelliteItem,
@@ -57,8 +58,14 @@ export const orbitOf = (all: readonly SatelliteView[]) => all.find((s) => s.id =
  */
 export type Hue = 'cyan' | 'red' | 'lavender' | 'blue' | 'orange' | 'amber' | 'rose' | 'sky' | 'green';
 
-const OFFICIAL_HUES: Record<string, Hue> = { 'product-design': 'cyan', dev: 'red', research: 'lavender' };
-const TEAM_HUES: readonly Hue[] = ['blue', 'orange', 'amber', 'rose', 'sky', 'green'];
+// Rapid Prototype is red, the fastest cars are (Jakub, 18.12.2026); Dev moved to blue for it
+const OFFICIAL_HUES: Record<string, Hue> = {
+  'product-design': 'cyan',
+  'rapid-prototyping': 'red',
+  dev: 'blue',
+  research: 'lavender',
+};
+const TEAM_HUES: readonly Hue[] = ['orange', 'amber', 'rose', 'sky', 'green'];
 
 export const hueOf = (s: Pick<SatelliteView, 'id' | 'origin' | 'group' | 'extends'>): Hue => {
   const owner = s.group ?? s.extends ?? s.id;
@@ -214,20 +221,30 @@ export const profileOf = (id: string, all: readonly SatelliteView[], team: Team 
  * when the file names another process (or none), so progress shows only on the process the project follows.
  */
 export const progressOf = (p: ProfileProcess, processState: string | null): Record<string, StepStatus> | null => {
-  if (!processState) return null;
-  const steps: GraphStep[] = p.steps.map((s) => ({
+  const progress = processProgressOf(p, processState);
+
+  return progress ? Object.fromEntries(Object.entries(progress.steps).map(([id, step]) => [id, step.status])) : null;
+};
+
+/** The steps of a process as the graph reads them (`process-graph.ts`), from what the skills map carries. */
+export const graphStepsOf = (p: Pick<ProfileProcess, 'steps'>): GraphStep[] =>
+  p.steps.map((s) => ({
     id: s.n.toLowerCase(),
     n: s.n,
     title: s.step,
     role: s.role,
     skills: s.skill ? [s.skill] : [],
     output: s.output,
+    ...(gateOf(s.gate) ? { gate: gateOf(s.gate) } : {}),
     ...(s.parallelGroup ? { parallelGroup: s.parallelGroup } : {}),
     ...(s.loopTo ? { loopTo: s.loopTo } : {}),
+    ...(s.next ? { next: s.next } : {}),
   }));
-  const progress = processProgress(processGraph(steps), processState);
 
-  if (!progress.tracked || !progressBelongsTo(progress, p.name)) return null;
+/** The project's progress in this process, with the roads taken; `null` when `.orbito/process.md` follows another one. */
+export const processProgressOf = (p: ProfileProcess, processState: string | null): ProcessProgress | null => {
+  if (!processState) return null;
+  const progress = processProgress(processGraph(graphStepsOf(p)), processState);
 
-  return Object.fromEntries(Object.entries(progress.steps).map(([id, step]) => [id, step.status]));
+  return progress.tracked && progressBelongsTo(progress, p.name) ? progress : null;
 };

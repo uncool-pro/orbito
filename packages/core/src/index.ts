@@ -13,6 +13,8 @@ export * from './models.ts';
 export * from './satellites.ts';
 export * from './project-version.ts';
 export * from './process-graph.ts';
+export * from './process-diagram.ts';
+export * from './screen-notes.ts';
 export * from './personal.ts';
 export * from './settings.ts';
 export * from './screen-history.ts';

@@ -111,7 +111,7 @@ describe('graphicSatellites', () => {
   it('draws the satellites that are on, a group with its moons', () => {
     expect(graphicSatellites(all)).toEqual([
       { id: 'product-design', title: 'product-design', hue: 'cyan', moons: 2 },
-      { id: 'dev', title: 'dev', hue: 'red', moons: 0 },
+      { id: 'dev', title: 'dev', hue: 'blue', moons: 0 },
     ]);
   });
 
@@ -127,20 +127,21 @@ describe('hueOf', () => {
 
   it("gives Orbito's own satellites their fixed hues", () => {
     expect(hueOf(sat('product-design'))).toBe('cyan');
-    expect(hueOf(sat('dev'))).toBe('red');
+    expect(hueOf(sat('rapid-prototyping'))).toBe('red');
+    expect(hueOf(sat('dev'))).toBe('blue');
     expect(hueOf(sat('research'))).toBe('lavender');
   });
 
   it("gives a team's satellite a team hue from its id: always the same one, never one of Orbito's own", () => {
     const hues = ['qa-checks', 'team-legal', 'brand', 'analytics', 'a', 'zz-top'].map((id) => hueOf(sat(id)));
-    for (const h of hues) expect(['blue', 'orange', 'amber', 'rose', 'sky', 'green']).toContain(h);
+    for (const h of hues) expect(['orange', 'amber', 'rose', 'sky', 'green']).toContain(h);
     expect(hueOf(sat('qa-checks'))).toBe(hueOf(sat('qa-checks')));
     expect(new Set(hues).size).toBeGreaterThan(1);
   });
 
   it('colours a moon and an extension like the satellite they belong to', () => {
     expect(hueOf(sat('ux-design', { group: 'product-design' }))).toBe('cyan');
-    expect(hueOf(sat('dev-extras', { extends: 'dev' }))).toBe('red');
+    expect(hueOf(sat('dev-extras', { extends: 'dev' }))).toBe('blue');
   });
 
   it('keeps the satellite being looked at even when it is off, marked off', () => {
