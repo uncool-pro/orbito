@@ -41,10 +41,11 @@ Not sure about the technical words? You do not need them. Tell your agent you ar
    ```sh
    git clone https://github.com/uncool-pro/orbito
    cd orbito
+   npm ci
    node packages/cli/src/bin.ts use
    npm ci
    ```
-   `use` moves the folder to the newest stable release (`--beta` for the newest beta): what is on `main` but not released yet stays out.
+   `use` moves the folder to the newest stable release (`--beta` for the newest beta): what is on `main` but not released yet stays out. The first `npm ci` is there because the command itself needs the packages; the second installs the dependencies of the release it moved to.
 2. In the folder where the project should live, create it (ask the person for the name, the platform — `web`, `mobile` or `both` — and the language of the tool, `en` or `pl`; no other questions, the design questions come with `/orbito-init`):
    ```sh
    node orbito/packages/create/src/index.ts my-product --title "My product" --platform web --locale en
