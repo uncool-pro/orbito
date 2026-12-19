@@ -189,7 +189,8 @@ span.pd-comment__status {
   color: var(--pd-muted);
 }
 
-/* writing: the field with a send button inside it, and who signs */
+/* writing: one field holding the text and, beside it, the send button; and who signs.
+   The button is a neighbour of the text, not laid over it, so a scrollbar of a long comment is never under it. */
 .pd-bubble__form {
   display: flex;
   flex-direction: column;
@@ -198,33 +199,48 @@ span.pd-comment__status {
   border-top: 1px solid var(--pd-panel-line);
 }
 .pd-bubble__write {
-  position: relative;
-}
-.pd-bubble__write textarea {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  resize: none;
-  font: inherit;
-  padding: 8px 42px 8px 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0 6px 0 0;
   border: 1px solid var(--pd-line);
   border-radius: var(--pd-r-md);
   background: var(--pd-surface);
-  color: var(--pd-ink);
 }
-.pd-bubble__write textarea:focus {
+.pd-bubble__write:focus-within {
   outline: 3px solid var(--pd-accent-ring);
   outline-offset: 0;
   border-color: var(--pd-accent);
 }
+.pd-bubble__write textarea {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  /* grows with the text where the browser can (two lines to seven), then scrolls; lines wrap, so never sideways */
+  field-sizing: content;
+  min-height: calc(2lh + 16px);
+  max-height: calc(7lh + 16px);
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  resize: none;
+  font: inherit;
+  padding: 8px 4px 8px 12px;
+  border: 0;
+  border-radius: var(--pd-r-md);
+  background: transparent;
+  color: var(--pd-ink);
+}
+.pd-bubble__write textarea:focus {
+  outline: 0;
+}
 .pd-bubble__send {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
+  flex: none;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
+  margin-bottom: 6px;
   border: 0;
   border-radius: 50%;
   background: var(--pd-accent);
