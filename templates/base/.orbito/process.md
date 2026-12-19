@@ -2,6 +2,11 @@
 
 The state of this project's design process. Claude reads it at the start of every session and updates it whenever a phase starts, a decision is made or something is approved. People can edit it too.
 
+## Now
+Rewritten by Orbito at the end of every session, and before it hands work to agents, in at most 15 lines: where the project stands, what is running or waiting, the next step, and what the person has to decide. Whoever opens the project next (a colleague, or you after a break) starts here.
+
+_Nothing yet._
+
 ## Project
 - Name: {{title}}
 - Type: _not set_ (new product · existing product or redesign · landing page · quick prototype)
@@ -35,4 +40,4 @@ Process: _not chosen yet_
 What already exists and where (visual guidelines, existing screens, component code, Figma, requirements, documents). The material dropped into `raw/` is listed item by item in `.orbito/sources.md` by the kickoff. Nothing yet.
 
 ## Decisions
-Dated, one line each: what was decided, by whom, why.
+Dated, one line each: what was decided, by whom, why. A longer argument goes into a file (a review, a note under `.orbito/`) that the line links to. When this section passes about 30 lines, move the older entries to `.orbito/decisions-archive.md` and leave one line here that says so.
