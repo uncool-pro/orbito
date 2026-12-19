@@ -62,7 +62,7 @@ test('a feature head in the flows diagram links to its own flow, as the page and
 
 test('in the Dev panel, a state clicked in the prototype opens that screen on the stage', async ({ page }) => {
   await open(page, '/#/s/plant-list');
-  await chooseMode(page, 'Dev');
+  await chooseMode(page, 'Dev Handoff');
   const states = page.locator('.pd-inspector--code .pd-dev__state');
 
   await expect(states).toHaveCount(2);

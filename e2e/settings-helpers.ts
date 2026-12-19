@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { APIRequestContext, Page } from '@playwright/test';
 
 /** The Mode menu on the island: open it and pick one of its modes ("Product" or "Dev"). */
-export const chooseMode = async (page: Page, mode: 'Product' | 'Dev' | 'Rapid prototype') => {
+export const chooseMode = async (page: Page, mode: 'Product' | 'Dev Handoff' | 'Rapid prototype') => {
   const menu = page.getByRole('button', { name: /^Mode/ });
 
   if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();

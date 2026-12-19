@@ -141,7 +141,7 @@ test.describe('hold Alt to measure', () => {
 
   test('the Dev seat keeps measuring on without Alt', async ({ page }) => {
     await openBoard(page);
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     const { x, y } = await centre(page, 'plant-list');
 
     await page.mouse.move(x, y);

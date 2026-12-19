@@ -4,8 +4,8 @@ Five words name how Orbito works with your AI. From the biggest to the smallest:
 
 | Word | What it is | Examples |
 |---|---|---|
-| **Satellite** | A package you switch on or off: the roles, skills and processes for one kind of work, and sometimes a mode of the board. The orbit, Orbito itself, is always on. A **group** shows several satellites as one, with **moons**. | Product Design (a group: the UX Design and UI Design moons), Rapid Prototyping, Dev, Research |
-| **Mode** | How the board looks for the person using it: what the side panels show and which tools are there. A satellite can bring one. Board, Flows and Prototype are **views**, not modes: every mode has them. | Product, Dev mode (from Dev), Rapid prototype (from Rapid Prototyping) |
+| **Satellite** | A package you switch on or off: the roles, skills and processes for one kind of work, and sometimes a mode of the board. The orbit, Orbito itself, is always on. A **group** shows several satellites as one, with **moons**. | Product Design (a group: the UX Design and UI Design moons), Rapid Prototyping, Dev Handoff, Research |
+| **Mode** | How the board looks for the person using it: what the side panels show and which tools are there. A satellite can bring one. Board, Flows and Prototype are **views**, not modes: every mode has them. | Product, Dev Handoff (from the satellite of the same name), Rapid prototype (from Rapid Prototyping) |
 | **Role** | An agent: an AI with one job, its own competences and the model it runs on. Orbito, the lead, calls the roles; you talk to Orbito. | UX designer, UI designer, design auditor |
 | **Skill** | What an agent knows. A **competence** is one thing a role does well; a **process** is a plan of steps, each done by a role with one of its competences, with the places where you decide. | Competences: `wireframes`, `look-and-feel`, `hifi-screens`. Processes: `process-new-product`, `process-rapid-prototype` |
 | **Step** | One row of a process: who does it, with which competence, what comes out and what has to pass before the next one. Orbito keeps where the project is in `.orbito/process.md`. | "Screens (hi-fi): UI designer, `hifi-screens`" |
@@ -19,5 +19,5 @@ Five words name how Orbito works with your AI. From the biggest to the smallest:
 ## Words that are not the same
 
 - **Rapid Prototyping** is the satellite; **Rapid prototype** is the mode it turns on; `process-rapid-prototype` is its process.
-- **Dev** is the satellite; **Dev mode** is the mode it turns on.
+- **Dev Handoff** is the satellite and the mode it turns on: handing the design over to developers, not writing code (its id stays `dev`; `dev-handoff` is its skill).
 - **UI Design** is the moon (its id is `ui-design`); `hifi-screens` is one of the UI designer's competences.

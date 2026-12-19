@@ -250,7 +250,7 @@ test.describe('changes waiting for approval', () => {
 
   test('Dev opens on Approved, and says on a changed screen which change it is in', async ({ page }) => {
     await board(page);
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     await expect(page.locator('.pd-card--review')).toHaveCount(0);
     await page.getByRole('radio', { name: 'Latest' }).click();
     await cardOf(page, 'plant-detail-v2').click({ position: { x: 60, y: 150 } });

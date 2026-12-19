@@ -286,7 +286,7 @@ const en = {
   modeMenuFoot: 'Modes come from the satellites on your orbit. Your choice stays on this computer.',
   seatProduct: 'Product',
   seatProductHint: 'Design: screens, flows and comments.',
-  seatDev: 'Dev',
+  seatDev: 'Dev Handoff',
   seatDevHint: 'Code instead of the screen, the files and components, measuring.',
   seatRapid: 'Rapid prototype',
   seatRapidHint: 'The screens and the way through them, with a note on why each is so. No right panel.',
