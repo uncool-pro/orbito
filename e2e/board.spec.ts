@@ -493,6 +493,29 @@ test.describe('settings, stages and signed comments', () => {
     await expect.poll(() => existsSync(folder)).toBe(false);
   });
 
+  test('a long comment grows the field, never scrolls sideways, and the send button stays beside the text', async ({
+    page,
+  }) => {
+    await approved(page);
+    await page.goto('/#/s/watered');
+    await page.locator('.pd-commentstoggle').click();
+    const bubble = page.getByRole('dialog', { name: /^Comments on/ });
+    const field = bubble.getByPlaceholder('What should change on this screen?');
+    const send = bubble.locator('.pd-bubble__send');
+    const empty = (await field.boundingBox())!.height;
+
+    await field.fill(`${'A long comment that has to wrap onto more lines. '.repeat(4)}${'x'.repeat(120)}`);
+    const box = (await field.boundingBox())!;
+    const button = (await send.boundingBox())!;
+
+    expect(box.height).toBeGreaterThan(empty);
+    expect(
+      await field.evaluate((e) => e.scrollWidth <= e.clientWidth && getComputedStyle(e).overflowX === 'hidden'),
+    ).toBe(true);
+    // the button is next to the text, not over it: a scrollbar of the text can never end up under it
+    expect(button.x).toBeGreaterThanOrEqual(box.x + box.width);
+  });
+
   test('a comment box without a name offers to set it, and keeps it in your settings', async ({ page }) => {
     await approved(page);
     await page.goto('/#/s/watered');
