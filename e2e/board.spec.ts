@@ -977,4 +977,21 @@ test.describe('a narrow board', () => {
     expect(bar && card).toBeTruthy();
     if (bar && card) expect(card.y).toBeGreaterThan(bar.y + bar.height);
   });
+
+  test('with a wider system font the island still fits the board: the mode name gives way, not the edges', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openBoard(page);
+    // Linux draws the interface font wider than Windows or macOS; spaced letters stand in for that here
+    await page.addStyleTag({ content: '.pd-island, .pd-island * { letter-spacing: 2px; }' });
+    const main = await page.locator('.pd-main').boundingBox();
+    const island = await page.locator('.pd-island').boundingBox();
+
+    expect(main && island).toBeTruthy();
+    if (!main || !island) return;
+    expect(island.x).toBeGreaterThanOrEqual(main.x);
+    expect(island.x + island.width).toBeLessThanOrEqual(main.x + main.width);
+    await expect(page.locator('.pd-island__modes a').first()).toBeVisible();
+  });
 });

@@ -679,9 +679,12 @@
     var(--pd-shadow-float);
   font-size: 13px;
   white-space: nowrap;
+  /* never wider than the board: the mode's name gives way first (an ellipsis), whatever font the system draws */
+  max-width: calc(100% - 16px);
 }
 .pd-island__modes {
   display: flex;
+  flex: none;
   gap: 2px;
 }
 .pd-island__modes a {
@@ -706,6 +709,7 @@
 /* the Mode picker: a button on the island that opens a menu of the modes (the seats) */
 .pd-island__mode {
   position: relative;
+  min-width: 0;
   padding-right: 8px;
   border-right: 1px solid var(--pd-line);
 }
@@ -721,6 +725,15 @@
   color: var(--pd-ink);
   font: 600 13px var(--pd-font);
   cursor: pointer;
+  max-width: 100%;
+}
+.pd-island__modebtn b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pd-island__modebtn svg {
+  flex: none;
 }
 .pd-island__modebtn:hover {
   background: var(--pd-hover);
