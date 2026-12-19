@@ -612,7 +612,7 @@ test.describe('prototype sizes and dev mode', () => {
     await page.goto('/#/s/plant-list');
     const button = page.getByRole('button', { name: /^Mode/ });
 
-    await expect(button).toContainText('Product');
+    await expect(button).toContainText('Product Design');
     await expect(page.locator('.pd-devpath')).toHaveCount(0);
     await button.click();
     const menu = page.getByRole('menu', { name: 'Mode' });
@@ -628,7 +628,7 @@ test.describe('prototype sizes and dev mode', () => {
     await expect(page.locator('.pd-devpath')).toBeVisible();
     await page.reload();
     await expect(page.getByRole('button', { name: /^Mode/ })).toContainText('Dev Handoff');
-    await chooseMode(page, 'Product');
+    await chooseMode(page, 'Product Design');
     await expect(page.locator('.pd-devpath')).toHaveCount(0);
   });
 

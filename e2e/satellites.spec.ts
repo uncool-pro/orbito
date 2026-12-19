@@ -214,7 +214,7 @@ test.describe('switching a satellite', () => {
       location.hash = '#/';
     });
     await page.getByRole('button', { name: /^Mode/ }).click();
-    await expect(page.getByRole('menuitemradio', { name: /^Rapid prototype/ })).toHaveCount(0);
+    await expect(page.getByRole('menuitemradio', { name: /^Rapid Prototype/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.evaluate(() => {
       location.hash = '#/satellites';
@@ -226,7 +226,7 @@ test.describe('switching a satellite', () => {
       location.hash = '#/';
     });
     await page.getByRole('button', { name: /^Mode/ }).click();
-    await expect(page.getByRole('menuitemradio', { name: /^Rapid prototype/ })).toHaveCount(1);
+    await expect(page.getByRole('menuitemradio', { name: /^Rapid Prototype/ })).toHaveCount(1);
     expect(await page.evaluate(() => (window as unknown as { pdKept?: boolean }).pdKept)).toBe(true);
   });
 });

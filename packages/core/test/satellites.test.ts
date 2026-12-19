@@ -92,7 +92,7 @@ describe("Orbito's own satellites", () => {
     )
     .map((r) => r.satellite as Satellite);
 
-  it('add up: Product Design is one group of two, always on, and Dev and Rapid Prototyping switch on a feature each', () => {
+  it('add up: Product Design is one group of two, always on, and Dev and Rapid Prototype switch on a feature each', () => {
     const r = resolveSatellites({ official: shipped, choice: { satellites: [] } });
 
     expect(r.errors).toEqual([]);

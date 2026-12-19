@@ -64,7 +64,7 @@ describe('which seats a project offers', () => {
     expect(ids(project({ personal: { off: ['dev'] } }))).toEqual(['product']);
   });
 
-  it('offers the rapid seat when Rapid Prototyping is on, never to a project from before satellites', () => {
+  it('offers the rapid seat when Rapid Prototype is on, never to a project from before satellites', () => {
     const rapid = sat('rapid-prototyping', { features: ['rapid-mode'] });
     const withRapid = (input: { choice?: SatelliteChoice; personal?: SatellitePersonal }) =>
       satelliteViews({ resolved: resolveSatellites({ official: [...official, rapid], ...input }), contents: {} });

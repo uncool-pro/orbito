@@ -91,7 +91,7 @@ export type SeatSource = readonly SatelliteView[] | null | undefined;
 /**
  * The seats this project offers. `product` always. A seat that needs a feature is offered exactly when that feature is
  * active, as `activeFeatures` (core) says: a satellite that is on for this person brings it (Dev brings `dev-mode`,
- * Rapid Prototyping `rapid-mode`),
+ * Rapid Prototype `rapid-mode`),
  * the team's own version of that satellite keeps it, and a personal launch counts like a team choice. No other place
  * decides this. A project an older Orbito set up has no satellites list: there every seat is offered, as it was when
  * dev mode was a switch for everyone (the rapid seat, which came later, is not).

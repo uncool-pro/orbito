@@ -120,7 +120,7 @@ describe('progress through a choice', () => {
 describe('a process drawn as a flows diagram', () => {
   it('puts the default road in the main row and the other road on a branch that rejoins', () => {
     const graph = processGraph(parseProcessSteps(branching).steps);
-    const input = processDiagramInput(graph, 'Rapid prototype');
+    const input = processDiagramInput(graph, 'Rapid Prototype');
 
     expect(input.main).toEqual(['1', '2', '3', '4', '5', '7']);
     expect(input.flows.slice(1).map((f) => [f.name, f.screens])).toEqual([['looks first', ['3', '6', '7']]]);
@@ -133,7 +133,7 @@ describe('a process drawn as a flows diagram', () => {
 
   it('draws it readably: every step once, no overlaps', () => {
     const graph = processGraph(parseProcessSteps(branching).steps);
-    const d = buildDiagram(processDiagramInput(graph, 'Rapid prototype'), {
+    const d = buildDiagram(processDiagramInput(graph, 'Rapid Prototype'), {
       level: 'feature',
       show: { states: true, loops: true, errors: true, other: true },
     });

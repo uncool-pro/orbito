@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 
 import { chooseMode } from './settings-helpers.ts';
 
-// The rapid mode (satellite Rapid Prototyping): the screens and the way through them, a note beside each screen on why
+// The rapid mode (satellite Rapid Prototype): the screens and the way through them, a note beside each screen on why
 // it is so, no right panel and no design-system tab.
 test.describe('the rapid mode', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/#/s/plant-list');
     await expect(page.locator('.pd-stage__frame')).toBeVisible();
-    await chooseMode(page, 'Rapid prototype');
+    await chooseMode(page, 'Rapid Prototype');
   });
 
   test('keeps only the pages on the left and gives the right panel to the screen', async ({ page }) => {
@@ -39,7 +39,7 @@ test.describe('the rapid mode', () => {
   });
 
   test('is not offered in Product mode: no note button there', async ({ page }) => {
-    await chooseMode(page, 'Product');
+    await chooseMode(page, 'Product Design');
     await expect(page.locator('[data-pd-note-toggle]')).toHaveCount(0);
     await expect(page.locator('.pd-insp')).toBeVisible();
   });

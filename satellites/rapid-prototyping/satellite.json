@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "rapid-prototyping",
-  "title": "Rapid Prototyping",
+  "title": "Rapid Prototype",
   "description": "A clickable app in days, for a client meeting, a sale or a workshop. You bring the material and decide what goes in; next to every screen Orbito writes why it is so, so whoever presents is ready.",
   "features": ["rapid-mode"]
 }

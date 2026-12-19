@@ -58,7 +58,7 @@ export const orbitOf = (all: readonly SatelliteView[]) => all.find((s) => s.id =
  */
 export type Hue = 'cyan' | 'red' | 'lavender' | 'blue' | 'orange' | 'amber' | 'rose' | 'sky' | 'green';
 
-// Rapid Prototyping is red, the fastest cars are (Jakub, 18.12.2026); Dev moved to blue for it
+// Rapid Prototype is red, the fastest cars are (Jakub, 18.12.2026); Dev moved to blue for it
 const OFFICIAL_HUES: Record<string, Hue> = {
   'product-design': 'cyan',
   'rapid-prototyping': 'red',

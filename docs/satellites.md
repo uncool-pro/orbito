@@ -23,6 +23,7 @@ Orbito ships these:
 |---|---|---|
 | Orbit (`orbit`) | Orbito itself: the lead, the processes, decisions and feedback, the audits | always |
 | Product Design (`product-design`) | a group with two moons: UX Design (UX designer) and UI Design (UI designer) | always |
+| Rapid Prototype (`rapid-prototyping`) | a clickable app in days, for a client meeting, a sale or a workshop: its process, the Rapid Prototype mode and a note next to each screen | when chosen |
 | Dev Handoff (`dev`) | handing the design over to developers and testers: the dev seat of the board and the `dev-handoff` skill | when chosen |
 
 Your team's satellites live in the project, in `satellites/<id>/`, the same shape.
