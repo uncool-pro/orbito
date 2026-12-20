@@ -8,9 +8,29 @@ const tip = (page: Page) => page.locator('.pd-tip');
 const drawerButton = (page: Page) => page.locator('.pd-top .pd-iconbtn').first();
 const inspectorButton = (page: Page) => page.locator('.pd-top .pd-iconbtn').last();
 
+const card = (page: Page) => page.locator('[data-pd-card][data-screen="plant-list"]').first();
+
 const open = async (page: Page) => {
   await page.goto('/#/board/plants');
-  await expect(page.locator('[data-pd-card][data-screen="plant-list"]').first()).toBeVisible();
+  await expect(card(page)).toBeVisible();
+  // the links of every screen may come in a little later and the first view is fitted again until the person touches
+  // the board (as in board.spec.ts): wait until the card stands still, or a pointer rested on it ends up beside it
+  let last = '';
+
+  await expect
+    .poll(
+      async () => {
+        const box = await card(page).boundingBox();
+        const now = box ? `${box.x.toFixed(1)},${box.y.toFixed(1)},${box.width.toFixed(1)}` : '';
+        const still = now !== '' && now === last;
+
+        last = now;
+
+        return still;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
   // the key listeners are on after the first paint
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 };
@@ -72,7 +92,7 @@ test.describe('tooltips of icon buttons', () => {
 
   test('the Play button of a card has it too', async ({ page }) => {
     await open(page);
-    await page.locator('[data-pd-card][data-screen="plant-list"]').first().locator('.pd-card__play').hover();
+    await card(page).locator('.pd-card__play').hover();
     await expect(tip(page)).toHaveText('Start the prototype from this screen');
   });
 });
