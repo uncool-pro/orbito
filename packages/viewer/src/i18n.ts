@@ -442,11 +442,14 @@ const en = {
   createStep3: 'It appears in this list',
   createStep3Text: 'Marked “Your team”. Switch it on to put it on your orbit; each person decides for their own.',
   // changes waiting for approval: Approved / Latest, the review screen, the decision
-  // the top bar's Export: the clickable prototype as a zip, in the view the board shows
-  exportPrototype: (view: string) => `Export prototype (${view})`,
+  // the top bar's Export: a menu right of the search, Latest or Approved, each the clickable prototype as a zip
+  exportMenu: 'Export prototype',
+  exportLatestHint: 'Every change waiting for approval, in its place',
+  exportApprovedHint: 'Only the approved screens',
+  exportOnBoard: 'On the board',
   exporting: 'Exporting…',
   exportHint:
-    'Download the clickable prototype as a zip of static files: the screens and their links, nothing of Orbito, no comments or notes. Host it yourself or open index.html in a browser; Orbito does not host or share it.',
+    'A zip of static files: the screens and their links, nothing of Orbito, no comments or notes. Host it yourself or open index.html in a browser; Orbito does not host or share it.',
   exportFailed: 'The export failed.',
   exportDismiss: 'Close the message',
   viewApproved: 'Approved',

@@ -134,15 +134,36 @@ test.describe('the exported prototype', () => {
   });
 });
 
-test.describe('the Export button', () => {
-  test('downloads the prototype of the view the board shows, as a zip', async ({ page }) => {
+test.describe('the Export menu', () => {
+  test('sits right of the search, offers Latest and Approved, Esc closes it', async ({ page }) => {
+    await page.goto('/#/board/plants');
+    const button = page.getByRole('button', { name: 'Export prototype' });
+    const box = await button.boundingBox();
+    const search = await page.locator('.pd-search').boundingBox();
+
+    expect(box!.x).toBeGreaterThanOrEqual(search!.x + search!.width);
+    await button.click();
+    const menu = page.getByRole('menu', { name: 'Export prototype' });
+
+    await expect(menu.getByRole('menuitem')).toHaveText([/^Latest/, /^Approved/]);
+    // the view the board shows has the focus
+    await expect(menu.getByRole('menuitem', { name: /On the board/ })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
+
+  test('downloads the prototype of the view picked, as a zip', async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto('/#/board/plants');
-    const button = page.getByRole('button', { name: /^Export prototype \((Latest|Approved)\)$/ });
+    const button = page.getByRole('button', { name: 'Export prototype' });
 
-    await expect(button).toBeVisible();
-    const view = /Latest/.test((await button.textContent()) ?? '') ? 'latest' : 'approved';
-    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 90_000 }), button.click()]);
+    await button.click();
+    const view = 'approved';
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 90_000 }),
+      page.getByRole('menuitem', { name: /^Approved/ }).click(),
+    ]);
 
     expect(download.suggestedFilename()).toBe(`leafy-plant-care-prototype-${view}.zip`);
     const names = unzip(readFileSync((await download.path())!)).map((e) => e.name);

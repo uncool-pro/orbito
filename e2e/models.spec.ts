@@ -251,7 +251,7 @@ test.describe('the models choice', () => {
             inFoot: foot.contains(cap) && a.left >= f.left && a.right <= f.right,
             aboveSettings: a.bottom <= settings.getBoundingClientRect().top,
             barOverflow: bar.scrollWidth > bar.clientWidth,
-            exportApart: exp.right <= search.left,
+            exportApart: exp.left >= search.right,
           };
         });
 

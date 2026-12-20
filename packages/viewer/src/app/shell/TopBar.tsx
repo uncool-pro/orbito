@@ -79,12 +79,15 @@ export const TopBar = ({
           )
         )}
       </nav>
-      {/* the prototype as a zip, in the view the board shows; only with the dev server, which builds it */}
-      <ExportButton />
       <Search mode={mode} />
-      <a className={`pd-health-pill${issues ? ' is-warn' : ''}`} href={dsHash('health')} title={t.health}>
-        {issues ? `${issues} ${t.issuesShort}` : `✓ ${t.health}`}
-      </a>
+      {/* the prototype as a zip, Latest or Approved; only with the dev server, which builds it */}
+      <ExportButton />
+      {/* Health belongs to the design system: the rest of the tool keeps the bar light (Jakub, 20.12) */}
+      {mode === 'ds' && (
+        <a className={`pd-health-pill${issues ? ' is-warn' : ''}`} href={dsHash('health')} title={t.health}>
+          {issues ? `${issues} ${t.issuesShort}` : `✓ ${t.health}`}
+        </a>
+      )}
       {!isPage(mode, dsSection) && seat.inspector !== 'none' && (
         <button
           type="button"
