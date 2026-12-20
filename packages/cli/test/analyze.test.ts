@@ -14,6 +14,9 @@ const files: Record<string, string> = {
       { name: 'color-bg', value: '#ffffff', usage: 'Background.' },
       { name: 'color-ink', value: '#111111', usage: 'Text.', on: ['color-bg'] },
       { name: 'color-faint', value: '#bbbbbb', usage: 'Too light for text.', on: ['color-bg'] },
+      { name: 'color-tint', value: '#fff4d6', usage: 'A warning message.' },
+      { name: 'color-fill-soft', value: '#efe7d3', usage: 'A pale button fill.', nonTextOn: ['color-tint'] },
+      { name: 'color-edge', value: '#8a6d1f', usage: 'A button edge.', nonTextOn: ['color-tint'] },
     ],
     space: [{ name: 'space-2', value: '8px' }],
   }),
@@ -70,6 +73,14 @@ describe('analyzeProject', () => {
     expect(report.issues.find((i) => i.rule === 'contrast')?.message).toMatch(/color-faint on color-bg/);
     expect(rules()).not.toContain('contrast:color-ink');
     expect(rules()).toContain('unknown-token:Row');
+  });
+
+  it('holds a part that is not text to 3:1 against the backgrounds it names (WCAG 1.4.11)', () => {
+    const contrast = report.issues.filter((i) => i.rule === 'contrast').map((i) => i.message);
+
+    // a pale button fill on a tinted message cannot be told from it; a dark edge can
+    expect(contrast.some((m) => /color-fill-soft on color-tint \(not text\).*needs 3:1/.test(m))).toBe(true);
+    expect(contrast.some((m) => m.startsWith('color-edge'))).toBe(false);
   });
 
   it('keeps a deliberate exception visible with its reason instead of failing', () => {

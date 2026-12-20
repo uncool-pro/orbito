@@ -351,7 +351,12 @@ const Colours = ({ list, ctx }: { list: Token[]; ctx: Ctx }) => {
           <h2 className="pd-fnd__label">{t.fndContrast}</h2>
           <div className="pd-fnd__pairs">
             {pairs.map(({ tok, note }) => (
-              <Pair key={`${tok.name} ${note.on}`} tok={tok} note={note} bg={ctx.all.get(note.on)} />
+              <Pair
+                key={`${tok.name} ${note.on}${note.nonText ? ' shape' : ''}`}
+                tok={tok}
+                note={note}
+                bg={ctx.all.get(note.on)}
+              />
             ))}
           </div>
         </div>
@@ -360,7 +365,10 @@ const Colours = ({ list, ctx }: { list: Token[]; ctx: Ctx }) => {
   );
 };
 
-/** A text colour on one of its backgrounds: the text itself, the ratio and the WCAG level. */
+/**
+ * A colour on one of its backgrounds: the text itself (or, for a part that is not text, a ring drawn in it), the ratio
+ * and the WCAG level.
+ */
 const Pair = ({ tok, note, bg }: { tok: Token; note: ContrastNote; bg?: Token }) => {
   const t = useT();
   const level = note.level === 'fail' ? t.contrastFail : (note.level ?? t.notMeasured);
@@ -372,12 +380,17 @@ const Pair = ({ tok, note, bg }: { tok: Token; note: ContrastNote; bg?: Token })
       data-pd-token={tok.name}
       style={{ background: bg ? v(bg) : undefined, color: v(tok) }}
     >
-      <span className="pd-fnd__pair-aa">Aa</span>
+      {note.nonText ? (
+        <span className="pd-fnd__pair-shape" style={{ borderColor: v(tok) }} aria-hidden="true" />
+      ) : (
+        <span className="pd-fnd__pair-aa">Aa</span>
+      )}
       <span className="pd-fnd__pair-level">{level}</span>
       <span className="pd-fnd__pair-note">
         <code>{tok.name}</code>
         <small>
-          {t.contrastOn} {note.on}
+          {note.nonText ? `${t.contrastShapeOn} ` : `${t.contrastOn} `}
+          {note.on}
           {note.ratio !== null ? ` · ${note.ratio.toFixed(2)}:1` : ''}
         </small>
       </span>
@@ -538,9 +551,10 @@ const TokenPanel = ({ group, tok, count, ctx }: { group: string; tok?: Token; co
       </dl>
       <p className={tok.usage ? 'pd-insp__fine' : 'pd-insp__fine pd-warn'}>{tok.usage || t.noUsage}</p>
       {notes.map((n) => (
-        <p key={n.on} className={`pd-contrast${n.level === 'fail' ? ' is-fail' : ''}`}>
+        <p key={`${n.on}${n.nonText ? ' shape' : ''}`} className={`pd-contrast${n.level === 'fail' ? ' is-fail' : ''}`}>
           {n.ratio !== null ? `${n.ratio.toFixed(2)}:1 ` : ''}
-          {t.contrastOn} {n.on} · {n.level === 'fail' ? t.contrastFail : (n.level ?? t.notMeasured)}
+          {n.nonText ? t.contrastShapeOn : t.contrastOn} {n.on} ·{' '}
+          {n.level === 'fail' ? t.contrastFail : (n.level ?? t.notMeasured)}
         </p>
       ))}
       <p className="pd-insp__fine">{t.fndPickedHint}</p>

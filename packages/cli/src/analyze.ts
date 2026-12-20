@@ -97,7 +97,11 @@ export const analyzeProject = ({ root }: AnalyzeOptions): DsReport => {
           message: `token ${t.name} (${group}) has no usage note`,
           hint: 'Say in one sentence where it goes, e.g. "Text on color-bg".',
         });
-      (t.on ?? []).forEach((bgName) => {
+      const pairs = [
+        ...(t.on ?? []).map((bgName) => ({ bgName, min: t.large ? 3 : 4.5, what: '' })),
+        ...(t.nonTextOn ?? []).map((bgName) => ({ bgName, min: 3, what: ' (not text)' })),
+      ];
+      pairs.forEach(({ bgName, min, what }) => {
         const bg = tokenByName.get(bgName);
 
         if (!bg)
@@ -108,15 +112,16 @@ export const analyzeProject = ({ root }: AnalyzeOptions): DsReport => {
             message: `token ${t.name} lists an unknown background "${bgName}"`,
           });
         const ratio = contrastRatio(t.value, bg.value);
-        const min = t.large ? 3 : 4.5;
 
         if (ratio !== null && ratio < min)
           add({
             rule: 'contrast',
             severity: 'error',
             file: rel(tokenPath),
-            message: `${t.name} on ${bgName}: contrast ${ratio.toFixed(2)}:1, needs ${min}:1`,
-            hint: 'Darken the text colour or lighten the background (change lightness, not hue).',
+            message: `${t.name} on ${bgName}${what}: contrast ${ratio.toFixed(2)}:1, needs ${min}:1`,
+            hint: what
+              ? 'Give the part a darker edge or fill, or put it on a lighter background (change lightness, not hue).'
+              : 'Darken the text colour or lighten the background (change lightness, not hue).',
           });
       });
     }),

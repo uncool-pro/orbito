@@ -58,6 +58,8 @@ export type ContrastNote = {
   /** `null` when either value is not a plain hex colour (a gradient, a translucent colour): it cannot be measured here. */
   ratio: number | null;
   level: ContrastLevel | null;
+  /** A part that is not text (an edge, a fill, an icon): 3:1 is the bar (WCAG 1.4.11), and there is no AAA level. */
+  nonText?: boolean;
 };
 
 /** WCAG 2.x: text needs 4.5:1 (AA) or 7:1 (AAA); large text 3:1 or 4.5:1. */
@@ -67,14 +69,31 @@ export const contrastLevel = (ratio: number, large = false): ContrastLevel => {
   return ratio >= (large ? 3 : 4.5) ? 'AA' : 'fail';
 };
 
-/** One note per background a text colour says it sits on, in the order the token lists them. */
-export const contrastNotes = (token: Token, all: ReadonlyMap<string, Token>): ContrastNote[] =>
-  (token.on ?? []).map((on) => {
+/**
+ * One note per background a colour says it sits on: first as text (`on`), then as a part that is not text
+ * (`nonTextOn`), each in the order the token lists them.
+ */
+export const contrastNotes = (token: Token, all: ReadonlyMap<string, Token>): ContrastNote[] => {
+  const ratioOn = (on: string) => {
     const bg = all.get(on);
-    const ratio = bg ? contrastRatio(token.value, bg.value) : null;
 
-    return { on, ratio, level: ratio === null ? null : contrastLevel(ratio, token.large) };
-  });
+    return bg ? contrastRatio(token.value, bg.value) : null;
+  };
+
+  return [
+    ...(token.on ?? []).map((on) => {
+      const ratio = ratioOn(on);
+
+      return { on, ratio, level: ratio === null ? null : contrastLevel(ratio, token.large) };
+    }),
+    ...(token.nonTextOn ?? []).map((on) => {
+      const ratio = ratioOn(on);
+      const level: ContrastLevel | null = ratio === null ? null : ratio >= 3 ? 'AA' : 'fail';
+
+      return { on, ratio, level, nonText: true };
+    }),
+  ];
+};
 
 export type TypeStyle = { weight: string; size: string; lineHeight?: string; family: string };
 

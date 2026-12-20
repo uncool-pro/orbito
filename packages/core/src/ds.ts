@@ -13,6 +13,12 @@ export type Token = {
   on?: string[];
   /** Large text (24px+ or 18.66px+ bold) only needs 3:1 instead of 4.5:1. */
   large?: boolean;
+  /**
+   * Colour tokens drawn as a part that is not text but shows a control, a selection or a state (a border, a button's
+   * fill, an icon, a focus ring, a badge's base): the background tokens that part sits on, checked for 3:1 (WCAG 2.2,
+   * 1.4.11 non-text contrast). A secondary button's fill on a tinted message, a badge on a selected row.
+   */
+  nonTextOn?: string[];
 };
 
 /**
