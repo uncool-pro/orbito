@@ -31,7 +31,9 @@ const Frame = ({ screen, vp, zoom }: { screen: Screen<ComponentType>; vp: Viewpo
   const S = screen.component;
 
   return (
-    <div className="pd-stage__frame" data-pd-content data-comment-anchor={screen.id} style={{ zoom }}>
+    // the frame has the size's width, as a card on the board does: a screen whose root has no width of its own
+    // (an iframe at `width: 100%`) is as wide as the size says, not as wide as its content happens to be
+    <div className="pd-stage__frame" data-pd-content data-comment-anchor={screen.id} style={{ zoom, width: vp.width }}>
       <FrameContext.Provider value={{ mode: 'screen', viewport: vp }}>
         <ErrorBoundary name={screen.code ?? screen.id}>
           <S />
