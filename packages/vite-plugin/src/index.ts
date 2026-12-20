@@ -16,7 +16,7 @@
 //    plus the design-system report (`orbito check ds`), recomputed when design-system/ or screens/ change.
 // 2. Dev endpoints: endpoints.ts. The team: team.ts. The status file: status.ts. The comments: comments.ts.
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, relative, resolve, sep } from 'node:path';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { searchForWorkspaceRoot } from 'vite';
@@ -32,10 +32,12 @@ import {
   PERSONAL_SATELLITES,
   PROJECT_FILE,
   parseRequirements,
+  SCREEN_NOTE_MAX,
+  screenNoteIdOf,
   TEAM_SETTINGS_PATH,
   tokensToCss,
 } from '@uncool-pro/orbito-core';
-import type { DsReport, Requirement, TokenFile } from '@uncool-pro/orbito-core';
+import type { DsReport, ProjectProblem, Requirement, TokenFile } from '@uncool-pro/orbito-core';
 
 import { readComments } from './comments.ts';
 import { devEndpoints } from './endpoints.ts';
@@ -55,7 +57,7 @@ const COMMENTS_DIR = 'comments';
 const FONTS_FILE = 'design-system/fonts.css';
 /** The profiles behind the model mode, shown on the skills map: a change reloads the board (the person's own choice of mode is pushed instead, see `settingsChanged`). */
 const SETTINGS_FILES = ['.orbito/models.json'];
-/** The team's and the person's choice of satellites (in a project not updated yet, also the old place), and what was installed: a change reloads the board. */
+/** The team's and the person's choice of satellites (in a project not updated yet, also the old place), and what was installed: a change is pushed to the board in place. */
 const SATELLITE_FILES = [
   '.orbito/satellites.json',
   ...personalPlaces(PERSONAL_SATELLITES),
@@ -99,6 +101,47 @@ const readRequirements = (root: string): Requirement[] => {
     .map((f) => relative(root, f).split(sep).join('/'))
     .sort()
     .flatMap((rel) => parseRequirements(rel, readFileSync(resolve(root, rel), 'utf8')));
+};
+
+/**
+ * The notes next to the screens (`screens/**\/<id>.why.md`), by screen id: why each screen is like this, for whoever
+ * presents a rapid prototype. Read as text, cut at a size a person reads; never part of an exported prototype.
+ */
+const readScreenNotes = (root: string): { notes: Record<string, string>; problems: ProjectProblem[] } => {
+  const screens = resolve(root, 'screens');
+  const rel = (f: string) => relative(root, f).split(sep).join('/');
+  const ids = new Set(walkFiles(root, screens, { match: /\.screen\.tsx$/ }).map((f) => basename(f, '.screen.tsx')));
+  const notes: Record<string, string> = {};
+  const from: Record<string, string> = {};
+  const problems: ProjectProblem[] = [];
+
+  for (const file of walkFiles(root, screens, { match: /\.why\.md$/ })
+    .map(rel)
+    .sort()) {
+    const id = screenNoteIdOf(file);
+    const text = id ? readProjectText(root, file) : null;
+
+    if (!id || !text) continue;
+    // a note left behind when its screen was renamed or removed, and two notes for one screen: both said, never guessed
+    if (!ids.has(id))
+      problems.push({
+        level: 'warning',
+        file,
+        message: `a note for the screen "${id}", which does not exist: rename it after its screen, or remove it`,
+      });
+    else if (from[id])
+      problems.push({
+        level: 'warning',
+        file,
+        message: `a second note for the screen "${id}" (the first is ${from[id]}): keep one`,
+      });
+    else {
+      notes[id] = text.slice(0, SCREEN_NOTE_MAX);
+      from[id] = file;
+    }
+  }
+
+  return { notes, problems };
 };
 
 export type OrbitoOptions = {
@@ -152,6 +195,15 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
 
     return true;
   };
+  /** The satellites' problems the board was loaded with: a push that would change them reloads instead, so no warning goes stale. */
+  let shownSatelliteProblems = '[]';
+  /** The satellites and the team they bring, as the board reads them, pushed to the open board (no reload). */
+  const pushSatellites = (server: ViteDevServer) => {
+    const { satellites, problems } = readSatelliteViews(root, resolve(PACKAGES_ROOT, '..'));
+
+    if (JSON.stringify(problems) !== shownSatelliteProblems) return reload(server);
+    refresh(server, { type: 'custom', event: 'orbito:satellites', data: { satellites, team: readTeam(root) } });
+  };
   const pushComments = (server: ViteDevServer) =>
     refresh(server, { type: 'custom', event: 'orbito:comments', data: readComments(root) });
 
@@ -199,6 +251,9 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
       }
       const json = (value: unknown) => JSON.stringify(value);
       const { satellites, problems: satelliteProblems } = readSatelliteViews(root, resolve(PACKAGES_ROOT, '..'));
+
+      shownSatelliteProblems = JSON.stringify(satelliteProblems);
+      const screenNotes = readScreenNotes(root);
       const processState = readProjectText(root, PROCESS_FILE);
       const settings = readSettings(root);
 
@@ -215,11 +270,12 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
         `const docs = Object.values(await settle(import.meta.glob(${json(PROJECT_GLOBS.docs)}))).map((m) => m.default).filter(Boolean);`,
         `const { project, problems } = loadProject(config, screens, pages);`,
         // the project's version against this engine, first among the problems
-        `problems.unshift(...${json([...projectVersionProblems(root), ...statusProblems(root), ...mountProblems(root), ...sealedProblems(root), ...satelliteProblems])});`,
+        `problems.unshift(...${json([...projectVersionProblems(root), ...statusProblems(root), ...mountProblems(root), ...sealedProblems(root), ...satelliteProblems, ...screenNotes.problems])});`,
         `const ds = { tokens: ${json(report.tokens)}, css: ${json(tokensToCss(report.tokens))}, report: ${json(report)}, fonts: ${json(readProjectText(root, FONTS_FILE) ?? '')}, docs };`,
         `const team = ${json(readTeam(root))};`,
         `const requirements = ${json(readRequirements(root))};`,
-        `export default { project, problems, statuses: ${json(readStatus(root))}, comments: ${json(readComments(root))}, dev: ${dev}, ds, team, requirements, satellites: ${json(satellites)}, processState: ${json(processState)}, settings: { team: ${json(settings.team)} } };`,
+        `const notes = ${json(screenNotes.notes)};`,
+        `export default { project, problems, statuses: ${json(readStatus(root))}, comments: ${json(readComments(root))}, dev: ${dev}, ds, team, requirements, notes, satellites: ${json(satellites)}, processState: ${json(processState)}, settings: { team: ${json(settings.team)} } };`,
       ].join('\n');
     },
     configureServer(server) {
@@ -242,12 +298,14 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
 
       server.watcher.on('add', (file) => {
         if (settingsChanged(server, settingFile(file))) return;
-        if (createdLater.includes(resolve(file))) reload(server);
+        if (SATELLITE_FILES.includes(settingFile(file))) pushSatellites(server);
+        else if (createdLater.includes(resolve(file))) reload(server);
       });
       // the personal file is removed when nothing is left in it: the board must see that too
       server.watcher.on('unlink', (file) => {
         if (settingsChanged(server, settingFile(file))) return;
-        if (createdLater.includes(resolve(file))) reload(server);
+        if (SATELLITE_FILES.includes(settingFile(file))) pushSatellites(server);
+        else if (createdLater.includes(resolve(file))) reload(server);
       });
       // a comments file added or removed (the first comment on a screen, the last one gone, or Claude): push them all
       const commentsDir = resolve(root, COMMENTS_DIR);
@@ -278,14 +336,19 @@ export default function orbito(options: OrbitoOptions = {}): Plugin {
 
         return [];
       }
+      // a satellite switched on or off, or its description changed: the open board takes the list and the team in place
+      if (SATELLITE_FILES.includes(rel) || /^satellites\/.*\/satellite\.json$/.test(rel)) {
+        pushSatellites(server);
+
+        return [];
+      }
       // text and values the board cannot take in place: the model mode, the stories, the tokens and the typefaces
       if (
         SETTINGS_FILES.includes(rel) ||
-        SATELLITE_FILES.includes(rel) ||
-        /^satellites\/.*\/satellite\.json$/.test(rel) ||
         rel === PROJECT_FILE ||
         rel === PROCESS_FILE ||
         /^requirements\/.*\.md$/.test(rel) ||
+        /^screens\/.*\.why\.md$/.test(rel) ||
         rel === 'design-system/tokens.json' ||
         rel === FONTS_FILE
       ) {

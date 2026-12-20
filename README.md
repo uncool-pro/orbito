@@ -41,10 +41,11 @@ Not sure about the technical words? You do not need them. Tell your agent you ar
    ```sh
    git clone https://github.com/uncool-pro/orbito
    cd orbito
+   npm ci
    node packages/cli/src/bin.ts use
    npm ci
    ```
-   `use` moves the folder to the newest stable release (`--beta` for the newest beta): what is on `main` but not released yet stays out.
+   `use` moves the folder to the newest stable release (`--beta` for the newest beta): what is on `main` but not released yet stays out. The first `npm ci` is there because the command itself needs the packages; the second installs the dependencies of the release it moved to.
 2. In the folder where the project should live, create it (ask the person for the name, the platform — `web`, `mobile` or `both` — and the language of the tool, `en` or `pl`; no other questions, the design questions come with `/orbito-init`):
    ```sh
    node orbito/packages/create/src/index.ts my-product --title "My product" --platform web --locale en
@@ -57,7 +58,7 @@ Not sure about the technical words? You do not need them. Tell your agent you ar
 ## What you see
 - **Board** (`#/board`) — every feature as a field of live screens laid out like the flows diagram (the main path in a row, states under their step, branches below), arrows drawn from the element that triggers them, statuses per feature, changes waiting for approval drawn in the place of the screen they replace (a switcher above the card flips between the versions, Compare opens before and after at full size). Drag to move · pinch or Ctrl + scroll to zoom · click a screen for its details · ▶ above it or a double click opens the prototype from there · Shift+1 to fit.
 - **Flows** (`#/flows`) — the flows as a diagram (happy, alternative and error paths), drawn from the screens themselves, with dead ends and unreachable screens found for you.
-- **Prototype** (`#/s/<screen>`) — click through the screens like the real product; a responsive web page has a switch in the top right corner to see it at desktop, tablet or phone size. Zoom it for a call with the island or Ctrl + + / − / 0 (Fit), and press Ctrl+\ to hide both side panels.
+- **Prototype** (`#/s/<screen>`) — click through the screens like the real product; a responsive web page has a switch in the top right corner to see it at desktop, tablet or phone size. Zoom it for a call with the island or Ctrl + + / − / 0 (Fit), and press Ctrl+\ to hide both side panels. **Export** in the top bar (or `npx --no orbito export --prototype`) downloads it as a zip of static files, the screens and their links in the view you chose (Approved or Latest), nothing of Orbito and no comments or notes: host them yourself or open `index.html` in a browser. Orbito does not host or share it.
 - **Design system** (`#/ds`) — tokens with usage notes and contrast, components by atomic level with variants and where each is used, and the rule check (`npm run check:ds`).
 - **Skills** (`#/skills`) — Orbito, the processes it runs, and the roles with their competences and models.
 
@@ -65,14 +66,14 @@ Not sure about the technical words? You do not need them. Tell your agent you ar
 In the `orbito` folder: `npm run dev`, then http://localhost:5190 — "Leafy", a fictional plant-care app (mobile and web screens, its own design system, a review version). `demo/` is also the structure of a finished project.
 
 ## How it works
-Orbito (the lead) talks to you, picks a process that fits the project (a new product, a redesign, a landing page, a quick prototype) and calls a role for each step: UX designer, UI designer, design auditor and synthetic users, each with its own competences (skills). People decide; agents build, check and keep everything consistent. Details: [satellites/README.md](satellites/README.md); to add your team's own skills, agents and processes, or tune Orbito's without forking: [docs/satellites.md](docs/satellites.md); the conventions for people and agents: [CLAUDE.md](CLAUDE.md). For developers: [how the code is put together](docs/architecture.md), [how to contribute](CONTRIBUTING.md) and [security](SECURITY.md).
+Orbito (the lead) talks to you, picks a process that fits the project (a new product, a redesign, a landing page, a quick prototype) and calls a role for each step: UX designer, UI designer and design auditor, each with its own competences (skills). People decide; agents build, check and keep everything consistent. Details: [satellites/README.md](satellites/README.md); to add your team's own skills, agents and processes, or tune Orbito's without forking: [docs/satellites.md](docs/satellites.md); the words (satellite, mode, role, skill, step): [docs/glossary.md](docs/glossary.md); the conventions for people and agents: [CLAUDE.md](CLAUDE.md). For developers: [how the code is put together](docs/architecture.md), [how to contribute](CONTRIBUTING.md) and [security](SECURITY.md).
 
 ## Roadmap
 Orbito grows with its skills: each skill is one part of the product design process, and the tool shows its results on the board. No dates; the order may change as the beta shows what people need most.
 
 | Step | Skills | In Orbito |
 |---|---|---|
-| **Now · beta 0.9** (public) | user stories from the requirements you bring · value proposition · plain notes for your tracker · UX: information architecture, flows, mockups, interface and page copy · UI: look & feel, design system, hi-fi screens · audits (UX, UI, accessibility WCAG 2.2 AA) · tests with synthetic users · rapid prototypes · landing pages exported as a static site | board with versions and statuses, flows diagram, clickable prototype, design-system catalog, automatic rule checks, skills map |
+| **Now · beta 0.9** (public) | user stories from the requirements you bring · value proposition · plain notes for your tracker · UX: information architecture, flows, mockups, interface and page copy · UI: look & feel, design system, hi-fi screens · audits (UX, UI, accessibility WCAG 2.2 AA) · rapid prototypes · landing pages exported as a static site | board with versions and statuses, flows diagram, clickable prototype, design-system catalog, automatic rule checks, skills map |
 | **Next · tests in real projects** | the beta skills, improved after every piece of feedback | fixes from your reports |
 | **1.0 · public release** | stable beta skills, step-by-step guide | one-command project start, demo application |
 | **New skills · research and discovery** | discovery (problem, users, hypotheses) · interviews and synthesis · product demos with a narrated walk-through | research findings pinned to screens and flows |

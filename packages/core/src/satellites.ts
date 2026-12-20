@@ -32,8 +32,11 @@ export type SatelliteOrigin = 'official' | 'team';
 /** Where it lives: committed with the team, or only on this computer. */
 export type SatelliteScope = 'team' | 'local';
 
-/** What a satellite may switch on in the interface. `dev-mode`: the dev seat (code, measuring) of the board. */
-export const SATELLITE_FEATURES = ['dev-mode'] as const;
+/**
+ * What a satellite may switch on in the interface. `dev-mode`: the dev seat (code, measuring) of the board.
+ * `rapid-mode`: the rapid prototype seat (the screens and their notes, no product process around them).
+ */
+export const SATELLITE_FEATURES = ['dev-mode', 'rapid-mode'] as const;
 export type SatelliteFeature = (typeof SATELLITE_FEATURES)[number];
 
 export type Satellite = {

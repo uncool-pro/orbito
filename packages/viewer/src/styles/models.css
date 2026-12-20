@@ -1,481 +1,146 @@
-/* The model power switch (app/ModelPower.tsx): the capsule in the top bar, the card on the Satellites page, the row in Settings.
-   Optimal is calm, like the rest of the interface. High burns warm: a hot core in the track, a glow that breathes behind it and
-   a few sparks that rise. Everything that moves is opacity or transform on a small, absolutely positioned element, so it costs
-   almost nothing, never touches layout and never reaches the board; it is paused while the mode is Optimal and it stands still
-   for people who ask for less motion. Colours: the --pd-ember-* tokens of base.css. */
+/* The model mode (app/ModelPower.tsx): a choice between Optimal and High, at the foot of the left panel, on the
+   Satellites page and in Settings. Two segments in one track, the one in use filled. Optimal is calm, like the rest of the
+   interface; High is warm, and a soft glow breathes behind it: the opacity of one small element, only while High is chosen,
+   still for people who ask for less motion, never reaching the board. Colours: the --pd-ember-* tokens of base.css. */
 
-/* the switch itself */
-.pd-power {
+.pd-mode {
   flex: none;
   display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 26px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--pd-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pd-line);
+}
+.pd-mode--lg {
+  height: 32px;
+}
+.pd-mode.is-locked {
+  opacity: 0.72;
+}
+.pd-mode__opt {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 4px;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--pd-muted);
   font: 600 12px var(--pd-font);
+  white-space: nowrap;
   cursor: pointer;
-  user-select: none;
+  transition:
+    background 0.14s ease-out,
+    color 0.14s ease-out;
 }
-.pd-power--lg {
-  min-height: 44px;
-  gap: 10px;
+.pd-mode--lg .pd-mode__opt {
+  padding: 0 14px;
   font-size: 13px;
 }
-.pd-power:focus-visible {
-  outline: 2px solid var(--pd-accent);
-  outline-offset: 2px;
-}
-.pd-power.is-locked {
+.pd-mode.is-locked .pd-mode__opt {
   cursor: default;
-  opacity: 0.72;
 }
-.pd-power__name,
-.pd-power__active > span {
-  color: var(--pd-muted);
-  white-space: nowrap;
-}
-.pd-power__name.is-on,
-.pd-power__active > .is-on {
+.pd-mode__opt:not(.is-on):hover {
   color: var(--pd-ink);
 }
-.pd-power.is-high .pd-power__name.is-on,
-.pd-power.is-high .pd-power__active > .is-on {
-  color: var(--pd-ember-ink);
+.pd-mode__opt:focus-visible {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 1px;
 }
-/* both names share one cell, so the capsule never changes width when the mode changes */
-.pd-power__active {
-  display: inline-grid;
-  align-items: center;
-  justify-items: end;
-}
-.pd-power__active > span {
-  grid-area: 1 / 1;
-  visibility: hidden;
-}
-.pd-power__active > .is-on {
-  visibility: visible;
-}
-.pd-power__body {
-  position: relative;
-  flex: none;
-  width: 36px;
-  height: 20px;
-}
-.pd-power--lg .pd-power__body {
-  width: 64px;
-  height: 34px;
-}
-.pd-power__track {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--pd-line);
-}
-.pd-power__fill {
-  position: absolute;
-  inset: 0;
-  background: var(--pd-ember-track);
-  opacity: 0;
-  transition: opacity 0.2s ease-out;
-}
-.pd-power.is-high .pd-power__fill {
-  opacity: 1;
-}
-/* the hot spot inside the track */
-.pd-power__core {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(ellipse 60% 130% at 78% 55%, var(--pd-ember-hot), transparent);
-  opacity: 0;
-}
-.pd-power.is-high .pd-power__core {
-  opacity: 0.7;
-  animation: pd-ember-core 2850ms ease-in-out -1200ms infinite;
-}
-.pd-power__knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+.pd-mode__opt.is-on.is-optimal {
   background: var(--pd-surface);
-  color: var(--pd-faint);
+  color: var(--pd-ink);
   box-shadow: var(--pd-shadow-card);
-  transition:
-    transform 0.14s ease-out,
-    color 0.2s ease-out;
 }
-.pd-power--lg .pd-power__knob {
-  width: 28px;
-  height: 28px;
+.pd-mode__opt.is-on.is-high {
+  background: var(--pd-ember-track);
+  color: var(--pd-on-accent);
 }
-.pd-power.is-high .pd-power__knob {
-  transform: translateX(16px);
-  color: var(--pd-ember-ink);
+.pd-mode__name {
+  position: relative;
 }
-.pd-power--lg.is-high .pd-power__knob {
-  transform: translateX(32px);
-}
-
-/* the glow and the sparks behind the track: two glow layers that breathe on periods that do not divide each other, so
-   the flicker never repeats in a way you can spot, and a few sparks that rise from behind the track and fade out */
-.pd-ember {
+/* the glow behind the chosen High: one soft layer, breathing on its opacity alone */
+.pd-mode__glow {
   position: absolute;
-  inset: 0;
+  inset: -3px;
+  border-radius: inherit;
+  background: var(--pd-ember-glow-soft);
+  box-shadow: 0 0 10px 1px var(--pd-ember-glow);
+  opacity: 0;
   pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.2s ease-out,
-    visibility 0s linear 0.2s;
 }
-.pd-power.is-high .pd-ember {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 0.2s ease-out;
+.pd-mode__opt.is-on .pd-mode__glow {
+  opacity: 0.55;
+  animation: pd-mode-breathe 2850ms ease-in-out infinite;
 }
-/* paused while the mode is Optimal, so the calm state costs nothing */
-.pd-power:not(.is-high) .pd-ember * {
-  animation-play-state: paused;
-}
-.pd-ember__halo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  border-radius: 50%;
-  will-change: opacity, transform;
-}
-.pd-ember__halo--near {
-  width: 84px;
-  height: 54px;
-  margin: -27px 0 0 -42px;
-  background: radial-gradient(closest-side, var(--pd-ember-glow), transparent);
-  animation: pd-ember-a 3800ms ease-in-out infinite;
-}
-.pd-ember__halo--wide {
-  width: 124px;
-  height: 76px;
-  margin: -38px 0 0 -62px;
-  background: radial-gradient(closest-side, var(--pd-ember-glow-soft), transparent);
-  animation: pd-ember-b 2300ms ease-in-out -700ms infinite;
-}
-.pd-power--lg .pd-ember__halo--near {
-  width: 120px;
-  height: 70px;
-  margin: -35px 0 0 -60px;
-}
-.pd-power--lg .pd-ember__halo--wide {
-  width: 168px;
-  height: 92px;
-  margin: -46px 0 0 -84px;
-}
-.pd-ember__spark {
-  position: absolute;
-  top: 2px;
-  width: 3px;
-  height: 3px;
-  margin-left: -1.5px;
-  border-radius: 50%;
-  background: var(--pd-ember-spark);
-  box-shadow: 0 0 4px var(--pd-ember-spark);
-  opacity: 0;
-  animation: pd-ember-rise-a 3300ms ease-out infinite;
-  will-change: opacity, transform;
-}
-.pd-ember__spark:nth-of-type(1) {
-  left: 9px;
-  animation-delay: -400ms;
-}
-.pd-ember__spark:nth-of-type(2) {
-  left: 17px;
-  animation-name: pd-ember-rise-b;
-  animation-duration: 2900ms;
-  animation-delay: -1700ms;
-}
-.pd-ember__spark:nth-of-type(3) {
-  left: 25px;
-  animation-duration: 3600ms;
-  animation-delay: -2600ms;
-}
-.pd-ember__spark:nth-of-type(4) {
-  left: 31px;
-  animation-name: pd-ember-rise-b;
-  animation-duration: 3100ms;
-  animation-delay: -1100ms;
-}
-/* a fifth spark only on the large switch */
-.pd-ember__spark:nth-of-type(5) {
-  display: none;
-  left: 32px;
-  animation-duration: 4000ms;
-  animation-delay: -3000ms;
-}
-.pd-power--lg .pd-ember__spark {
-  top: 6px;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  animation-name: pd-ember-rise-la;
-}
-.pd-power--lg .pd-ember__spark:nth-of-type(2),
-.pd-power--lg .pd-ember__spark:nth-of-type(4) {
-  animation-name: pd-ember-rise-lb;
-}
-.pd-power--lg .pd-ember__spark:nth-of-type(1) {
-  left: 14px;
-}
-.pd-power--lg .pd-ember__spark:nth-of-type(2) {
-  left: 26px;
-}
-.pd-power--lg .pd-ember__spark:nth-of-type(3) {
-  left: 38px;
-}
-.pd-power--lg .pd-ember__spark:nth-of-type(4) {
-  left: 50px;
-}
-.pd-power--lg .pd-ember__spark:nth-of-type(5) {
-  display: block;
-  left: 32px;
-}
-@keyframes pd-ember-a {
-  0% {
-    opacity: 0.8;
-    transform: scale(0.95);
-  }
-  9% {
-    opacity: 1;
-    transform: scale(1.07);
-  }
-  21% {
-    opacity: 0.74;
-    transform: scale(0.97);
-  }
-  34% {
-    opacity: 0.94;
-    transform: scale(1.05);
-  }
-  47% {
-    opacity: 0.84;
-    transform: scale(1);
-  }
-  58% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
-  73% {
-    opacity: 0.78;
-    transform: scale(0.98);
-  }
-  86% {
-    opacity: 0.95;
-    transform: scale(1.03);
-  }
+@keyframes pd-mode-breathe {
+  0%,
   100% {
-    opacity: 0.8;
-    transform: scale(0.95);
+    opacity: 0.4;
   }
-}
-@keyframes pd-ember-b {
-  0% {
-    opacity: 0.6;
-    transform: translateY(1px) scale(1);
-  }
-  18% {
-    opacity: 0.95;
-    transform: translateY(-1px) scale(1.08);
-  }
-  37% {
-    opacity: 0.55;
-    transform: translateY(0) scale(0.97);
-  }
-  61% {
-    opacity: 0.9;
-    transform: translateY(-1px) scale(1.05);
-  }
-  82% {
-    opacity: 0.65;
-    transform: translateY(1px) scale(1);
-  }
-  100% {
-    opacity: 0.6;
-    transform: translateY(1px) scale(1);
-  }
-}
-@keyframes pd-ember-core {
-  0% {
-    opacity: 0.5;
-  }
-  14% {
-    opacity: 0.9;
-  }
-  29% {
-    opacity: 0.45;
-  }
-  47% {
+  50% {
     opacity: 0.8;
   }
-  63% {
-    opacity: 0.55;
-  }
-  81% {
-    opacity: 0.95;
-  }
-  100% {
-    opacity: 0.5;
-  }
 }
-/* a spark: out from behind the track, a small sideways wobble, thinner and dimmer as it rises */
-@keyframes pd-ember-rise-a {
-  0% {
-    transform: translate(0, 3px) scale(1);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.95;
-  }
-  40% {
-    transform: translate(2px, -11px) scale(0.8);
-    opacity: 0.8;
-  }
-  100% {
-    transform: translate(-3px, -23px) scale(0.3);
-    opacity: 0;
-  }
-}
-@keyframes pd-ember-rise-b {
-  0% {
-    transform: translate(0, 3px) scale(1);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.95;
-  }
-  40% {
-    transform: translate(-2px, -10px) scale(0.8);
-    opacity: 0.8;
-  }
-  100% {
-    transform: translate(4px, -21px) scale(0.3);
-    opacity: 0;
-  }
-}
-@keyframes pd-ember-rise-la {
-  0% {
-    transform: translate(0, 3px) scale(1);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.95;
-  }
-  40% {
-    transform: translate(3px, -15px) scale(0.8);
-    opacity: 0.8;
-  }
-  100% {
-    transform: translate(-5px, -32px) scale(0.3);
-    opacity: 0;
-  }
-}
-@keyframes pd-ember-rise-lb {
-  0% {
-    transform: translate(0, 3px) scale(1);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.95;
-  }
-  40% {
-    transform: translate(-3px, -14px) scale(0.8);
-    opacity: 0.8;
-  }
-  100% {
-    transform: translate(6px, -29px) scale(0.3);
-    opacity: 0;
-  }
-}
-/* reduced motion: nothing moves, the glow stays as a still warm light */
 @media (prefers-reduced-motion: reduce) {
-  .pd-power .pd-ember *,
-  .pd-power.is-high .pd-ember *,
-  .pd-power.is-high .pd-power__core {
-    animation: none;
-  }
-  .pd-ember__halo--near {
-    opacity: 0.9;
-  }
-  .pd-ember__halo--wide {
-    opacity: 0.7;
-  }
-  .pd-ember__spark,
-  .pd-power--lg .pd-ember__spark:nth-of-type(5) {
-    display: none;
-  }
-  .pd-power .pd-ember,
-  .pd-power.is-high .pd-ember,
-  .pd-power__fill,
-  .pd-power__knob {
+  .pd-mode__opt {
     transition: none;
   }
+  .pd-mode__opt.is-on .pd-mode__glow {
+    animation: none;
+  }
 }
 
-/* the top bar: the link to the satellites and the switch in one capsule; the tooltip opens under it on hover or focus */
+/* the foot of the left panel: the link to the satellites and the switch in one row, shaped like the Settings row under it;
+   the tooltip opens above it on hover or focus, inside the panel */
 .pd-powercap {
   position: relative;
-  flex: none;
-  display: inline-flex;
-  margin-left: auto;
-}
-/* the capsule takes the free room on its left, so the search sits right after it */
-.pd-powercap + .pd-search {
-  margin-left: 0;
+  display: flex;
 }
 .pd-powercap__pill {
-  display: inline-flex;
+  flex: 1;
+  display: flex;
   align-items: center;
-  height: 32px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--pd-surface-2);
+  min-width: 0;
+  height: 36px;
+  padding-right: 4px;
+  border-radius: var(--pd-r-sm);
   box-shadow: inset 0 0 0 1px transparent;
   transition:
     background 0.2s ease-out,
     box-shadow 0.2s ease-out;
 }
-.pd-powercap.is-high .pd-powercap__pill {
-  background: var(--pd-ember-soft);
-  box-shadow: inset 0 0 0 1px var(--pd-ember-line);
+.pd-powercap__link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--pd-r-sm);
+  color: var(--pd-ink);
+  font: 600 13px var(--pd-font);
+  text-decoration: none;
+  white-space: nowrap;
 }
-.pd-powercap__pill .pd-topnav {
-  padding: 3px 12px;
-}
-.pd-powercap__sep {
-  flex: none;
-  width: 1px;
-  height: 14px;
-  margin: 0 4px;
-  background: var(--pd-line);
-}
-.pd-powercap.is-high .pd-powercap__sep {
-  background: var(--pd-ember-line);
+.pd-powercap__link:hover {
+  background: var(--pd-hover);
 }
 .pd-powertip {
   position: absolute;
-  top: calc(100% + 8px);
+  bottom: calc(100% + 8px);
+  left: 0;
   right: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 288px;
   padding: 12px;
   border-radius: var(--pd-r-md);
   background: var(--pd-night);
@@ -484,7 +149,7 @@
   box-shadow: var(--pd-shadow-float);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-4px);
+  transform: translateY(4px);
   transition:
     opacity 0.12s,
     transform 0.12s,
@@ -523,7 +188,7 @@
 }
 .pd-powertip__detail,
 .pd-powertip__press,
-.pd-powertip .pd-power__note {
+.pd-powertip .pd-mode__note {
   color: var(--pd-night-muted);
 }
 .pd-powertip__scope {
@@ -539,19 +204,19 @@
   flex: none;
   margin-top: 1px;
 }
-.pd-powertip .pd-power__error {
+.pd-powertip .pd-mode__error {
   color: var(--pd-hue-red-light);
 }
-.pd-power__note,
-.pd-power__error {
+.pd-mode__note,
+.pd-mode__error {
   display: block;
   font-size: 12px;
   line-height: 1.45;
 }
-.pd-power__note {
+.pd-mode__note {
   color: var(--pd-muted);
 }
-.pd-power__error {
+.pd-mode__error {
   color: var(--pd-danger);
 }
 @media (prefers-reduced-motion: reduce) {

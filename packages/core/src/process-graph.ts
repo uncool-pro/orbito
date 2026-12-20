@@ -34,14 +34,32 @@ export type GraphStep = {
   parallelGroup?: string;
   /** The Gate cell ends with `↺ <step number>`: when the gate fails, work goes back to that step (an earlier one, or this one). */
   loopTo?: string;
+  /**
+   * The optional Next column: where the process goes after this step, when it is not simply the next row. One target
+   * (`→ 10`), the end (`end`), or a choice between roads (`works first → 5; looks first → 8`): the first road is the
+   * default (what Orbito takes when it runs on its own, and the main row of the drawing); who chooses is the Gate.
+   */
+  next?: ProcessNext[];
 };
+
+/** One road out of a step: a step id, or `end` (the process ends there). `label` names the road of a choice. */
+export type ProcessNext = { to: string; label?: string };
 
 export type ProcessNode = { id: string; step: GraphStep; lane: string };
 /**
  * `gate` is the gate of the step the edge leaves: the check or approval that stands between the two steps.
  * `kind: 'loop'` marks a back edge (the gate failed, go back); an edge without `kind` goes forward.
  */
-export type ProcessEdge = { from: string; to: string; gate?: ProcessGate; kind?: 'loop' };
+export type ProcessEdge = {
+  from: string;
+  to: string;
+  gate?: ProcessGate;
+  kind?: 'loop';
+  /** The road's name, for an edge of the Next column ("looks first"). */
+  label?: string;
+  /** The edge is one road of a choice: its step has more than one way on. */
+  choice?: true;
+};
 export type ProcessLane = { id: string; label: string; steps: string[] };
 export type ProcessGraph = { nodes: ProcessNode[]; edges: ProcessEdge[]; lanes: ProcessLane[] };
 
@@ -104,6 +122,33 @@ const normaliseRole = (text: string) =>
     .toLowerCase()
     .replace(/[\s_]+/g, '-');
 
+/**
+ * The Next cell: empty or a dash = the next row; `end`; one target (`→ 10`, `10`); or roads separated by `;` or a
+ * line break, each `<name> → <step>` (`→` or `->`), the name optional when there is one road.
+ */
+export const nextOf = (raw: string): { next?: ProcessNext[]; error?: string } => {
+  const text = stripMarkdown(raw.replace(/<br\s*\/?>/gi, ';'));
+
+  if (isDash(text)) return {};
+  const next: ProcessNext[] = [];
+
+  for (const part of text
+    .split(';')
+    .map((p) => p.trim())
+    .filter(Boolean)) {
+    const m = /^(?:(.*?)\s*(?:→|->)\s*)?(end|\d+[a-z]?)$/i.exec(part);
+
+    if (!m) return { error: `"${part}" is not a road: write "<name> → <step>" or "end".` };
+    const label = m[1]?.trim();
+
+    next.push({ to: m[2]!.toLowerCase(), ...(label ? { label } : {}) });
+  }
+  if (next.length > 1 && next.some((n) => !n.label)) return { error: 'every road of a choice needs a name.' };
+  if (new Set(next.map((n) => n.to)).size < next.length) return { error: 'two roads lead to the same place.' };
+
+  return next.length ? { next } : {};
+};
+
 const skillsOf = (text: string) =>
   stripMarkdown(text)
     .split(/\s*,\s*|\s+and\s+/)
@@ -129,8 +174,8 @@ export const parseProcessSteps = (markdown: string): { steps: GraphStep[]; error
 
   const columns = splitRow(lines[header]!.trim()).map((c) => stripMarkdown(c).toLowerCase());
   const at = (name: string) => columns.indexOf(name);
-  const names = ['#', 'step', 'role', 'skill', 'output', 'gate'];
-  const [iN, iStep, iRole, iSkill, iOutput, iGate] = names.map(at) as number[];
+  const names = ['#', 'step', 'role', 'skill', 'output', 'gate', 'next'];
+  const [iN, iStep, iRole, iSkill, iOutput, iGate, iNext] = names.map(at) as number[];
 
   for (const [name, i] of [
     ['Role', iRole],
@@ -179,6 +224,10 @@ export const parseProcessSteps = (markdown: string): { steps: GraphStep[]; error
       gateCell = gateCell.slice(0, loop.index);
     }
     const gate = gateOf(gateCell);
+    const road = nextOf(cell(iNext!));
+
+    if (road.error) errors.push(`Step ${n}, Next: ${road.error}`);
+    if (road.next && m[2]) errors.push(`Step ${n} runs side by side with others: it cannot choose where to go.`);
 
     steps.push({
       id,
@@ -191,7 +240,33 @@ export const parseProcessSteps = (markdown: string): { steps: GraphStep[]; error
       ...(/\((?:only if|if|optional)\b|\boptional\b/i.test(title) ? { optional: true as const } : {}),
       ...(m[2] ? { parallelGroup: m[1]! } : {}),
       ...(loopTo ? { loopTo } : {}),
+      ...(road.next && !m[2] ? { next: road.next } : {}),
     });
+  }
+
+  // every road leads to a step of this process (or to its end), and every step can be reached from the first
+  const ids = new Set(steps.map((s) => s.id));
+
+  for (const s of steps) {
+    const bad = (s.next ?? []).filter((r) => r.to !== 'end' && !ids.has(r.to));
+
+    if (bad.length) {
+      errors.push(`Step ${s.n}, Next: ${bad.map((r) => r.to).join(', ')} is not a step of this process.`);
+      s.next = (s.next ?? []).filter((r) => !bad.includes(r));
+      if (!s.next.length) delete s.next;
+    }
+  }
+  if (steps.some((s) => s.next)) {
+    const graph = processGraph(steps);
+    const seen = new Set<string>();
+    const walk = (id: string) => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      for (const e of graph.edges) if (e.from === id) walk(e.to);
+    };
+
+    if (steps[0]) walk(steps[0].id);
+    for (const s of steps) if (!seen.has(s.id)) errors.push(`Step ${s.n} cannot be reached: no road leads to it.`);
   }
 
   // a loop goes back: its target is a step that comes earlier in the table, or the step itself
@@ -228,7 +303,9 @@ const label = (role: string) => (role ? role.charAt(0).toUpperCase() + role.slic
 /**
  * Nodes, edges and swimlanes of a process.
  * - Edges follow the table order. Steps of one parallel group (3a, 3b) all start from the step before the group and
- *   all lead to the step after it: a fan-out and a join.
+ *   all lead to the step after it: a fan-out and a join. A step with a Next cell leads where it says instead: one road,
+ *   or a choice (each road an edge with its `label`, marked `choice`); a road back to an earlier step is a loop; `end`
+ *   adds no edge.
  * - A gate is a property of the edge that leaves its step, not a node: in a lane diagram the line between two steps
  *   gets a marker (a person's approval, a check), and a gate adds no box that would break the lanes. A step with a gate
  *   and no next step (the last one) keeps the gate on its node (`step.gate`) only.
@@ -247,11 +324,32 @@ export const processGraph = (steps: GraphStep[]): ProcessGraph => {
     if (step.parallelGroup && prev?.[0]?.parallelGroup === step.parallelGroup) prev.push(step);
     else columns.push([step]);
   }
-  for (let c = 0; c + 1 < columns.length; c++) {
+  const order = steps.map((s) => s.id);
+
+  for (let c = 0; c < columns.length; c++) {
     for (const from of columns[c]!) {
-      for (const to of columns[c + 1]!) {
-        edges.push({ from: from.id, to: to.id, ...(from.gate ? { gate: from.gate } : {}) });
+      const gate = from.gate ? { gate: from.gate } : {};
+
+      // the Next column decides; without it the step leads to the next column of the table
+      if (from.next) {
+        const choice = from.next.length > 1;
+
+        for (const road of from.next) {
+          if (road.to === 'end' || !order.includes(road.to)) continue;
+          const back = order.indexOf(road.to) <= order.indexOf(from.id);
+
+          edges.push({
+            from: from.id,
+            to: road.to,
+            ...gate,
+            ...(back ? { kind: 'loop' as const } : {}),
+            ...(road.label ? { label: road.label } : {}),
+            ...(choice ? { choice: true as const } : {}),
+          });
+        }
+        continue;
       }
+      for (const to of columns[c + 1] ?? []) edges.push({ from: from.id, to: to.id, ...gate });
     }
   }
 
@@ -279,7 +377,8 @@ export const processGraph = (steps: GraphStep[]): ProcessGraph => {
 
 export type StepStatus = 'todo' | 'current' | 'done' | 'skipped';
 export const STEP_STATUSES: StepStatus[] = ['todo', 'current', 'done', 'skipped'];
-export type StepProgress = { status: StepStatus; note?: string };
+/** `took`: the road a choice took (a step id or `end`), from `- 4: done → 8`. */
+export type StepProgress = { status: StepStatus; note?: string; took?: string };
 export type ProcessProgress = {
   /** False when `.orbito/process.md` has no progress section: nothing is known, every step is `todo`. */
   tracked: boolean;
@@ -288,6 +387,8 @@ export type ProcessProgress = {
   steps: Record<string, StepProgress>;
   /** The step marked `current`, if exactly one is. */
   current?: string;
+  /** The work left the process on purpose (`Off the process: <why>`): the person took another way. */
+  off?: string;
   errors: string[];
 };
 
@@ -299,11 +400,14 @@ export type ProcessProgress = {
  *     - 1: done — approved by Anna, 2026-12-01
  *     - 2: done
  *     - 3: current
+ *     - 4: done → 8 — the person chose to start from the look
  *     - 5: skipped — no accessibility audit this round
+ *     Off the process: the person asked for a pitch deck first
  *
  * The `Process: process-<name>` line says which process the steps belong to (`progressBelongsTo`).
  * One line per step: `- <number as in the table>: <todo|current|done|skipped>`, then an optional note after a dash
- * (`—`, `–`, `-`) or a colon. Steps not listed are `todo`. The phase table of the template (phases 0–5) is not
+ * (`—`, `–`, `-`) or a colon; after a choice, `→ <step>` says which road was taken. `Off the process: <why>` says the work
+ * left the process on purpose. Steps not listed are `todo`. The phase table of the template (phases 0–5) is not
  * read: it counts phases, not the steps of a process, so any mapping would be a guess.
  */
 export const processProgress = (graph: ProcessGraph, processMd: string): ProcessProgress => {
@@ -312,6 +416,7 @@ export const processProgress = (graph: ProcessGraph, processMd: string): Process
 
   for (const node of graph.nodes) steps[node.id] = { status: 'todo' };
   let which: string | undefined;
+  let off: string | undefined;
   const lines = processMd.split(/\r?\n/);
   const start = lines.findIndex((l) => /^##\s+process progress\s*$/i.test(l.trim()));
 
@@ -330,7 +435,16 @@ export const processProgress = (graph: ProcessGraph, processMd: string): Process
       else which = name;
       continue;
     }
-    const m = /^[-*]\s+(?:step\s+)?(\d+[a-z]?)\s*:\s*([a-z]+)\b\s*(?:[—–:-]\s*(.*))?$/i.exec(line);
+    const leftOff = /^off(?:\s+the)?\s+process\s*:\s*(.+)$/i.exec(line);
+
+    if (leftOff) {
+      off = leftOff[1]!.trim();
+      continue;
+    }
+    const m =
+      /^[-*]\s+(?:step\s+)?(\d+[a-z]?)\s*:\s*([a-z]+)\b(?:\s*(?:→|->)\s*(\d+[a-z]?|end)\b)?\s*(?:[—–:-]\s*(.*))?$/i.exec(
+        line,
+      );
 
     if (!m) {
       if (/^[-*]\s/.test(line)) errors.push(`Not a progress line: "${line.slice(0, 60)}".`);
@@ -341,7 +455,16 @@ export const processProgress = (graph: ProcessGraph, processMd: string): Process
 
     if (!steps[id]) errors.push(`Step ${id} is not in this process.`);
     else if (!STEP_STATUSES.includes(status)) errors.push(`Step ${id}: "${m[2]}" is not a status.`);
-    else steps[id] = { status, ...(m[3]?.trim() ? { note: m[3].trim() } : {}) };
+    else {
+      const took = m[3]?.toLowerCase();
+
+      if (took && took !== 'end' && !steps[took]) errors.push(`Step ${id}: → ${took} is not a step of this process.`);
+      steps[id] = {
+        status,
+        ...(took && (took === 'end' || steps[took]) ? { took } : {}),
+        ...(m[4]?.trim() ? { note: m[4].trim() } : {}),
+      };
+    }
   }
 
   const current = Object.entries(steps).filter(([, p]) => p.status === 'current');
@@ -353,6 +476,7 @@ export const processProgress = (graph: ProcessGraph, processMd: string): Process
     ...(which ? { process: which } : {}),
     steps,
     ...(current.length === 1 ? { current: current[0]![0] } : {}),
+    ...(off ? { off } : {}),
     errors,
   };
 };

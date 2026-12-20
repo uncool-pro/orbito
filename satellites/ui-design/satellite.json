@@ -2,6 +2,6 @@
   "schema": 1,
   "id": "ui-design",
   "title": "UI Design",
-  "description": "The UI designer: the visual direction, the design system (tokens and components) and hi-fi screens.",
+  "description": "The UI designer: the look, chosen from references with you, a design system and hi-fi screens built on it.",
   "always": true
 }

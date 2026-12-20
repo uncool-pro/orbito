@@ -16,6 +16,8 @@ export const MANIFEST = '.orbito/managed.json';
 /** What Orbito installed only for this person (from 0.9.80). */
 export const LOCAL_MANIFEST = '.orbito/managed.local.json';
 export const PROFILES = '.orbito/models.json';
+/** What the profiles' tiers are in each agent tool (Codex, Gemini CLI, Cursor…), copied from the orbit like the profiles. */
+export const AGENT_TOOLS = '.orbito/model-tools.json';
 /** What one satellite put into the project, for the skills map. */
 export type InstalledSatellite = {
   title: string;

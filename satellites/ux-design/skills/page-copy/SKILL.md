@@ -40,4 +40,4 @@ Before handing the copy over, and again on the built page:
 - **Language**: correct spelling, grammar and typography of the page's language (quotes, dashes, non-breaking spaces where the language needs them).
 
 ## With the target group
-After the page is built, the synthetic users (`synthetic-usability`) do the five-second test and read the whole page. Their signals come back to the UX designer: fix the copy, defend it with a reason, or ask the person. Personas are signals, not proof: real readers from the audience are better whenever the person can ask a few of them.
+After the page is built, suggest the person shows it to a few real readers from the audience: the five-second test, then the whole page (`process-landing-page`, "Checking the page"). What they say comes back to the UX designer: fix the copy, defend it with a reason, or ask the person.

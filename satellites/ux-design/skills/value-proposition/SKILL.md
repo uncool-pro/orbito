@@ -1,6 +1,6 @@
 ---
 name: value-proposition
-description: The analysis of the business behind a product or page in Orbito — the audience and its own words, problems, an inventory of values pushed to their consequence, the difference against alternatives and competitors, real proof, objections, how much the visitor already knows, the value proposition and personas of the target group. Produces the artifacts page copy is written from and synthetic users are built from. Use before page copy is written, before a landing page or product page, when the offer or audience is unclear, or when someone asks for a value proposition, personas or competition.
+description: The analysis of the business behind a product or page in Orbito — the audience and its own words, problems, an inventory of values pushed to their consequence, the difference against alternatives and competitors, real proof, objections, how much the visitor already knows, the value proposition and personas of the target group. Produces the artifacts page copy is written from. Use before page copy is written, before a landing page or product page, when the offer or audience is unclear, or when someone asks for a value proposition, personas or competition.
 orbito-kind: competence
 ---
 
@@ -8,7 +8,7 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 
 # Value proposition
 
-**Role:** UX designer. **Comes before:** page copy (`page-copy`) and synthetic users (personas). **Output:** `content/research.md` (the audience's words with sources, the inventory of values, the difference, proof, objections), `content/value-proposition.md` (the proposition, the awareness level and why), `.orbito/personas.md` (the target group).
+**Role:** UX designer. **Comes before:** page copy (`page-copy`). **Output:** `content/research.md` (the audience's words with sources, the inventory of values, the difference, proof, objections), `content/value-proposition.md` (the proposition, the awareness level and why), `.orbito/personas.md` (the target group).
 
 The business thinking comes first: what the offer really gives, to whom, against which alternatives, and how the audience talks about it. The words of the page are written from these artifacts (`page-copy`); nobody writes copy from adjectives.
 
@@ -24,7 +24,7 @@ The business thinking comes first: what the offer really gives, to whom, against
 9. **Tone of voice.** Ask for the brand's voice (examples of texts the person likes and dislikes). Without one, write plainly: short sentences, concrete words, no hype.
 
 ## Personas of the target group
-From the research, describe 5–8 people from the target group who differ in what matters for this product (experience with similar products, how often they would use it, what they want to achieve, what they are afraid of, where they meet the product). Save them in `.orbito/personas.md`; the synthetic users and the UX designer use them, and they are refined when the team learns about real users.
+From the research, describe 5–8 people from the target group who differ in what matters for this product (experience with similar products, how often they would use it, what they want to achieve, what they are afraid of, where they meet the product). Save them in `.orbito/personas.md`; the UX designer writes the copy and the flows for them, and they are refined when the team learns about real users.
 
 ## How much the visitor knows (awareness)
 Decide it from the traffic source (`process-landing-page` brief), because it sets where the page starts:

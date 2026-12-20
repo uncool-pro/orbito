@@ -1,6 +1,6 @@
 /**
  * A person's own launch of a satellite: switching it on or off for themselves, never for the team. The dev server writes
- * it to `.orbito/local/satellites.json` (`POST /__orbito/satellites`); the project module then reloads by itself, so the
+ *  it to `.orbito/local/satellites.json` (`POST /__orbito/satellites`); the dev server then pushes the new list to the board in place (`satellitesLive.ts`), so the
  * answer carries no state. The one place that knows the address and the shape.
  */
 export type LaunchResult = { ok: true } | { ok: false; error: string };

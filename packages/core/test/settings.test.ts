@@ -95,6 +95,27 @@ describe("one person's settings", () => {
   });
 });
 
+describe("the hints switch in a person's settings", () => {
+  it('is read only as true or false, and a missing field is no field', () => {
+    expect(parsePersonSettings({ prototypeHints: false })).toEqual({ prototypeHints: false });
+    expect(parsePersonSettings({ prototypeHints: true })).toEqual({ prototypeHints: true });
+    expect(parsePersonSettings({ prototypeHints: 'no' })).toEqual({});
+    expect(parsePersonSettings({})).toEqual({});
+  });
+
+  it('is set alone, taken away with null, and refused when it is not true or false', () => {
+    const off = changePersonSettings({ name: 'Ola', theme: 'dark' }, { prototypeHints: false });
+
+    expect(off).toEqual({ raw: { name: 'Ola', theme: 'dark', prototypeHints: false } });
+    expect(changePersonSettings((off as { raw: object }).raw, { prototypeHints: null })).toEqual({
+      raw: { name: 'Ola', theme: 'dark' },
+    });
+    expect(changePersonSettings({}, { prototypeHints: 'off' })).toEqual({
+      error: 'prototypeHints must be true or false',
+    });
+  });
+});
+
 describe('where the settings live', () => {
   it('the team in the repository, the person on this computer', () => {
     expect(TEAM_SETTINGS_PATH).toBe('.orbito/settings.json');

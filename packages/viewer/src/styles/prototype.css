@@ -177,10 +177,13 @@
   pointer-events: auto;
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
 }
-.pd-commentstoggle {
+.pd-commentstoggle,
+.pd-notetoggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -194,7 +197,8 @@
   cursor: pointer;
   box-shadow: var(--pd-shadow-card);
 }
-.pd-commentstoggle[aria-pressed="true"] {
+.pd-commentstoggle[aria-pressed="true"],
+.pd-notetoggle[aria-pressed="true"] {
   background: var(--pd-accent-soft);
   color: var(--pd-accent);
   border-color: var(--pd-accent);
@@ -202,6 +206,67 @@
 .pd-commentstoggle .pd-count {
   background: var(--pd-accent-soft);
   color: var(--pd-accent);
+}
+/* the rapid mode: the note next to a screen, why it is so, beside the screen and never over what it draws */
+.pd-notetoggle {
+  pointer-events: auto;
+}
+/* the open note takes its own room on the right: the screen moves aside (Fit measures the narrower page), never under it */
+.pd-screen-page.has-note {
+  margin-right: 364px;
+}
+.pd-note {
+  position: fixed;
+  z-index: 7;
+  top: 112px;
+  right: 24px;
+  width: 340px;
+  max-height: calc(100vh - 200px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--pd-r-md);
+  border: 1px solid var(--pd-panel-line);
+  background: var(--pd-panel);
+  box-shadow: var(--pd-shadow-float);
+  color: var(--pd-ink);
+}
+.pd-note > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 14px;
+  border-bottom: 1px solid var(--pd-panel-line);
+  font: 600 13px var(--pd-font);
+  color: var(--pd-accent);
+}
+.pd-note > header b {
+  flex: 1;
+  color: var(--pd-ink);
+}
+.pd-note__body {
+  overflow: auto;
+  padding: 4px 16px 14px;
+  font: 13px / 1.5 var(--pd-font);
+}
+.pd-note__body h3 {
+  margin: 12px 0 4px;
+  font: 600 11px var(--pd-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pd-muted);
+}
+.pd-note__body p {
+  margin: 0 0 6px;
+}
+.pd-note__body ul {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+.pd-note__body li {
+  margin-bottom: 4px;
+}
+.pd-note__none {
+  color: var(--pd-muted);
 }
 /* Space held: a plate over the stage lets a drag move the screen; the screen under it gets nothing */
 .pd-pan {
@@ -264,4 +329,43 @@
   align-items: center;
   gap: 8px;
   text-decoration: none;
+}
+/* the hints: a click that leads nowhere lights every link of the screen, in a layer over it (nothing inside the screen is touched) */
+.pd-hints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+.pd-hints__show {
+  position: absolute;
+  inset: 0;
+  animation: pd-hints 900ms ease-out both;
+}
+.pd-hints__box {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--pd-hint-fill);
+  border: 1px solid var(--pd-hint-line);
+}
+/* fast in, a short hold, then out in one go */
+@keyframes pd-hints {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-hints__show {
+    animation: none;
+  }
 }

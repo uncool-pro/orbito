@@ -5,13 +5,12 @@ import type { Page, Screen } from '@uncool-pro/orbito-core';
 
 import { OrbitoWordmark } from '../Logo';
 import { modKeyName } from '../../dom';
-import { ModelCapsule } from '../ModelPower';
+import { ExportButton } from '../ExportButton';
 import { useT } from '../../i18n';
-import { canEditSettings } from '../../settings';
 import { useViewer } from '../context';
 import { canvasHash, canvasOf, dsHash, go, openScreen, parseRoute, SETTINGS_HASH } from '../routes';
 import type { Mode } from '../routes';
-import { useShell } from './state';
+import { useSeat, useShell } from './state';
 import { isPage, pageOfScreen } from './common';
 import { Icon } from '../icons';
 
@@ -26,8 +25,9 @@ export const TopBar = ({
   flowKey?: string;
   dsSection?: string;
 }) => {
-  const { project, problems, ds, team } = useViewer();
+  const { project, problems, ds } = useViewer();
   const { togglePanel } = useShell();
+  const seat = useSeat();
   const t = useT();
   const flow = page?.flows.find((f) => f.key === flowKey);
   const issues = problems.length + ds.report.counts.error + ds.report.counts.warning;
@@ -79,13 +79,13 @@ export const TopBar = ({
           )
         )}
       </nav>
-      {/* the satellites screen is a screen of its own: the link opens it, and it has its own way back; the switch next to it is the model mode, kept on this computer */}
-      <ModelCapsule showSwitch={!!team || canEditSettings()} />
+      {/* the prototype as a zip, in the view the board shows; only with the dev server, which builds it */}
+      <ExportButton />
       <Search mode={mode} />
       <a className={`pd-health-pill${issues ? ' is-warn' : ''}`} href={dsHash('health')} title={t.health}>
         {issues ? `${issues} ${t.issuesShort}` : `✓ ${t.health}`}
       </a>
-      {!isPage(mode, dsSection) && (
+      {!isPage(mode, dsSection) && seat.inspector !== 'none' && (
         <button
           type="button"
           className="pd-iconbtn"

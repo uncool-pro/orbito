@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "product-design",
   "title": "Product Design",
-  "description": "UX Design and UI Design as one satellite with two moons. Always on: every interface needs both, even when one person plays both roles. Requirements stay in your team's tracker.",
+  "description": "Product design end to end: from what the product needs, through paths and lo-fi screens, to the look and a design system, with an audit at every stage. Always on: every satellite builds on it.",
   "always": true,
   "members": ["ux-design", "ui-design"]
 }

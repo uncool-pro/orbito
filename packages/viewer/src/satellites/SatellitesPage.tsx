@@ -19,7 +19,7 @@ import {
 import { useCopy } from '../app/useCopy';
 import { useT } from '../i18n';
 import { SkillsMap } from '../skills/SkillsMap';
-import { countsLine, graphicSatellites, listRows, orbitOf, orbitStats, profileOf } from './model';
+import { graphicSatellites, listRows, orbitOf, orbitStats, profileOf } from './model';
 import { OrbitGraphic } from './OrbitGraphic';
 import { Disc, OnItsWay, OriginBadges } from './parts';
 import { SatelliteProfile } from './SatelliteProfile';
@@ -28,7 +28,6 @@ import { SatelliteSwitch, useLaunch } from './SatelliteSwitch';
 const Row = ({ s }: { s: SatelliteView }) => {
   const t = useT();
   const launch = useLaunch(s);
-  const counts = countsLine(s.counts, { roles: t.rolesN, skills: t.skillsN, processes: t.processesN });
 
   return (
     <li
@@ -44,7 +43,6 @@ const Row = ({ s }: { s: SatelliteView }) => {
               <OriginBadges s={s} />
             </span>
             <span className="pd-sat__text">{s.description}</span>
-            <span className="pd-sat__counts">{counts}</span>
           </span>
           <Icon name="chevron-right" size={16} className="pd-sat__chev" />
         </a>
@@ -68,7 +66,6 @@ const Row = ({ s }: { s: SatelliteView }) => {
 const OrbitLine = ({ s }: { s: SatelliteView }) => {
   const t = useT();
   const launch = useLaunch(s);
-  const counts = countsLine(s.counts, { roles: t.rolesN, skills: t.skillsN, processes: t.processesN });
 
   return (
     <div className="pd-sat pd-sat--orbit is-locked is-on" data-satellite={s.id}>
@@ -83,7 +80,6 @@ const OrbitLine = ({ s }: { s: SatelliteView }) => {
               <span className="pd-sat__sub">{t.orbitLine}</span>
             </span>
             <span className="pd-sat__text">{s.description}</span>
-            <span className="pd-sat__counts">{counts}</span>
           </span>
           <Icon name="chevron-right" size={16} className="pd-sat__chev" />
         </a>
@@ -223,20 +219,12 @@ export const SatellitesPage = ({ id }: { id?: string }) => {
       <section className="pd-sats__orbit" aria-label={t.orbitTitle}>
         <BackToBoard title={project.config.title} />
         <h2 className="pd-sats__eyebrow">{t.orbitTitle}</h2>
+        {/* what a satellite does for you is on its card; how many roles and skills it brings is under the hood of its profile */}
         <dl className="pd-stats">
-          {(
-            [
-              [stats.satellites, t.statSatellites],
-              [stats.roles, t.statRoles],
-              [stats.skills, t.statSkills],
-              [stats.processes, t.statProcesses],
-            ] as const
-          ).map(([n, label]) => (
-            <div key={label}>
-              <dt>{n}</dt>
-              <dd>{label}</dd>
-            </div>
-          ))}
+          <div>
+            <dt>{stats.satellites}</dt>
+            <dd>{t.statSatellites}</dd>
+          </div>
         </dl>
         <div className="pd-sats__graphic">
           <OrbitGraphic
@@ -244,7 +232,6 @@ export const SatellitesPage = ({ id }: { id?: string }) => {
             highlight={profile?.satellite.id}
           />
         </div>
-        <p className="pd-sats__note">{t.orbitNote}</p>
       </section>
 
       <section className="pd-sats__side" key={id ?? 'list'}>

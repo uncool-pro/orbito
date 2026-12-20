@@ -14,6 +14,7 @@ const EXPORTS = [
   'goBack',
   'goTo',
   'registerParents',
+  'registerRoutes',
   'screenHash',
   'useFrame',
   'useLinkProps',

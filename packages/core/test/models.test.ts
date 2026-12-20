@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { modeInUse, modelFor, resolveMode, skillModels } from '../src';
-import type { ModelProfiles } from '../src';
+import { agentToolIn, choiceIn, modeInUse, modelFor, resolveMode, skillModels } from '../src';
+import type { AgentTools, ModelProfiles } from '../src';
 
 const profiles: ModelProfiles = {
   optimal: {
@@ -71,10 +71,13 @@ describe('the profiles Orbito ships (satellites/orbit/models.json)', () => {
   const atLeast = (c: { model: string; effort?: string }, model: string, effort: string) =>
     (c.model === 'opus' || c.model === model) && EFFORT.indexOf(c.effort ?? 'medium') >= EFFORT.indexOf(effort);
 
-  it('never go below Sonnet with high effort', () => {
+  it('never go below Sonnet with high effort, except the project manager, who only keeps the record', () => {
     Object.values(shipped).forEach((profile) =>
-      Object.values(profile).forEach((c) => expect(c.model === 'opus' || atLeast(c, 'sonnet', 'high')).toBe(true)),
+      Object.entries(profile)
+        .filter(([role]) => role !== 'project-manager')
+        .forEach(([, c]) => expect(c.model === 'opus' || atLeast(c, 'sonnet', 'high')).toBe(true)),
     );
+    expect(shipped.optimal['project-manager']).toEqual({ model: 'sonnet', effort: 'medium' });
   });
 
   it('run the strategic work on Opus with high effort, very high in the high mode', () => {
@@ -82,5 +85,46 @@ describe('the profiles Orbito ships (satellites/orbit/models.json)', () => {
       expect(shipped.optimal[role]).toMatchObject({ model: 'opus', effort: 'high' });
       expect(shipped.high[role]).toMatchObject({ model: 'opus', effort: 'xhigh' });
     });
+  });
+});
+
+describe('the models in another agent tool', () => {
+  const shipped = JSON.parse(
+    readFileSync(new URL('../../../satellites/orbit/model-tools.json', import.meta.url), 'utf8'),
+  ) as AgentTools;
+  const profilesShipped = JSON.parse(
+    readFileSync(new URL('../../../satellites/orbit/models.json', import.meta.url), 'utf8'),
+  ) as ModelProfiles;
+
+  it('knows the tool it is named, else the one whose variable is set, else none', () => {
+    expect(agentToolIn(shipped, {}, 'codex')).toBe('codex');
+    expect(agentToolIn(shipped, { ORBITO_AGENT: 'gemini' })).toBe('gemini');
+    expect(agentToolIn(shipped, { CLAUDECODE: '1' })).toBe('claude-code');
+    expect(agentToolIn(shipped, { CURSOR_AGENT: '1' })).toBe('cursor');
+    expect(agentToolIn(shipped, {})).toBeUndefined();
+    // a name it does not know is not guessed
+    expect(agentToolIn(shipped, {}, 'copilot')).toBeUndefined();
+  });
+
+  it('turns a tier into the tool model and keeps the effort only where it can be set', () => {
+    const tools = shipped.tools;
+
+    expect(choiceIn({ model: 'opus', effort: 'high' }, tools['claude-code'])).toEqual({
+      model: 'opus',
+      effort: 'high',
+    });
+    expect(choiceIn({ model: 'opus', effort: 'high' }, tools.codex)).toEqual({
+      model: tools.codex!.models.opus,
+      effort: 'high',
+    });
+    expect(choiceIn({ model: 'sonnet', effort: 'high' }, tools.gemini)).toEqual({ model: tools.gemini!.models.sonnet });
+    expect(choiceIn({ model: 'opus', effort: 'high' }, undefined)).toEqual({ model: 'opus', effort: 'high' });
+  });
+
+  it('has a model for every tier the shipped profiles use, in every tool', () => {
+    const tiers = new Set(Object.values(profilesShipped).flatMap((p) => Object.values(p).map((c) => c.model)));
+
+    for (const [id, tool] of Object.entries(shipped.tools))
+      for (const tier of tiers) expect(tool.models[tier], `${id}: ${tier}`).toBeTruthy();
   });
 });

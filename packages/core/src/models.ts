@@ -2,8 +2,8 @@
  * How the team's agents use models — a personal choice of each person, never a change to shared files.
  *
  * - Two profiles ship with Orbito in `agents/models.json` (copied to a project's `.orbito/models.json`):
- *   `optimal` — Opus medium for the work, Opus high for strategic decisions, Sonnet high (the floor) only for synthetic
- *   personas, run many at once, and for routine requested changes (the agent files carry the role's values);
+ *   `optimal` — Opus medium for the work, Opus high for strategic decisions, Sonnet high (the floor) only for routine
+ *   requested changes (the agent files carry the role's values);
  *   `high` — Opus everywhere, one effort step up, very high (`xhigh`) for strategic decisions.
  * - The mode in use is resolved per person, highest first: the `ORBITO_MODELS` environment variable →
  *   `.orbito/local/models.json` (personal, git-ignored) → `.orbito/settings.json` (the team's default, committed) → `optimal`.
@@ -72,3 +72,43 @@ export const skillModels = (
       .filter(([key]) => key.startsWith(`${role}/`))
       .map(([key, choice]) => [key.slice(role.length + 1), choice]),
   );
+
+/**
+ * The agent tools Orbito knows the models of (`satellites/orbit/model-tools.json`). The profiles name Anthropic's tiers
+ * (`opus` the strongest, `sonnet` the lighter one); a tool's entry says what each tier is there, whether effort can be
+ * set per agent, and how the lead passes them. Model ids change often: the table carries the date it was checked.
+ */
+export type AgentTool = {
+  name: string;
+  /** An environment variable the tool sets for the commands it runs; absent when the tool sets none we can rely on. */
+  detect?: string;
+  /** Tier → the tool's model id; `inherit` means the agent runs on the model the person picked in the tool. */
+  models: Record<string, string>;
+  /** Whether the effort can be set per agent. */
+  effort: boolean;
+  /** How the lead gives an agent its model there, in one line. */
+  how: string;
+};
+export type AgentTools = { checked?: string; tools: Record<string, AgentTool> };
+
+/** The tool this command runs in: the one named (`--agent`, `ORBITO_AGENT`), else the first whose variable is set. */
+export const agentToolIn = (
+  tools: AgentTools | undefined,
+  env: Record<string, string | undefined>,
+  named?: string,
+): string | undefined => {
+  const all = tools?.tools ?? {};
+  const asked = named ?? env.ORBITO_AGENT;
+
+  if (asked) return asked in all ? asked : undefined;
+
+  return Object.entries(all).find(([, t]) => t.detect && env[t.detect])?.[0];
+};
+
+/** A role's choice as one tool runs it: the tier turned into its model id, the effort kept only where it can be set. */
+export const choiceIn = (choice: ModelChoice, tool: AgentTool | undefined): ModelChoice => {
+  if (!tool) return choice;
+  const model = tool.models[choice.model] ?? choice.model;
+
+  return tool.effort && choice.effort ? { model, effort: choice.effort } : { model };
+};

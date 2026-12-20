@@ -77,7 +77,7 @@ test.describe('board', () => {
 
   test('dev mode measures a screen on the board and shows its code on the right', async ({ page }) => {
     await openBoard(page);
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     const { x, y } = await centre(page, 'plant-list');
 
     await page.mouse.move(x, y);
@@ -90,7 +90,7 @@ test.describe('board', () => {
     page,
   }) => {
     await openBoard(page);
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     const card = cardOf(page, 'plant-list');
     const { x, y } = await centre(page, 'plant-list');
     const inspect = page.locator('.pd-inspector').getByRole('region', { name: 'Inspect' });
@@ -144,7 +144,7 @@ test.describe('board', () => {
     page,
   }) => {
     await openBoard(page);
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     const card = cardOf(page, 'plant-list');
     const scroller = card.locator('[data-pd-scroll]').first();
     const inspect = page.locator('.pd-inspector').getByRole('region', { name: 'Inspect' });
@@ -493,6 +493,29 @@ test.describe('settings, stages and signed comments', () => {
     await expect.poll(() => existsSync(folder)).toBe(false);
   });
 
+  test('a long comment grows the field, never scrolls sideways, and the send button stays beside the text', async ({
+    page,
+  }) => {
+    await approved(page);
+    await page.goto('/#/s/watered');
+    await page.locator('.pd-commentstoggle').click();
+    const bubble = page.getByRole('dialog', { name: /^Comments on/ });
+    const field = bubble.getByPlaceholder('What should change on this screen?');
+    const send = bubble.locator('.pd-bubble__send');
+    const empty = (await field.boundingBox())!.height;
+
+    await field.fill(`${'A long comment that has to wrap onto more lines. '.repeat(4)}${'x'.repeat(120)}`);
+    const box = (await field.boundingBox())!;
+    const button = (await send.boundingBox())!;
+
+    expect(box.height).toBeGreaterThan(empty);
+    expect(
+      await field.evaluate((e) => e.scrollWidth <= e.clientWidth && getComputedStyle(e).overflowX === 'hidden'),
+    ).toBe(true);
+    // the button is next to the text, not over it: a scrollbar of the text can never end up under it
+    expect(button.x).toBeGreaterThanOrEqual(box.x + box.width);
+  });
+
   test('a comment box without a name offers to set it, and keeps it in your settings', async ({ page }) => {
     await approved(page);
     await page.goto('/#/s/watered');
@@ -541,7 +564,7 @@ test.describe('settings, stages and signed comments', () => {
     await cardOf(page, 'plant-list').click();
     await expect(page.locator('.pd-inspector')).toContainText('UX');
     // Dev shows the same pills to read: what is ready, with no dropdown and no chevron, on the board and in the panel
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     await expect(page.getByLabel('Stage', { exact: true })).toHaveCount(0);
     await expect(page.getByLabel('Status', { exact: true })).toHaveCount(0);
     await expect(page.locator('.pd-field__head .pd-handover.pd-status--read').first()).toContainText('UX');
@@ -591,7 +614,7 @@ test.describe('screen details', () => {
     await expect(panel.locator('.pd-insp__head')).toContainText('Detail');
     await expect(panel.getByRole('heading', { name: /Leads to|Comes from|Requirements|Built with/ })).toHaveCount(0);
     await expect(page.locator('.pd-req, .pd-pathmark')).toHaveCount(0);
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     await expect(page.getByRole('heading', { name: 'Built with' })).toBeVisible();
     await expect(page.locator('.pd-insp__chips a.pd-mini-chip').first()).toHaveAttribute('href', /#\/ds\//);
   });
@@ -612,7 +635,7 @@ test.describe('prototype sizes and dev mode', () => {
     await page.goto('/#/s/plant-list');
     const button = page.getByRole('button', { name: /^Mode/ });
 
-    await expect(button).toContainText('Product');
+    await expect(button).toContainText('Product Design');
     await expect(page.locator('.pd-devpath')).toHaveCount(0);
     await button.click();
     const menu = page.getByRole('menu', { name: 'Mode' });
@@ -624,17 +647,17 @@ test.describe('prototype sizes and dev mode', () => {
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('menuitemradio', { name: /^Dev/ })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(button).toContainText('Dev');
+    await expect(button).toContainText('Dev Handoff');
     await expect(page.locator('.pd-devpath')).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('button', { name: /^Mode/ })).toContainText('Dev');
-    await chooseMode(page, 'Product');
+    await expect(page.getByRole('button', { name: /^Mode/ })).toContainText('Dev Handoff');
+    await chooseMode(page, 'Product Design');
     await expect(page.locator('.pd-devpath')).toHaveCount(0);
   });
 
   test('dev mode shows the path, the code and measures without leaving the screen', async ({ page }) => {
     await page.goto('/#/s/plant-list');
-    await chooseMode(page, 'Dev');
+    await chooseMode(page, 'Dev Handoff');
     await expect(page.locator('.pd-devpath code')).toHaveText('screens/plants/plant-list.screen.tsx');
     await expect(page.locator('.pd-code__text')).toContainText('defineScreen');
     const item = page.locator('.pd-stage__frame [data-pd-to]').first();
@@ -781,7 +804,7 @@ test.describe('pages of their own', () => {
 
   test('Esc leaves the satellites page', async ({ page }) => {
     await openBoard(page);
-    await page.locator('.pd-topnav').click();
+    await page.locator('.pd-powercap__link').click();
     await expect(page).toHaveURL(/#\/satellites$/);
     // the address changes before the page has drawn and started listening for Esc
     await expect(page.locator('.pd-sats')).toBeVisible();
@@ -793,7 +816,7 @@ test.describe('pages of their own', () => {
     page,
   }) => {
     await openBoard(page);
-    await page.locator('.pd-topnav').click();
+    await page.locator('.pd-powercap__link').click();
     await expect(page.locator('.pd-sats')).toBeVisible();
     // not a panel of the board: no top bar, no drawers, no island
     await expect(page.locator('.pd-shell')).toHaveCount(0);
@@ -953,5 +976,22 @@ test.describe('a narrow board', () => {
 
     expect(bar && card).toBeTruthy();
     if (bar && card) expect(card.y).toBeGreaterThan(bar.y + bar.height);
+  });
+
+  test('with a wider system font the island still fits the board: the mode name gives way, not the edges', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openBoard(page);
+    // Linux draws the interface font wider than Windows or macOS; spaced letters stand in for that here
+    await page.addStyleTag({ content: '.pd-island, .pd-island * { letter-spacing: 2px; }' });
+    const main = await page.locator('.pd-main').boundingBox();
+    const island = await page.locator('.pd-island').boundingBox();
+
+    expect(main && island).toBeTruthy();
+    if (!main || !island) return;
+    expect(island.x).toBeGreaterThanOrEqual(main.x);
+    expect(island.x + island.width).toBeLessThanOrEqual(main.x + main.width);
+    await expect(page.locator('.pd-island__modes a').first()).toBeVisible();
   });
 });

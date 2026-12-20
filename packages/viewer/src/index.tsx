@@ -18,6 +18,7 @@ import { App, useHash } from './app/App';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import { setFavicon } from './app/Logo';
 import { ViewerContext } from './app/context';
+import { usePushedSatellites } from './app/satellitesLive';
 import { ShellProvider } from './app/shell/state';
 import type { DsData, ViewerState } from './app/context';
 import { parseRoute } from './app/routes';
@@ -43,6 +44,8 @@ export type LoadedProject = {
   satellites?: SatelliteView[];
   /** `.orbito/process.md` as text: the design process state and its progress; absent before 0.9.80, `null` without the file. */
   processState?: string | null;
+  /** The notes next to the screens (`<id>.why.md`), by screen id; absent before 0.9.80. */
+  notes?: Record<string, string>;
   /** The team's settings (`.orbito/settings.json`), read-only in a build; the person's own come from the dev server. Absent before 0.9.72. */
   settings?: { team?: unknown };
 };
@@ -107,6 +110,8 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
 
     return { screens, changes: changes(loaded.project.pages, { exists: (id) => screens.has(id) }) };
   }, [loaded]);
+  // a satellite switched on or off arrives in place (no reload): its list and the team it brings
+  const pushed = usePushedSatellites();
   const value = useMemo((): ViewerState => {
     const { screens } = ofProject;
 
@@ -114,9 +119,10 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
       project: loaded.project,
       problems: loaded.problems,
       ds: loaded.ds,
-      team: loaded.team ?? null,
-      satellites: loaded.satellites ?? null,
+      team: pushed ? pushed.team : (loaded.team ?? null),
+      satellites: pushed ? pushed.satellites : (loaded.satellites ?? null),
       processState: loaded.processState ?? null,
+      notes: loaded.notes ?? {},
       dev: loaded.dev,
       links,
       sources: links ? linkSources(links) : new Map(),
@@ -129,7 +135,7 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
         return s ? screenName(s) : id;
       },
     };
-  }, [loaded, links, ofProject]);
+  }, [loaded, links, ofProject, pushed]);
 
   return (
     <ViewerContext.Provider value={value}>

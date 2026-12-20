@@ -54,6 +54,9 @@ body {
   /* the measure overlay (alt held over a screen): the box and the size text are --pd-alt, the lines and tags this red */
   --pd-measure: #e5484d;
   --pd-measure-fill: rgba(47, 111, 208, 0.08);
+  /* the hints in the prototype (a click that leads nowhere): the accent, very light, with a slightly stronger thin line */
+  --pd-hint-fill: rgba(108, 58, 245, 0.1);
+  --pd-hint-line: rgba(108, 58, 245, 0.38);
   /* the flows diagram: one colour per feature (line, light fill, light border), and the field the feature sits on */
   --pd-flow-teal: #0b8f8a;
   --pd-flow-teal-soft: #e2f4f2;
@@ -161,11 +164,10 @@ body {
   --pd-hue-sky-light: #dde9fa;
   --pd-hue-sky-deep: #7aa3dc;
   --pd-hue-sky-glow: rgba(166, 200, 240, 0.22);
-  /* the model power switch in its High state: red to orange embers (styles/models.css). Small surfaces only */
+  /* the model mode High: red to orange embers (styles/models.css). Small surfaces only */
   --pd-ember-deep: #b8261c;
   --pd-ember: #e8541e;
   --pd-ember-hot: #ff9a3c;
-  --pd-ember-spark: #ff7a24;
   --pd-ember-glow: rgba(255, 94, 36, 0.62);
   --pd-ember-glow-soft: rgba(255, 150, 70, 0.3);
   --pd-ember-track: linear-gradient(100deg, var(--pd-ember-deep) 0%, var(--pd-ember) 58%, #ff8a2e 100%);

@@ -58,13 +58,12 @@ export const Shell = ({ mode, page, flowKey, dsSection, nothingToZoom, children 
   }, [mode, board, toggleBothPanels]);
   // when the seat puts code in the right panel, it is as wide as the person dragged it
   const wide = seat.inspector === 'code' && selected && !isPage(mode, board) && mode !== 'ds';
+  // a seat without a right panel (the rapid mode) gives its room to the screens
+  const inspector = inspectorOpen && !isPage(mode, board) && seat.inspector !== 'none';
   const width = wide ? ({ '--pd-insp-w': `${codeWidth}px` } as CSSProperties) : undefined;
 
   return (
-    <div
-      className={`pd-shell${drawerOpen ? '' : ' no-drawer'}${inspectorOpen && !isPage(mode, board) ? '' : ' no-inspector'}`}
-      style={width}
-    >
+    <div className={`pd-shell${drawerOpen ? '' : ' no-drawer'}${inspector ? '' : ' no-inspector'}`} style={width}>
       <TopBar mode={mode} page={page} flowKey={flowKey} dsSection={board} />
       <Welcome />
       <CommentBubble />
@@ -74,7 +73,7 @@ export const Shell = ({ mode, page, flowKey, dsSection, nothingToZoom, children 
         {children}
         {!isPage(mode, board) && <Island mode={mode} page={page} flowKey={flowKey} canZoom={!nothingToZoom} />}
       </main>
-      {inspectorOpen && !isPage(mode, board) && <Inspector mode={mode} page={page} flowKey={flowKey} />}
+      {inspector && <Inspector mode={mode} page={page} flowKey={flowKey} />}
     </div>
   );
 };

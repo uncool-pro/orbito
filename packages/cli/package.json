@@ -13,6 +13,7 @@
     "./install": "./src/install.ts",
     "./manifest": "./src/manifest.ts",
     "./personal": "./src/personal.ts",
+    "./prototype": "./src/prototype.ts",
     "./shelf": "./src/shelf.ts"
   },
   "dependencies": {

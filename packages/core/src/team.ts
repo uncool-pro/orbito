@@ -7,6 +7,7 @@
  */
 
 import { parseProcessSteps } from './process-graph.ts';
+import type { ProcessNext } from './process-graph.ts';
 
 export type SkillInfo = { name: string; description: string };
 export type AgentInfo = {
@@ -29,6 +30,8 @@ export type ProcessStep = {
   parallelGroup?: string;
   /** The gate sends the work back to this step when it is not passed (`↺ 2`). */
   loopTo?: string;
+  /** The Next column: where the process goes after this step, one road or a choice (`process-graph.ts`). */
+  next?: ProcessNext[];
 };
 /** `own` is set on a process the project wrote itself (a skill with `orbito-kind: process` that Orbito did not install). */
 export type ProcessInfo = { name: string; description: string; steps: ProcessStep[]; own?: true };
@@ -153,6 +156,7 @@ export const parseSteps = (body: string): ProcessStep[] => {
     gate: s.gate?.text ?? '',
     ...(s.parallelGroup ? { parallelGroup: s.parallelGroup } : {}),
     ...(s.loopTo ? { loopTo: s.loopTo } : {}),
+    ...(s.next ? { next: s.next } : {}),
   }));
 };
 

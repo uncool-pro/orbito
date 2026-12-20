@@ -4,7 +4,8 @@ import { SATELLITES_HASH } from '../app/routes';
 import { useT } from '../i18n';
 import { humanName, itemTags } from './model';
 import type { ItemTag, Profile, ProfileProcess, ProfileRole, ProfileSection, ProfileSkill } from './model';
-import { countsLine, progressOf } from './model';
+import { countsLine, processProgressOf } from './model';
+import { ProcessMap } from './ProcessMap';
 import { Disc, OnItsWay, OriginBadges } from './parts';
 import { SatelliteSwitch, useLaunch } from './SatelliteSwitch';
 
@@ -91,11 +92,11 @@ const Section = ({ section, titled }: { section: ProfileSection; titled: boolean
   );
 };
 
-const Process = ({ p, roles }: { p: ProfileProcess; roles: Set<string> }) => {
+const Process = ({ p }: { p: ProfileProcess }) => {
   const t = useT();
   const { processState } = useViewer();
   // the project's progress, only on the process it follows: done steps get a tick, the current one stands out
-  const progress = progressOf(p, processState);
+  const progress = processProgressOf(p, processState);
 
   return (
     <article className={`pd-role pd-proc${progress ? ' is-followed' : ''}`}>
@@ -104,28 +105,9 @@ const Process = ({ p, roles }: { p: ProfileProcess; roles: Set<string> }) => {
         <code>{p.name}</code>
         {progress && <i className="pd-tag is-rules">{t.processFollowed}</i>}
       </header>
-      {p.steps.length > 0 && (
-        <ol className="pd-proc__steps">
-          {p.steps.map((s) => {
-            const status = progress?.[s.n.toLowerCase()];
-
-            return (
-              <li
-                key={s.n}
-                className={status ? `is-${status}` : undefined}
-                aria-current={status === 'current' ? 'step' : undefined}
-              >
-                <span className="pd-proc__n">{status === 'done' ? <Icon name="check" size={12} /> : s.n}</span>
-                <span>
-                  <b>{s.step}</b>
-                  <i className={`pd-tag${roles.has(s.role) ? ' is-official' : ''}`}>{humanName(s.role)}</i>
-                  <code>{s.skill}</code>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      {p.description && <p>{p.description}</p>}
+      {progress?.off && <p className="pd-proc__off">{t.processLeft(progress.off)}</p>}
+      {p.steps.length > 0 && <ProcessMap process={p} progress={progress} />}
     </article>
   );
 };
@@ -140,7 +122,6 @@ export const SatelliteProfile = ({ profile }: { profile: Profile }) => {
   const s = profile.satellite;
   const launch = useLaunch(s);
   const counts = countsLine(s.counts, { roles: t.rolesN, skills: t.skillsN, processes: t.processesN });
-  const roles = new Set(profile.sections.flatMap((x) => x.roles.map((r) => r.item.name)));
   const extensions = (s.extensions ?? []).map((e) => satellites?.find((x) => x.id === e)?.title ?? e);
 
   return (
@@ -177,19 +158,26 @@ export const SatelliteProfile = ({ profile }: { profile: Profile }) => {
       </div>
       {s.state === 'on-its-way' && <OnItsWay id={s.id} />}
 
-      {profile.sections.map((section) => (
-        <Section key={section.id} section={section} titled={profile.group} />
-      ))}
+      <details className="pd-prof__hood" data-pd-hood>
+        <summary>
+          <Icon name="chevron-right" size={16} />
+          {t.underTheHood}
+          <span>{t.underTheHoodLead}</span>
+        </summary>
+        {profile.sections.map((section) => (
+          <Section key={section.id} section={section} titled={profile.group} />
+        ))}
 
-      {profile.processes.length > 0 && (
-        <section className="pd-prof__section" data-section="processes">
-          <h2>{t.processesOfSatellite}</h2>
-          <p className="pd-prof__lead">{t.processesOfSatelliteLead}</p>
-          {profile.processes.map((p) => (
-            <Process key={p.name} p={p} roles={roles} />
-          ))}
-        </section>
-      )}
+        {profile.processes.length > 0 && (
+          <section className="pd-prof__section" data-section="processes">
+            <h2>{t.processesOfSatellite}</h2>
+            <p className="pd-prof__lead">{t.processesOfSatelliteLead}</p>
+            {profile.processes.map((p) => (
+              <Process key={p.name} p={p} />
+            ))}
+          </section>
+        )}
+      </details>
     </div>
   );
 };
