@@ -139,7 +139,7 @@ const Bubble = ({ screen, onClose }: { screen: Screen<ComponentType>; onClose: (
           className="pd-bubble__close"
           onClick={onClose}
           aria-label={t.closeComments}
-          title={t.closeComments}
+          data-tip={t.closeComments}
         >
           <Icon name="x" size={16} />
         </button>
@@ -251,7 +251,7 @@ const Thread = ({ screen }: { screen: string }) => {
               className="pd-bubble__send"
               disabled={!text.trim() || busy}
               aria-label={t.addComment}
-              title={t.addComment}
+              data-tip={t.addComment}
             >
               <Icon name="send" size={16} />
             </button>
@@ -301,7 +301,7 @@ const Item = ({
             type="button"
             className="pd-comment__remove"
             disabled={busy}
-            title={t.removeComment}
+            data-tip={t.removeComment}
             aria-label={t.removeComment}
             onClick={() => run(removeComment(screen, c.id))}
           >

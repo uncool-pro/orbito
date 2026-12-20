@@ -430,7 +430,7 @@ const DevPath = ({ file }: { file: string }) => {
         type="button"
         className="pd-iconbtn pd-iconbtn--sm"
         aria-label={t.copyPath}
-        title={t.copyPath}
+        data-tip={t.copyPath}
         onClick={() => copy('path', full ?? file)}
       >
         <Icon name={copied ? 'check' : 'copy'} size={14} />

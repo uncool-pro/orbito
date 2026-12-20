@@ -1542,3 +1542,27 @@
   color: var(--pd-danger);
   font-size: 13px;
 }
+
+/* The tooltip of an icon button (app/Tooltips.tsx): one small dark label next to the button it names. It is a popover,
+   so the browser's own box for it (centred, bordered, with padding) is reset; where it stands is set in the label's style. */
+.pd-tip {
+  position: fixed;
+  inset: auto;
+  z-index: 60;
+  width: max-content;
+  max-width: 280px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  overflow: visible;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-night);
+  color: var(--pd-night-ink);
+  font: 500 12px / 1.4 var(--pd-font);
+  box-shadow: var(--pd-shadow-float);
+  pointer-events: none;
+}
+/* until it knows where to stand it is measured, not seen */
+.pd-tip:not([data-placed]) {
+  visibility: hidden;
+}

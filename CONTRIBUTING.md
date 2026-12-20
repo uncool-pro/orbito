@@ -64,7 +64,7 @@ The commit that formatted the whole codebase is listed in `.git-blame-ignore-rev
 - **No new dependency without a reason.** Every package that reaches people's computers is one more thing to trust. Ask first whether a few lines of our own would do. A new or upgraded dependency goes through the security checklist in [SECURITY.md](SECURITY.md).
 - **No network.** Orbito never calls anything outside the person's computer: no telemetry, no fonts or scripts from other sites. The exceptions are commands people run themselves: `orbito update --pull` and `orbito use`, which fetch Orbito's release tags into its own folder, and creating a project from the code, which installs its packages from npm.
 - **Comments say why.** The code says what it does; a comment explains the reason, the trap it avoids, or the behaviour a person sees. Plain words, full sentences, no ticket numbers.
-- **Interface:** every colour, radius and shadow is a `--pd-*` token in `packages/viewer/src/styles/base.css`; icons come only from `packages/viewer/src/app/icons.tsx`; addresses are built only in `packages/viewer/src/app/routes.ts`.
+- **Interface:** every colour, radius and shadow is a `--pd-*` token in `packages/viewer/src/styles/base.css`; icons come only from `packages/viewer/src/app/icons.tsx`; the tooltip of an icon button is `data-tip` next to `aria-label`, not `title` (`packages/viewer/src/app/Tooltips.tsx`); addresses are built only in `packages/viewer/src/app/routes.ts`.
 
 ## Changes and releases
 

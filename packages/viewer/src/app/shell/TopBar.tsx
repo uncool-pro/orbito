@@ -40,7 +40,7 @@ export const TopBar = ({
         className="pd-iconbtn"
         onClick={() => togglePanel('drawer')}
         aria-label={t.toggleDrawer}
-        title={t.panelsTip(t.toggleDrawer, modKeyName())}
+        data-tip={t.panelsTip(t.toggleDrawer, modKeyName())}
       >
         <Icon name="panel-left" size={18} />
       </button>
@@ -91,7 +91,7 @@ export const TopBar = ({
           className="pd-iconbtn"
           onClick={() => togglePanel('inspector')}
           aria-label={t.toggleInspector}
-          title={t.panelsTip(t.toggleInspector, modKeyName())}
+          data-tip={t.panelsTip(t.toggleInspector, modKeyName())}
         >
           <Icon name="panel-right" size={18} />
         </button>
