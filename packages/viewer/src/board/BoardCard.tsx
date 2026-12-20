@@ -101,7 +101,7 @@ export const BoardCard = memo(
               data-pd-ui
               data-pd-comment={screen.id}
               data-comments-opener
-              title={waiting ? t.commentsWaiting(waiting) : t.commentOnScreen}
+              data-tip={waiting ? t.commentsWaiting(waiting) : t.commentOnScreen}
               aria-label={waiting ? t.commentsWaiting(waiting) : t.commentOnScreen}
             >
               <Icon name="message-circle" size={14} />
@@ -113,7 +113,7 @@ export const BoardCard = memo(
             className="pd-card__play"
             href={screenHash(screen.id)}
             data-pd-ui
-            title={t.playPrototype}
+            data-tip={t.playPrototype}
             aria-label={t.playPrototype}
           >
             <Icon name="play" size={14} fill />

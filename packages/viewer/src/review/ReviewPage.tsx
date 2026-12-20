@@ -240,7 +240,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
               type="button"
               className="pd-btn pd-btn--sm"
               disabled={index === 0}
-              title={t.reviewPrev}
+              data-tip={t.reviewPrev}
               aria-label={t.reviewPrev}
               onClick={() => goInPlace(reviewHash(change.id, change.screens[index - 1]!.id))}
             >
@@ -261,7 +261,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
               type="button"
               className="pd-btn pd-btn--sm"
               disabled={index === change.screens.length - 1}
-              title={t.reviewNext}
+              data-tip={t.reviewNext}
               aria-label={t.reviewNext}
               onClick={() => goInPlace(reviewHash(change.id, change.screens[index + 1]!.id))}
             >

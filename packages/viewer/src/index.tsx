@@ -20,6 +20,7 @@ import { setFavicon } from './app/Logo';
 import { ViewerContext } from './app/context';
 import { usePushedSatellites } from './app/satellitesLive';
 import { ShellProvider } from './app/shell/state';
+import { Tooltips } from './app/Tooltips';
 import type { DsData, ViewerState } from './app/context';
 import { parseRoute } from './app/routes';
 import { probeLinks } from './board/probe';
@@ -142,6 +143,7 @@ const Root = ({ loaded }: { loaded: LoadedProject }) => {
       <MessagesContext.Provider value={MESSAGES}>
         <ShellProvider>
           <GuardedApp />
+          <Tooltips />
         </ShellProvider>
       </MessagesContext.Provider>
     </ViewerContext.Provider>

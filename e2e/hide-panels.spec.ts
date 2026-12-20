@@ -104,8 +104,9 @@ test.describe('Ctrl + backslash hides and shows both panels', () => {
 
   test('the two panel buttons say so in their tooltips', async ({ page }) => {
     await open(page, '/#/board/plants');
+    // the key is named as the computer's own (Ctrl, or ⌘ on a Mac)
     for (const button of [drawerButton(page), inspectorButton(page)])
-      await expect(button).toHaveAttribute('title', /Ctrl\+\\ hides or shows both panels/);
+      await expect(button).toHaveAttribute('data-tip', /(Ctrl|⌘)\+\\ hides or shows both panels/);
   });
 
   test('other keys with Ctrl do nothing', async ({ page }) => {
