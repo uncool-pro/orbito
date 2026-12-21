@@ -732,6 +732,12 @@
   font-weight: 700;
   line-height: 1;
 }
+.pd-fnd__pair-shape {
+  width: 26px;
+  height: 26px;
+  border: 3px solid;
+  border-radius: var(--pd-r-sm);
+}
 .pd-fnd__pair-level {
   align-self: start;
   font-size: 13px;

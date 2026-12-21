@@ -794,12 +794,16 @@ test.describe('the flows diagram', () => {
 });
 
 test.describe('pages of their own', () => {
-  test('the catalog opens from the health pill and leads back to where you were', async ({ page }) => {
+  test('Health sits in the top bar only in the design system, and opens its health page', async ({ page }) => {
     await page.goto('/#/flows/plants');
+    await expect(page.locator('.pd-top')).toBeVisible();
+    await expect(page.locator('.pd-health-pill')).toHaveCount(0);
+    await page.goto('/#/board/plants');
+    await expect(page.locator('.pd-top')).toBeVisible();
+    await expect(page.locator('.pd-health-pill')).toHaveCount(0);
+    await page.goto('/#/ds');
     await page.locator('.pd-health-pill').click();
     await expect(page).toHaveURL(/#\/ds\/health$/);
-    await page.locator('.pd-backbar__link').click();
-    await expect(page).toHaveURL(/#\/flows\/plants$/);
   });
 
   test('Esc leaves the satellites page', async ({ page }) => {

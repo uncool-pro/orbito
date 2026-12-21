@@ -90,6 +90,17 @@ describe('contrast notes', () => {
     expect(note?.level).toBe('fail');
   });
 
+  it('measures a part that is not text against 3:1, after the text pairs, with no AAA level', () => {
+    const edge = tok('color-edge', '#767676', { on: ['color-white'], nonTextOn: ['color-white', 'color-mist'] });
+    const notes = contrastNotes(edge, map(edge, tok('color-white', '#ffffff'), tok('color-mist', '#d0d0d0')));
+
+    expect(notes.map((n) => [n.on, n.nonText ?? false, n.level])).toEqual([
+      ['color-white', false, 'AA'],
+      ['color-white', true, 'AA'],
+      ['color-mist', true, 'fail'],
+    ]);
+  });
+
   it('has no notes for a colour that names no background', () => {
     expect(contrastNotes(tok('color-bg', '#fff'), map())).toEqual([]);
   });

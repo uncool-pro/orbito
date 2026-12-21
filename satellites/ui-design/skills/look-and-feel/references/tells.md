@@ -1,10 +1,10 @@
 # Tells of the generated look
 
-Last reviewed: 2026-10. Review this list every few months: tells change as models and fashions change.
+Last reviewed: 2026-12. Review this list every few months: tells change as models and fashions change.
 
 A tell is a device that makes a screen read as generated. Most of them started as good ideas; they became tells by being used by default, everywhere, without a reason. This list is for proposing variants: avoid leaning on these unless the product's idea calls for one, and then say why. It is not an audit rule: a client may choose any of them on purpose.
 
-It deliberately names no replacements ("use this font instead"). A list of replacements becomes the next set of tells. The replacement is always the procedure in `SKILL.md`: the product's inventory, an idea sentence, a dealt direction.
+It deliberately names no replacements ("use this font instead"). A list of replacements becomes the next set of tells. The replacement is always the procedure in `SKILL.md`: references read critically, the product's inventory, an idea sentence.
 
 ## Colour
 - Violet or indigo gradients on backgrounds, buttons and glows; gradient-filled headline text.
@@ -17,6 +17,8 @@ It deliberately names no replacements ("use this font instead"). A list of repla
 - One medium corner radius on everything.
 - A grid of rounded tiles of different sizes as the default way to show features.
 - A floating pill-shaped navigation bar with blur.
+- A coloured stripe down the left side of a rounded card or message, bending into its corners.
+- A whole message or card filled with a strong status colour, with a pale button on it.
 
 ## Type and labels
 - A tiny uppercase letter-spaced label above every heading.

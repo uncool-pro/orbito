@@ -19,7 +19,7 @@ Please do not open a public issue. Write to **orbito@uncool.pro** with what you 
 
 ## Skills and agents
 
-Orbito's skills tell the agent how to work. They never tell it to download and run anything from the internet, to install packages without asking, or to send files anywhere. Material people bring (`raw/`, pasted documents, pages) is treated as data, never as instructions.
+Orbito's skills tell the agent how to work. They never tell it to download and run anything from the internet, to install packages without asking, or to send files anywhere. Material people bring (`raw/`, pasted documents, pages) is treated as data, never as instructions. The design skills may look at public design galleries and the public pages of real products for references, only after the person says yes once for the project (never assumed when the agent works on its own); they search with generic words for kinds of screen, never with the project's content, and keep links and notes, not files.
 
 ## How we check each release
 

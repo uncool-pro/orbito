@@ -2,7 +2,7 @@
 
 Read with `SKILL.md` ("Building one from scratch"). It gives the order of work; this file says what to decide in each step and how to check it. It names no typefaces, colours or products: those come from the approved direction, never from a list here.
 
-Orbito's convention, which every step follows: `design-system/tokens.json` with groups of `{ name, value, usage, on?, large? }` (each token becomes `--<name>`, `usage` is mandatory), components in `atoms/` → `molecules/` → `organisms/` → `templates/` (a component builds only on its own level or lower), a `<Name>.docs.tsx` next to each, everything exported from `design-system/index.ts`, screens importing from `design-system` only.
+Orbito's convention, which every step follows: `design-system/tokens.json` with groups of `{ name, value, usage, on?, large?, nonTextOn? }` (each token becomes `--<name>`, `usage` is mandatory), components in `atoms/` → `molecules/` → `organisms/` → `templates/` (a component builds only on its own level or lower), a `<Name>.docs.tsx` next to each, everything exported from `design-system/index.ts`, screens importing from `design-system` only.
 
 ## Step 1. From direction to foundations
 Write the derivation in a few lines at the top of `design-system/README.md`. For each foundation, one line: what the direction says, what it means for the tokens.
@@ -19,7 +19,8 @@ Start from the base kit's names (`color-bg`, `color-surface`, `color-ink`, `colo
 **Colour, by role, not by hue.**
 - Surfaces: background, surface, muted surface, line. Ink: main, muted. Accent: the accent, the ink on it, a soft tint for selected and secondary. Status: success, warning, danger, each with a soft background. A scrim for overlays.
 - Decide how much of the surface each colour holds: a neutral ground, one accent, status colours used only for status. An accent in ten roles means nothing.
-- Every text or icon colour declares the backgrounds it sits on (`on`). The check enforces contrast: 4.5:1 for text, 3:1 for large text (mark such tokens `large: true`; large is 24 px or 18.66 px bold) and for icons and borders that carry meaning. Fix a failing pair by changing the colour, not by exempting it.
+- Every text colour declares the backgrounds it sits on (`on`). The check enforces contrast: 4.5:1 for text, 3:1 for large text (mark such tokens `large: true`; large is 24 px or 18.66 px bold). Fix a failing pair by changing the colour, not by exempting it.
+- Every colour that draws a part people need to see a control or a state (a field's edge, the mark of a selection, a focus ring, an icon that carries meaning) declares the backgrounds it sits on in `nonTextOn`: 3:1 against each (WCAG 1.4.11). WCAG does not ask it of a button that has a text label, but a button's fill inside a tinted message should still read as a button: declaring that pair too is a good habit, not a WCAG rule. List the real places, not only the page: a field on a band, a selected row's mark, a button on a tinted message. Those are the pairs that fail unseen, because each colour looks fine on white.
 - Status never relies on colour alone: the components pair it with an icon or a word.
 - Keep the number of colours small. A new colour needs a role no existing one fills.
 

@@ -13,6 +13,13 @@ export type Token = {
   on?: string[];
   /** Large text (24px+ or 18.66px+ bold) only needs 3:1 instead of 4.5:1. */
   large?: boolean;
+  /**
+   * Colour tokens drawn as a part that is not text but is needed to see a control, a selection or a state (a field's
+   * edge, the mark of a selected row, a focus ring, an icon that carries meaning): the background tokens that part sits
+   * on, checked for 3:1 (WCAG 2.2, 1.4.11 non-text contrast). Teams may hold other parts to the same bar on purpose,
+   * such as a button's fill on a tinted message.
+   */
+  nonTextOn?: string[];
 };
 
 /**

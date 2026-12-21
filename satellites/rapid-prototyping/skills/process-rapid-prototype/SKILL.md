@@ -17,18 +17,18 @@ Run by **Orbito** (the lead). A rapid prototype is a clickable app made in days,
 | 2 | Read the sources, set the scope | ux-designer | prototype-scope | what the sources ask for, counted; what goes in now and what waits; the stories of what goes in | **person says yes to the scope** | |
 | 3 | Which comes first | orbito | process-rapid-prototype | the road, written in the progress | **person picks** | how it works first → 4; how it looks first → 9 |
 | 4 | Paths through the app | ux-designer | user-flows | the paths of everything in scope, linked to the stories | — | |
-| 5 | Screens with real words | ux-designer | wireframes | every screen in scope, clickable end to end, with real interface words (`ux-writing`); on the chosen look when there is one | — | |
+| 5 | Screens with real words | ux-designer | wireframes | the key kinds of screen laid out from good products (`wireframes`, "Layouts from good products"); every screen in scope, clickable end to end, with real interface words (`ux-writing`); on the chosen look when there is one | — | |
 | 6 | Critical UX audit | design-auditor | ux-audit | findings: logic gaps, dead ends, missing states, unclear words | — | |
 | 7 | Fixes | ux-designer | wireframes | the findings fixed; 6 and 7 repeat until an audit finds nothing that matters | audit clean ↺ 6 | |
 | 8 | A look on top? | orbito | process-rapid-prototype | the decision, in the progress | **person decides** | stay without a look → 12; add a look now → 9; the look is already chosen → 11 |
-| 9 | Inspirations | ui-designer | look-and-feel | references: the person's own, or found with their yes, each with why it is good | — | |
+| 9 | References | ui-designer | look-and-feel | references: the person's own, and found with their yes, each read: what we take, what we leave and why | — | |
 | 10 | The app in three looks | ui-designer | look-and-feel | three screens that show the app, each in three looks; the small design system of the chosen one | **person picks a look** | screens not built yet → 4; screens built → 11 |
 | 11 | The look on every screen | ui-designer | hifi-screens | every screen on the chosen look, through the design system | — | |
 | 12 | Why each screen is so | ux-designer | screen-notes | a note next to every screen: what the sources say, why the screen is like this, what to say about it | — | |
 | 13 | Ready to show | orbito | process-rapid-prototype | the walk-through, the coverage counted, what was left out and the assumptions | **person accepts the prototype** | end |
 
 ## Step 1 — how we work
-Say in a few lines what you understood the prototype is for (who sees it, when), what material you have, and the plan as a short list. Then ask: "Should I build it all to the end, or come back after each stage with proposals?" To the end: take the first road at every choice below, decide like a person would, write each decision as an assumption, and report at the end (see `orbito`, "Working on your own"). Stage by stage: stop at every gate in bold. When the request already said "autonomously" or "to the end", do not ask.
+Say in a few lines what you understood the prototype is for (who sees it, when), what material you have, and the plan as a short list. Then ask: "Should I build it all to the end, or come back after each stage with proposals?" In the same message ask the one yes the design needs from outside: "May I look at public design galleries (Dribbble, or one you name; Mobbin or another library if you have it connected) and the public pages of real products, for references of how such screens are laid out and look? I search only for kinds of screen, never with your content." Ask it even when the request said "autonomously": working on your own never grants it, and no answer means no. A prototype made in days is judged by how it looks and reads; references are what lifts it above the average, so recommend yes. Write both answers in `.orbito/process.md`. To the end: take the first road at every choice below, decide like a person would, write each decision as an assumption, and report at the end (see `orbito`, "Working on your own"). Stage by stage: stop at every gate in bold. When the request already said "autonomously" or "to the end", do not ask.
 
 ## Step 2 — the scope, counted
 Read everything: transcripts of calls, the offer, the functional requirements, notes, the brief. List what the sources ask for, each as a short name a client would recognise, and count them. Propose what goes into this prototype and why (what the meeting needs to show, what makes the app understandable as a whole), and what waits. The person decides; write both lists in `.orbito/process.md` (the project manager keeps them in the plan). The count is the honest answer at the end: never let a prototype that covers 6 of 14 features look like all of them.
@@ -41,8 +41,11 @@ Put it to the person in plain words:
 ## Steps 6–7 — the audit loop
 The audit is done by the design auditor, who did not build the screens, and is critical on purpose: it walks the app as the persona from the sources and looks for logic gaps, steps that do not follow, missing states, dead ends, words that do not explain. Fix, audit again, until a round finds nothing that matters. The person is not asked to review interface details: they see the result. Two or three rounds are normal; more means the scope is too big — say so.
 
-## Steps 9–10 — inspirations and three looks
-Ask first whether the person has references (a site, an app, the client's brand). Without them, offer to find some, and search only with their yes: well-made products with a similar feature and good-looking work from strong brands, chosen for how they look, not for being popular. Show each as a screenshot or a link with one line on what is good in it. Then the three looks: each a clear direction, never three shades of one; three screens that together show the app (its main screen, a screen with a form or a choice, a result). The chosen look becomes a small design system: tokens and only the components the screens use (`design-system`).
+## Steps 4–5 — good layouts from the start
+A prototype's UX is mostly its layouts, and lo-fi is where they are decided. Before building, look at how two or three well-made products lay out each key kind of screen (the main working screen, a dense list, a detail with a decision, a form), searched by the kind of screen, not by the industry (`wireframes`). It costs a few minutes per kind and saves a round of the audit loop.
+
+## Steps 9–10 — references and three looks
+Ask first whether the person has references (a site, an app, the client's brand). Then, with the yes from step 1, find more for the three screens' kinds: well-made products and good-looking work, chosen for how they look and how they hold content like ours, not for being popular. Read each one before using it (`look-and-feel`: what we take, measured; how it lands in our components; what we leave out because our users need it). Show the kept ones with one line on what is good in each. Then the three looks, each from its own references: clear directions, never three shades of one; three screens that together show the app (its main screen, a screen with a form or a choice, a result). The chosen look becomes a small design system: tokens and only the components the screens use (`design-system`), and every other screen is laid out from the references of its kind, not repainted (`hifi-screens`).
 
 ## Step 12 — why each screen is so
 Next to every screen file goes a note, `<screen id>.why.md` (see `screen-notes`): which part of the sources the screen answers, why it is built like this, and what to say about it in the meeting. The person who presents reads them screen by screen on the prototype and is ready for the client's questions. Write them for someone who did not read the documentation.
@@ -55,6 +58,7 @@ Next to every screen file goes a note, `<screen id>.why.md` (see `screen-notes`)
 
 ## Quality bar
 - Every screen in scope is clickable from the first screen, and the app tells its story without explanation.
+- Next to good products' screens of the same kind, at the same size, the prototype's screens hold up: their layout, density and type, and their messages and statuses (`ui-audit`, checks 7–10, when there is a look).
 - What the sources ask for is counted, and what is in and out is written down.
 - Every screen has its note.
 - Small on purpose: past about 15 screens, say so and propose `process-new-product`.

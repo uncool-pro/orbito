@@ -187,21 +187,17 @@
   background: var(--pd-warn-soft);
   color: var(--pd-warn);
 }
-/* Export: the prototype as a zip (app/ExportButton.tsx). It takes the free room on its left, so the search sits right after it */
+/* Export: a menu right of the search, the prototype as a zip (app/ExportButton.tsx) */
 .pd-export {
   position: relative;
   flex: none;
-  margin-left: auto;
-}
-.pd-export + .pd-search {
-  margin-left: 0;
 }
 .pd-export__btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 14px 0 12px;
+  gap: 2px;
+  height: 34px;
+  padding: 0 8px 0 10px;
   border: 0;
   border-radius: 999px;
   background: var(--pd-surface-2);
@@ -210,8 +206,72 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.pd-export__btn:hover {
+.pd-export__btn:hover,
+.pd-export__btn.is-open {
   background: var(--pd-hover);
+}
+.pd-exportmenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 300px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--pd-panel);
+  color: var(--pd-ink);
+  border: 1px solid var(--pd-panel-line);
+  border-radius: var(--pd-r-md);
+  box-shadow: var(--pd-shadow-float);
+  white-space: normal;
+}
+.pd-exportmenu h4 {
+  margin: 4px 8px 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
+  color: var(--pd-muted);
+}
+.pd-exportmenu__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: var(--pd-ink);
+  font: 13px / 1.4 var(--pd-font);
+  text-align: left;
+  cursor: pointer;
+}
+.pd-exportmenu__item > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.pd-exportmenu__item small {
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+.pd-exportmenu__item:hover,
+.pd-exportmenu__item:focus-visible {
+  background: var(--pd-hover);
+}
+.pd-exportmenu__now {
+  flex: none;
+  padding-top: 1px;
+}
+.pd-exportmenu p {
+  margin: 6px 8px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--pd-panel-line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--pd-muted);
 }
 .pd-export__btn svg {
   flex: none;
