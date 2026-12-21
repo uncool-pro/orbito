@@ -4,6 +4,8 @@ How to update a project: `npm run update` in the project (or `/orbito-update` in
 
 ## Unreleased
 
+- **Fixed: the Export button says “Export”.** It showed only a download icon, easy to miss in the top bar. What to do: nothing.
+
 ## 0.9.80 — 21 December 2026
 These changes are Orbito 0.9.80. What to do by hand when you move to it, step by step, is in [UPGRADE_NOTES.md](UPGRADE_NOTES.md).
 

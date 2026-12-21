@@ -445,6 +445,7 @@ const en = {
   // changes waiting for approval: Approved / Latest, the review screen, the decision
   // the top bar's Export: a menu right of the search, Latest or Approved, each the clickable prototype as a zip
   exportMenu: 'Export prototype',
+  exportButton: 'Export',
   exportLatestHint: 'Every change waiting for approval, in its place',
   exportApprovedHint: 'Only the approved screens',
   exportOnBoard: 'On the board',
