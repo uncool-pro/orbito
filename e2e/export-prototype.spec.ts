@@ -138,6 +138,8 @@ test.describe('the Export menu', () => {
   test('sits right of the search, offers Latest and Approved, Esc closes it', async ({ page }) => {
     await page.goto('/#/board/plants');
     const button = page.getByRole('button', { name: 'Export prototype' });
+    // the word, not only the icon: people looked for Export and did not see it
+    await expect(button).toHaveText('Export');
     const box = await button.boundingBox();
     const search = await page.locator('.pd-search').boundingBox();
 

@@ -113,6 +113,7 @@ export const ExportButton = () => {
         onClick={() => setOpen((v) => !v)}
       >
         <Icon name="download" size={16} />
+        <span className="pd-export__label">{t.exportButton}</span>
         <Icon name="chevron-down" size={14} />
       </button>
       {open && (
