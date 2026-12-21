@@ -3,6 +3,8 @@
 How to update a project: `npm run update` in the project (or `/orbito-update` in Claude Code). It pulls the newest Orbito and refreshes the skills, agents and commands in `.claude/`; your screens, flows and design system are never changed. Entries marked **template** add something to new projects only: ask Orbito to bring it into an existing one.
 
 ## Unreleased
+
+## 0.9.80 — 21 December 2026
 These changes are Orbito 0.9.80. What to do by hand when you move to it, step by step, is in [UPGRADE_NOTES.md](UPGRADE_NOTES.md).
 
 **Moving a project from 0.9.70 or older? Ask your AI to go through `.claude/skills/orbito-workspace/migrations/0.9.80.md` with you.** The update installs that guide into every project; it says what changed in how flows are drawn and how changes to approve work, checks your project and asks before it changes anything.

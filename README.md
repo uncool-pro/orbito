@@ -39,7 +39,7 @@ Not sure about the technical words? You do not need them. Tell your agent you ar
 ### The steps (for you, or for an agent installing Orbito for someone)
 1. Clone Orbito into a folder that stays where it is — projects link to it, and updates come from it:
    ```sh
-   git clone https://github.com/uncool-pro/orbito
+   git clone --branch v0.9.80 https://github.com/uncool-pro/orbito
    cd orbito
    npm ci
    node packages/cli/src/bin.ts use
