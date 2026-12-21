@@ -11,7 +11,7 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 Target: **WCAG 2.2 level AA**. Level A only when the product explicitly requires less, and that decision is written in `.orbito/process.md`. The UI designer designs for AA; this audit checks it independently, every time.
 
 ## Code is the floor; measure the rest
-`npm run check:ds` (rule `contrast`) checks the text/background pairs the tokens declare: 4.5:1 for text, 3:1 for large text and UI parts. A clean result covers only those pairs. It does not see the pairs a component makes when it re-maps tokens (a dark band, an inverted card, text on a photo), the edges of fields against their background, names, roles, focus or sizes.
+`npm run check:ds` (rule `contrast`) checks the pairs the tokens declare: 4.5:1 for text and 3:1 for large text (`on`), 3:1 for parts that are not text (`nonTextOn`: field edges, selection marks, focus, meaningful icons). A clean result covers only those pairs. It does not see pairs nobody declared (a component that re-maps tokens: a dark band, an inverted card, text on a photo; a field edge never listed), names, roles, focus order or sizes.
 
 **Never assume the design system got it right.** Targets, names, roles and focus are measured on the rendered screens (`#/s/<code>`, every viewport the screen declares): measure with Alt (Option) held on the board or in the prototype, or in the browser's inspector. List the areas with re-mapped tokens and work out their pairs, or ask the UI designer to declare them in `on` so the code checks them.
 

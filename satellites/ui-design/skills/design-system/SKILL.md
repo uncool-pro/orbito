@@ -56,9 +56,9 @@ Check the catalog first — most needs are a variant of something that exists. I
 
 ## Quality bar
 - No raw values outside `tokens.json`; contrast passes WCAG AA for every declared text/background pair, including the pairs a component makes when it re-maps tokens (a dark band, an inverted card): declare them in `on` so the check sees them.
-- Parts that are not text but carry meaning (a button's fill or edge, an icon, a badge's base, the mark of a selection, a focus ring) reach 3:1 against every background they sit on (WCAG 1.4.11): declare those in `nonTextOn`. The pairs that fail are the ones off white: a secondary button on a tinted message, a badge on a selected row.
+- Parts people need to see a control or a state (a field's edge, the mark of a selection, a focus ring, an icon that carries meaning) reach 3:1 against every background they sit on (WCAG 1.4.11): declare them in `nonTextOn`. A button's fill inside a tinted message is not a WCAG requirement, but it must still read as a button: declare it too. The pairs that fail are the ones off white.
 - Messages (banner, inline, toast), badges and selection follow `references/messages-and-states.md`: a light tint with the meaning in the icon and the words, actions that stand out from the tint, a selection that does not compete with the statuses inside it.
-- A clean `npm run check:ds` is the floor, not the bar. It does not see text cut off, the edges of fields against their background, controls without names, fixed sizes (`width`, `height`, `minHeight`) or `design-system/variants/`: look at the catalog and the screens for those.
+- A clean `npm run check:ds` is the floor, not the bar. It sees only the pairs the tokens declare (`on`, `nonTextOn`); it does not see text cut off, undeclared pairs, controls without names, fixed sizes (`width`, `height`, `minHeight`) or `design-system/variants/`: look at the catalog and the screens for those.
 - Focus is a token and every interactive component shows it.
 - Components cut text only where the full value is shown elsewhere (a name in a list that opens its detail); text that carries a consequence or legal content wraps, never ends in "…".
 - Visual hierarchy is built into the scale: sizes and weights step clearly; the most important text is the largest and heaviest.

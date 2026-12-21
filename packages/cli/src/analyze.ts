@@ -99,7 +99,10 @@ export const analyzeProject = ({ root }: AnalyzeOptions): DsReport => {
         });
       const pairs = [
         ...(t.on ?? []).map((bgName) => ({ bgName, min: t.large ? 3 : 4.5, what: '' })),
-        ...(t.nonTextOn ?? []).map((bgName) => ({ bgName, min: 3, what: ' (not text)' })),
+        // a pair that passes as text passes as a part too: a background in both lists is checked once
+        ...(t.nonTextOn ?? [])
+          .filter((bgName) => !(t.on ?? []).includes(bgName))
+          .map((bgName) => ({ bgName, min: 3, what: ' (not text)' })),
       ];
       pairs.forEach(({ bgName, min, what }) => {
         const bg = tokenByName.get(bgName);

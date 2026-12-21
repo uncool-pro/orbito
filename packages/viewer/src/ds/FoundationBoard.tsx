@@ -318,7 +318,10 @@ const Table = ({ list, values }: { list: Token[]; values?: (tok: Token) => strin
 
 // ---- colour
 
-/** Colours in groups by what they do, each a row of swatches; then every text colour on the backgrounds it sits on. */
+/**
+ * Colours in groups by what they do, each a row of swatches; then every colour on the backgrounds it sits on, as text
+ * and as a part that is not text.
+ */
 const Colours = ({ list, ctx }: { list: Token[]; ctx: Ctx }) => {
   const t = useT();
   const pairs = list.flatMap((tok) => contrastNotes(tok, ctx.all).map((note) => ({ tok, note })));
