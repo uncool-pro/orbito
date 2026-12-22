@@ -17,6 +17,7 @@ const fern = {
 
 export default defineDocs({
   component: 'PlantStack',
+  group: 'Plants',
   description: 'The plants of one room, as overlapping round thumbs: who lives there, in their own colours.',
   guidelines: {
     do: ['Use it as the leading visual of a room row.'],

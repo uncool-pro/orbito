@@ -35,7 +35,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 describe('reading the settings', () => {
   it('gives the defaults for a project that has neither file', () => {
     expect(readSettings(root)).toEqual({
-      team: { handoverStages: false, workStatus: false },
+      team: { handoverStages: false, workStatus: false, reviewStages: false },
       local: {},
       models: {},
     });
@@ -47,7 +47,7 @@ describe('reading the settings', () => {
     writeFileSync(person(), '<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> x\n');
 
     expect(readSettings(root)).toEqual({
-      team: { handoverStages: true, workStatus: false, models: 'high' },
+      team: { handoverStages: true, workStatus: false, reviewStages: false, models: 'high' },
       local: {},
       models: {},
     });
@@ -70,7 +70,7 @@ describe('saving the settings', () => {
 
     const saved = saveSettings(root, { scope: 'team', set: { handoverStages: true } });
 
-    expect(saved.team).toEqual({ handoverStages: true, workStatus: false, models: 'high' });
+    expect(saved.team).toEqual({ handoverStages: true, workStatus: false, reviewStages: false, models: 'high' });
     expect(json(team())).toEqual({ models: 'high', lock: { by: 'admin' }, handoverStages: true });
     expect(existsSync(person())).toBe(false);
   });

@@ -39,5 +39,8 @@ Before handing the copy over, and again on the built page:
 - **Voice**: sounds like the brand; reads aloud without stumbling; no hype words that a reader skips ("revolutionary", "seamless", "unlock"); no "not just X, it's Y".
 - **Language**: correct spelling, grammar and typography of the page's language (quotes, dashes, non-breaking spaces where the language needs them).
 
+## Five-second test
+Before the copy is called done: show the first screenful (at step 4, the hero's headline, sentence and button as plain text) to a few real readers from the audience for about five seconds, then hide it. Can they say **what it is, for whom, and what to do next**? The writer knows the answers already, so their own reading cannot test this. If they miss one, fix the hero and try with someone new. No readers to ask: tell the person the copy is untested.
+
 ## With the target group
 After the page is built, suggest the person shows it to a few real readers from the audience: the five-second test, then the whole page (`process-landing-page`, "Checking the page"). What they say comes back to the UX designer: fix the copy, defend it with a reason, or ask the person.

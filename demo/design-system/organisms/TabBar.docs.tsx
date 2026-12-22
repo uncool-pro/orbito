@@ -4,6 +4,7 @@ import { TabBar } from './TabBar';
 
 export default defineDocs({
   component: 'TabBar',
+  group: 'Navigation',
   description:
     'The three sections of the app, at the bottom of the tab root screens: translucent, so the list visibly scrolls under it, with the home indicator below. The current tab is ink and is not a link.',
   guidelines: {

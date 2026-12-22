@@ -292,11 +292,13 @@
   border: 1px solid var(--pd-panel-line);
   box-shadow: var(--pd-shadow-card);
 }
+/* one row: back, the change, which screen, and the tools at the right end (it wraps only when the window is narrow) */
 .pd-review__head {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 24px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 24px;
   border-bottom: 1px solid var(--pd-panel-line);
 }
 .pd-review__head h1 {
@@ -324,7 +326,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 24px 0;
+  min-width: 0;
+}
+.pd-review__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  margin-left: auto;
 }
 .pd-review__step select {
   min-width: 0;
@@ -342,15 +350,6 @@
   color: var(--pd-muted);
   white-space: nowrap;
 }
-/* the toolbar: how to compare, which side, how big */
-.pd-review__bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 10px 24px;
-  border-bottom: 1px solid var(--pd-panel-line);
-}
 .pd-vseg--lg {
   height: 32px;
 }
@@ -360,7 +359,6 @@
   padding: 0 14px;
 }
 .pd-review__zoom {
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -375,20 +373,22 @@
   font: 600 12px var(--pd-font);
   color: var(--pd-muted);
 }
-/* the stage takes the room that is left: two sides next to each other, or the two on top of each other with one shown */
+/* the stage takes the room that is left: phones next to each other, close and centred; wider screens on top of each
+   other with one shown */
 .pd-review__stage {
   flex: 1;
   min-height: 0;
   box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  justify-items: center;
-  align-items: start;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
   overflow: hidden;
 }
 .pd-review__stage[data-mode="swap"] {
+  display: grid;
   grid-template-columns: 1fr;
   grid-template-rows: 1fr;
+  justify-items: center;
 }
 .pd-review__stage[data-mode="swap"] .pd-review__side {
   grid-area: 1 / 1;
@@ -673,7 +673,7 @@
 }
 .pd-queue__screen {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   flex: 1;
   min-width: 0;
@@ -699,8 +699,140 @@
   color: var(--pd-muted);
   cursor: default;
 }
-.pd-queue__compare {
+/* a screen's number in its change, and the label beside it */
+.pd-queue__n {
   flex: none;
-  font-size: 12px;
+  min-width: 20px;
+  font: 600 11px var(--pd-font);
+  font-style: normal;
+  color: var(--pd-muted);
+  text-align: right;
+}
+.pd-queue__label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* the screen the review session is on: lit until another is picked or the session is closed */
+/* a mark at its edge and its own weight, not a tint: the pills in the row keep their own contrast */
+.pd-queue__screens li.is-current .pd-queue__screen {
+  box-shadow: inset 3px 0 0 var(--pd-accent);
+  background: var(--pd-surface);
+  font-weight: 600;
+}
+.pd-queue__screens li.is-current .pd-queue__n {
   color: var(--pd-accent-strong);
+}
+/* the stage of a screen in a review in stages */
+.pd-stagepill {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: 600 11px / 18px var(--pd-font);
+  background: var(--pd-surface-2);
+  color: var(--pd-muted);
+}
+.pd-stagepill.is-ui {
+  background: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+}
+.pd-stagepill.is-approved {
+  background: var(--pd-ok-soft);
+  color: var(--pd-ok);
+}
+.pd-stagepill.is-changes {
+  background: var(--pd-warn-soft);
+  color: var(--pd-warn);
+}
+.pd-stagestep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pd-stagestep .pd-btn,
+.pd-review__buttons .pd-btn {
+  white-space: nowrap;
+}
+/* the top of the right panel while going through a change: where you are, Previous, Next, ✕ */
+.pd-revbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--pd-panel-line);
+  background: var(--pd-surface-2);
+}
+.pd-revbar__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pd-revbar__where {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.pd-revbar__where b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-revbar__where small {
+  font-size: 11px;
+  color: var(--pd-muted);
+}
+.pd-revbar__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: var(--pd-muted);
+  cursor: pointer;
+}
+.pd-revbar__close:hover {
+  background: var(--pd-hover);
+  color: var(--pd-ink);
+}
+.pd-revbar__step {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 28px;
+}
+.pd-revbar__step.is-icon {
+  width: 28px;
+  padding: 0;
+}
+.pd-revbar__step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pd-revbar__screen {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.pd-revbar__screen .pd-stagestep {
+  margin-right: auto;
+}
+.pd-revbar__compare {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  text-decoration: none;
+}
+/* in the panel, a change being gone through has the navigation for its head */
+.pd-queue__nav {
+  margin: 4px 0 8px;
 }

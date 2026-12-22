@@ -50,11 +50,11 @@ const place = (page: Page, id: string, flow = 0) =>
 
 // the demo has changes waiting: the UX audit and "Care notes first" both replace the detail screen of the Plants (so it
 // has A, B and C), "Care notes first" also replaces the success screen alone, and "Denser catalogue" replaces a web screen
-/** A change in the right panel (nothing selected on the board), opened, and shown on the board. */
+/** A change in the right panel (nothing selected on the board), opened, and its first screen shown on the board. */
 const showChange = async (page: Page, name: string) => {
   await page.keyboard.press('Escape');
   await page.locator('.pd-queue__change', { hasText: name }).click();
-  await page.locator('.pd-queue').getByRole('button', { name: 'Show it on the board' }).click();
+  await page.locator('.pd-queue__screens button.pd-queue__screen').first().click();
 };
 
 test.describe('changes waiting for approval', () => {
@@ -305,7 +305,7 @@ test.describe('changes waiting for approval', () => {
     try {
       await board(page);
       await page.locator('.pd-queue__change', { hasText: 'After UX audit' }).click();
-      await page.locator('.pd-queue').getByRole('link', { name: 'Review' }).click();
+      await page.locator('.pd-queue').getByRole('link', { name: 'Compare' }).click();
       await expect(page).toHaveURL(/#\/review\/change%3Aux-audit$/);
       await expect(page.locator('.pd-review__head h1')).toHaveText('After UX audit');
       await expect(page.locator('.pd-review__side')).toHaveCount(2);
@@ -342,7 +342,8 @@ test.describe('changes waiting for approval', () => {
       await page.getByRole('link', { name: 'Board' }).click();
       await expect(page).toHaveURL(/#\/board\/plants$/);
       // back on the board the panel still has that change open, with the decision
-      await expect(page.locator('.pd-queue__title')).toHaveText('After UX audit');
+      // in a review session (the review page started one) the change's head is its navigation
+      await expect(page.locator('.pd-queue__nav .pd-revbar__where b')).toHaveText('After UX audit');
       await expect(page.locator('.pd-queue__meta .pd-changes__state')).toHaveText('Changes requested');
       await page.getByRole('button', { name: 'Everything to review' }).click();
       await expect(page.locator('.pd-queue__list li[data-change="change:ux-audit"] .pd-changes__state')).toHaveText(

@@ -4,7 +4,7 @@ import type { Token } from '@uncool-pro/orbito-core';
 
 import { inspectLines, parseColour, parsePx, showColour, tokenIndex } from '../src/ds/inspect';
 import type { Computed } from '../src/ds/inspect';
-import { catalogPages } from '../src/ds/model';
+import { catalogPages, pageGroups } from '../src/ds/model';
 
 const tok = (name: string, value: string): Token => ({ name, value, usage: 'test' });
 
@@ -167,6 +167,34 @@ describe('the pages of the catalog', () => {
     expect(pages.foundations).toEqual(['color', 'type', 'space', 'motion', 'brand']);
     expect(pages.components.map((x) => x.name)).toEqual(['Avatar', 'Card', 'Field', 'Toggle']);
     expect(pages.templates.map((x) => x.name)).toEqual(['Screen']);
+  });
+});
+
+describe('groups in the catalog, like the pages of a design library', () => {
+  const c = (name: string, group?: string) => ({ name, group });
+
+  test('a library with no groups is one list by name, with no heading', () => {
+    const groups = pageGroups([c('Toggle'), c('Avatar'), c('Field')]);
+
+    expect(groups).toEqual([{ group: null, components: [c('Avatar'), c('Field'), c('Toggle')] }]);
+    expect(pageGroups([])).toEqual([]);
+  });
+
+  test('groups by name, each listing its components by name, then the components with no group', () => {
+    const groups = pageGroups([
+      c('Switch', 'Forms'),
+      c('Text'),
+      c('IconButton', 'Buttons'),
+      c('Field', ' Forms '),
+      c('Button', 'Buttons'),
+      c('Avatar', ''),
+    ]);
+
+    expect(groups.map((g) => [g.group, g.components.map((x) => x.name)])).toEqual([
+      ['Buttons', ['Button', 'IconButton']],
+      ['Forms', ['Field', 'Switch']],
+      [null, ['Avatar', 'Text']],
+    ]);
   });
 });
 

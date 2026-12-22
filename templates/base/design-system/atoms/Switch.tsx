@@ -11,7 +11,7 @@ export const Switch = ({ on = false, label }: { on?: boolean; label: string }) =
       height: 28,
       flex: 'none',
       borderRadius: 'var(--radius-pill)',
-      background: on ? 'var(--color-accent)' : 'var(--color-line)',
+      background: on ? 'var(--color-accent)' : 'var(--color-field-edge)',
       transition: 'background var(--motion-fast) var(--ease-out)',
     }}
   >

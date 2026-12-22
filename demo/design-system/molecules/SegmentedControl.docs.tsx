@@ -4,6 +4,7 @@ import { SegmentedControl } from './SegmentedControl';
 
 export default defineDocs({
   component: 'SegmentedControl',
+  group: 'Forms',
   description: 'One choice out of two to four short, named options, all visible at once. 44px high.',
   guidelines: {
     do: ['Use one or two words per option.', 'Preselect the most likely option.'],

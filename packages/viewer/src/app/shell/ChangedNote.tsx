@@ -16,7 +16,7 @@ const ChangeLine = ({ change, entry, own }: { change: Change; entry: ChangeScree
   return (
     <div className="pd-insp__change" data-change={change.id}>
       <p className="pd-insp__changed">
-        {t.changedIn(change.name)} · <a href={reviewHash(change.id, entry.id)}>{t.changeReview}</a>
+        {t.changedIn(change.name)} · <a href={reviewHash(change.id, entry.id)}>{t.compare}</a>
       </p>
       {lines.length > 0 && (
         <ul className="pd-insp__findings" aria-label={t.findings}>

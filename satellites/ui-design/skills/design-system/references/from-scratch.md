@@ -50,6 +50,7 @@ Then run `npm run check:ds`: tokens first, with no component changed yet. Open `
 - **description:** what it is for and when to choose it over a neighbour, in one or two sentences.
 - **do / don't:** the two or three rules that stop misuse ("one primary button per area", "no two primary buttons side by side").
 - **variants:** every variant and every state the component has, not only the happy one: default, pressed, selected, disabled, loading, error, empty, and the longest real label (it must fit or truncate on purpose). A variant a component has but the docs do not show is a gap that `check:ds` reports as a missing variant.
+- **group** (optional, only when the person asks for groups): `group: 'Buttons'` lists the component under that page of the library in the catalog, as in a Figma library.
 
 ## Step 5. Prove it on the real flow
 Migrate the look & feel flow first (`hifi-screens`), then the rest. Look at the screenshots, not the code: hierarchy, rhythm, the three states of each list. Everything a screen cannot express with the system is a finding for the system: a missing variant, a missing token, a component that should exist. Fix it in the system and use it; the one-off with `// ds-exception: <why>` stays for the person to approve (`hifi-screens`).

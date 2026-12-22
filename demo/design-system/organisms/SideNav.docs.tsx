@@ -4,6 +4,7 @@ import { SideNav } from './SideNav';
 
 export default defineDocs({
   component: 'SideNav',
+  group: 'Navigation',
   description:
     'The side navigation of the admin: wordmark, sections and who is signed in. The current section is white and not a link; sections not designed yet are shown but lead nowhere.',
   guidelines: {

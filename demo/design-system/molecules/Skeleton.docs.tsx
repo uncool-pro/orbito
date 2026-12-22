@@ -4,6 +4,7 @@ import { Skeleton } from './Skeleton';
 
 export default defineDocs({
   component: 'Skeleton',
+  group: 'Feedback',
   description:
     'Stand-in for content that is not designed yet, in the look of the product: placeholder screens stay part of the app on the board.',
   guidelines: {

@@ -115,7 +115,21 @@ export type VersionScreen = {
   findings?: number[];
   /** One line for the review screen: what changed on this screen. */
   note?: string;
+  /**
+   * The review stage this screen is the version for, when the team reviews in stages (`ux`, then `ui`): the UX
+   * version and the UI version of the same screen are two screens of one change, side by side, never one overwritten.
+   */
+  stage?: ReviewStage;
+  /** For the version of a later stage of a NEW screen: the id of the earlier stage's screen it continues. */
+  follows?: string;
 };
+
+/** The stages of a review, in order. A screen goes UX → UI, then it is approved. */
+export const REVIEW_STAGES = ['ux', 'ui'] as const;
+export type ReviewStage = (typeof REVIEW_STAGES)[number];
+
+export const isReviewStage = (v: unknown): v is ReviewStage =>
+  typeof v === 'string' && (REVIEW_STAGES as readonly string[]).includes(v);
 
 /** A version (branch) of a flow: e.g. the result of a UX review or an alternative concept for a client. */
 export type FlowVersion = {

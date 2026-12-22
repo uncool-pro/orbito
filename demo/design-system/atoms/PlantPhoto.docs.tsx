@@ -22,6 +22,7 @@ const Box = ({ children, colour }: { children: ReactNode; colour: string }) => (
 
 export default defineDocs({
   component: 'PlantPhoto',
+  group: 'Plants',
   description:
     'A plant photo filling its box. Photos on a clean light background are blended into the plant colour (multiply, lifted with effect-photo-blend); photos with a room or a wall behind them are framed, so no grey rectangle ever shows. Photos: Unsplash licence, public/photos/SOURCES.md.',
   guidelines: {

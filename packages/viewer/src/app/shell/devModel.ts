@@ -1,22 +1,17 @@
 /**
  * What the Dev panel works out about one screen, apart from drawing it. Pure, so it is tested without a browser.
  */
-import { DS_LEVELS } from '@uncool-pro/orbito-core';
-import type { DsComponent, DsIssue, DsLevel } from '@uncool-pro/orbito-core';
-
-export type BuiltWithGroup = { level: DsLevel | null; components: DsComponent[] };
+import type { DsComponent, DsIssue } from '@uncool-pro/orbito-core';
 
 /**
- * The design-system components a screen is built with, grouped by atomic level (atoms first). A name the report does not
- * know (a component renamed since the last check) is left out: there is nothing to link it to.
+ * The design-system components a screen is built with, as one list by name: a designer looks a component up by what it
+ * is called, as on the pages of a library, not by its atomic level (that stays the folder it lives in). A name the
+ * report does not know (a component renamed since the last check) is left out: there is nothing to link it to.
  */
-export const builtWithByLevel = (names: readonly string[], components: readonly DsComponent[]): BuiltWithGroup[] => {
-  const used = names.flatMap((n) => components.filter((c) => c.name === n));
-
-  return DS_LEVELS.map((level) => ({ level, components: used.filter((c) => c.level === level) })).filter(
-    (g) => g.components.length > 0,
-  );
-};
+export const builtWith = (names: readonly string[], components: readonly DsComponent[]): DsComponent[] =>
+  [...new Set(names)]
+    .flatMap((n) => components.filter((c) => c.name === n))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
 /** What `check:ds` found on this screen: errors and warnings. Info entries (a marked exception) are not problems. */
 export const issuesOnScreen = (issues: readonly DsIssue[], screenId: string) => {

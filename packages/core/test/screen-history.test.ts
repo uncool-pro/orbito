@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BUILT_IN_VIEWPORTS, changes, isChangeStatusId, layoutBoard, loadProject } from '../src';
+import { BUILT_IN_VIEWPORTS, changes, isChangeStatusId, layoutBoard, loadProject, screenStatusId } from '../src';
 import type { Flow, FlowVersion, Hotspot, LinkMap, Page, Screen, StatusFile } from '../src';
 
 /**
@@ -518,5 +518,181 @@ describe('the screen the prototype shows (it follows the view)', () => {
     ]);
     expect(latest.screenFor('C', 'A')).toBe('C');
     expect(latest.screenFor('B', 'A')).toBe('N');
+  });
+});
+
+describe('a review in stages: the edges', () => {
+  it('keeps the UX version in front while the UI one is named but not made, and approves what is there', () => {
+    const p: Page[] = [
+      page('shop', [
+        flow(
+          'S1',
+          ['cart', 'pay'],
+          [
+            version('pay', 'Pay faster', [
+              { id: 'cart-ux', replaces: 'cart', stage: 'ux' },
+              { id: 'cart-ui', replaces: 'cart', stage: 'ui' },
+              { id: 'wallet-ux', after: 'cart', stage: 'ux' },
+              { id: 'wallet-ui', follows: 'wallet-ux', stage: 'ui' },
+            ]),
+          ],
+        ),
+      ]),
+    ];
+    const c = changes(p, { exists: (id) => !id.endsWith('-ui') });
+    const change = c.list[0]!;
+
+    expect(change.screens.map((s) => [s.id, s.earlier?.map((e) => [e.id, e.missing])])).toEqual([
+      ['cart-ux', [['cart-ui', true]]],
+      ['wallet-ux', [['wallet-ui', true]]],
+    ]);
+    // drawn, at UX (a stage that is not made does not count), and brought in when approved
+    expect(c.view('latest').flows(p[0]!.flows)[0]!.screens).toEqual(['cart-ux', 'wallet-ux', 'pay']);
+    expect(c.progressOf({}, change, change.screens[1]!).stage).toBe('ux');
+    expect(c.onApproval(change).retired).toEqual([]);
+  });
+
+  it('keeps the place of a replaced screen when its UI version follows the UX one', () => {
+    const p: Page[] = [
+      page('shop', [
+        flow(
+          'S1',
+          ['cart', 'pay'],
+          [
+            version('pay', 'Pay faster', [
+              { id: 'cart-ux', replaces: 'cart', stage: 'ux' },
+              { id: 'cart-ui', follows: 'cart-ux', stage: 'ui' },
+            ]),
+          ],
+        ),
+      ]),
+    ];
+    const c = changes(p);
+    const [only] = c.list[0]!.screens;
+
+    expect([only!.id, only!.replaces]).toEqual(['cart-ui', 'cart']);
+    expect(c.view('latest').flows(p[0]!.flows)[0]!.screens).toEqual(['cart-ui', 'pay']);
+    expect(c.onApproval(c.list[0]!).retired).toEqual(['cart-ux']);
+  });
+
+  it('writes the screen part of its status key like a change key: plainly when it can, else with a fingerprint', () => {
+    const p: Page[] = [
+      page('shop', [
+        flow('S1', ['koszyk ząb'], [version('pay', 'Pay', [{ id: 'koszyk-ux', replaces: 'koszyk ząb', stage: 'ux' }])]),
+      ]),
+    ];
+    const c = changes(p);
+    const id = screenStatusId(c.list[0]!, c.list[0]!.screens[0]!);
+
+    expect(id).toMatch(/^change:pay@[\w.-]+$/);
+    expect(id).not.toContain(' ');
+  });
+
+  it('says which board draws a screen of a change, an earlier stage standing for its screen', () => {
+    const p: Page[] = [
+      page('one', [flow('A', ['a1']), flow('B', ['b1'])]),
+      page('two', [
+        flow(
+          'C',
+          ['c1'],
+          [
+            version('k', 'K', [
+              { id: 'c1-ux', replaces: 'c1', stage: 'ux' },
+              { id: 'b1-ux', replaces: 'b1', stage: 'ux' },
+            ]),
+          ],
+        ),
+      ]),
+    ];
+    const c = changes(p);
+    const change = c.list[0]!;
+
+    expect(c.drawsOn(change, 'b1-ux', 'one')).toBe(true);
+    expect(c.drawsOn(change, 'b1-ux', 'one', 'A')).toBe(false);
+    expect(c.drawsOn(change, 'b1-ux', 'one', 'B')).toBe(true);
+    expect(c.drawsOn(change, 'c1-ux', 'one')).toBe(false);
+    expect(c.pageOf(change, 'c1-ux', 'one')).toBe('two');
+  });
+});
+
+describe('a review in stages: the UX and the UI version of a screen side by side', () => {
+  const staged: Page[] = [
+    page('bank', [
+      flow(
+        'B1',
+        ['accounts', 'transfer', 'done'],
+        [
+          version('multi', 'Many accounts', [
+            { id: 'accounts-ux', replaces: 'accounts', stage: 'ux', note: 'One list per account.' },
+            { id: 'accounts-ui', replaces: 'accounts', stage: 'ui' },
+            { id: 'transfer-ux', replaces: 'transfer', stage: 'ux' },
+            { id: 'picker-ux', after: 'accounts', stage: 'ux' },
+            { id: 'picker-ui', follows: 'picker-ux', stage: 'ui' },
+          ]),
+        ],
+      ),
+    ]),
+  ];
+  const c = changes(staged);
+  const change = c.list[0]!;
+
+  it('folds the stages of one screen into one screen of the change, the latest in front', () => {
+    expect(change.screens.map((s) => [s.id, s.stage, s.earlier?.map((e) => e.id)])).toEqual([
+      ['accounts-ui', 'ui', ['accounts-ux']],
+      ['transfer-ux', 'ux', undefined],
+      ['picker-ui', 'ui', ['picker-ux']],
+    ]);
+    // the note of an earlier stage carries over; a new screen keeps where its first stage said it goes
+    expect(change.screens[0]!.note).toBe('One list per account.');
+    expect(change.screens[2]!.after).toBe('accounts');
+  });
+
+  it('gives a screen one version per stage, and Latest shows the latest stage', () => {
+    expect(c.versionsOf('accounts').map((v) => [v.screen, v.stage])).toEqual([
+      ['accounts', undefined],
+      ['accounts-ux', 'ux'],
+      ['accounts-ui', 'ui'],
+    ]);
+    const latest = c.view('latest');
+
+    expect(latest.shownIn('accounts')).toBe('accounts-ui');
+    expect(c.view('latest', { accounts: 'accounts-ux' }).shownIn('accounts')).toBe('accounts-ux');
+    // the new screen is drawn once, in its latest stage, where its first stage said
+    expect(latest.flows(staged[0]!.flows)[0]!.screens).toEqual(['accounts-ui', 'picker-ui', 'transfer-ux', 'done']);
+    expect(c.of('accounts-ux')?.screen.id).toBe('accounts-ui');
+  });
+
+  it('moves a screen through the stages from the status file, never back behind what was built', () => {
+    const s = (id: string) => change.screens.find((x) => x.id === id)!;
+    const key = (id: string) => `${change.id}@${id}`;
+
+    expect(c.progressOf({}, change, s('transfer-ux'))).toEqual({ stage: 'ux', approved: false });
+    expect(c.progressOf({ [key('transfer')]: { stage: 'ui' } }, change, s('transfer-ux')).stage).toBe('ui');
+    expect(c.progressOf({ [key('accounts')]: { stage: 'ux' } }, change, s('accounts-ui')).stage).toBe('ui');
+    expect(c.progressOf({ [key('picker-ux')]: { status: 'approved' } }, change, s('picker-ui')).approved).toBe(true);
+    // a decision saved before the change was dated belonged to an earlier change with the same key
+    expect(
+      c.progressOf({ [key('transfer')]: { status: 'approved', updatedAt: '2026-10-01' } }, change, s('transfer-ux'))
+        .approved,
+    ).toBe(false);
+  });
+
+  it('retires the earlier stages on approval and keeps a record of the screens', () => {
+    const plan = c.onApproval(change);
+
+    expect(plan.moves).toEqual([
+      { from: 'accounts-ui', into: 'accounts' },
+      { from: 'transfer-ux', into: 'transfer' },
+    ]);
+    expect(plan.added).toEqual([{ id: 'picker-ui', after: 'accounts' }]);
+    expect(plan.retired).toEqual(['accounts-ux', 'picker-ux']);
+    expect(plan.record).toEqual(['accounts', 'transfer', 'picker-ui']);
+  });
+
+  it('leaves a change without stages as it was', () => {
+    const plain = changes(pages);
+
+    expect(plain.list.every((ch) => ch.screens.every((s) => s.earlier === undefined))).toBe(true);
+    expect(plain.onApproval(plain.list[0]!).retired).toEqual([]);
   });
 });

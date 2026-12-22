@@ -14,7 +14,7 @@ import type { Mode } from '../routes';
 import { useSeat, useShell } from './state';
 import { Icon } from '../icons';
 import { ModelCapsule } from '../ModelPower';
-import { catalogPages, groupTitle } from '../../ds/model';
+import { catalogPages, groupTitle, pageGroups } from '../../ds/model';
 
 /** The two tabs are the two places of the tool: the project (board, flows, prototype) and the design-system catalog. A tab
  * opens its place, not only its tree: Design system opens the catalog, Project leads back to the board or flows you left. */
@@ -387,13 +387,54 @@ const DsSection = ({
   );
 };
 
+/**
+ * The pages of one part of the catalog's left panel. Where the docs give groups (`group: 'Buttons'`), the components are
+ * listed under them, like the pages of a design tool's library, and those with none under Other; a library with no
+ * groups is one list by name with no headings, as it always was.
+ */
+const ComponentPages = ({
+  components,
+  section,
+  hasIssues,
+}: {
+  components: readonly { name: string; group?: string }[];
+  section?: string;
+  hasIssues: (name: string) => boolean;
+}) => {
+  const t = useT();
+  const groups = pageGroups(components);
+  const grouped = groups.some((g) => g.group !== null);
+
+  const item = (c: { name: string }) => (
+    <a key={c.name} className={`pd-tree__item${section === c.name ? ' is-on' : ''}`} href={dsHash(c.name)}>
+      {c.name}
+      {hasIssues(c.name) && <i className="pd-dot pd-status--changes" />}
+    </a>
+  );
+
+  if (!grouped) return groups.flatMap((g) => g.components.map(item));
+
+  return groups.map((g) => {
+    const heading = g.group ?? t.ungrouped;
+
+    return (
+      <div key={g.group ?? ''} className="pd-tree__group">
+        <span className="pd-tree__grouphead">{heading}</span>
+        {g.components.map(item)}
+      </div>
+    );
+  });
+};
+
 const DsTree = ({ section }: { section?: string }) => {
   const { ds } = useViewer();
   const t = useT();
   const { report } = ds;
   const issuesOf = (name: string) => report.issues.some((i) => i.component === name && i.severity !== 'info');
+  // the group a component's docs give, if any: the page of the library it is listed under
+  const groupOf = new Map(ds.docs.map((d) => [d.component, d.group]));
   const pages = catalogPages(
-    report.components,
+    report.components.map((c) => ({ ...c, group: groupOf.get(c.name) })),
     Object.keys(report.tokens).filter((g) => report.tokens[g]?.length),
   );
 
@@ -412,20 +453,10 @@ const DsTree = ({ section }: { section?: string }) => {
       </a>
       {/* the way a designer works: the components first, whole layouts apart, the foundations under them, folded */}
       <DsSection id="components" heading={t.components} count={pages.components.length}>
-        {pages.components.map((c) => (
-          <a key={c.name} className={`pd-tree__item${section === c.name ? ' is-on' : ''}`} href={dsHash(c.name)}>
-            {c.name}
-            {issuesOf(c.name) && <i className="pd-dot pd-status--changes" />}
-          </a>
-        ))}
+        <ComponentPages components={pages.components} section={section} hasIssues={issuesOf} />
       </DsSection>
       <DsSection id="templates" heading={t.templates} count={pages.templates.length}>
-        {pages.templates.map((c) => (
-          <a key={c.name} className={`pd-tree__item${section === c.name ? ' is-on' : ''}`} href={dsHash(c.name)}>
-            {c.name}
-            {issuesOf(c.name) && <i className="pd-dot pd-status--changes" />}
-          </a>
-        ))}
+        <ComponentPages components={pages.templates} section={section} hasIssues={issuesOf} />
       </DsSection>
       <DsSection
         id="foundations"

@@ -4,6 +4,7 @@ import { Notice } from './Notice';
 
 export default defineDocs({
   component: 'Notice',
+  group: 'Feedback',
   description: 'A short message inside a screen: what happened or what is waiting, and what it means for the person.',
   guidelines: {
     do: ['Say what is true now and what happens next ("Saved on this phone. We send it when you are online.").'],

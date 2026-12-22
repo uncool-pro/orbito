@@ -46,7 +46,7 @@ describe('a folder where a file belongs (Docker makes one at a single-file mount
 
   it('is read as empty, never an error: the board opens', () => {
     expect(readSettings(root)).toEqual({
-      team: { handoverStages: false, workStatus: false },
+      team: { handoverStages: false, workStatus: false, reviewStages: false },
       local: {},
       models: {},
     });

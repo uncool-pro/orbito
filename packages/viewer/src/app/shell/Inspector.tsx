@@ -15,6 +15,8 @@ import { FeaturePills, usePillsEditable } from '../StatusChip';
 import { useCopy } from '../useCopy';
 import { ChangedNote } from './ChangedNote';
 import { DevPanel } from './DevPanel';
+import { ReviewBar } from './ReviewBar';
+import { useReviewSession } from './reviewSession';
 import { useInspectorExtra, useSeat, useShell } from './state';
 
 /**
@@ -38,6 +40,7 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
   const t = useT();
   const { screens } = useViewer();
   const extra = useInspectorExtra();
+  const reviewing = useReviewSession() !== null;
   const s = selected ? screens.get(selected) : undefined;
   const feature = featureOf(page, flowKey, s?.id);
 
@@ -52,6 +55,7 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
   if (s && seat.inspector === 'code')
     return (
       <aside className="pd-inspector pd-inspector--code" data-pd-ui aria-label={t.code}>
+        {mode === 'board' && <ReviewBar />}
         <DevPanel
           screen={s}
           mode={mode}
@@ -63,7 +67,11 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
   return (
     <aside className="pd-inspector" data-pd-ui aria-label={t.details}>
       {s ? (
-        <ScreenInspector key={s.id} screen={s} mode={mode} feature={feature} />
+        <>
+          {/* going through a change: Next and Previous stay over the screen's details */}
+          {mode === 'board' && <ReviewBar />}
+          <ScreenInspector key={s.id} screen={s} mode={mode} feature={feature} />
+        </>
       ) : (
         <>
           {feature && (
@@ -72,7 +80,9 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
             </div>
           )}
           {mode !== 'prototype' && extra}
-          <p className="pd-muted pd-insp__hint">{mode === 'prototype' ? t.prototypeHint : t.selectHint}</p>
+          {!(mode === 'board' && reviewing) && (
+            <p className="pd-muted pd-insp__hint">{mode === 'prototype' ? t.prototypeHint : t.selectHint}</p>
+          )}
         </>
       )}
     </aside>

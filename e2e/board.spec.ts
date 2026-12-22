@@ -140,6 +140,33 @@ test.describe('board', () => {
     await expect(card).not.toHaveClass(/pd-card--active/);
   });
 
+  test('dev mode: a pinned element names the design-system component it belongs to, with a way to its page', async ({
+    page,
+  }) => {
+    await openBoard(page);
+    await chooseMode(page, 'Dev Handoff');
+    const card = cardOf(page, 'plant-list');
+    const inspect = page.locator('.pd-inspector').getByRole('region', { name: 'Inspect' });
+    const { x, y } = await centre(page, 'plant-list');
+
+    await page.mouse.click(x, y);
+    await expect(card).toHaveClass(/pd-card--active/);
+    // the line over the tiles is the system's Text, in its label variant
+    const label = (await card
+      .locator('[data-pd-content]')
+      .getByText(/plants need you today/)
+      .boundingBox())!;
+    const before = await card.locator('[data-pd-content]').innerHTML();
+
+    await page.mouse.click(label.x + label.width / 2, label.y + label.height / 2);
+    await expect(inspect.locator('.pd-dev__dsname')).toHaveText('Text · label');
+    await expect(inspect.getByRole('link', { name: 'Open in design system' })).toHaveAttribute('href', '#/ds/Text');
+    // read only: the screen is as it was
+    expect(await card.locator('[data-pd-content]').innerHTML()).toBe(before);
+    await inspect.getByRole('link', { name: 'Open in design system' }).click();
+    await expect(page).toHaveURL(/#\/ds\/Text$/);
+  });
+
   test('dev mode: a screen picked in the left panel pins on the first click on it, and the wheel then scrolls it', async ({
     page,
   }) => {

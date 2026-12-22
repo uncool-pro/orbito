@@ -5,6 +5,7 @@ import { ActionBar } from './ActionBar';
 
 export default defineDocs({
   component: 'ActionBar',
+  group: 'Navigation',
   description:
     'The bottom of a task screen: the main button at a normal 52px, inside the screen margins and above the home indicator. Never a slab across half the screen.',
   guidelines: {

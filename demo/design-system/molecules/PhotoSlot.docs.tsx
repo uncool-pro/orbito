@@ -4,6 +4,7 @@ import { PhotoSlot } from './PhotoSlot';
 
 export default defineDocs({
   component: 'PhotoSlot',
+  group: 'Plants',
   description:
     "The place for a new plant's photo before there is one: a block in the plant's colour, a camera and one line on what makes a good photo.",
   guidelines: {

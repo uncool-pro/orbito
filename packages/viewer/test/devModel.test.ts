@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DsComponent, DsIssue } from '@uncool-pro/orbito-core';
 
-import { builtWithByLevel, issuesOnScreen, stateScreens } from '../src/app/shell/devModel';
+import { builtWith, issuesOnScreen, stateScreens } from '../src/app/shell/devModel';
 
 const component = (name: string, level: DsComponent['level']): DsComponent => ({
   name,
@@ -23,21 +23,15 @@ describe('what a screen is built with', () => {
     component('AppBar', 'organisms'),
   ];
 
-  it('groups the components by atomic level, atoms first, keeping the order the screen uses them in', () => {
-    const groups = builtWithByLevel(['AppBar', 'Text', 'ListItem', 'Button'], components);
+  it('lists the components as one list by name, whatever their level, each once', () => {
+    const used = builtWith(['AppBar', 'Text', 'ListItem', 'Button', 'Text'], components);
 
-    expect(groups.map((g) => [g.level, g.components.map((c) => c.name)])).toEqual([
-      ['atoms', ['Text', 'Button']],
-      ['molecules', ['ListItem']],
-      ['organisms', ['AppBar']],
-    ]);
+    expect(used.map((c) => c.name)).toEqual(['AppBar', 'Button', 'ListItem', 'Text']);
   });
 
-  it('leaves out a level nothing is built from, and a name the report does not know', () => {
-    const groups = builtWithByLevel(['Button', 'Gone'], components);
-
-    expect(groups.map((g) => g.level)).toEqual(['atoms']);
-    expect(builtWithByLevel([], components)).toEqual([]);
+  it('leaves out a name the report does not know', () => {
+    expect(builtWith(['Button', 'Gone'], components).map((c) => c.name)).toEqual(['Button']);
+    expect(builtWith([], components)).toEqual([]);
   });
 });
 

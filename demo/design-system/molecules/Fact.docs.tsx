@@ -4,6 +4,7 @@ import { Fact } from './Fact';
 
 export default defineDocs({
   component: 'Fact',
+  group: 'Lists and cards',
   description: 'One fact about a plant on a white card: a small label with an icon, and the value under it.',
   guidelines: {
     do: ['Put two side by side: they read as a pair (room and light).'],

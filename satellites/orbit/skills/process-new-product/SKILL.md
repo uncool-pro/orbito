@@ -27,6 +27,7 @@ Run by **Orbito** (the lead). Each step names the role (agent) and the competenc
 | 12 | Accessibility | design-auditor | accessibility-audit | `reviews/…-accessibility.md` | high findings fixed |
 
 ## Notes
+- After each round of fixes (from any step): what may the fixes have broken? A short mini audit of the new and changed screens and the paths through them, as `ux-audit` describes ("Three sizes"), before the next step or the client. Fixes nobody looked at are where new problems hide.
 - From step 9 on, the UX designer builds new screens straight on the design system (hi-fi); the lo-fi kit is a temporary, earlier cost.
 - Every change to approved screens is a change to approve (a version of the flow, `approve-change`); after approval, step 7 runs again for the features it touches.
 - Steps 11–12 repeat after each larger batch of screens, not once at the end.

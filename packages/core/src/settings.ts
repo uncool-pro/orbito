@@ -30,11 +30,13 @@ export type TeamSettings = {
   handoverStages: boolean;
   /** Features carry a work status (To do … Dropped), as the board always had them. */
   workStatus: boolean;
+  /** Changes are reviewed screen by screen in stages (UX → UI → approved), each stage a version of its own. */
+  reviewStages: boolean;
   /** The team's default model mode, when the file says one. */
   models?: ModelMode;
 };
 
-export const DEFAULT_TEAM_SETTINGS: TeamSettings = { handoverStages: false, workStatus: false };
+export const DEFAULT_TEAM_SETTINGS: TeamSettings = { handoverStages: false, workStatus: false, reviewStages: false };
 
 /** What one person keeps on their own computer. */
 export type PersonSettings = {
@@ -59,6 +61,7 @@ export const parseTeamSettings = (raw: unknown): TeamSettings => {
   return {
     handoverStages: o.handoverStages === true,
     workStatus: o.workStatus === true,
+    reviewStages: o.reviewStages === true,
     ...(isModelMode(o.models) ? { models: o.models } : {}),
   };
 };
@@ -83,7 +86,7 @@ export const parseModelChoice = (raw: unknown): ModelMode | undefined => {
 };
 
 /** What the board may change in a file: only these fields. For the person's file `null` takes a field away; the team's two switches take only true or false. */
-export type TeamChange = { handoverStages?: unknown; workStatus?: unknown };
+export type TeamChange = { handoverStages?: unknown; workStatus?: unknown; reviewStages?: unknown };
 export type PersonChange = { name?: unknown; role?: unknown; prototypeHints?: unknown };
 /** The file's content after a change, or the reason the change is refused. */
 /** `unusable`: the file holds valid JSON that is not an object; writing would lose it, so it is refused (the person fixes the file). */
@@ -100,9 +103,10 @@ const isBlank = (v: unknown) => v === undefined;
 export const changeTeamSettings = (raw: unknown, change: TeamChange): SettingsResult => {
   if (!isObject(raw)) return NOT_AN_OBJECT;
   const next = { ...raw };
-  const known = ['handoverStages', 'workStatus'] as const;
+  const known = ['handoverStages', 'workStatus', 'reviewStages'] as const;
 
-  if (known.every((k) => isBlank(change[k]))) return { error: 'nothing to change: send handoverStages or workStatus' };
+  if (known.every((k) => isBlank(change[k])))
+    return { error: 'nothing to change: send handoverStages, workStatus or reviewStages' };
   for (const key of known) {
     const value = change[key];
 

@@ -1,39 +1,61 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 
-import { screenName } from '@uncool-pro/orbito-core';
-import type { ChangeScreen, Screen, Viewport } from '@uncool-pro/orbito-core';
+import { REVIEW_STAGES, screenName } from '@uncool-pro/orbito-core';
+import type { ChangeScreen, ReviewStage, Screen, Viewport } from '@uncool-pro/orbito-core';
 
 import { LiveScreen } from '../board/BoardCard';
 import { useFindingTitles } from '../board/findings';
+import { wheelPixels } from '../canvas/camera';
 import { isTextField } from '../dom';
 import { useT } from '../i18n';
+import { useSettings } from '../settings';
 import { canEditStatuses, setFeature, useStatuses } from '../status';
 import { useViewer } from '../app/context';
 import { Icon } from '../app/icons';
 import { go, goInPlace, lastCanvasHash, reviewHash } from '../app/routes';
+import { markReview } from '../app/shell/reviewSession';
+import { StageActions } from './StageActions';
 
 type Mode = 'side' | 'swap';
 type Zoom = 'fit' | number;
 
 const PAD = 16; // around the screens in the stage
-const GAP = 24; // between the two sides
+const GAP = 24; // between the sides
 const CAPTION = 48; // a side's caption above its screen
 const FRAME_PAD = 3; // a screen's frame is outlined in the accent colour, and the outline needs room inside its box
 const MIN_K = 0.1;
 const MAX_K = 4;
 /**
- * Screens narrower than this are phones: before and after fit side by side. Wider ones (a tablet, the web) are
- * looked at one at a time, flipped with Before / After, the arrows or Space: side by side they would be too small
- * to read. One way per kind of screen, never a choice (Jakub, 15.12.2026).
+ * Screens narrower than this are phones: their versions fit side by side. Wider ones (a tablet, the web) are looked at
+ * one at a time, flipped with the buttons, the arrows or Space: side by side they would be too small to read. One way per
+ * kind of screen, never a choice (Jakub, 15.12.2026).
  */
 const NARROW = 600;
 
 const fitK = (vp: Viewport, w: number, h: number) => Math.min(1, w / vp.width, h / vp.height);
 
 /**
+ * The innermost scroll area of a screen under the pointer (`data-pd-scroll`, what the screen frames mark), or the first
+ * one that can scroll: the wheel over a screen on the review page scrolls it, as over the active screen of the board.
+ */
+const scrollAreaAt = (frame: HTMLElement, x: number, y: number) => {
+  const areas = [...frame.querySelectorAll<HTMLElement>('[data-pd-scroll]')].filter(
+    (e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1,
+  );
+  const under = areas.filter((e) => {
+    const r = e.getBoundingClientRect();
+
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  });
+
+  return under[under.length - 1] ?? areas[0];
+};
+
+/**
  * A screen as it is, untouched, at the scale asked: the same renderer as the board and the details, scaled only from
- * outside (the container's transform). It sits in a box that scrolls when the screen is bigger than the room it has.
+ * outside (the container's transform). It sits in a box that scrolls when the screen is bigger than the room it has, and
+ * the wheel over it scrolls the screen's own scroll area, each side on its own: a change is often halfway down a screen.
  */
 const Side = ({
   screen,
@@ -42,9 +64,8 @@ const Side = ({
   fit,
   width,
   height,
-  scroller,
-  onScroll,
   missing,
+  isNew,
 }: {
   screen?: Screen<ComponentType>;
   viewport: Viewport;
@@ -53,21 +74,41 @@ const Side = ({
   fit: boolean;
   width: number;
   height: number;
-  scroller: (el: HTMLDivElement | null) => void;
-  onScroll: (el: HTMLDivElement) => void;
   /** The id of a screen the change names whose file is not in the project: said in its place, nothing is drawn. */
   missing?: string;
+  /** No screen on this side because the screen is new. */
+  isNew?: boolean;
 }) => {
   const frame = { x: 0, y: 0, w: Math.round(viewport.width * k), h: Math.round(viewport.height * k), scale: k };
   const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = box.current;
+
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) return;
+      const area = scrollAreaAt(el, e.clientX, e.clientY);
+
+      if (!area) return;
+      const { dx, dy } = wheelPixels(e, el.clientHeight);
+      const top = area.scrollTop;
+      const left = area.scrollLeft;
+
+      area.scrollTop += dy / k;
+      area.scrollLeft += dx / k;
+      // the screen took the wheel: the page does not scroll as well (at its end, the box around it may)
+      if (area.scrollTop !== top || area.scrollLeft !== left) e.preventDefault();
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [k]);
 
   return (
-    <div
-      className={fit ? 'pd-review__scroll is-fit' : 'pd-review__scroll'}
-      ref={scroller}
-      style={{ width, height }}
-      onScroll={(e) => onScroll(e.currentTarget)}
-    >
+    <div className={fit ? 'pd-review__scroll is-fit' : 'pd-review__scroll'} ref={box} style={{ width, height }}>
       {missing ? (
         <div
           className="pd-review__frame pd-review__frame--new"
@@ -83,7 +124,7 @@ const Side = ({
         </div>
       ) : (
         <div className="pd-review__frame pd-review__frame--new" style={{ width: frame.w, height: frame.h }}>
-          <b>{t.reviewNewScreen}</b>
+          <b>{isNew ? t.reviewNewScreen : t.reviewMissing}</b>
           <small>{t.reviewNewScreenSub}</small>
         </div>
       )}
@@ -91,33 +132,48 @@ const Side = ({
   );
 };
 
+/** One version shown on the review page: the approved screen, or the screen of a stage of the change, or the latest. */
+type SideSpec = {
+  key: string;
+  screen?: Screen<ComponentType>;
+  viewport: Viewport;
+  name: string;
+  sub: string;
+  /** Its name on the button that flips to it (a wide screen). */
+  tab: string;
+  missing?: string;
+  latest: boolean;
+};
+
 /**
- * The review of one change: its screens one at a time (‹ › or a list, the screen in the address), the approved screen (what developers see) against the latest one
- * (after the change), what changed, and the decision. The screens get the whole room of the page. A phone's
- * before and after stand side by side, each fitted to half the width; a wider screen (a tablet, the web) is shown
- * one at a time, fitted to the full area, and flips with Before / After or with ← → and Space. The kind of screen
- * decides, there is no switch. Fit, 100% and
- * the plus and minus zoom; a screen bigger than its room scrolls (the two sides together). The screens are rendered
- * untouched and only scaled from outside; the decision goes to `.orbito/status.json` like every status of the board.
+ * The review of one change: its screens one at a time (‹ › or a list, the screen in the address), the approved screen
+ * (what developers see) against the change, what changed, and the decision. A screen that is new has nothing to compare
+ * with and is shown alone. When the team reviews in stages, each stage's version of the screen stands beside the
+ * approved one (Approved, UX, UI), never one overwritten by another, and the decision is per screen: the button says
+ * where it goes next. The screens get the whole room of the page: phones side by side, close to each other, a tablet or
+ * web screen one at a time, flipped with the buttons or with ← → and Space; the kind of screen decides, there is no
+ * switch. Fit, 100% and the plus and minus zoom; each screen scrolls on its own. The screens are rendered untouched and
+ * only scaled from outside; the decisions go to `.orbito/status.json` like every status of the board.
  */
 export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?: string }) => {
   const { project, screens, changes } = useViewer();
   const t = useT();
   const statuses = useStatuses();
+  const { team } = useSettings();
   const change = changes.find(changeId);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState('');
-  const [swapSide, setSwapSide] = useState<'before' | 'after'>('after');
+  const [shownKey, setShownKey] = useState<string | null>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
   const titles = useFindingTitles(change?.report);
   const back = lastCanvasHash();
   const stage = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ w: 0, h: 0 });
-  const scrollers = useRef<(HTMLDivElement | null)[]>([null, null]);
-  const syncing = useRef(false);
 
   // the tab is in the address (`#/review/<change>/<screen>`): the first screen when it names none of the change
-  const index = Math.max(0, change?.screens.findIndex((s) => s.id === screenId) ?? 0);
+  // an earlier stage's screen (a card's Compare on the UX version) opens the screen of the change it is a stage of
+  const asked = screenId !== undefined ? (changes.of(screenId)?.screen.id ?? screenId) : undefined;
+  const index = Math.max(0, change?.screens.findIndex((s) => s.id === asked) ?? 0);
   const current: ChangeScreen | undefined = change?.screens[index];
   const vp = (s: Screen<ComponentType>) => project.viewports[s.viewport ?? project.config.defaultViewport]!;
   const latest = current ? screens.get(current.id) : undefined;
@@ -129,6 +185,63 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
       ? vp(approved)
       : project.viewports[project.config.defaultViewport ?? 'mobile']!;
   const mode: Mode = (viewport?.width ?? 0) < NARROW ? 'side' : 'swap';
+  // the stages in their order (a later stage named but not made yet comes after the one in front, marked missing)
+  const rank = (st: { stage?: ReviewStage }) => (st.stage ? REVIEW_STAGES.indexOf(st.stage) : REVIEW_STAGES.length);
+  const staged = current ? [...(current.earlier ?? []), current].sort((a, b) => rank(a) - rank(b)) : [];
+  const sides: SideSpec[] = current
+    ? [
+        ...(current.replaces !== undefined
+          ? [
+              {
+                key: 'approved',
+                screen: approved,
+                viewport: approved ? vp(approved) : viewport,
+                name: t.reviewApprovedSide,
+                sub: t.reviewApprovedSub,
+                tab: staged.some((st) => st.stage) ? t.reviewApprovedSide : t.reviewBefore,
+                ...(approved ? {} : { missing: current.replaces }),
+                latest: false,
+              },
+            ]
+          : []),
+        ...staged.map((st) => {
+          const sc = screens.get(st.id);
+          const last = st.id === current.id;
+          const name = st.stage
+            ? t.stageLabels[st.stage]
+            : current.replaces !== undefined
+              ? t.reviewLatestSide
+              : t.reviewNewScreen;
+
+          return {
+            key: st.id,
+            screen: sc,
+            viewport: sc ? vp(sc) : viewport,
+            name,
+            sub: st.stage
+              ? last
+                ? t.reviewStageLatestSub
+                : t.reviewStageEarlierSub
+              : current.replaces !== undefined
+                ? t.reviewLatestSub
+                : t.reviewNewScreenSub,
+            tab: st.stage ? name : t.reviewAfter,
+            ...(sc ? {} : { missing: st.id }),
+            latest: last,
+          };
+        }),
+      ]
+    : [];
+  const shown =
+    sides.find((x) => x.key === shownKey) ??
+    sides.find((x) => x.key === screenId) ??
+    sides.find((x) => x.latest) ??
+    sides[sides.length - 1];
+
+  // the screen looked at is the review session's: back on the board, the panel goes on from here
+  useEffect(() => {
+    if (change && current) markReview(change.id, current.id);
+  }, [change, current]);
 
   // the room the screens have: measured before the first paint, then whenever the window or the layout changes it
   // biome-ignore lint/correctness/useExhaustiveDependencies: the stage is there once the change is, so a change that shows up later (an edit of the flows) measures it again
@@ -147,19 +260,68 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
     return () => ro.disconnect();
   }, [change]);
 
+  // one at a time, the sides keep the same place in their box (at 100%), so a flip compares the same part; side by side
+  // each one scrolls on its own
+  useEffect(() => {
+    const el = stage.current;
+
+    if (!el || mode !== 'swap') return;
+    // the scroll events the copying itself causes are not copied back (a shorter side stops at its end and would pull
+    // the longer one back with it)
+    let syncing = false;
+    let frame = 0;
+    const onScroll = (e: Event) => {
+      const from = e.target as HTMLElement;
+
+      if (syncing || !from.classList?.contains('pd-review__scroll')) return;
+      syncing = true;
+      for (const other of el.querySelectorAll<HTMLElement>('.pd-review__scroll')) {
+        if (other === from) continue;
+        other.scrollTop = from.scrollTop;
+        other.scrollLeft = from.scrollLeft;
+      }
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        syncing = false;
+      });
+    };
+
+    el.addEventListener('scroll', onScroll, true);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('scroll', onScroll, true);
+    };
+  }, [mode]);
+
+  const keys = sides.map((x) => x.key).join('\u0000');
   const flip = useCallback(
-    (to?: 'before' | 'after') => setSwapSide((s) => to ?? (s === 'after' ? 'before' : 'after')),
-    [],
+    (to?: 'prev' | 'next' | 'cycle') => {
+      const list = keys.split('\u0000');
+
+      setShownKey((was) => {
+        const at = Math.max(0, list.indexOf(was ?? list[list.length - 1]!));
+        const i =
+          to === 'prev'
+            ? Math.max(0, at - 1)
+            : to === 'next'
+              ? Math.min(list.length - 1, at + 1)
+              : (at + 1) % list.length;
+
+        return list[i] ?? null;
+      });
+    },
+    [keys],
   );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTextField(e.target)) return;
       if (e.key === 'Escape') go(back);
-      else if (mode === 'swap' && e.key === 'ArrowLeft') flip('before');
-      else if (mode === 'swap' && e.key === 'ArrowRight') flip('after');
+      else if (mode === 'swap' && e.key === 'ArrowLeft') flip('prev');
+      else if (mode === 'swap' && e.key === 'ArrowRight') flip('next');
       else if (mode === 'swap' && e.key === ' ' && !(e.target as Element | null)?.closest?.('button, a, input, select'))
-        flip();
+        flip('cycle');
       else return;
       e.preventDefault();
     };
@@ -187,45 +349,34 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
   const decision = changes.decisionOf(statuses, change);
   const editable = canEditStatuses();
   const plan = changes.onApproval(change);
-  const missingBefore = current.replaces !== undefined && !approved ? current.replaces : undefined;
-  const missingAfter = latest ? undefined : current.id;
   const lines = [
     ...(current.note ? [current.note] : []),
     ...current.findings.map((n) => titles[n]).filter((x): x is string => !!x),
   ];
-  const vpBefore = approved ? vp(approved) : viewport;
-  const vpAfter = latest ? vp(latest) : viewport;
-  // the room of one screen: half the width side by side, all of it in Swap (less the caption above)
-  const paneW = mode === 'side' ? Math.floor((room.w - GAP) / 2) : room.w;
+  const stagesOn = team.reviewStages;
+  const approvedScreens = stagesOn
+    ? change.screens.filter((s) => changes.progressOf(statuses, change, s).approved).length
+    : 0;
+  const anyMissing = change.screens.some((s) => s.missing);
+  const allApproved = !anyMissing && approvedScreens === change.screens.length;
+  const n = sides.length;
+  // the room of one screen: an equal share of the width side by side, all of it one at a time (less the caption above)
+  const paneW = mode === 'side' ? Math.floor((room.w - GAP * (n - 1)) / n) : room.w;
   const paneH = Math.max(0, room.h - CAPTION);
-  const fits = (v?: Viewport) => (v ? fitK(v, paneW - FRAME_PAD * 2, paneH - FRAME_PAD * 2) : 1);
+  const fits = (v: Viewport) => fitK(v, paneW - FRAME_PAD * 2, paneH - FRAME_PAD * 2);
   const fit = Math.max(
     MIN_K,
-    mode === 'side' ? Math.min(fits(vpBefore), fits(vpAfter)) : fits(swapSide === 'before' ? vpBefore : vpAfter),
+    mode === 'side' ? Math.min(...sides.map((x) => fits(x.viewport))) : fits(shown!.viewport),
   );
   const k = zoom === 'fit' ? fit : zoom;
   const zoomBy = (f: number) => setZoom(Math.min(MAX_K, Math.max(MIN_K, k * f)));
-  const sides = [
-    ['before', approved, vpBefore, t.reviewApprovedSide, t.reviewApprovedSub, missingBefore],
-    ['after', latest, vpAfter, t.reviewLatestSide, t.reviewLatestSub, missingAfter],
-  ] as const;
-  // the two sides scroll together, so the same part of both is in view (in Swap too: the one not shown keeps its place)
-  const onScroll = (from: number) => (el: HTMLDivElement) => {
-    if (syncing.current) return;
-    const other = scrollers.current[1 - from];
-
-    if (!other) return;
-    syncing.current = true;
-    other.scrollTop = el.scrollTop;
-    other.scrollLeft = el.scrollLeft;
-    requestAnimationFrame(() => {
-      syncing.current = false;
-    });
-  };
+  // a side is as wide as its screen (side by side the screens stand close, centred), never wider than its share
+  const sideW = (v: Viewport) => (mode === 'side' ? Math.min(paneW, Math.round(v.width * k) + FRAME_PAD * 2) : paneW);
 
   return (
     <div className="pd-review" data-change={change.id}>
       <div className="pd-review__card">
+        {/* one row: where you are, which screen, how to look at it */}
         <header className="pd-review__head">
           <a className="pd-review__back" href={back}>
             <Icon name="arrow-left" size={14} />
@@ -233,121 +384,119 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
           </a>
           <h1>{change.name}</h1>
           <span className={`pd-changes__state is-${decision}`}>{t.changeStates[decision]}</span>
-        </header>
-        {change.screens.length > 1 && (
-          <nav className="pd-review__step" aria-label={t.changeScreens(change.screens.length)}>
-            <button
-              type="button"
-              className="pd-btn pd-btn--sm"
-              disabled={index === 0}
-              title={t.reviewPrev}
-              aria-label={t.reviewPrev}
-              onClick={() => goInPlace(reviewHash(change.id, change.screens[index - 1]!.id))}
-            >
-              <Icon name="chevron-left" size={14} />
-            </button>
-            <select
-              value={current.id}
-              aria-label={t.reviewWhich}
-              onChange={(e) => goInPlace(reviewHash(change.id, e.target.value))}
-            >
-              {change.screens.map((s, i) => (
-                <option key={s.id} value={s.id}>
-                  {`${i + 1}. ${tabName(s, screens)}${codeOf(s, screens) ? ` · ${codeOf(s, screens)}` : ''}`}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="pd-btn pd-btn--sm"
-              disabled={index === change.screens.length - 1}
-              title={t.reviewNext}
-              aria-label={t.reviewNext}
-              onClick={() => goInPlace(reviewHash(change.id, change.screens[index + 1]!.id))}
-            >
-              <Icon name="chevron-right" size={14} />
-            </button>
-            <span className="pd-review__of">{t.reviewOf(index + 1, change.screens.length)}</span>
-          </nav>
-        )}
-        <div className="pd-review__bar">
-          {mode === 'swap' && (
-            <>
-              {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}
-              <div className="pd-vseg pd-vseg--lg" role="group" aria-label={t.reviewMode}>
-                {(['before', 'after'] as const).map((w) => (
-                  <button
-                    key={w}
-                    type="button"
-                    aria-pressed={swapSide === w}
-                    className={swapSide === w ? 'is-on' : ''}
-                    onClick={() => flip(w)}
-                  >
-                    {w === 'before' ? t.reviewBefore : t.reviewAfter}
-                  </button>
+          {change.screens.length > 1 && (
+            <nav className="pd-review__step" aria-label={t.changeScreens(change.screens.length)}>
+              <button
+                type="button"
+                className="pd-btn pd-btn--sm"
+                disabled={index === 0}
+                title={t.reviewPrev}
+                aria-label={t.reviewPrev}
+                onClick={() => goInPlace(reviewHash(change.id, change.screens[index - 1]!.id))}
+              >
+                <Icon name="chevron-left" size={14} />
+              </button>
+              <select
+                value={current.id}
+                aria-label={t.reviewWhich}
+                onChange={(e) => goInPlace(reviewHash(change.id, e.target.value))}
+              >
+                {change.screens.map((s, i) => (
+                  <option key={s.id} value={s.id}>
+                    {`${i + 1}. ${tabName(s, screens)}${codeOf(s, screens) ? ` · ${codeOf(s, screens)}` : ''}`}
+                  </option>
                 ))}
-              </div>
-              <small className="pd-muted">{t.reviewFlipHint}</small>
-            </>
+              </select>
+              <button
+                type="button"
+                className="pd-btn pd-btn--sm"
+                disabled={index === change.screens.length - 1}
+                title={t.reviewNext}
+                aria-label={t.reviewNext}
+                onClick={() => goInPlace(reviewHash(change.id, change.screens[index + 1]!.id))}
+              >
+                <Icon name="chevron-right" size={14} />
+              </button>
+              <span className="pd-review__of">{t.reviewOf(index + 1, change.screens.length)}</span>
+            </nav>
           )}
-          {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}
-          <div className="pd-review__zoom" role="group" aria-label={t.reviewZoom}>
-            <button
-              type="button"
-              className="pd-btn pd-btn--sm"
-              aria-pressed={zoom === 'fit'}
-              onClick={() => setZoom('fit')}
-            >
-              {t.reviewFit}
-            </button>
-            <button type="button" className="pd-btn pd-btn--sm" aria-pressed={zoom === 1} onClick={() => setZoom(1)}>
-              100%
-            </button>
-            <button
-              type="button"
-              className="pd-btn pd-btn--sm"
-              aria-label={t.reviewZoomOut}
-              onClick={() => zoomBy(1 / 1.25)}
-            >
-              −
-            </button>
-            <span className="pd-review__k" data-zoom={Math.round(k * 100)}>
-              {Math.round(k * 100)}%
-            </span>
-            <button
-              type="button"
-              className="pd-btn pd-btn--sm"
-              aria-label={t.reviewZoomIn}
-              onClick={() => zoomBy(1.25)}
-            >
-              +
-            </button>
+          <div className="pd-review__tools">
+            {mode === 'swap' && n > 1 && (
+              <>
+                {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}
+                <div className="pd-vseg pd-vseg--lg" role="group" aria-label={t.reviewMode}>
+                  {sides.map((x) => (
+                    <button
+                      key={x.key}
+                      type="button"
+                      aria-pressed={shown?.key === x.key}
+                      className={shown?.key === x.key ? 'is-on' : ''}
+                      onClick={() => setShownKey(x.key)}
+                    >
+                      {x.tab}
+                    </button>
+                  ))}
+                </div>
+                <small className="pd-muted">{t.reviewFlipHint}</small>
+              </>
+            )}
+            {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons; <fieldset> belongs to forms */}
+            <div className="pd-review__zoom" role="group" aria-label={t.reviewZoom}>
+              <button
+                type="button"
+                className="pd-btn pd-btn--sm"
+                aria-pressed={zoom === 'fit'}
+                onClick={() => setZoom('fit')}
+              >
+                {t.reviewFit}
+              </button>
+              <button type="button" className="pd-btn pd-btn--sm" aria-pressed={zoom === 1} onClick={() => setZoom(1)}>
+                100%
+              </button>
+              <button
+                type="button"
+                className="pd-btn pd-btn--sm"
+                aria-label={t.reviewZoomOut}
+                onClick={() => zoomBy(1 / 1.25)}
+              >
+                −
+              </button>
+              <span className="pd-review__k" data-zoom={Math.round(k * 100)}>
+                {Math.round(k * 100)}%
+              </span>
+              <button
+                type="button"
+                className="pd-btn pd-btn--sm"
+                aria-label={t.reviewZoomIn}
+                onClick={() => zoomBy(1.25)}
+              >
+                +
+              </button>
+            </div>
           </div>
-        </div>
+        </header>
         <div className="pd-review__stage" ref={stage} data-mode={mode} style={{ padding: PAD, gap: GAP }}>
           {room.w > 0 &&
-            sides.map(([which, screen, v, name, sub, missing], i) => (
+            sides.map((x) => (
               <figure
-                key={which}
-                className={`pd-review__side${which === 'after' ? ' is-latest' : ''}${mode === 'swap' && which !== swapSide ? ' is-off' : ''}`}
-                style={{ width: paneW }}
+                key={x.key}
+                data-side={x.key}
+                className={`pd-review__side${x.latest ? ' is-latest' : ''}${mode === 'swap' && x.key !== shown?.key ? ' is-off' : ''}`}
+                style={{ width: sideW(x.viewport) }}
               >
                 <figcaption className="pd-review__cap">
-                  <b>{name}</b>
-                  <small>{sub}</small>
+                  <b>{x.name}</b>
+                  <small>{x.sub}</small>
                 </figcaption>
                 <Side
-                  screen={screen}
-                  missing={missing}
-                  viewport={v ?? viewport}
+                  screen={x.screen}
+                  missing={x.missing}
+                  isNew={current.replaces === undefined}
+                  viewport={x.viewport}
                   k={k}
                   fit={zoom === 'fit'}
-                  width={paneW}
+                  width={sideW(x.viewport)}
                   height={paneH}
-                  scroller={(el) => {
-                    scrollers.current[i] = el;
-                  }}
-                  onScroll={onScroll(i)}
                 />
               </figure>
             ))}
@@ -367,17 +516,25 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
           )}
           <div className="pd-review__decide">
             <div className="pd-review__buttons">
+              {stagesOn && <StageActions change={change} screen={current} />}
               <button
                 type="button"
-                className="pd-btn pd-btn--primary"
-                disabled={!editable || decision === 'approved'}
+                className={stagesOn && !allApproved ? 'pd-btn' : 'pd-btn pd-btn--primary'}
+                disabled={!editable || decision === 'approved' || (stagesOn && !allApproved)}
+                title={
+                  stagesOn && !allApproved
+                    ? anyMissing
+                      ? t.reviewApproveMissingFirst
+                      : t.reviewApproveAllFirst
+                    : undefined
+                }
                 onClick={() => {
                   setAsking(false);
                   // an approval answers an earlier request for changes: its note goes
                   void setFeature(change.id, { status: 'approved', note: '' });
                 }}
               >
-                <Icon name="check" size={14} />
+                {(!stagesOn || allApproved) && <Icon name="check" size={14} />}
                 {t.reviewApprove}
               </button>
               <button type="button" className="pd-btn" disabled={!editable} onClick={() => setAsking((a) => !a)}>
@@ -405,6 +562,11 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
                   {t.reviewNoteSave}
                 </button>
               </form>
+            )}
+            {stagesOn && (
+              <p className="pd-review__saves" data-approved={approvedScreens}>
+                {t.reviewScreensApproved(approvedScreens, change.screens.length)}
+              </p>
             )}
             <p className="pd-review__saves">
               <Icon name="git-commit" size={14} />

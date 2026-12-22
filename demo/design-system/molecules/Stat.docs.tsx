@@ -4,6 +4,7 @@ import { Stat } from './Stat';
 
 export default defineDocs({
   component: 'Stat',
+  group: 'Lists and cards',
   description:
     'A big number with what it means under it. Use it where the number is the answer people came for: days since watering, the rhythm, users this week.',
   guidelines: {

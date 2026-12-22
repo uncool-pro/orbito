@@ -115,6 +115,24 @@ describe('the decision on a change (`change:<key>`)', () => {
   });
 });
 
+describe('one screen of a change reviewed in stages (`change:<key>@<screen>`)', () => {
+  const refused = (change: Parameters<typeof saveStatus>[1]) => () => saveStatus(dir, change, '2026-12-22');
+
+  it('takes the stage it moved to and the decision on it, beside the decision on the change', () => {
+    saveStatus(dir, { id: 'change:multi@accounts', stage: 'ui' }, '2026-12-22');
+    saveStatus(dir, { id: 'change:multi@accounts', status: 'approved' }, '2026-12-22');
+
+    expect(read()).toEqual({ 'change:multi@accounts': { stage: 'ui', status: 'approved', updatedAt: '2026-12-22' } });
+  });
+
+  it('refuses a stage other than ux or ui, another status, and a key with a stray @', () => {
+    expect(refused({ id: 'change:multi@accounts', stage: 'ready' })).toThrow(/ux or ui/);
+    expect(refused({ id: 'change:multi@accounts', status: 'wip' })).toThrow(/approved or changes/);
+    for (const id of ['flow:a@b', 'change:@b', 'change:a@b@c', 'change:a@'])
+      expect(refused({ id, status: 'approved' }), id).toThrow(/invalid status id/);
+  });
+});
+
 describe('which keys and values the board may write', () => {
   const refused = (change: Parameters<typeof saveStatus>[1]) => () => saveStatus(dir, change, '2026-12-08');
 

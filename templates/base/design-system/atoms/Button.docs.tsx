@@ -22,6 +22,11 @@ export default defineDocs({
     { name: 'Secondary', render: () => <Button variant="secondary">Edit</Button> },
     { name: 'Ghost', render: () => <Button variant="ghost">Cancel</Button> },
     {
+      name: 'Outline',
+      note: 'For an action on a tinted surface (a banner, a soft band), where the pale fill of secondary or a ghost label does not read as a button.',
+      render: () => <Button variant="outline">Review</Button>,
+    },
+    {
       name: 'Danger',
       render: () => (
         <Button variant="danger" icon="trash">

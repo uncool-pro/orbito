@@ -6,6 +6,7 @@ import { AppBar } from './AppBar';
 
 export default defineDocs({
   component: 'AppBar',
+  group: 'Navigation',
   description:
     'The top of a phone screen, under the status bar. Tab roots: a big headline and their actions. Nested screens: a 44×44 back button, a centred title, at most one action.',
   guidelines: {

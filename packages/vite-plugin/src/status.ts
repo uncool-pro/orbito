@@ -7,7 +7,16 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-import { isChangeStatusId, isStage, isStatus, STAGES, STATUS_PATH, STATUSES } from '@uncool-pro/orbito-core';
+import {
+  isChangeStatusId,
+  isReviewStage,
+  isStage,
+  isStatus,
+  REVIEW_STAGES,
+  STAGES,
+  STATUS_PATH,
+  STATUSES,
+} from '@uncool-pro/orbito-core';
 import type { ProjectProblem, StatusEntry } from '@uncool-pro/orbito-core';
 
 import { RequestError } from './errors.ts';
@@ -59,7 +68,8 @@ const entriesOf = (raw: unknown): [string, unknown][] => {
 
 /**
  * Saves the status of one feature or the decision on one change (`today` is `YYYY-MM-DD`) and returns the saved entry.
- * Only keys `flow:…` and `change:…` are written; a change takes `approved` or `changes` and no stage.
+ * Only keys `flow:…` and `change:…` are written; a change takes `approved` or `changes` and no stage. One screen of a
+ * change reviewed in stages (`change:…@<screen>`) takes the stage it moved to (`ux`, `ui`) and/or `approved` or `changes`.
  */
 export const saveStatus = (
   root: string,
@@ -69,7 +79,8 @@ export const saveStatus = (
   if (
     typeof id !== 'string' ||
     id.length > MAX_ID ||
-    !/^[\w.:/-]+$/.test(id) ||
+    !/^[\w.:/@-]+$/.test(id) ||
+    (id.includes('@') && !/^change:[^@]+@[^@]+$/.test(id)) ||
     !(id.startsWith('flow:') || isChangeStatusId(id))
   )
     throw new RequestError(`invalid status id: it starts with flow: or change:, at most ${MAX_ID} characters`);
@@ -81,7 +92,12 @@ export const saveStatus = (
   if (note !== undefined && note !== null && typeof note !== 'string') throw new RequestError('note must be text');
   if (typeof note === 'string' && note.length > MAX_NOTE)
     throw new RequestError(`a note is at most ${MAX_NOTE} characters`);
-  if (isChangeStatusId(id)) {
+  if (isChangeStatusId(id) && id.includes('@')) {
+    if (stage !== undefined && stage !== null && !isReviewStage(stage))
+      throw new RequestError(`the stage of a screen in review is ${REVIEW_STAGES.join(' or ')}`);
+    if (status !== undefined && !CHANGE_DECISIONS.includes(status))
+      throw new RequestError(`the decision on a screen is ${CHANGE_DECISIONS.join(' or ')}`);
+  } else if (isChangeStatusId(id)) {
     if (stage !== undefined) throw new RequestError('a change has a decision, no stage');
     if (status !== undefined && !CHANGE_DECISIONS.includes(status))
       throw new RequestError(`the decision on a change is ${CHANGE_DECISIONS.join(' or ')}`);

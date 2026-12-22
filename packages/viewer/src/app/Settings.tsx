@@ -188,6 +188,14 @@ export const Settings = () => {
               disabled={!editable}
               onChange={(on) => run(saveTeam({ handoverStages: on }))}
             />
+            <Switch
+              id="pd-set-review-stages"
+              label={t.settingsReviewStages}
+              note={t.settingsReviewStagesNote}
+              on={team.reviewStages}
+              disabled={!editable}
+              onChange={(on) => run(saveTeam({ reviewStages: on }))}
+            />
             <p className="pd-set__file">{t.settingsMore}</p>
             <p className="pd-set__file">
               {t.settingsFile} <code>{TEAM_SETTINGS_PATH}</code>

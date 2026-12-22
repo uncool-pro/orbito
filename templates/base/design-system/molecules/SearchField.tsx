@@ -20,6 +20,7 @@ export const SearchField = ({
         gap: 'var(--space-2)',
         minHeight: 44,
         padding: '0 var(--space-3)',
+        border: '1.5px solid var(--color-field-edge)',
         borderRadius: 'var(--radius-pill)',
         background: 'var(--color-surface-muted)',
         color: value ? 'var(--color-ink)' : 'var(--color-ink-muted)',

@@ -6,6 +6,7 @@ import { Card } from './Card';
 
 export default defineDocs({
   component: 'Card',
+  group: 'Lists and cards',
   description:
     'A white card on a web page, with a title and an optional action. The plant colours live inside it, not on it.',
   guidelines: {
