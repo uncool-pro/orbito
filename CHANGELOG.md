@@ -4,6 +4,8 @@ How to update a project: `npm run update` in the project (or `/orbito-update` in
 
 ## Unreleased
 
+## 0.9.81 — 23 December 2026
+
 - **Added: review in stages, UX then UI, screen by screen.** Settings → This project has a new switch, “Review in stages”. With it on, the UX and the UI version of a screen are two screens of the same change, and the review shows Approved, UX and UI side by side: nobody overwrites the UX screen with the UI work. Each screen moves on by itself (“Finish UX → UI”, then “Approve screen”), the change is approved once every screen is, and the panel can move all screens of a change to UI at once. Progress is kept per screen in `.orbito/status.json` (`change:<key>@<screen>`). The stages are fixed: UX, UI, approved. Projects without the switch work as before. What to do: nothing; turn the switch on if your team reviews this way, and run the update so your AI builds the UI version as a screen of its own.
 - **Added: going through a change screen by screen on the board.** A click on a screen in a change's list takes the board there, on another page too, and starts a review: the top of the right panel shows the change, “2 of 9”, ‹ Previous and Next ›, the stage buttons and Compare, and stays while you click around; ✕ ends it. The screens in the list are numbered and the one you are on is lit. “Show it on the board” is gone: the list is the way in. What to do: nothing.
 - **Fixed: a screen of a change on another page is zoomed in on.** Picking it opened the right page but left the board at its first view, so you had to click again. What to do: nothing.
