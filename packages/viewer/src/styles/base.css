@@ -32,6 +32,8 @@ body {
   --pd-accent: #6c3af5;
   --pd-accent-strong: #5424d8;
   --pd-accent-soft: #efe9ff;
+  /* a soft accent button under the pointer */
+  --pd-accent-soft-hover: #e2d8ff;
   --pd-accent-ring: rgba(108, 58, 245, 0.26);
   /* text and icons on the accent colour */
   --pd-on-accent: #ffffff;
@@ -294,6 +296,20 @@ body {
 .pd-btn--primary:hover {
   background: var(--pd-accent-strong);
   border-color: var(--pd-accent-strong);
+}
+/* secondary: a light accent fill, for moving through a review */
+.pd-btn--soft {
+  background: var(--pd-accent-soft);
+  border-color: var(--pd-accent-soft);
+  color: var(--pd-accent-strong);
+}
+.pd-btn--soft:hover:not(:disabled) {
+  background: var(--pd-accent-soft-hover);
+  border-color: var(--pd-accent-soft-hover);
+}
+.pd-btn--soft:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .pd-empty {
   position: absolute;

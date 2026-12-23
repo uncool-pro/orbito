@@ -334,11 +334,39 @@
   gap: 8px 16px;
   margin-left: auto;
 }
-.pd-review__step select {
+/* the list of screens: the browser's own arrow sits wherever the system puts it, so it is drawn here */
+.pd-review__pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
   max-width: min(480px, 100%);
+}
+.pd-review__pick > svg {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  color: var(--pd-muted);
+}
+.pd-review__stepbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
   height: 32px;
-  padding: 0 8px;
+  padding: 0;
+}
+.pd-review__step select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 32px 0 10px;
+  text-overflow: ellipsis;
+  cursor: pointer;
   border: 1px solid var(--pd-line);
   border-radius: var(--pd-r-sm);
   background: var(--pd-surface);
@@ -501,6 +529,23 @@
 .pd-review__foot > p {
   margin: 0;
   font-size: 13px;
+}
+/* the next stage has no screen yet: how to get one */
+.pd-review__foot > .pd-review__tomake {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 560px;
+  padding: 8px 12px;
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-info-soft);
+  color: var(--pd-ink);
+  line-height: 1.45;
+}
+.pd-review__tomake > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--pd-info);
 }
 .pd-review__decide {
   margin-left: auto;

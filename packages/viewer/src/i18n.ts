@@ -493,6 +493,8 @@ const en = {
     `Move ${n === 1 ? '1 screen' : `${n} screens`} of this change from ${from} to ${to}? You can still look at each one.`,
   reviewStageLatestSub: 'the newest version',
   reviewStageEarlierSub: 'kept beside the next stage',
+  reviewMakeUi: (screen: string) =>
+    `The UI version of ${screen} is not made yet. Ask your AI: "Make the UI version of ${screen} in this change." It will stand next to the UX one.`,
   queueHeading: 'To review on this page',
   queueHeadingFeature: 'To review in this feature',
   queueEmpty: 'Nothing waits for review here.',
@@ -547,8 +549,6 @@ const en = {
   reviewWhatChanged: 'What changed and why',
   reviewApprove: 'Approve change',
   reviewAsk: 'Ask for changes',
-  reviewSaves: (n: number, tag: string) =>
-    `Saves one commit (${n === 1 ? '1 screen' : `${n} screens`}) and the tag ${tag}. Git keeps the old screens.`,
   reviewDecided: 'Your decision is saved in .orbito/status.json. Claude brings the approved screens in when you ask.',
   reviewNote: 'What should change?',
   reviewNoteSave: 'Send',

@@ -310,7 +310,7 @@ test.describe('changes waiting for approval', () => {
       await expect(page.locator('.pd-review__head h1')).toHaveText('After UX audit');
       await expect(page.locator('.pd-review__side')).toHaveCount(2);
       await expect(page.locator('.pd-review__what')).toContainText('The watering status is below the photo');
-      await expect(page.locator('.pd-review__saves').first()).toContainText('approve/ux-audit');
+      await expect(page.locator('.pd-review__foot')).not.toContainText('approve/ux-audit');
       // the screens are shown as they are
       await expect(page.locator('.pd-review [data-pd-content]')).toHaveCount(2);
 
@@ -399,7 +399,7 @@ test.describe('a change that names a missing screen', () => {
     await expect(page.locator('.pd-review__head h1')).toHaveText('Care notes first');
     await expect(page.locator('.pd-review [data-missing="watered-v2"]')).toContainText('Screen file not found');
     await expect(page.locator('.pd-crash')).toHaveCount(0);
-    await expect(page.locator('.pd-review__saves').nth(1)).toContainText('no file');
+    await expect(page.locator('.pd-review__saves').first()).toContainText('no file');
     // the other screen of the change is there as before
     await page.locator('.pd-review__step select').selectOption({ index: 0 });
     await expect(page.locator('.pd-review [data-pd-content]')).toHaveCount(2);

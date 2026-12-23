@@ -55,7 +55,7 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
   if (s && seat.inspector === 'code')
     return (
       <aside className="pd-inspector pd-inspector--code" data-pd-ui aria-label={t.code}>
-        {mode === 'board' && <ReviewBar />}
+        {mode === 'board' && s && <ReviewBar selected={s.id} />}
         <DevPanel
           screen={s}
           mode={mode}
@@ -69,7 +69,7 @@ export const Inspector = ({ mode, page, flowKey }: { mode: Mode; page?: Page; fl
       {s ? (
         <>
           {/* going through a change: Next and Previous stay over the screen's details */}
-          {mode === 'board' && <ReviewBar />}
+          {mode === 'board' && s && <ReviewBar selected={s.id} />}
           <ScreenInspector key={s.id} screen={s} mode={mode} feature={feature} />
         </>
       ) : (

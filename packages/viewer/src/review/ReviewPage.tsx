@@ -187,6 +187,8 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
   const mode: Mode = (viewport?.width ?? 0) < NARROW ? 'side' : 'swap';
   // the stages in their order (a later stage named but not made yet comes after the one in front, marked missing)
   const rank = (st: { stage?: ReviewStage }) => (st.stage ? REVIEW_STAGES.indexOf(st.stage) : REVIEW_STAGES.length);
+  // with stages on, a version that names no stage is the UX one (where every screen starts)
+  const stageOf = (st: { stage?: ReviewStage }) => st.stage ?? (team.reviewStages ? 'ux' : undefined);
   const staged = current ? [...(current.earlier ?? []), current].sort((a, b) => rank(a) - rank(b)) : [];
   const sides: SideSpec[] = current
     ? [
@@ -198,7 +200,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
                 viewport: approved ? vp(approved) : viewport,
                 name: t.reviewApprovedSide,
                 sub: t.reviewApprovedSub,
-                tab: staged.some((st) => st.stage) ? t.reviewApprovedSide : t.reviewBefore,
+                tab: staged.some((st) => stageOf(st)) ? t.reviewApprovedSide : t.reviewBefore,
                 ...(approved ? {} : { missing: current.replaces }),
                 latest: false,
               },
@@ -207,8 +209,9 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
         ...staged.map((st) => {
           const sc = screens.get(st.id);
           const last = st.id === current.id;
-          const name = st.stage
-            ? t.stageLabels[st.stage]
+          const own = stageOf(st);
+          const name = own
+            ? t.stageLabels[own]
             : current.replaces !== undefined
               ? t.reviewLatestSide
               : t.reviewNewScreen;
@@ -218,14 +221,14 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
             screen: sc,
             viewport: sc ? vp(sc) : viewport,
             name,
-            sub: st.stage
+            sub: own
               ? last
                 ? t.reviewStageLatestSub
                 : t.reviewStageEarlierSub
               : current.replaces !== undefined
                 ? t.reviewLatestSub
                 : t.reviewNewScreenSub,
-            tab: st.stage ? name : t.reviewAfter,
+            tab: own ? name : t.reviewAfter,
             ...(sc ? {} : { missing: st.id }),
             latest: last,
           };
@@ -358,6 +361,12 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
     ? change.screens.filter((s) => changes.progressOf(statuses, change, s).approved).length
     : 0;
   const anyMissing = change.screens.some((s) => s.missing);
+  // moved on to UI with no UI version made yet: the board never makes screens, the person's AI does
+  const uiToMake =
+    stagesOn &&
+    changes.progressOf(statuses, change, current).stage === 'ui' &&
+    !changes.progressOf(statuses, change, current).approved &&
+    !staged.some((st) => st.stage === 'ui');
   const allApproved = !anyMissing && approvedScreens === change.screens.length;
   const n = sides.length;
   // the room of one screen: an equal share of the width side by side, all of it one at a time (less the caption above)
@@ -388,7 +397,7 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
             <nav className="pd-review__step" aria-label={t.changeScreens(change.screens.length)}>
               <button
                 type="button"
-                className="pd-btn pd-btn--sm"
+                className="pd-btn pd-btn--sm pd-btn--soft pd-review__stepbtn"
                 disabled={index === 0}
                 title={t.reviewPrev}
                 aria-label={t.reviewPrev}
@@ -396,20 +405,23 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
               >
                 <Icon name="chevron-left" size={14} />
               </button>
-              <select
-                value={current.id}
-                aria-label={t.reviewWhich}
-                onChange={(e) => goInPlace(reviewHash(change.id, e.target.value))}
-              >
-                {change.screens.map((s, i) => (
-                  <option key={s.id} value={s.id}>
-                    {`${i + 1}. ${tabName(s, screens)}${codeOf(s, screens) ? ` · ${codeOf(s, screens)}` : ''}`}
-                  </option>
-                ))}
-              </select>
+              <span className="pd-review__pick">
+                <select
+                  value={current.id}
+                  aria-label={t.reviewWhich}
+                  onChange={(e) => goInPlace(reviewHash(change.id, e.target.value))}
+                >
+                  {change.screens.map((s, i) => (
+                    <option key={s.id} value={s.id}>
+                      {`${i + 1}. ${tabName(s, screens)}${codeOf(s, screens) ? ` · ${codeOf(s, screens)}` : ''}`}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevron-down" size={14} />
+              </span>
               <button
                 type="button"
-                className="pd-btn pd-btn--sm"
+                className="pd-btn pd-btn--sm pd-btn--soft pd-review__stepbtn"
                 disabled={index === change.screens.length - 1}
                 title={t.reviewNext}
                 aria-label={t.reviewNext}
@@ -502,7 +514,12 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
             ))}
         </div>
         <footer className="pd-review__foot">
-          {lines.length > 0 ? (
+          {uiToMake ? (
+            <p className="pd-review__tomake">
+              <Icon name="info" size={14} />
+              <span>{t.reviewMakeUi(tabName(current, screens))}</span>
+            </p>
+          ) : lines.length > 0 ? (
             <section className="pd-review__what">
               <h4>{t.reviewWhatChanged}</h4>
               <ul>
@@ -568,10 +585,6 @@ export const ReviewPage = ({ changeId, screenId }: { changeId: string; screenId?
                 {t.reviewScreensApproved(approvedScreens, change.screens.length)}
               </p>
             )}
-            <p className="pd-review__saves">
-              <Icon name="git-commit" size={14} />
-              {t.reviewSaves(plan.moves.length + plan.added.length, plan.tag)}
-            </p>
             {plan.missing.length > 0 && <p className="pd-review__saves">{t.reviewMissingStops(plan.missing.length)}</p>}
             {!editable && <p className="pd-review__saves">{t.reviewCannotSave}</p>}
           </div>

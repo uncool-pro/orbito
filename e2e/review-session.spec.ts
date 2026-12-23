@@ -27,7 +27,7 @@ const openChange = async (page: Page, name: string) => {
 };
 
 test.describe('a review session on the board', () => {
-  test('a screen picked in the list is shown and lit, Next steps on, and only ✕ ends the session', async ({ page }) => {
+  test('a screen picked in the list is shown and lit, Next steps on, and ✕ ends the session', async ({ page }) => {
     await page.goto('/#/board/plants');
     await expect(cardOf(page, 'plant-list')).toBeVisible();
     await openChange(page, 'Care notes first');
@@ -54,6 +54,26 @@ test.describe('a review session on the board', () => {
     await nav.getByRole('button', { name: 'End the review of this change' }).click();
     await expect(page.locator('.pd-queue__nav')).toHaveCount(0);
     await expect(page.locator('.pd-queue__title')).toHaveText('Care notes first');
+  });
+
+  test('another screen picked during a review has a panel of its own, and Esc with nothing selected ends the review', async ({
+    page,
+  }) => {
+    await page.goto('/#/board/plants');
+    await expect(cardOf(page, 'plant-list')).toBeVisible();
+    await openChange(page, 'Care notes first');
+    await page.locator('.pd-queue__screens button.pd-queue__screen').first().click();
+    await expect(page.locator('.pd-revbar')).toContainText('1 of 2');
+    // a screen outside the change: no review bar over it, nothing covers its details
+    await cardOf(page, 'plant-list').click();
+    await expect(page.locator('.pd-insp__head')).toContainText('List');
+    await expect(page.locator('.pd-revbar')).toHaveCount(0);
+    // the first Esc leaves the selection (the change waits in the panel), the second leaves the review
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.pd-queue__nav')).toContainText('1 of 2');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.pd-queue__nav')).toHaveCount(0);
+    await expect(page.locator('.pd-queue__screens li.is-current')).toHaveCount(0);
   });
 
   test('a screen on another page opens that page zoomed in on the screen, not on its first view', async ({ page }) => {
@@ -99,6 +119,37 @@ test('on the review page each screen scrolls on its own, and a click does not sc
 
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   expect((await scrolled())[0]).toBe(at);
+});
+
+test('the review page steps through a change with soft buttons and a list whose arrow sits inside it', async ({
+  page,
+}) => {
+  await page.goto('/#/review/change%3Acare-notes');
+  const step = page.locator('.pd-review__step');
+  const next = step.getByRole('button', { name: 'Next screen of this change' });
+
+  await expect(next).toBeVisible();
+  // secondary buttons: the accent's light fill, not a white button that looks switched off
+  const fill = await next.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const soft = await page.evaluate(() => {
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--pd-accent-soft)';
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+  expect(fill).toBe(soft);
+  // the list draws its own arrow: centred in its height, a little in from the right edge, never against it
+  const select = (await step.locator('select').boundingBox())!;
+  const arrow = (await step.locator('.pd-review__pick > svg').boundingBox())!;
+  expect(await step.locator('select').evaluate((el) => getComputedStyle(el).appearance)).toBe('none');
+  expect(Math.abs(arrow.y + arrow.height / 2 - (select.y + select.height / 2))).toBeLessThan(1);
+  const gap = select.x + select.width - (arrow.x + arrow.width);
+  expect(gap).toBeGreaterThanOrEqual(8);
+  expect(gap).toBeLessThanOrEqual(12);
+  // what the approval commits is the AI's business, not the reviewer's: no line about the commit and the tag
+  await expect(page.locator('.pd-review__foot')).not.toContainText('commit');
 });
 
 test.describe('a review in stages', () => {
@@ -155,5 +206,16 @@ test.describe('a review in stages', () => {
     await page.getByRole('button', { name: 'Finish UX → UI' }).click();
     await expect.poll(() => JSON.parse(readFileSync(STATUS, 'utf8'))['change:ux-audit@plant-detail']?.stage).toBe('ui');
     await expect(page.getByRole('button', { name: 'Approve screen' })).toBeVisible();
+  });
+
+  test('a change made before stages were on starts as UX, and a screen moved to UI says how to get its UI version', async ({
+    page,
+  }) => {
+    writeFileSync(PLANTS, flows);
+    await page.goto('/#/review/change%3Aux-audit');
+    await expect(page.locator('.pd-review__cap b')).toHaveText(['Approved', 'UX']);
+    await expect(page.locator('.pd-review__tomake')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Finish UX → UI' }).click();
+    await expect(page.locator('.pd-review__tomake')).toContainText('Make the UI version of');
   });
 });
