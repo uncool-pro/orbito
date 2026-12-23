@@ -3,8 +3,8 @@ import { useSyncExternalStore } from 'react';
 /**
  * A review session: a person going through the screens of one change, one after another, on the board (the list in the
  * right panel, Next and Previous at the top of it) or on the review page. It lives for this visit of the viewer, outside
- * React state so every board and panel reads the same one, and it ends only when the person closes it (✕): a click on
- * the empty board, another page or the review page keep it.
+ * React state so every board and panel reads the same one, and it ends when the person closes it (✕, or Esc with nothing
+ * selected on the board): a click on the empty board, another screen, another page or the review page keep it.
  *
  * `jump` counts the requests to take the board to the session's screen; a board carries out each one once (`claimJump`).
  */
@@ -30,7 +30,7 @@ export const markReview = (change: string, screen: string) => {
   emit();
 };
 
-/** Ends the session (✕). */
+/** Ends the session (✕, or Esc with nothing selected). */
 export const endReview = () => {
   if (!session) return;
   session = null;
@@ -46,6 +46,9 @@ export const claimJump = (): ReviewSession | null => {
 
   return session;
 };
+
+/** A request to move the board waits (Next was pressed and no board has gone there yet). */
+export const jumpPending = () => session !== null && session.jump > done;
 
 /** Gives back a request a board could not carry out on its page (the board of another page takes it). */
 export const releaseJump = (jump: number) => {

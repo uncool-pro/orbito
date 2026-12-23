@@ -4,6 +4,9 @@ How to update a project: `npm run update` in the project (or `/orbito-update` in
 
 ## Unreleased
 
+- **Fixed: the review bar no longer covers other screens.** While going through a change, the bar with Next, the stage and Compare showed over every screen you clicked, even one outside the change, and only its ✕ ended the review. Now it shows only over the change's own screens (a screen of the change picked on the board moves the review there), and Esc with nothing selected ends the review. What to do: nothing.
+- **Changed: clearer controls on the compare page.** The list of screens draws its arrow inside its edge, and Previous / Next (there and in the right panel) are light violet buttons instead of white ones that looked switched off. With review in stages on, a version that names no stage is shown as UX, and a screen moved to UI before its UI version exists says how to get it: ask your AI to make it. The line about the commit and the tag under the decision is gone: it was for the AI, not for the person reviewing. What to do: nothing.
+
 ## 0.9.81 — 23 December 2026
 
 - **Added: review in stages, UX then UI, screen by screen.** Settings → This project has a new switch, “Review in stages”. With it on, the UX and the UI version of a screen are two screens of the same change, and the review shows Approved, UX and UI side by side: nobody overwrites the UX screen with the UI work. Each screen moves on by itself (“Finish UX → UI”, then “Approve screen”), the change is approved once every screen is, and the panel can move all screens of a change to UI at once. Progress is kept per screen in `.orbito/status.json` (`change:<key>@<screen>`). The stages are fixed: UX, UI, approved. Projects without the switch work as before. What to do: nothing; turn the switch on if your team reviews this way, and run the update so your AI builds the UI version as a screen of its own.

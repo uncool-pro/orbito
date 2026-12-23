@@ -7,6 +7,7 @@ import { openScreen } from '../app/routes';
 import { useShell } from '../app/shell/state';
 import { isTextField } from '../dom';
 import { getPinned, setPinned } from '../app/pinned';
+import { endReview, getReview } from '../app/shell/reviewSession';
 import { outsideScreens } from '../notation/light';
 import type { BoardCamera } from './useBoardCamera';
 import { standingFor } from './view';
@@ -136,6 +137,8 @@ export const useBoardSelection = ({
 
         return;
       }
+      // nothing selected: the next Esc leaves a review session (the list goes back to everything to review)
+      if (!selected && getReview()) endReview();
       setActive(null);
       select(null);
       e.preventDefault();
@@ -144,7 +147,7 @@ export const useBoardSelection = ({
     window.addEventListener('keydown', onKey);
 
     return () => window.removeEventListener('keydown', onKey);
-  }, [camera, select, setActive]);
+  }, [camera, select, setActive, selected]);
 
   // a screen picked in the left panel or the search, or opened from the prototype: its first card (the one that stands
   // for it in this view: a version of a change is drawn in the place of the screen it replaces) selected and in view,
