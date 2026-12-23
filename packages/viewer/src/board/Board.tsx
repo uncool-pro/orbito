@@ -21,6 +21,7 @@ import { ChangesBar } from './ChangesBar';
 import { useBoardHover } from './hover';
 import { useBoardCamera } from './useBoardCamera';
 import { useBoardSelection } from './useBoardSelection';
+import { useReviewJump } from './useReviewJump';
 import { pillsRoom } from './pillRoom';
 import { cardUi } from './view';
 
@@ -103,6 +104,8 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
     flashCard,
     pin,
   });
+  // the review session's Next, Previous and picks in its list, also from another page: the board goes to the screen
+  useReviewJump({ page, flowKey, ready: camera.ready, jumpToChange });
   // the screen under the pointer, the screens it leads to and comes from, and the arrows of the feature that touch it;
   // or the arrow under the pointer and its two ends
   const { overAt, movedAt, unlight } = useBoardHover(world, layout, viewLinks, viewSources);
@@ -122,12 +125,10 @@ export const Board = ({ page, flowKey }: { page: Page; flowKey?: string }) => {
 
   // with nothing selected, the right panel shows what waits for review on this page (or in the feature in the address)
   useEffect(() => {
-    setInspectorExtra(
-      <ReviewQueue key={`${page.key}/${flowKey ?? ''}`} page={page} flowKey={flowKey} onJump={jumpToChange} />,
-    );
+    setInspectorExtra(<ReviewQueue key={`${page.key}/${flowKey ?? ''}`} page={page} flowKey={flowKey} />);
 
     return () => setInspectorExtra(null);
-  }, [page, flowKey, jumpToChange]);
+  }, [page, flowKey]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the board is a canvas the pointer works on; its keys are listened to on the window

@@ -25,7 +25,8 @@
  */
 import type { LinkMap } from './links.ts';
 import type { ProjectProblem } from './load.ts';
-import type { Flow, Page } from './model.ts';
+import { isReviewStage, REVIEW_STAGES } from './model.ts';
+import type { Flow, Page, ReviewStage } from './model.ts';
 import { statusOf } from './status.ts';
 import type { StatusFile } from './status.ts';
 
@@ -56,7 +57,34 @@ export type ChangeScreen = {
   note?: string;
   /** Its file is not in the project: the change names it, but nothing can show it. */
   missing?: true;
+  /** The review stage this screen is the version for (`ux`, `ui`), when the change declares stages. */
+  stage?: ReviewStage;
+  /**
+   * The versions of earlier stages of the same screen in this change, oldest first (the UX version under the UI one).
+   * They stay beside the latest one, never overwritten, and are retired when the change is approved.
+   */
+  earlier?: StageVersion[];
 };
+
+/** A version of an earlier review stage of a screen of a change. */
+export type StageVersion = { id: string; stage?: ReviewStage; missing?: true };
+
+/**
+ * Where one screen of a change is in a review in stages: the stage it is at (the furthest of what was built and what
+ * people moved it to, UX at the least) and whether people approved it, or asked for changes.
+ */
+export type ScreenProgress = { stage: ReviewStage; approved: boolean; changes?: true; note?: string };
+
+/** The screen a screen of a change stands for: the approved one it replaces, else its first stage's screen, else itself. */
+export const screenPlace = (s: ChangeScreen) => s.replaces ?? s.earlier?.[0]?.id ?? s.id;
+
+/**
+ * The key in `.orbito/status.json` of where one screen of a change is in a review in stages. A screen id is a file name
+ * (any letters, spaces): it is written as the change key is, plainly when it can be, else readably with a fingerprint.
+ */
+export const screenStatusId = (change: Change, screen: ChangeScreen) => `${change.id}@${keyPart(screenPlace(screen))}`;
+
+const stageRank = (stage?: ReviewStage) => (stage ? REVIEW_STAGES.indexOf(stage) + 1 : 0);
 
 /** Where a change is declared: the version entry of one flow. */
 export type ChangeDeclaration = { page: string; flow: string; flowName: string; version: string };
@@ -91,6 +119,8 @@ export type ScreenVersion = {
   screen: string;
   /** `undefined` for the approved version. */
   change?: Change;
+  /** The review stage of this version, when its change declares stages. */
+  stage?: ReviewStage;
 };
 
 /**
@@ -114,6 +144,13 @@ export type ApprovalPlan = {
   replaced: 'git-only';
   /** The tag on the one commit the approval makes: `approve/` and the change's key in the status file. */
   tag: string;
+  /** Versions of earlier review stages (the UX version once the UI one is approved): their files go, git keeps them. */
+  retired: string[];
+  /**
+   * The screens the change touched, by the ids they have once it is approved (the approved id for a replaced screen):
+   * kept in the merged version entry, so "which screens were in this change?" has an answer after the approval.
+   */
+  record: string[];
 };
 
 /**
@@ -162,6 +199,8 @@ export type Changes = {
    * `review`. An entry saved before the change's `date` belongs to an earlier change with the same key, and does not count.
    */
   decisionOf: (statuses: StatusFile, change: Change) => ChangeDecision | 'review';
+  /** Where one screen of a change is in a review in stages (`.orbito/status.json`, `screenStatusId`). */
+  progressOf: (statuses: StatusFile, change: Change, screen: ChangeScreen) => ScreenProgress;
   /** What happens to the screens of a change when it is approved, and to the ones it replaced. */
   onApproval: (change: Change) => ApprovalPlan;
   /**
@@ -174,6 +213,12 @@ export type Changes = {
    * show it or the screen it replaces, else the first page that declares the change.
    */
   pageOf: (change: Change, screenId: string, prefer?: string) => string | undefined;
+  /**
+   * Whether the board of a page (or of one feature of it) draws a screen of a change in Latest: its flows show the
+   * screen or the one it replaces, or, for a new screen, the change is declared there. An earlier stage's id stands for
+   * its screen.
+   */
+  drawsOn: (change: Change, screenId: string, page: string, flow?: string) => boolean;
   /** What the project should know: open changes that share a key. */
   problems: ProjectProblem[];
 };
@@ -247,14 +292,87 @@ const collect = (pages: readonly Page[], exists: (id: string) => boolean): Chang
                 findings: [...(s.findings ?? [])],
                 ...(s.note !== undefined ? { note: s.note } : {}),
                 ...(exists(s.id) ? {} : { missing: true as const }),
-              });
+                ...(isReviewStage(s.stage) ? { stage: s.stage } : {}),
+                ...(typeof s.follows === 'string' ? { follows: s.follows } : {}),
+              } as ChangeScreen);
           });
           groups.set(at, change);
         }),
     ),
   );
 
-  return [...groups.values()];
+  return [...groups.values()].map((c) => ({ ...c, screens: foldStages(c.screens as Followed[]) }));
+};
+
+type Followed = ChangeScreen & { follows?: string };
+
+/**
+ * The versions of the stages of one screen, as one screen of the change: the latest stage in front, the earlier ones
+ * under it (`earlier`). Screens of a place where none says a stage are left as they are.
+ */
+const foldStages = (screens: Followed[]): ChangeScreen[] => {
+  const byId = new Map(screens.map((s) => [s.id, s]));
+  const groupOf = (s: Followed, seen = new Set<string>()): string => {
+    if (s.replaces !== undefined) return `r:${s.replaces}`;
+    const prev = s.follows !== undefined ? byId.get(s.follows) : undefined;
+
+    if (prev && !seen.has(prev.id)) return groupOf(prev, seen.add(s.id));
+
+    return `n:${s.id}`;
+  };
+  const groups = new Map<string, Followed[]>();
+
+  screens.forEach((s) => groups.set(groupOf(s), [...(groups.get(groupOf(s)) ?? []), s]));
+  const out: ChangeScreen[] = [];
+  const done = new Set<string>();
+
+  screens.forEach((s) => {
+    const key = groupOf(s);
+
+    if (done.has(key)) return;
+    const group = groups.get(key)!;
+    const strip = ({ follows: _follows, ...rest }: Followed): ChangeScreen => rest;
+
+    if (!group.some((g) => g.stage)) {
+      out.push(strip(s));
+
+      return;
+    }
+    done.add(key);
+    const sorted = [...group].sort((a, b) => stageRank(a.stage) - stageRank(b.stage));
+    // in front: the latest stage whose file is there (a UI version named but not made yet leaves the UX one in front)
+    const at = sorted.map((g) => !g.missing).lastIndexOf(true);
+    const lead = sorted[at < 0 ? sorted.length - 1 : at]!;
+    const main = strip(lead);
+    const earlier = sorted.filter((g) => g !== lead);
+
+    // a later stage that follows a screen which replaces one stands in the same place
+    if (main.replaces === undefined) {
+      const replaced = group.find((g) => g.replaces !== undefined)?.replaces;
+
+      if (replaced !== undefined) main.replaces = replaced;
+    }
+
+    out.push({
+      ...main,
+      findings: [...new Set(sorted.flatMap((g) => g.findings))],
+      ...(main.note === undefined && earlier.some((e) => e.note) ? { note: earlier.find((e) => e.note)!.note } : {}),
+      ...(main.after === undefined && earlier.some((e) => e.after)
+        ? { after: earlier.find((e) => e.after)!.after }
+        : {}),
+      ...(earlier.length > 0
+        ? {
+            earlier: earlier.map((e) => ({
+              id: e.id,
+              ...(e.stage ? { stage: e.stage } : {}),
+              ...(e.missing ? { missing: true as const } : {}),
+            })),
+          }
+        : {}),
+    });
+  });
+
+  return out;
 };
 
 /**
@@ -294,23 +412,45 @@ export const changes = (
   // the versions of each approved screen an open change replaces with a screen that is there
   const versionsByPlace = new Map<string, ScreenVersion[]>();
 
+  // versions of earlier stages: drawn only when chosen on a card, never as screens of their own
+  const earlierIds = new Set<string>();
+
   list.forEach((change) =>
     change.screens.forEach((screen) => {
-      if (!own.has(screen.id)) own.set(screen.id, { change, screen });
       const entry = { change, screen };
+      const own_ = [...(screen.earlier ?? []).map((e) => e.id), screen.id];
 
-      touch(screen.id, entry);
+      own_.forEach((id) => {
+        if (!own.has(id)) own.set(id, entry);
+        touch(id, entry);
+      });
+      (screen.earlier ?? []).forEach((e) => earlierIds.add(e.id));
       if (screen.replaces === undefined) return;
       if (screen.replaces !== screen.id) touch(screen.replaces, entry);
-      if (screen.missing) return;
       const versions = versionsByPlace.get(screen.replaces) ?? [{ letter: 'A', screen: screen.replaces }];
+      const staged = screen.earlier ? [...screen.earlier, screen] : [screen];
 
-      // one version per change: a change that lists two screens for the same one counts once
-      if (versions.some((v) => v.change === change)) return;
-      versions.push({ letter: LETTERS[versions.length] ?? String(versions.length + 1), screen: screen.id, change });
-      versionsByPlace.set(screen.replaces, versions);
+      // one version per change and stage: a change that lists two screens for the same one counts once
+      if (versions.some((v) => v.change === change && !staged.some((st) => st.stage))) return;
+      staged
+        .filter((st) => !st.missing && !versions.some((v) => v.screen === st.id))
+        .forEach((st) =>
+          versions.push({
+            letter: LETTERS[versions.length] ?? String(versions.length + 1),
+            screen: st.id,
+            change,
+            ...(st.stage ? { stage: st.stage } : {}),
+          }),
+        );
+      if (versions.length > 1) versionsByPlace.set(screen.replaces, versions);
     }),
   );
+  // what Latest shows in a place nobody chose for: the latest stage of the first change that replaces it
+  const latestOf = (versions: ScreenVersion[]) => {
+    const first = versions[1]!.change;
+
+    return versions.filter((v) => v.change === first).pop()!;
+  };
   const placeOf = new Map<string, string>();
 
   versionsByPlace.forEach((versions, place) => versions.forEach((v) => placeOf.set(v.screen, place)));
@@ -323,7 +463,7 @@ export const changes = (
     versionsByPlace.forEach((versions, place) =>
       shown.set(
         place,
-        which === 'approved' ? place : (versions.find((v) => v.screen === choices[place]) ?? versions[1]!).screen,
+        which === 'approved' ? place : (versions.find((v) => v.screen === choices[place]) ?? latestOf(versions)).screen,
       ),
     );
     const shownIn = (id: string) => shown.get(placeKey(id)) ?? id;
@@ -343,8 +483,10 @@ export const changes = (
           (versions ?? [])
             .filter((v) => v.state === 'open' && v.screens.length > 0)
             .forEach((v) =>
-              v.screens.forEach((vs) => {
-                if (!exists(vs.id)) return;
+              v.screens.forEach((raw) => {
+                if (!exists(raw.id) || earlierIds.has(raw.id)) return;
+                // the latest stage of a new screen goes where its first stage said
+                const vs = { ...raw, after: raw.after ?? own.get(raw.id)?.screen.after };
                 // a replacing screen takes the place of the screen it replaces; if this flow does not list that one, it is as new here
                 if (vs.replaces !== undefined && (listed.has(vs.replaces) || shownIn(vs.replaces) !== vs.id)) return;
                 if (listed.has(vs.id)) return;
@@ -436,7 +578,7 @@ export const changes = (
       return page ? list.filter((c) => declaredOn(c, key, flow) || c.screens.some((s) => shows(page, s, flow))) : [];
     },
     pageOf: (change, screenId, prefer) => {
-      const screen = change.screens.find((s) => s.id === screenId);
+      const screen = change.screens.find((s) => s.id === screenId || s.earlier?.some((e) => e.id === screenId));
 
       if (!screen) return undefined;
       const preferred = pages.find((p) => p.key === prefer);
@@ -445,6 +587,14 @@ export const changes = (
       if (prefer !== undefined && screen.replaces === undefined && declaredOn(change, prefer)) return prefer;
 
       return pages.find((p) => shows(p, screen))?.key ?? change.declared[0]?.page;
+    },
+    drawsOn: (change, screenId, key, flow) => {
+      const screen = change.screens.find((s) => s.id === screenId || s.earlier?.some((e) => e.id === screenId));
+      const page = pages.find((p) => p.key === key);
+
+      if (!screen || !page) return false;
+
+      return shows(page, screen, flow) || (screen.replaces === undefined && declaredOn(change, key, flow));
     },
     find: (id) => byId.get(id),
     of: (id) => own.get(id),
@@ -460,6 +610,24 @@ export const changes = (
 
       return entry.status;
     },
+    progressOf: (statuses, change, screen) => {
+      const entry = statusOf(statuses, screenStatusId(change, screen));
+      const fresh = !(change.date && entry.updatedAt && entry.updatedAt < change.date);
+      const built = Math.max(
+        stageRank(screen.stage),
+        ...(screen.earlier ?? []).filter((e) => !e.missing).map((e) => stageRank(e.stage)),
+      );
+      const moved = fresh && isReviewStage(entry.stage) ? stageRank(entry.stage) : 0;
+      const stage = REVIEW_STAGES[Math.max(1, built, moved) - 1]!;
+
+      return {
+        stage,
+        approved: fresh && entry.status === 'approved',
+        ...(fresh && entry.status === 'changes'
+          ? { changes: true as const, ...(entry.note ? { note: entry.note } : {}) }
+          : {}),
+      };
+    },
     onApproval: (change) => ({
       moves: change.screens.flatMap((s) => (s.replaces && !s.missing ? [{ from: s.id, into: s.replaces }] : [])),
       added: change.screens
@@ -469,6 +637,8 @@ export const changes = (
       declared: change.declared,
       replaced: 'git-only',
       tag: `approve/${change.id.slice(CHANGE_ID_PREFIX.length)}`,
+      retired: change.screens.flatMap((s) => (s.earlier ?? []).filter((e) => !e.missing).map((e) => e.id)),
+      record: change.screens.filter((s) => !s.missing).map((s) => s.replaces ?? s.id),
     }),
     problems,
   };

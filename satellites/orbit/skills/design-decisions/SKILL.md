@@ -16,7 +16,9 @@ Go through the findings table (`reviews/…`) with the owner of the work and mar
 - **Defend** — the design is right for a reason the auditor did not know (a technical limit, a product decision, consistency elsewhere); write the reason next to the finding.
 - **Ask** — it needs a human decision; put it to the person in plain words, with a recommendation.
 
-Synthetic users are often wrong: their signals are hints, not evidence. The person has the final word. Record each decision in the findings table and the important ones in `.orbito/process.md` (date, what, who, why).
+The table's **Decision** column says when, per finding, with one line of why: **fix now**, **later** (what it waits for) or **won't** (the defence). A finding put to the person stays open until they answer; a recommendation is not a decision. Without the why, the next audit cannot tell a choice from an omission.
+
+The person has the final word. Record each decision in the findings table and the important ones in `.orbito/process.md` (date, what, who, why).
 
 ## Proposing a change to reviewed work
 Make a **change to approve**: a version of the flow (`orbito-workspace`, "Changing reviewed work"; `approve-change` says how it is written so the board can read it), write what changed and why (a findings table in `reviews/` with numbers the screens refer to, or a one-line `note` on each screen) and present it. Nothing approved changes silently.

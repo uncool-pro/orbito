@@ -7,6 +7,7 @@ const monstera = { colour: 'sage', photo: 'photos/monstera-hands.jpg', focus: '5
 
 export default defineDocs({
   component: 'ColourHero',
+  group: 'Plants',
   description:
     "The top of a plant's own screen, on its colour: one statement in display type and the plant's photo rising from the bottom. Stats can sit over its bottom edge.",
   guidelines: {

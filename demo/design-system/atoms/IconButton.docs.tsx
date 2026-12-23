@@ -4,6 +4,7 @@ import { IconButton } from './IconButton';
 
 export default defineDocs({
   component: 'IconButton',
+  group: 'Buttons',
   description:
     'A round 44×44 button with one icon: back, search, add, edit. The circle is the touch target, so it is never smaller, even when the icon is.',
   guidelines: {

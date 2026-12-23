@@ -11,6 +11,7 @@ const OnSage = ({ children }: { children: ReactNode }) => (
 
 export default defineDocs({
   component: 'Button',
+  group: 'Buttons',
   description:
     'Starts an action or opens another screen. 52px high as the main button of a phone screen, 44px (size sm) in a bar or on a web page, a 16px radius, never a slab: in a bottom bar it takes the width of the row, with the screen margins around it.',
   guidelines: {

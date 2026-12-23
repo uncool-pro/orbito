@@ -13,6 +13,7 @@ const Surface = ({ children }: { children: ReactNode }) => (
 
 export default defineDocs({
   component: 'ListItem',
+  group: 'Lists and cards',
   description:
     'A row of a list: leading visual, a name, an optional line under it and something at the end. At least 64px high; when it opens a screen, the whole row is the target and ends with a chevron.',
   guidelines: {

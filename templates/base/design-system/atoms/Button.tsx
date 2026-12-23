@@ -5,13 +5,18 @@ import type { LinkTarget } from '@uncool-pro/orbito-runtime';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'floating';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'danger' | 'floating';
 export type ButtonSize = 'md' | 'sm';
 
 const looks: Record<ButtonVariant, CSSProperties> = {
   primary: { background: 'var(--color-accent)', color: 'var(--color-accent-ink)' },
   secondary: { background: 'var(--color-accent-soft)', color: 'var(--color-accent)' },
   ghost: { background: 'transparent', color: 'var(--color-accent)' },
+  outline: {
+    background: 'var(--color-surface)',
+    color: 'var(--color-accent)',
+    border: '1.5px solid var(--color-accent)',
+  },
   danger: { background: 'var(--color-danger)', color: 'var(--color-accent-ink)' },
   floating: {
     background: 'var(--color-accent)',

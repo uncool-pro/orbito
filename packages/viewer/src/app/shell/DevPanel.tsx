@@ -1,8 +1,10 @@
+import { useMemo } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 
 import { screenName } from '@uncool-pro/orbito-core';
 import type { Screen } from '@uncool-pro/orbito-core';
 
+import { dsComponentOfElement } from '../../ds/componentOf';
 import { InspectList } from '../../ds/InspectList';
 import { CodePanel } from '../CodePanel';
 import { usePinned } from '../pinned';
@@ -14,7 +16,7 @@ import { dsHash, pickScreen } from '../routes';
 import type { Mode } from '../routes';
 import { useCopy } from '../useCopy';
 import { ChangedNote } from './ChangedNote';
-import { builtWithByLevel, issuesOnScreen, stateScreens } from './devModel';
+import { builtWith, issuesOnScreen, stateScreens } from './devModel';
 import { useShell } from './state';
 
 /**
@@ -63,9 +65,54 @@ const PinnedInspect = ({ screen }: { screen: string }) => {
   return (
     <section className="pd-dsb-panel" aria-label={t.dsbInspect}>
       <h4>{t.dsbInspect}</h4>
+      <PinnedComponent el={pinned} />
       <InspectList el={pinned} />
       <p className="pd-insp__fine">{t.pinnedHint}</p>
     </section>
+  );
+};
+
+/**
+ * The design-system component the pinned element belongs to, with its variant when the screen names one, and a link to
+ * its page in the catalog; the components it sits in under it. Says so when the element is part of none: that is the
+ * answer a designer checks for. Nothing when React keeps no trace of the element (the question cannot be answered).
+ */
+const PinnedComponent = ({ el }: { el: Element }) => {
+  const t = useT();
+  const { ds } = useViewer();
+  const levels = useMemo(
+    () => new Map<string, string>(ds.report.components.map((c) => [c.name, c.level])),
+    [ds.report.components],
+  );
+  const match = useMemo(() => dsComponentOfElement(el, levels), [el, levels]);
+
+  if (match === undefined) return null;
+  if (match === null) return <p className="pd-dev__dsof is-none">{t.notDsComponent}</p>;
+
+  return (
+    <div className="pd-dev__dsof">
+      <p className="pd-dev__dsname" title={t.pinnedComponent}>
+        <b>{match.name}</b>
+        {match.variant && <span> · {match.variant}</span>}
+      </p>
+      <a className="pd-dev__dslink" href={dsHash(match.name)}>
+        {t.openInDs}
+        <Icon name="arrow-right" size={12} />
+      </a>
+      {match.inside.length > 0 && (
+        <p className="pd-dev__dsinside">
+          {t.insideComponents}{' '}
+          {match.inside.map((name, i) => (
+            <span key={name}>
+              {i > 0 && ' › '}
+              <a href={dsHash(name)} title={t.openComponentPage(name)}>
+                {name}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
+    </div>
   );
 };
 
@@ -114,44 +161,40 @@ const FileSection = ({ screen: s }: { screen: Screen<ComponentType> }) => {
   );
 };
 
-/** The components the screen uses by level, as chips; and the check of the design system for this screen. */
+/**
+ * The components the screen uses, by name, as chips that lead to their pages in the catalog; and the check of the design
+ * system for this screen. One list, no atomic levels: those are how the system is built, not how people look it up.
+ */
 const BuiltWith = ({ screen: s }: { screen: Screen<ComponentType> }) => {
   const dev = useDevEnv();
   const t = useT();
   const { ds } = useViewer();
-  const groups = builtWithByLevel(ds.report.screens[s.id] ?? [], ds.report.components);
+  const used = builtWith(ds.report.screens[s.id] ?? [], ds.report.components);
   const found = issuesOnScreen(ds.report.issues, s.id);
 
   return (
     <section>
       <h4>{t.builtWith}</h4>
-      {groups.length > 0 && (
-        <div className="pd-dev__levels">
-          {groups.map((g) => (
-            <div key={g.level} className="pd-dev__level">
-              <span className="pd-dev__levelname">{g.level ? t.levels[g.level] : ''}</span>
-              <div className="pd-insp__chips">
-                {g.components.map((c) => (
-                  <span key={c.name} className="pd-chipgroup">
-                    <a className="pd-mini-chip" href={dsHash(c.name)} title={t.openComponentPage(c.name)}>
-                      {c.name}
-                      <Icon name="arrow-up-right" size={12} />
-                    </a>
-                    {dev && !dev.container && (
-                      <button
-                        type="button"
-                        className="pd-chipgroup__file"
-                        aria-label={t.openFileOf(c.name)}
-                        title={t.openFileOf(c.name)}
-                        onClick={() => void openInEditor(dev, c.file)}
-                      >
-                        <Icon name="code" size={12} />
-                      </button>
-                    )}
-                  </span>
-                ))}
-              </div>
-            </div>
+      {used.length > 0 && (
+        <div className="pd-insp__chips pd-dev__built">
+          {used.map((c) => (
+            <span key={c.name} className="pd-chipgroup">
+              <a className="pd-mini-chip" href={dsHash(c.name)} title={t.openComponentPage(c.name)}>
+                {c.name}
+                <Icon name="arrow-up-right" size={12} />
+              </a>
+              {dev && !dev.container && (
+                <button
+                  type="button"
+                  className="pd-chipgroup__file"
+                  aria-label={t.openFileOf(c.name)}
+                  title={t.openFileOf(c.name)}
+                  onClick={() => void openInEditor(dev, c.file)}
+                >
+                  <Icon name="code" size={12} />
+                </button>
+              )}
+            </span>
           ))}
         </div>
       )}

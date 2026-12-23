@@ -7,14 +7,29 @@ export default defineDocs({
   component: 'Banner',
   description: 'A message about the whole screen or section: what happened and, if needed, what to do next.',
   guidelines: {
-    do: ['Title says what happened; the text says what it means for the person.', 'At most one banner per screen.'],
+    do: [
+      'Title says what happened; the text says what it means for the person.',
+      'At most one banner per screen.',
+      'An action in a banner is an outline button.',
+    ],
     dont: ["Don't use a banner for field errors (they belong under the field)."],
   },
   variants: [
     {
       name: 'Info',
       width: 358,
-      render: () => <Banner title="New: export to PDF">Find it in the menu of any report.</Banner>,
+      render: () => (
+        <Banner
+          title="New: export to PDF"
+          action={
+            <Button size="sm" variant="outline">
+              Try
+            </Button>
+          }
+        >
+          Find it in the menu of any report.
+        </Banner>
+      ),
     },
     { name: 'Success', width: 358, render: () => <Banner tone="success" title="Invoice sent" /> },
     {
@@ -25,7 +40,7 @@ export default defineDocs({
           tone="warning"
           title="2 invoices due this week"
           action={
-            <Button size="sm" variant="ghost">
+            <Button size="sm" variant="outline">
               View
             </Button>
           }

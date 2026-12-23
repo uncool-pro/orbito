@@ -13,6 +13,7 @@ const columns = [
 
 export default defineDocs({
   component: 'DataTable',
+  group: 'Lists and cards',
   description:
     'A table of records on a web page. Column names on a quiet band, rows of at least 64px, body-size text: real data density without small print.',
   guidelines: {

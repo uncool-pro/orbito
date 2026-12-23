@@ -21,7 +21,7 @@ describe('the name and role comments are signed with', () => {
   it('come from the personal settings, never from git or the browser storage', () => {
     expect(
       authorOf({
-        team: { handoverStages: false, workStatus: false },
+        team: { handoverStages: false, workStatus: false, reviewStages: false },
         local: {},
         models: {},
         gitName: 'Git Ola',
@@ -32,7 +32,7 @@ describe('the name and role comments are signed with', () => {
     });
     expect(
       authorOf({
-        team: { handoverStages: false, workStatus: false },
+        team: { handoverStages: false, workStatus: false, reviewStages: false },
         local: { name: 'Ola', role: 'ui' },
         models: {},
         ready: true,
@@ -81,7 +81,12 @@ describe('saving settings from the board', () => {
 });
 
 describe("this person's model mode", () => {
-  const base: Settings = { team: { handoverStages: false, workStatus: false }, local: {}, models: {}, ready: true };
+  const base: Settings = {
+    team: { handoverStages: false, workStatus: false, reviewStages: false },
+    local: {},
+    models: {},
+    ready: true,
+  };
 
   it('is saved to the models scope, at once on the board, and kept as the server answers', async () => {
     const fetchMock = vi.fn((_url: string, init?: RequestInit) =>

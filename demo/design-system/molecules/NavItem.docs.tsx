@@ -13,6 +13,7 @@ const Rail = ({ children }: { children: ReactNode }) => (
 
 export default defineDocs({
   component: 'NavItem',
+  group: 'Navigation',
   description:
     'An item of the web side navigation: icon, label, an optional count. The current page is white and bold.',
   guidelines: {

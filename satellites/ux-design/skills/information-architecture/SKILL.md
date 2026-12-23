@@ -19,6 +19,7 @@ If this skill's folder has a `LOCAL.md`, read it first and apply it: it holds th
 4. Place each function where people will look for it first; frequent tasks closest to the top.
 5. Write the result as a tree (markdown list) with a one-line reason for each top-level group in `requirements/information-architecture.md`, and link it from `.orbito/process.md`.
 6. Give each area a short prefix for screen codes (`Plants` → `PL`, two letters, unique) and write it next to the area in the tree; `wireframes` numbers the screens within it.
+7. Under the tree, write what each main section promises the user, as short sentences someone can check on a screen (`Plants: what needs water today is one tap away.`). Audits later hold the drawn screens against them (`ux-audit`, "Promises of the structure"); a promise nobody wrote down is never checked.
 
 ## Checks
 - Can a first-time user say where to find the three most frequent tasks? Walk it as the persona.

@@ -67,6 +67,12 @@ export type ComponentDocs<R = unknown> = {
   description: string;
   guidelines?: { do?: string[]; dont?: string[] };
   variants: Variant<R>[];
+  /**
+   * Optional: the page of the library this component is listed under in the catalog, the way a design tool's library
+   * has pages (`Buttons`, `Forms`, `Navigation`). Components of one group are listed together; without any group the
+   * catalog lists components by name, as before. The atomic level (the folder) stays what the system is built on.
+   */
+  group?: string;
 };
 
 export const defineDocs = <R>(docs: ComponentDocs<R>): ComponentDocs<R> => docs;

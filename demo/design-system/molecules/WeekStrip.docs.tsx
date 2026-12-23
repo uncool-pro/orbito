@@ -14,6 +14,7 @@ const week = [
 
 export default defineDocs({
   component: 'WeekStrip',
+  group: 'Lists and cards',
   description:
     'The week at a glance: day, date and one dot per care task, today in ink. It answers "is this week busy?" before the list below says what.',
   guidelines: {

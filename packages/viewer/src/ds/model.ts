@@ -289,6 +289,33 @@ export const catalogPages = <C extends { name: string; level: string }>(
   };
 };
 
+export type PageGroup<C> = {
+  /** The group the project's docs give (`Buttons`); `null` for components without one, or for a library with no groups. */
+  group: string | null;
+  components: C[];
+};
+
+/**
+ * The components of one part of the catalog's left panel under the groups their docs give (`group: 'Buttons'`), like the
+ * pages of a design tool's library: groups by name, each listing its components by name, then the components with no
+ * group. A library where no component has a group is one list with no heading, exactly as before groups existed.
+ */
+export const pageGroups = <C extends { name: string; group?: string }>(components: readonly C[]): PageGroup<C>[] => {
+  const byName = (a: C, b: C) => a.name.localeCompare(b.name, 'en');
+  // a group comes from a project's docs: anything but text is no group
+  const groupOf = (c: C) => (typeof c.group === 'string' && c.group.trim()) || null;
+
+  if (!components.some(groupOf))
+    return components.length ? [{ group: null, components: [...components].sort(byName) }] : [];
+  const names = [...new Set(components.flatMap((c) => groupOf(c) ?? []))].sort((a, b) => a.localeCompare(b, 'en'));
+  const loose = components.filter((c) => !groupOf(c));
+
+  return [
+    ...names.map((group) => ({ group, components: components.filter((c) => groupOf(c) === group).sort(byName) })),
+    ...(loose.length ? [{ group: null, components: [...loose].sort(byName) }] : []),
+  ];
+};
+
 /**
  * The order the catalog shows the levels in: the biggest blocks first. People judge a design system by its components
  * (a card, a form, a screen template) and see the small parts working inside them; the foundations come last.

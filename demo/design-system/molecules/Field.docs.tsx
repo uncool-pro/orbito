@@ -4,6 +4,7 @@ import { Field } from './Field';
 
 export default defineDocs({
   component: 'Field',
+  group: 'Forms',
   description:
     'A labelled text field, 52px high, white with a visible edge. In mockups it shows a value or a placeholder and its state: focused, with a hint, with an error.',
   guidelines: {

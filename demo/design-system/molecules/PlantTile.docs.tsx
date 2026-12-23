@@ -4,6 +4,7 @@ import { PlantTile } from './PlantTile';
 
 export default defineDocs({
   component: 'PlantTile',
+  group: 'Plants',
   description:
     'A plant in the My plants grid: a block of its own colour, its name and room, what is due, and its photo at the bottom. Two tiles per row on a phone; the whole tile opens the plant.',
   guidelines: {

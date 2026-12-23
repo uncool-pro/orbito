@@ -17,13 +17,14 @@ import {
 describe('the team settings', () => {
   it('start with both switches off, for a missing file and for one that is not an object', () => {
     for (const raw of [undefined, null, 'x', [], 3, {}]) expect(parseTeamSettings(raw)).toEqual(DEFAULT_TEAM_SETTINGS);
-    expect(DEFAULT_TEAM_SETTINGS).toEqual({ handoverStages: false, workStatus: false });
+    expect(DEFAULT_TEAM_SETTINGS).toEqual({ handoverStages: false, workStatus: false, reviewStages: false });
   });
 
   it('read the switches only when they are exactly true, and the model mode only when it is one Orbito knows', () => {
     expect(parseTeamSettings({ handoverStages: true, workStatus: 'yes', models: 'high' })).toEqual({
       handoverStages: true,
       workStatus: false,
+      reviewStages: false,
       models: 'high',
     });
     expect(parseTeamSettings({ models: 'turbo' })).toEqual(DEFAULT_TEAM_SETTINGS);
@@ -33,6 +34,7 @@ describe('the team settings', () => {
     expect(parseTeamSettings({ workStatus: true, lock: { admin: 'x' } })).toEqual({
       handoverStages: false,
       workStatus: true,
+      reviewStages: false,
     });
   });
 

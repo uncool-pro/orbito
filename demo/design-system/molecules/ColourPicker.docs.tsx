@@ -4,6 +4,7 @@ import { ColourPicker } from './ColourPicker';
 
 export default defineDocs({
   component: 'ColourPicker',
+  group: 'Forms',
   description:
     "Picks a plant's own colour out of the six plant colours. The colour then follows the plant everywhere: its tile, its thumb, its screen.",
   guidelines: {

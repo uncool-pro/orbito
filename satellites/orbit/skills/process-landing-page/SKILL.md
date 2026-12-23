@@ -18,7 +18,7 @@ A landing page is product design with a different centre of gravity: little inte
 | 1 | Brief | orbito | project-kickoff | goal, audience, offer, brand sources in `.orbito/process.md` | person confirms the brief and the depth |
 | 2 | Value proposition | ux-designer | value-proposition | `content/research.md`, `content/value-proposition.md`, `.orbito/personas.md` | **person approves the value proposition** |
 | 3 | Funnel of sections | ux-designer | user-flows | `content/funnel.md` | **person approves the funnel** |
-| 4 | Page copy | ux-designer | page-copy | `content/copy.md`, section by section | **person approves the copy** |
+| 4 | Page copy | ux-designer | page-copy | `content/copy.md`, section by section | five-second test (see "Checking the page"); **person approves the copy** |
 | 5 | Lo-fi page | ux-designer | wireframes | the page on the base kit with the real copy, one responsive screen (desktop, tablet, phone — switched in the prototype) | UX audit |
 | 6 | Visual direction | ui-designer | look-and-feel | five (light: three) variants of the page; after the choice only the chosen one stays | **person picks a direction**, agrees to remove the others |
 | 7 | Design system | ui-designer | design-system | tokens, fonts, section components | `check:ds` clean |
@@ -77,6 +77,7 @@ Rules:
 - **The lo-fi page** uses the base kit and the real copy, never lorem ipsum: on a landing the words are the design.
 
 ## Checking the page (step 9)
+- **Before the copy is called done (step 4):** can a few real readers, after five seconds with the hero (headline, sentence, button), say what it is, for whom and what to do next? (`page-copy`, "Five-second test".)
 - **Five-second test with real people**, when the person can ask a few from the audience: after a glance at the first screenful, what is this, who is it for, what would you do next? Then the whole page: where did you stop reading, what is unclear, what would stop you from buying, what word did you not understand.
 - **Copy review** by the UX designer against the `page-copy` checklists.
 - **Accessibility**: contrast, headings in order (one h1, then h2 per section), link texts that make sense alone, alt texts for pictures, readable on a phone.

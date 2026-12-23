@@ -42,6 +42,7 @@ Build only what screens need or will certainly need; an unused component is stil
 - A change to what exists, or a bug found on a screen → `make-changes` decides whether it is the system's or the screen's; a system change updates the tokens or component, its docs, and every place that uses it.
 - Add tokens, never raw values; retire a token only after searching the design system and the screens for `var(--name)` and finding no use (`npm run check:ds` reports a token that is used but does not exist, and a component nothing uses).
 - Re-run the quality bar below when the direction changes; a changed direction is a new `look-and-feel`, not a patch.
+- Groups are optional. When the person asks for them (pages like `Buttons`, `Forms`, `Navigation`, as in a Figma library), add `group: '<Name>'` to each component's `defineDocs({ … })`: the catalog then lists components under their groups. The level folders stay as they are; do not add groups unasked.
 
 ## Importing from another technology
 Rebuild components in the project's mockup stack (React + TypeScript + tokens), keeping names, variants, states and values. Write a mapping table (source component → Orbito component → differences) in `design-system/import-log.md`. Do not wrap the original code.

@@ -4,6 +4,7 @@ import { Badge } from './Badge';
 
 export default defineDocs({
   component: 'Badge',
+  group: 'Feedback',
   description:
     'A short status in a pill, 26px high. Status in Leafy is said with words and this badge, never with a plant colour.',
   guidelines: {

@@ -41,7 +41,7 @@ export const useBoardSelection = ({
   /** While measuring: a click on the selected screen pins an element of it (`true`: the click is taken); see Measure. */
   pin?: React.RefObject<((x: number, y: number) => boolean) | null>;
 }) => {
-  const { bringIntoView, follow } = camera;
+  const { follow } = camera;
   const {
     selected,
     select,
@@ -66,12 +66,14 @@ export const useBoardSelection = ({
   const land = useCallback(
     (card: Card) => {
       if (!camera.ready()) return;
-      bringIntoView(card, JUMP_MIN_K);
+      // the camera stays on the card while the board settles (the links come in, a panel opens), as for a search pick:
+      // a board just opened on another page would otherwise go back to its first view
+      follow(card.screenId, JUMP_MIN_K);
       select(card.screenId);
       if (!inspectorOpen) togglePanel('inspector');
       flashCard(card.key);
     },
-    [camera, bringIntoView, select, inspectorOpen, togglePanel, flashCard],
+    [camera, follow, select, inspectorOpen, togglePanel, flashCard],
   );
   const jumpToChange = useCallback(
     (change: Change, screen?: string): boolean => {

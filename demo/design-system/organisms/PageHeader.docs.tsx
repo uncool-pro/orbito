@@ -5,6 +5,7 @@ import { PageHeader } from './PageHeader';
 
 export default defineDocs({
   component: 'PageHeader',
+  group: 'Navigation',
   description:
     'The head of a web page: an optional way back, the title in headline type, a line under it and the actions.',
   guidelines: {

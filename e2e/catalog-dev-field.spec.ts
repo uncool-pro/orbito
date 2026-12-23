@@ -39,7 +39,7 @@ test.describe('design-system catalog', () => {
     await expect(page).toHaveURL(/#\/ds\/Button$/);
   });
 
-  test('the left panel lists the pages like a design library: components by name first, templates apart, foundations folded last', async ({
+  test('the left panel lists the pages like a design library: components by group and name first, templates apart, foundations folded last', async ({
     page,
   }) => {
     await page.goto('/#/ds');
@@ -49,9 +49,21 @@ test.describe('design-system catalog', () => {
 
     await expect(tree.locator('.pd-tree__heading')).toHaveText([/^Components/, /^Templates/, /^Foundations/]);
     const components = await section('Components').locator('.pd-tree__item').allTextContents();
+    const sorted = (list: string[]) => [...list].sort((a, b) => a.localeCompare(b, 'en'));
 
     expect(components.length).toBeGreaterThanOrEqual(10);
-    expect(components).toEqual([...components].sort((a, b) => a.localeCompare(b, 'en')));
+    // the demo's docs give groups (`group: 'Buttons'`): groups by name, the components without one under Other, last
+    const groups = section('Components').locator('.pd-tree__group');
+    const heads = await groups.locator('.pd-tree__grouphead').allTextContents();
+
+    expect(heads.at(-1)).toBe('Other');
+    expect(heads.slice(0, -1)).toEqual(sorted(heads.slice(0, -1)));
+    await expect(groups.filter({ hasText: 'Buttons' }).locator('.pd-tree__item')).toHaveText(['Button', 'IconButton']);
+    for (const g of await groups.all()) {
+      const names = await g.locator('.pd-tree__item').allTextContents();
+
+      expect(names).toEqual(sorted(names));
+    }
     await expect(section('Templates').locator('.pd-tree__item')).toHaveText(['AdminPage', 'PhoneScreen']);
     // foundations start folded and open with a click; a foundation's own page opens them
     const fnd = tree.locator('.pd-tree__heading', { hasText: 'Foundations' });
@@ -218,7 +230,7 @@ test.describe('design-system catalog', () => {
 });
 
 test.describe('Dev panel', () => {
-  test('shows the file, what the screen is built with as chips by level, and what check:ds says about it', async ({
+  test('shows the file, what the screen is built with as one list by name, and what check:ds says about it', async ({
     page,
   }) => {
     await page.goto('/#/s/plant-list');
@@ -229,9 +241,15 @@ test.describe('Dev panel', () => {
     await expect(panel.locator('.pd-insp__path code')).toHaveText('screens/plants/plant-list.screen.tsx');
     await expect(panel.getByRole('button', { name: 'Open in editor' })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Built with' })).toBeVisible();
-    await expect(panel.locator('.pd-dev__levelname')).toHaveText(['Atoms', 'Molecules', 'Organisms', 'Templates']);
+    // one list by name, no atomic levels
+    const chips = panel.locator('.pd-dev__built a.pd-mini-chip');
+    const names = (await chips.allTextContents()).map((x) => x.trim());
+
+    expect(names.length).toBeGreaterThan(3);
+    expect(names).toEqual([...names].sort((x, y) => x.localeCompare(y, 'en')));
+    await expect(panel.getByText('Atoms', { exact: true })).toHaveCount(0);
     // every chip leads to its component in the catalog
-    const chip = panel.locator('.pd-dev__level', { hasText: 'Atoms' }).locator('a.pd-mini-chip').first();
+    const chip = chips.first();
     const name = (await chip.textContent())?.trim() ?? '';
 
     expect(name).not.toBe('');

@@ -166,6 +166,7 @@ type Field =
   | 'local.prototypeHints'
   | 'team.handoverStages'
   | 'team.workStatus'
+  | 'team.reviewStages'
   | 'models.personal';
 
 const getField = (s: Settings, field: Field): unknown => {
@@ -212,11 +213,12 @@ export const saveLocal = async (change: { name?: string; role?: Role | null; pro
 };
 
 /** Saves one of the team's switches. Rejects with the reason when it is refused. */
-export const saveTeam = async (change: { handoverStages?: boolean; workStatus?: boolean }) => {
+export const saveTeam = async (change: { handoverStages?: boolean; workStatus?: boolean; reviewStages?: boolean }) => {
   const edits: [Field, unknown][] = [];
 
   if (change.handoverStages !== undefined) edits.push(['team.handoverStages', change.handoverStages]);
   if (change.workStatus !== undefined) edits.push(['team.workStatus', change.workStatus]);
+  if (change.reviewStages !== undefined) edits.push(['team.reviewStages', change.reviewStages]);
   await saveFields(edits, () => post('team', change));
 };
 

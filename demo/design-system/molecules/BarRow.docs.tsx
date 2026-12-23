@@ -5,6 +5,7 @@ import { PlantThumb } from './PlantThumb';
 
 export default defineDocs({
   component: 'BarRow',
+  group: 'Lists and cards',
   description:
     'One line of a ranking: a plant, its number and a bar in its own colour against the largest value in the list.',
   guidelines: {

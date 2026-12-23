@@ -4,6 +4,7 @@ import { PlantThumb } from './PlantThumb';
 
 export default defineDocs({
   component: 'PlantThumb',
+  group: 'Plants',
   description:
     'A plant at a glance: its own colour with its photo, for rows, tables and stacks. The colour is the plant, so the same plant has the same thumb everywhere.',
   guidelines: {

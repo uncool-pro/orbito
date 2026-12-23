@@ -7,6 +7,7 @@ import { ListGroup } from './ListGroup';
 
 export default defineDocs({
   component: 'ListGroup',
+  group: 'Lists and cards',
   description:
     'Rows that belong together, on one white card with inset hairlines between them and a small title above.',
   guidelines: {

@@ -451,6 +451,21 @@
   color: var(--pd-ink);
   text-decoration: none;
 }
+/* the design system's components under the groups their docs give, like the pages of a design library */
+.pd-tree__group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pd-tree__group + .pd-tree__group {
+  margin-top: 6px;
+}
+.pd-tree__grouphead {
+  padding: 4px 8px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pd-muted);
+}
 .pd-tree__item {
   display: flex;
   align-items: center;
@@ -1223,21 +1238,58 @@
 .pd-insp--devhead .pd-insp__head small {
   font: 12px var(--pd-mono);
 }
-.pd-dev__levels {
-  display: flex;
-  flex-direction: column;
+/* the components a screen is built with: one list by name, like the pages of a library */
+.pd-dev__built {
   gap: 6px;
 }
-.pd-dev__level {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
+/* a pinned element: the design-system component it belongs to, with a way to its page in the catalog */
+.pd-dev__dsof {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--pd-r-xs);
+  background: var(--pd-accent-soft);
 }
-.pd-dev__levelname {
-  padding-top: 5px;
+.pd-insp p.pd-dev__dsname {
+  font: 13px var(--pd-mono);
+  color: var(--pd-ink);
+}
+.pd-dev__dsname b {
+  font-weight: 600;
+}
+.pd-dev__dsname span {
+  color: var(--pd-muted);
+}
+.pd-dev__dslink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--pd-accent-strong);
+  text-decoration: none;
+}
+.pd-dev__dslink:hover {
+  text-decoration: underline;
+}
+.pd-insp p.pd-dev__dsinside {
   font-size: 12px;
   color: var(--pd-muted);
+}
+.pd-dev__dsinside a {
+  font-family: var(--pd-mono);
+  color: var(--pd-ink);
+  text-decoration: none;
+}
+.pd-dev__dsinside a:hover {
+  color: var(--pd-accent);
+}
+.pd-insp p.pd-dev__dsof.is-none {
+  font-size: 12px;
+  color: var(--pd-muted);
+  background: var(--pd-surface);
+  border: 1px solid var(--pd-panel-line);
 }
 /* a component chip: its name and a small arrow to its page in the catalog; beside an editor, a button for its file */
 .pd-chipgroup {

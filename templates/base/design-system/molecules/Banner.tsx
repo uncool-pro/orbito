@@ -13,7 +13,7 @@ const look: Record<BannerTone, { bg: string; tone: 'accent' | 'success' | 'warni
   danger: { bg: 'var(--color-danger-soft)', tone: 'danger', icon: 'alert' },
 };
 
-/** A message about the whole screen or section: what happened and, optionally, what to do (`action`, usually a small Button). */
+/** A message about the whole screen or section: what happened and, optionally, what to do (`action`, usually a small outline Button). */
 export const Banner = ({
   tone = 'info',
   title,

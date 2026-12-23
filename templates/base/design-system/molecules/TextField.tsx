@@ -15,7 +15,7 @@ type TextFieldProps = {
 
 /** A labelled text field. Static in mockups: shows a value or a placeholder, and the state (focused, error) you set. */
 export const TextField = ({ label, value, placeholder, hint, error, icon, focused, multiline }: TextFieldProps) => {
-  const border = error ? 'var(--color-danger)' : focused ? 'var(--color-accent)' : 'var(--color-line)';
+  const border = error ? 'var(--color-danger)' : focused ? 'var(--color-accent)' : 'var(--color-field-edge)';
 
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', width: '100%' }}>
